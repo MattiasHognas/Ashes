@@ -15,11 +15,11 @@ internal static partial class LlvmCodegen
     {
         if (destructor is not null)
         {
-            _ = EmitCallExternalValues(
+            _ = EmitCallResourceDestructor(
                 state,
                 destructor.SymbolName,
                 destructor.LibraryName,
-                [value],
+                value,
                 destructor.ParameterTypes,
                 destructor.ReturnType);
             return false;

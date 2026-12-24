@@ -126,6 +126,67 @@ public sealed class ExternalResourceNativeTests
         }
     }
 
+    [Test]
+    [Arguments("let _ = closeCounted(first) in let _ = closeCounted(chosen) in 1")]
+    [Arguments("let _ = closeCounted(chosen) in let _ = closeCounted(first) in 1")]
+    [Arguments("let _ = closeCounted(first) in let pair = (chosen, 1) in 1")]
+    [Arguments("let pair = (first, 1) in let _ = closeCounted(chosen) in 1")]
+    [Arguments("let one = shut(first) in one * shut(chosen)")]
+    public async Task Declared_resource_perhaps_closed_twice_is_destroyed_once(string body)
+    {
+        if (!OperatingSystem.IsLinux())
+        {
+            return;
+        }
+
+        string tempDirectory = Path.Combine(
+            Path.GetTempPath(),
+            "ashes-affine-resource",
+            Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tempDirectory);
+        try
+        {
+            string libraryPath = Path.Combine(tempDirectory, "libashes_affine_resource.so");
+            await BuildFixtureAsync(libraryPath).ConfigureAwait(false);
+            string output = await CompileAndRunAsync(
+                BuildPerhapsClosedTwiceSource(libraryPath, body),
+                tempDirectory).ConfigureAwait(false);
+            string[] lines = output.Split('\n', StringSplitOptions.RemoveEmptyEntries);
+            foreach (int value in new[] { 10, 11, 20, 21, 30, 31 })
+            {
+                lines.Count(line => string.Equals(
+                    line,
+                    $"closed {value}",
+                    StringComparison.Ordinal)).ShouldBe(1, output);
+            }
+
+            lines[^1].ShouldBe("0", output);
+        }
+        finally
+        {
+            Directory.Delete(tempDirectory, recursive: true);
+        }
+    }
+
+    private static string BuildPerhapsClosedTwiceSource(string libraryPath, string body) => $$"""
+        external type Counted resource destructor closeCounted
+        external openCounted(Int) -> Counted = "ashes_resource_open@{{libraryPath}}"
+        external closeCounted(consume Counted) -> void = "ashes_resource_close@{{libraryPath}}"
+        external liveCount() -> Int = "ashes_resource_live@{{libraryPath}}"
+
+        let shut resource =
+            let _ = closeCounted(resource) in 1
+
+        let choose n =
+            let first = openCounted(n * 10) in
+                let second = openCounted(n * 10 + 1) in
+                    let chosen = if n > 1 then first else second in
+                        {{body}}
+
+        let _ = choose(1) + choose(2) + choose(3) in
+            Ashes.IO.print(liveCount(Unit))
+        """;
+
     private static string BuildControlFlowSource(string libraryPath) => $$"""
         external type Counted resource destructor closeCounted
         external openCounted(Int) -> Counted = "ashes_resource_open@{{libraryPath}}"

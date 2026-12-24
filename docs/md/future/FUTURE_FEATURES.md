@@ -241,10 +241,8 @@ analysis is not repeated.
   handle knows whether its file is still open (architecture.md, "File handles"). A socket, a TLS session and
   a resource of a type with a declared destructor are closed twice in the rare case: a value holding one
   that is perhaps stored twice (`let k = if c then r else s in let t = (k, 1) in let u = (r, 1)`, `r` a
-  `Result`); a choice between declared resources behind a close of one of them; the choice `k` closed by a
-  function literal that captured it behind a close of `r`; a parameter closed behind a branch that closed a
-  choice it was one of; and one stored or closed behind a call that is not proven to close it but did
-  (accepted by the language reference §16.3.1). For sockets the remedy is the count that files have. A
+  `Result`); a parameter closed behind a branch that closed a choice it was one of; and one stored or closed
+  behind a call that is not proven to close it but did (accepted by the language reference §16.3.1). For sockets the remedy is the count that files have. A
   declared resource is a pointer of the library's own, which leaves no room for one: it needs a table of the
   live handles, or a copy of the value with the resource left out, made where the flag tells that it was
   given away.
