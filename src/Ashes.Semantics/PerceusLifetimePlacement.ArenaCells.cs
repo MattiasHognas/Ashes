@@ -366,6 +366,11 @@ internal static partial class PerceusLifetimePlacement
 
         for (int index = 0; index < instructions.Count; index++)
         {
+            if (instructions[index] is IrInst.Label copied && copied.Name.StartsWith(Lowering.ReturnedResultCopiedLabel, StringComparison.Ordinal))
+            {
+                AddCopiedResultCellRelease(insertions, index + 1, pendingSlots, anchor, ref tempCount);
+            }
+
             if (instructions[index] is IrInst.Return ret && loops?.ReturnMayHoldCell(ret) != true)
             {
                 string skipLabel = returnsScalar && Environment.GetEnvironmentVariable("GRC_NO_SCALARRETURNEDCELLRELEASE") is null
@@ -373,6 +378,26 @@ internal static partial class PerceusLifetimePlacement
                     : $"{functionLabel}_returned_cell_{anchor.OwnerSlot}_{index}";
                 AddReturnedCellRelease(insertions, index, ret.Source, pendingSlots, anchor, skipLabel, ref tempCount);
             }
+        }
+    }
+
+    // Where the function has replaced its result by a copy sharing nothing, no cell of its own is
+    // reached any more, though the result it returns is an arena value.
+    private static void AddCopiedResultCellRelease(
+        Dictionary<int, List<IrInst>> insertions,
+        int index,
+        List<int> pendingSlots,
+        IrInst.RcDrop anchor,
+        ref int tempCount)
+    {
+        foreach (int slot in pendingSlots)
+        {
+            int pending = tempCount++;
+            AddInsertion(insertions, index, new IrInst.LoadLocal(pending, slot));
+            AddInsertion(insertions, index, anchor with { SourceTemp = pending, OwnerSlot = -1, MayBeEmpty = true });
+            int cleared = tempCount++;
+            AddInsertion(insertions, index, new IrInst.LoadConstInt(cleared, 0));
+            AddInsertion(insertions, index, new IrInst.StoreLocal(slot, cleared));
         }
     }
 
