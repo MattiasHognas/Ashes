@@ -47,6 +47,7 @@ public sealed partial class Lowering
     {
         List<TypeRef> dependencies = [];
         _closureLabelLetLiteralCaptures.Remove(closureLabel);
+        RecordClosureCaptureTypes(closureLabel, captures);
         foreach (string name in captures)
         {
             if (IsCaptureCoveredByKeeper(name, captures))
@@ -202,6 +203,7 @@ public sealed partial class Lowering
         List<ClosureLabelFact> facts = [];
         HashSet<string> seen = CollectNeverAppliedGenericLabels(program);
         seen.UnionWith(CollectCalleeOnlyClosureLabels(program));
+        seen.UnionWith(CollectResourceStageLabels(program));
         foreach (IrFunction function in FunctionsThatCanRun(program))
         {
             foreach (IrInst instruction in function.Instructions)
