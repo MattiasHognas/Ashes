@@ -2014,7 +2014,7 @@ public sealed partial class Lowering
             SettleReferencesOfCopiedExitCells(bodyTemp, loopTco);
         }
 
-        bool keeps = contractResult && Environment.GetEnvironmentVariable("GRC_NO_KEEP") is null && (closesProducerChain || IsNewlyProducedRcTemp(bodyTemp) || IsNormalizedJoinTemp(bodyTemp) || KeepsRetainedArmJoinResult(bodyTemp));
+        bool keeps = contractResult && Environment.GetEnvironmentVariable("GRC_NO_KEEP") is null && (closesProducerChain || IsNewlyProducedRcTemp(bodyTemp) || IsNormalizedJoinTemp(bodyTemp) || KeepsRetainedArmJoinResult(bodyTemp) || OwnsRetainMovedThroughJoins(bodyTemp));
         int resultTemp = keeps
             ? EmitOwnedResultOrCopy(bodyTemp, pruned)
             : contractResult

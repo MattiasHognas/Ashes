@@ -84,6 +84,7 @@ public sealed partial class Lowering
     // The data is copied only when it is in the arena; a reference-counted result is retained.
     private int EmitAdmittedClosureDataResultCopy(int bodyTemp, TypeRef resultType)
     {
+        bool ownsReference = OwnsRetainMovedThroughJoins(bodyTemp);
         int resultSlot = NewLocal();
         Emit(new IrInst.StoreLocal(resultSlot, bodyTemp));
         string copyLabel = NewLabel("rc_closure_data_result_copy");
@@ -96,7 +97,7 @@ public sealed partial class Lowering
         int countedTemp = NewTemp();
         Emit(new IrInst.IsReferenceCounted(countedTemp, bodyTemp));
         Emit(new IrInst.JumpIfFalse(countedTemp, copyLabel));
-        if (AdmittedClosureResultCountedDupEnabled)
+        if (AdmittedClosureResultCountedDupEnabled && !ownsReference)
         {
             int dupTemp = NewTemp();
             Emit(new IrInst.RcDup(dupTemp, bodyTemp, RuntimeManaged: true));
