@@ -8775,7 +8775,9 @@ public sealed partial class Lowering
         EnterElementSpecializationFunction(label);
         LambdaFunctionPlacementFrame placementFrame =
             LowerLambdaCoreEnterFunctionPlacement(lam, label, originSeed);
+        HashSet<string> capturesWithoutOwner = CapturesWithoutOwner(captures);
         LowerLambdaCoreFrame savedFrame = LowerLambdaCoreSaveFrame(label, captures);
+        _capturesWithoutOwner.AddOrUpdate(_inst, capturesWithoutOwner);
         _enclosingScopesByLabel[label] = savedFrame.Scopes;
         (string? twinSelfName, bool twinExcluded) = ArenaTwinSelfReference(lam, selfName, selfAliases, recursiveGroup is not null);
         RecordArenaClosureTwinSource(label, lam, twinSelfName, twinExcluded, captures, knownCaptureLabels, savedFrame);
