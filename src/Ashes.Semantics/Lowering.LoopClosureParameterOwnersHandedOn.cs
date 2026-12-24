@@ -40,5 +40,6 @@ public sealed partial class Lowering
         => owned.HandedOwnersOf >= 0
             || IsOwnerBehindDeclinedClosure(owned, resultType)
             || IsReplacedCellOwner(owned)
+            || IsParkedBorrowList(owned)
             || IsLoopClosureParameterOwner(owned);
 }

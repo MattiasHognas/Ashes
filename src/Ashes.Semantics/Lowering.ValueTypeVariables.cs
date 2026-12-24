@@ -114,20 +114,26 @@ public sealed partial class Lowering
 
     private void NoteValueStandIn(int variable, TypeRef standIn)
     {
-        if (_valueGeneralizedVariables.Contains(variable))
+        if (_valueGeneralizedVariables.Contains(variable) && !StandsForItsOnlyUse(variable))
         {
             _valueStandIns.Add(standIn);
         }
     }
 
+    private static bool NeverFixedSpecializationEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_NEVERFIXEDSPECIALIZATION") is null;
+
     // The same for the types a call routes to a copy of a generic function by: a copy made for the
     // stand-in owns the cells it builds, which the generic body, compiled for every type, cannot.
+    // A variable no binding generalizes stands for nothing in the same way: `total(keep(20)([]))(0)`,
+    // the list of errors handed straight on instead of through a let, ran the generic `keep`, and
+    // every error it put into the list was released by nobody (GRC_NO_NEVERFIXEDSPECIALIZATION).
     private TypeRef FixValueVariables(TypeRef resolved)
-        => !ValueTypeVariablePinEnabled || _valueGeneralizedVariables.Count == 0
+        => !ValueTypeVariablePinEnabled || (_valueGeneralizedVariables.Count == 0 && !NeverFixedSpecializationEnabled)
             ? resolved
             : resolved switch
             {
-                TypeRef.TVar variable when _valueGeneralizedVariables.Contains(variable.Id)
+                TypeRef.TVar variable when (NeverFixedSpecializationEnabled || _valueGeneralizedVariables.Contains(variable.Id))
                     && !_functionGeneralizedVariables.Contains(variable.Id) => NeverFixedStandIn(variable.Id),
                 TypeRef.TList list => new TypeRef.TList(FixValueVariables(list.Element)),
                 TypeRef.TTuple tuple => new TypeRef.TTuple([.. tuple.Elements.Select(FixValueVariables)]),

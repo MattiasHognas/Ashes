@@ -177,9 +177,51 @@ internal static partial class LlvmCodegen
                 state.I32,
                 "tls_mbed_read_errno")
             : EmitWindowsWsaGetLastError(state, "tls_mbed_read_wsa_error");
-        LlvmValueHandle wouldBlock = EmitTlsIoResultIsWouldBlock(state, errorCode, "tls_mbed_read_would_block");
-        LlvmApi.BuildRet(builder, LlvmApi.BuildSelect(builder, wouldBlock, LlvmApi.ConstInt(state.I32, unchecked((ulong)MbedTlsWantRead), 1), errorCode, "tls_mbed_read_result"));
+        LlvmApi.BuildRet(builder, EmitMbedTlsSocketError(state, errorCode, MbedTlsWantRead, MbedTlsNetReceiveFailed, "tls_mbed_read"));
         return LlvmApi.ConstInt(state.I32, 0, 0);
+    }
+
+    // MBEDTLS_ERR_NET_RECV_FAILED, MBEDTLS_ERR_NET_SEND_FAILED and MBEDTLS_ERR_NET_CONN_RESET.
+    private const long MbedTlsNetReceiveFailed = -0x004C;
+    private const long MbedTlsNetSendFailed = -0x004E;
+    private const long MbedTlsNetConnectionReset = -0x0050;
+
+    // MSG_NOSIGNAL.
+    private const ulong LinuxMessageNoSignal = 0x4000;
+
+    private const int LinuxErrnoBrokenPipe = 32;
+    private const int LinuxErrnoConnectionReset = 104;
+    private const int WindowsWsaErrorConnectionAborted = 10053;
+    private const int WindowsWsaErrorConnectionReset = 10054;
+
+    /// <summary>
+    /// What a socket callback answers Mbed TLS for the system's (positive) error number. Mbed TLS takes
+    /// every positive answer for a number of bytes moved, so each error is one of its own negative
+    /// codes: the wait for a socket that would block, a connection the peer reset, or a failed call.
+    /// </summary>
+    private static LlvmValueHandle EmitMbedTlsSocketError(LlvmCodegenState state, LlvmValueHandle systemError, long want, long failed, string name)
+    {
+        LlvmBuilderHandle builder = state.Target.Builder;
+        LlvmValueHandle Code(long code) => LlvmApi.ConstInt(state.I32, unchecked((ulong)code), 1);
+        LlvmValueHandle Is(int number, string suffix) => LlvmApi.BuildICmp(
+            builder, LlvmIntPredicate.Eq, systemError, LlvmApi.ConstInt(state.I32, (ulong)number, 0), name + suffix);
+        LlvmValueHandle reset = IsLinuxFlavor(state.Flavor)
+            ? LlvmApi.BuildOr(builder, Is(LinuxErrnoConnectionReset, "_is_reset"), Is(LinuxErrnoBrokenPipe, "_is_broken_pipe"), name + "_reset")
+            : LlvmApi.BuildOr(builder, Is(WindowsWsaErrorConnectionReset, "_is_reset"), Is(WindowsWsaErrorConnectionAborted, "_is_aborted"), name + "_reset");
+        LlvmValueHandle error = LlvmApi.BuildSelect(builder, reset, Code(MbedTlsNetConnectionReset), Code(failed), name + "_error");
+        return LlvmApi.BuildSelect(builder, EmitTlsIoResultIsWouldBlock(state, systemError, name + "_would_block"), Code(want), error, name + "_result");
+    }
+
+    /// <summary>
+    /// Sends bytes on a Linux socket: the number of bytes taken, or the negated error number. A plain
+    /// write to a connection the peer has reset raises SIGPIPE from the second one on, which ends the
+    /// program; the flag asks for the error only. Windows has no such signal: its send answers
+    /// SOCKET_ERROR.
+    /// </summary>
+    private static LlvmValueHandle EmitLinuxSocketSend(LlvmCodegenState state, LlvmValueHandle socket, LlvmValueHandle bytesAddress, LlvmValueHandle length, string name)
+    {
+        LlvmValueHandle none = LlvmApi.ConstInt(state.I64, 0, 0);
+        return EmitLinuxSyscall6(state, SyscallSendto, socket, bytesAddress, length, LlvmApi.ConstInt(state.I64, LinuxMessageNoSignal, 0), none, none, name);
     }
 
     private static LlvmValueHandle EmitMbedTlsSocketWriteCallbackBody(LlvmCodegenState state, LlvmValueHandle fn)
@@ -191,7 +233,7 @@ internal static partial class LlvmCodegen
         LlvmValueHandle bufferPtr = LlvmApi.BuildPtrToInt(builder, LlvmApi.GetParam(fn, 1), state.I64, "tls_mbed_write_buffer_ptr");
         LlvmValueHandle requestedBytes = LlvmApi.GetParam(fn, 2);
         LlvmValueHandle writeCount = IsLinuxFlavor(state.Flavor)
-            ? EmitLinuxSyscall(state, SyscallWrite, socket, bufferPtr, requestedBytes, "tls_mbed_write_syscall")
+            ? EmitLinuxSocketSend(state, socket, bufferPtr, requestedBytes, "tls_mbed_write_syscall")
             : LlvmApi.BuildSExt(builder,
                 EmitWindowsSend(state, socket, LlvmApi.GetParam(fn, 1), LlvmApi.BuildTrunc(builder, requestedBytes, state.I32, "tls_mbed_write_requested_i32"), "tls_mbed_write_send"),
                 state.I64,
@@ -212,8 +254,7 @@ internal static partial class LlvmCodegen
                 state.I32,
                 "tls_mbed_write_errno")
             : EmitWindowsWsaGetLastError(state, "tls_mbed_write_wsa_error");
-        LlvmValueHandle wouldBlock = EmitTlsIoResultIsWouldBlock(state, errorCode, "tls_mbed_write_would_block");
-        LlvmApi.BuildRet(builder, LlvmApi.BuildSelect(builder, wouldBlock, LlvmApi.ConstInt(state.I32, unchecked((ulong)MbedTlsWantWrite), 1), errorCode, "tls_mbed_write_result"));
+        LlvmApi.BuildRet(builder, EmitMbedTlsSocketError(state, errorCode, MbedTlsWantWrite, MbedTlsNetSendFailed, "tls_mbed_write"));
         return LlvmApi.ConstInt(state.I32, 0, 0);
     }
 
@@ -1023,7 +1064,7 @@ internal static partial class LlvmCodegen
         LlvmApi.BuildCondBr(builder, done, doneBlock, loopBodyBlock);
 
         LlvmApi.PositionBuilderAtEnd(builder, loopBodyBlock);
-        LlvmValueHandle sent = EmitLinuxSyscall(state, SyscallWrite, socket, LlvmApi.BuildLoad2(builder, state.I64, cursorSlot, "tcp_send_cursor_value"), remaining, "tcp_send_syscall");
+        LlvmValueHandle sent = EmitLinuxSocketSend(state, socket, LlvmApi.BuildLoad2(builder, state.I64, cursorSlot, "tcp_send_cursor_value"), remaining, "tcp_send_syscall");
         LlvmValueHandle sendFailed = LlvmApi.BuildICmp(builder, LlvmIntPredicate.Sle, sent, LlvmApi.ConstInt(state.I64, 0, 0), "tcp_send_failed");
         LlvmApi.BuildCondBr(builder, sendFailed, failBlock, updateBlock);
 

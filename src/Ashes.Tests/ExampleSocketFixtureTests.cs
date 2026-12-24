@@ -314,6 +314,161 @@ Ashes.IO.print(match await Ashes.Net.Tcp.connect("127.0.0.1")(8080) with
             expectedStdout: "closed\n").ConfigureAwait(false);
     }
 
+    /// <summary>
+    /// The server announces a record of 512 bytes, sends two of them and resets the connection: closing
+    /// a socket with unread data (most of the client's greeting) and no linger sends a reset.
+    /// </summary>
+    [Test]
+    public async Task Tls_connection_reset_inside_a_record_should_fail_the_handshake_with_the_reset()
+    {
+        const string source = """
+Ashes.IO.print(match await Ashes.Net.Tls.connect("127.0.0.1")(8080) with
+    | Ok(_) -> "connected"
+    | Error(err) -> err)
+""";
+
+        await RunSourceWithServerAsync(
+            source,
+            expectedClientCount: 1,
+            async client =>
+            {
+                await client.Client.ReceiveAsync(new byte[1]).ConfigureAwait(false);
+                await client.Client.SendAsync(new byte[] { 0x16, 0x03, 0x03, 0x02, 0x00, 0x02, 0x00 }).ConfigureAwait(false);
+                await Task.Delay(200).ConfigureAwait(false);
+                ResetConnection(client);
+            },
+            expectedStdout: "Ashes TLS handshake failed: NET - Connection was reset by peer\n").ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// A send whose connection was reset answers an error. The system's error number was taken for a
+    /// number of bytes sent, so the rest of the record was written too, and a second write to such a
+    /// connection raises SIGPIPE, which ended the program. A child of this process ignores that
+    /// signal, so the program is compiled first and run with the signal set back to its default.
+    /// </summary>
+    [Test]
+    public async Task Tls_send_after_the_peer_reset_the_connection_should_answer_an_error()
+    {
+        if (!OperatingSystem.IsLinux())
+        {
+            return;
+        }
+
+        string late = new('x', 1000);
+        string source = $"""
+Ashes.IO.print(match await Ashes.Net.Tls.connect("localhost")(8080) with
+    | Error(err) -> err
+    | Ok(sock) ->
+        match await Ashes.Net.Tls.receive(sock)(64) with
+            | Error(err) -> err
+            | Ok(text) ->
+                let _ = await Ashes.Task.sleep(600)
+                in
+                    match await Ashes.Net.Tls.send(sock)("{late}") with
+                        | Error(err) -> text + ": " + err
+                        | Ok(sent) -> text + ": sent " + Ashes.Text.fromInt(sent))
+""";
+
+        using var tlsHost = await TlsLoopbackTestHost.CreateAsync("localhost").ConfigureAwait(false);
+        await RunWithDefaultSignalsAsync(source, tlsHost.Configure, client => GreetAndResetAsync(client, tlsHost), "go: Ashes TLS send failed\n").ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// The first send after the reset takes the pending error; the second is the one that raised
+    /// SIGPIPE and ended the program. Both answer an error, and the program goes on.
+    /// </summary>
+    [Test]
+    public async Task Tcp_sends_after_the_peer_reset_the_connection_should_answer_errors()
+    {
+        if (!OperatingSystem.IsLinux())
+        {
+            return;
+        }
+
+        const string source = """
+let show sent =
+    match sent with
+        | Error(err) -> err
+        | Ok(count) -> "sent " + Ashes.Text.fromInt(count)
+
+Ashes.IO.print(match await Ashes.Net.Tcp.connect("127.0.0.1")(8080) with
+    | Error(err) -> err
+    | Ok(sock) ->
+        match await Ashes.Net.Tcp.receive(sock)(64) with
+            | Error(err) -> err
+            | Ok(text) ->
+                let _ = await Ashes.Task.sleep(600)
+                in
+                    let first = await Ashes.Net.Tcp.send(sock)("first")
+                    in
+                        let second = await Ashes.Net.Tcp.send(sock)("second")
+                        in text + ": " + show(first) + ", " + show(second))
+""";
+
+        await RunWithDefaultSignalsAsync(
+            source,
+            configure: null,
+            async client =>
+            {
+                await client.Client.SendAsync(Encoding.UTF8.GetBytes("go")).ConfigureAwait(false);
+                await Task.Delay(200).ConfigureAwait(false);
+                ResetConnection(client);
+            },
+            "go: Ashes.Net.Tcp.send() failed, Ashes.Net.Tcp.send() failed\n").ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Compiles the program, then starts the binary through env with SIGPIPE set back to its default
+    /// action: every child of a .NET process inherits it ignored, `ashes run` and its program included.
+    /// </summary>
+    private static async Task RunWithDefaultSignalsAsync(string source, Action<ProcessStartInfo>? configure, Func<TcpClient, Task> handleClientAsync, string expectedStdout)
+    {
+        using TcpListener listener = LoopbackPortLease.StartListener();
+        string sourcePath = Path.Combine(Path.GetTempPath(), "ashes-tests", Guid.NewGuid().ToString("N") + ".ash");
+        string programPath = Path.ChangeExtension(sourcePath, null);
+        Directory.CreateDirectory(Path.GetDirectoryName(sourcePath)!);
+        try
+        {
+            string port = ((IPEndPoint)listener.LocalEndpoint).Port.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            await File.WriteAllTextAsync(sourcePath, source.Replace("8080", port, StringComparison.Ordinal)).ConfigureAwait(false);
+            ProcessStartInfo compile = await CliTestHost.CreateStartInfoAsync("compile", sourcePath, "-o", programPath).ConfigureAwait(false);
+            (int compileExitCode, _, string compileStderr) = await RunCliAsync(compile, SocketTestConstants.CompileTimeout).ConfigureAwait(false);
+            compileExitCode.ShouldBe(0, compileStderr);
+
+            ProcessStartInfo run = new("/usr/bin/env") { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false };
+            run.ArgumentList.Add("--default-signal=PIPE");
+            run.ArgumentList.Add(programPath);
+            configure?.Invoke(run);
+            Task<Exception?> serverTask = RunServerAsync(listener, expectedClientCount: 1, handleClientAsync);
+            (int exitCode, string stdout, string stderr) = await RunCliAsync(run).ConfigureAwait(false);
+            Exception? serverException = await serverTask.ConfigureAwait(false);
+            serverException.ShouldBeNull(serverException?.ToString());
+            exitCode.ShouldBe(0, stderr);
+            stdout.ShouldBe(expectedStdout, stderr);
+        }
+        finally
+        {
+            TryDeleteFile(sourcePath);
+            TryDeleteFile(programPath);
+        }
+    }
+
+    private static async Task GreetAndResetAsync(TcpClient client, TlsLoopbackTestHost tlsHost)
+    {
+        using var stream = new SslStream(client.GetStream(), leaveInnerStreamOpen: true);
+        await stream.AuthenticateAsServerAsync(tlsHost.ServerCertificate).WaitAsync(SocketTestConstants.TlsHandshakeTimeout).ConfigureAwait(false);
+        await stream.WriteAsync(Encoding.UTF8.GetBytes("go")).ConfigureAwait(false);
+        await stream.FlushAsync().ConfigureAwait(false);
+        await Task.Delay(200).ConfigureAwait(false);
+        ResetConnection(client);
+    }
+
+    private static void ResetConnection(TcpClient client)
+    {
+        client.LingerState = new LingerOption(true, 0);
+        client.Client.Close();
+    }
+
     private static async Task RunSourceWithTlsServerAsync(string source, Func<SslStream, Task> handleClientAsync, string expectedStdout)
     {
         var tempPath = Path.Combine(Path.GetTempPath(), "ashes-tests", Guid.NewGuid().ToString("N") + ".ash");
@@ -441,14 +596,17 @@ Ashes.IO.print(match await Ashes.Net.Tcp.connect("127.0.0.1")(8080) with
         }
     }
 
-    private static async Task<(int ExitCode, string Stdout, string Stderr)> RunCliAsync(ProcessStartInfo startInfo)
+    private static Task<(int ExitCode, string Stdout, string Stderr)> RunCliAsync(ProcessStartInfo startInfo)
+        => RunCliAsync(startInfo, SocketTestConstants.ProcessExitTimeout);
+
+    private static async Task<(int ExitCode, string Stdout, string Stderr)> RunCliAsync(ProcessStartInfo startInfo, TimeSpan timeout)
     {
         using var process = Process.Start(startInfo)!;
         var stdoutTask = process.StandardOutput.ReadToEndAsync();
         var stderrTask = process.StandardError.ReadToEndAsync();
         try
         {
-            await process.WaitForExitAsync().WaitAsync(SocketTestConstants.ProcessExitTimeout).ConfigureAwait(false);
+            await process.WaitForExitAsync().WaitAsync(timeout).ConfigureAwait(false);
         }
         catch (TimeoutException ex)
         {
@@ -470,7 +628,7 @@ Ashes.IO.print(match await Ashes.Net.Tcp.connect("127.0.0.1")(8080) with
 
             var stdout = await stdoutTask.ConfigureAwait(false);
             var stderr = await stderrTask.ConfigureAwait(false);
-            throw new TimeoutException($"Compiled CLI process exceeded {SocketTestConstants.ProcessExitTimeout}.{Environment.NewLine}stdout:{Environment.NewLine}{stdout}{Environment.NewLine}stderr:{Environment.NewLine}{stderr}", ex);
+            throw new TimeoutException($"Compiled CLI process exceeded {timeout}.{Environment.NewLine}stdout:{Environment.NewLine}{stdout}{Environment.NewLine}stderr:{Environment.NewLine}{stderr}", ex);
 
         }
 

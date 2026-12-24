@@ -112,5 +112,14 @@ public sealed partial class Lowering
         int ownedTemp = NewTemp();
         Emit(new IrInst.LoadLocal(ownedTemp, argumentSlot));
         KeepOwnerBehindArenaValue(ownedTemp, Prune(parameterType), bodyTemp);
+
+        // The list holds the parameter's own reference and nothing else, so it goes to a caller that asks
+        // with the other owners (`let trimmedPair h = Pair2(first = "p", inner = trimmed(h), again =
+        // h)` called through a function a loop received): the caller got those of `trimmed` only, and
+        // the text was left behind on every call (GRC_NO_STRINGPARAMETERLISTHANDED).
+        if (Environment.GetEnvironmentVariable("GRC_NO_STRINGPARAMETERLISTHANDED") is null)
+        {
+            _ = _argumentRetainLists.Add((_inst, _generalRcOwnedSlots[^1].Slot));
+        }
     }
 }

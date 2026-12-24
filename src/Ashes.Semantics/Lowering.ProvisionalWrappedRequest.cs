@@ -130,7 +130,7 @@ public sealed partial class Lowering
             TypeRef resultType = Prune(keep.ResultType);
             if (ContainsUnresolvedLayoutType(resultType, [])
                 || ContainsUnresolvedLayoutType(Prune(functionResultType), [])
-                || !((TakesWrappedOwnFieldResult(resultType) && IsWrappedOwnFieldType(resultType)) || TakesClosureListOfOpenCall(resultType)))
+                || !((TakesWrappedOwnFieldResult(resultType) && IsWrappedOwnFieldType(resultType)) || TakesClosureListOfOpenCall(resultType) || TakesClosureTupleOfOpenCall(resultType)))
             {
                 bool kept = KeepsCountedResultOfOpenCall(keep, resultType, functionResultType);
                 RetireProvisionalRequest(keep.Request.MaskCellTemp);
@@ -164,6 +164,14 @@ public sealed partial class Lowering
     // (UnknownCalleeClosureListRequest): only a list the callee says it handed over is kept.
     private bool TakesClosureListOfOpenCall(TypeRef resultType)
         => CountedResultOfOpenCallEnabled && UnknownCalleeClosureListRequest(resultType) is not null;
+
+    // A tuple with a closure in it is asked for whole, as UnknownCalleeWholeTupleRequest asks for a
+    // known one (`match run(4)((made(2), "")) with | (f, _) -> f`, `run` a parameter making the pair for
+    // the call): the callee's answer says whether the tuple is the caller's. Left out, the tuple was
+    // nobody's, and the closure matched out of it and retained for the result leaked beside it
+    // (GRC_NO_TUPLEOFOPENCALL).
+    private bool TakesClosureTupleOfOpenCall(TypeRef resultType)
+        => Environment.GetEnvironmentVariable("GRC_NO_TUPLEOFOPENCALL") is null && TakesFreshClosureTuple(resultType);
 
     // Any other type a call takes over as it is asks for nothing: a call that knows it reads from
     // the closure whether its body answers a counted value, which is the caller's then

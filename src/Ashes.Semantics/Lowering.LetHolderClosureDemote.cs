@@ -79,6 +79,44 @@ public sealed partial class Lowering
             && capturesLet;
     }
 
+    // The returned closure literal captures neither the let nor anything made after it (`let expanded =
+    // expandCases(cases)(environment)([]) in given (prefix) -> prefix + render(cases)`): the
+    // function's result does not reach the let's value though its reach, a closure's, is unknown, and
+    // the references its cells took over are released at the let's end
+    // (GRC_NO_LETHOLDERCLOSUREWITHOUTLET).
+    private bool LetHolderClosureMissesLet(int pendingId, PendingTakenOverSettle settle)
+        => Environment.GetEnvironmentVariable("GRC_NO_LETHOLDERCLOSUREWITHOUTLET") is null
+            && !settle.BehindResultCopy
+            && settle.LetBinding is { } letBinding
+            && _letHolderClosureDemotes.TryGetValue(pendingId, out string? closureLabel)
+            && EveryCapturePredates(closureLabel, letBinding, new HashSet<string>(StringComparer.Ordinal));
+
+    private bool EveryCapturePredates(string closureLabel, Binding letBinding, HashSet<string> visiting)
+        => !visiting.Add(closureLabel)
+            || (_closureCaptureBindings.TryGetValue(closureLabel, out IReadOnlyList<(Binding? Binding, string? FunctionLabel)>? captures)
+                && _closureLayoutsByLabel.TryGetValue(closureLabel, out (IReadOnlyList<string> Captures, int Records) layout)
+                && layout.Records == 0
+                && layout.Captures.Count == captures.Count
+                && captures.All(capture => capture.Binding is { } binding
+                    && (binding is Binding.Env or Binding.EnvScheme
+                        || BoundBefore(binding, letBinding)
+                        || CanArenaReset(Prune(binding.Type))
+                        || (capture.FunctionLabel is { } functionLabel && EveryCapturePredates(functionLabel, letBinding, visiting)))));
+
+    // Slots are numbered in the order the names of a function's body are bound.
+    private static bool BoundBefore(Binding binding, Binding letBinding)
+        => SlotOfBinding(binding) is int slot
+            && SlotOfBinding(letBinding) is int letSlot
+            && slot < letSlot;
+
+    private static int? SlotOfBinding(Binding binding)
+        => binding switch
+        {
+            Binding.Local local => local.Slot,
+            Binding.Scheme scheme => scheme.Slot,
+            _ => null,
+        };
+
     // Every capture of the label's closure is the let itself, a value whose type cannot hold the
     // record's type, a value that predates the let, or a known function whose own captures are, recursively, the same.
     private bool ClosureCapturesHoldNoRecord(string closureLabel, Binding letBinding, TypeRef recordType, ref bool capturesLet, HashSet<string> visiting)

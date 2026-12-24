@@ -1297,7 +1297,8 @@ close-out from forcing an arena cell over a reference-counted tail, which nothin
   which the tuple copies the same way, borrows them too (`GRC_NO_COUNTEDTUPLECELLBORROW`). In an
   arena tuple a loop's `let` only takes apart again, the constructor borrows its pattern owners and
   an owned slot holds a reference of each until the next turn's tuple replaces it
-  (`GRC_NO_MATCHEDLETTUPLECELL`).
+  (`GRC_NO_MATCHEDLETTUPLECELL`). An arena cell only closures hold borrows its bindings whatever is
+  copied beside it: a copied closure takes references of its own (`GRC_NO_CLOSUREHELDCELLBORROWS`).
 - A reference-counted cell owns a reference of its tail, whatever names the tail
   (`GRC_NO_COUNTEDCELLLETTAIL`). The reference of a `let` that owns its list is duplicated
   (`(let ts = make(n) in t :: ts) :: built(n - 1)`); a loop parameter other than the one the cell
@@ -2191,6 +2192,11 @@ RC copy of a closure (`CopyOutClosure`) runs the closure's environment
 normalizer, which copies each capture into an owned value and attaches the
 dropper to the copy; an arena copy of a reference-counted closure shares the
 captures the original still owns and carries no dropper.
+Within one outermost copy each source environment is copied once: a normalizer that can copy
+several closures keeps a table from environments to copies, handed down through the third argument
+of `$env_normalize` and `__rcnorm_*`, and an environment met again gives a reference to its copy. So
+a captured closure of a fresh copy may have a count above 1; only the closure the copy answers is
+solely owned (`GRC_NO_SHAREDCLOSURECOPIES`).
 A closure that outlives the scope of a reference-counted `let` owner it captures (the result of
 its function or `let` chain, or an operation arm's post) is an RC closure whatever its body returns:
 its environment takes the owner over and an arena-owned capture beside it is copied in, both released
@@ -2429,7 +2435,8 @@ whose result takes a shallow copy-out (a string, or a cell of scalar fields) beh
 releases a consumed argument with its parts on the bit's arena branch, as a head-copying list
 copy-out does: the copy shares nothing with the argument, so a perform's list passed straight to a
 callee that returns one of its heads (`first(perform Fetch.get(Unit))`) no longer keeps that head
-(`GRC_NO_SHALLOWCOPYPARTS`). The owned branch keeps the spine-only release.
+(`GRC_NO_SHALLOWCOPYPARTS`), and so does a call whose result is a list of scalars
+(`GRC_NO_SCALARLISTCOPYPARTS`). The owned branch keeps the spine-only release.
 
 A reference handed over to a closure the caller cannot name, where the result's type has no place
 for the argument itself but may hold its parts (a fresh `List(Str)` passed to a `List((Str, Int))`

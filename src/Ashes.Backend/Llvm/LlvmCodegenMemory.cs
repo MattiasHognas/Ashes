@@ -2695,8 +2695,18 @@ internal static partial class LlvmCodegen
         bool runtimeManaged,
         bool declinedWhenShared)
     {
-        LlvmBuilderHandle builder = state.Target.Builder;
         LlvmValueHandle srcPtr = LoadTemp(state, srcTemp);
+        if (runtimeManaged)
+        {
+            EmitUncopiedCaptureCheck(state, srcPtr, declinedWhenShared);
+        }
+
+        if (runtimeManaged && state.ClosureCopyTable.Ptr != 0)
+        {
+            return EmitNestedClosureCopy(state, srcPtr);
+        }
+
+        LlvmBuilderHandle builder = state.Target.Builder;
 
         // Load fields from source closure
         LlvmValueHandle code = LoadMemory(state, srcPtr, 0, "copy_closure_code");
@@ -2720,11 +2730,6 @@ internal static partial class LlvmCodegen
             : LlvmApi.BuildSelect(builder, sourceIsArena,
                 LoadMemory(state, srcPtr, 24, "copy_closure_dropper"),
                 LlvmApi.ConstInt(state.I64, 0, 0), "copy_closure_borrowed_dropper");
-        if (runtimeManaged)
-        {
-            EmitUncopiedCaptureCheck(state, code, envPtr, dropper, declinedWhenShared);
-        }
-
         LlvmValueHandle newEnvPtr = EmitCopyOutClosureEnvironment(
             state, code, envPtr, envSize, dropper, runtimeManaged, out LlvmValueHandle newDropper);
         LlvmValueHandle closureSize = LlvmApi.ConstInt(state.I64, ClosureSizeBytes, 0);
@@ -2810,11 +2815,11 @@ internal static partial class LlvmCodegen
         // One shared helper dispatches on the closure's code to its environment normalizer: a
         // normalizer copies the closures its environment captured, so an inline dispatch chain in
         // every normalizer would grow with the square of the number of normalizers.
-        LlvmTypeHandle helperType = LlvmApi.FunctionType(state.I64, [state.I64, state.I64, state.I64, state.I64, state.I64]);
+        LlvmTypeHandle helperType = LlvmApi.FunctionType(state.I64, [state.I64, state.I64, state.I64, state.I64, state.I64, state.I64]);
         LlvmValueHandle dropper = LlvmApi.BuildLoad2(builder, state.I64, dropperSlot, "copy_closure_incoming_dropper");
         LlvmValueHandle newDropper = LlvmApi.BuildCall2(builder, helperType,
             GetOrEmitClosureEnvironmentNormalizeHelper(state, helperType),
-            [code, source, destination, size, dropper], "copy_closure_normalized_dropper");
+            [code, source, destination, size, dropper, LlvmApi.ConstInt(state.I64, 0, 0)], "copy_closure_normalized_dropper");
         LlvmApi.BuildStore(builder, newDropper, dropperSlot);
     }
 
@@ -2842,9 +2847,10 @@ internal static partial class LlvmCodegen
             LabelBlocks = new Dictionary<string, LlvmBasicBlockHandle>(StringComparer.Ordinal),
             FallthroughBlocks = [],
             IsEntry = false,
+            ClosureCopyTable = LlvmApi.GetParam(fn, 5),
         };
         LlvmApi.PositionBuilderAtEnd(builder, LlvmApi.AppendBasicBlockInContext(state.Target.Context, fn, "entry"));
-        EmitClosureEnvironmentNormalizeBody(helperState,
+        EmitClosureEnvironmentNormalizeBody(helperState, helperType,
             LlvmApi.GetParam(fn, 0), LlvmApi.GetParam(fn, 1), LlvmApi.GetParam(fn, 2), LlvmApi.GetParam(fn, 3), LlvmApi.GetParam(fn, 4));
         LlvmApi.PositionBuilderAtEnd(builder, savedBlock);
         return fn;
@@ -2852,8 +2858,10 @@ internal static partial class LlvmCodegen
 
     // Calls the environment normalizer of the closure whose code is `code` and returns the dropper
     // it answers; a closure without one has its environment copied word for word and keeps `dropper`.
+    // A normalizer that copies several closures is given a table when the caller has none.
     private static void EmitClosureEnvironmentNormalizeBody(
         LlvmCodegenState state,
+        LlvmTypeHandle helperType,
         LlvmValueHandle code,
         LlvmValueHandle source,
         LlvmValueHandle destination,
@@ -2861,7 +2869,7 @@ internal static partial class LlvmCodegen
         LlvmValueHandle dropper)
     {
         LlvmBuilderHandle builder = state.Target.Builder;
-        const string normalizerSuffix = "$env_normalize";
+        const string normalizerSuffix = ClosureNormalizerSuffix;
         LlvmTypeHandle normalizerType = LlvmApi.FunctionType(state.I64, [state.I64, state.I64, state.I64]);
         foreach ((string label, LlvmValueHandle normalizerFunction) in state.LiftedFunctions
             .Where(pair => pair.Key.EndsWith(normalizerSuffix, StringComparison.Ordinal)))
@@ -2882,9 +2890,19 @@ internal static partial class LlvmCodegen
                 code, closureCode, "copy_closure_has_normalizer");
             LlvmApi.BuildCondBr(builder, matches, normalizeBlock, nextBlock);
             LlvmApi.PositionBuilderAtEnd(builder, normalizeBlock);
+            if (state.Target.SharingClosureNormalizers.Contains(label))
+            {
+                LlvmBasicBlockHandle sharingBlock = ClosureCopyBlock(state, "start_sharing");
+                LlvmBasicBlockHandle tableBlock = ClosureCopyBlock(state, "has_table");
+                LlvmApi.BuildCondBr(builder, ClosureCopyIsZero(state, state.ClosureCopyTable, "closure_copy_outermost"), sharingBlock, tableBlock);
+                LlvmApi.PositionBuilderAtEnd(builder, sharingBlock);
+                LlvmApi.BuildRet(builder, EmitSharingNormalize(state, helperType, [code, source, destination, size, dropper]));
+                LlvmApi.PositionBuilderAtEnd(builder, tableBlock);
+            }
+
             LlvmApi.BuildRet(builder, LlvmApi.BuildCall2(builder, normalizerType,
                 normalizerFunction,
-                [source, destination, LlvmApi.ConstInt(state.I64, 0, 0)],
+                [source, destination, state.ClosureCopyTable],
                 "copy_closure_normalizer_call"));
             LlvmApi.PositionBuilderAtEnd(builder, nextBlock);
         }
