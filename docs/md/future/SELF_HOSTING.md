@@ -151,13 +151,14 @@ Order: 8c, 11, 4, 10, then 8c-async and 8c-other; 8b and 8d go beyond stage 0 an
 
 ## Stage-0 rules awaiting a stage-1 port
 
-The stage-0 rules of batch 14 (`b028cd28..fa4a79f9`) and batch 15 (`02733f5e..aab2333a`), none
-of which stage 1 has. Each rule has a compile-time off-switch, `GRC_NO_<NAME>`, read from the
-environment of the C# compiler; searching `src/Ashes.Semantics` for the switch finds the rule, and
-the file named in the third column is where it lives. The third column gives what the rule's
-author recorded for the port; "no note" means nothing was recorded and the port is derived from
-the stage-0 rule, its source comment and its tests under `tests/`. The batch-15 tables say instead
-"port note derived from the code" where the port need was read from the rule's code and comment.
+The stage-0 rules of batch 14 (`b028cd28..fa4a79f9`) and batch 15 (from `02733f5e`), none of which
+stage 1 has, and behind them an index of the older rules by the file that reads their switch. Each
+rule has a compile-time off-switch, `GRC_NO_<NAME>`, read from the environment of the C# compiler;
+searching `src` for the switch finds the rule, and the file named in the third column is where it
+lives. The third column gives what the rule's author recorded for the port; "no note" means nothing
+was recorded and the port is derived from the stage-0 rule, its source comment and its tests under
+`tests/`. The batch-15 tables say instead "port note derived from the code" where the port need was
+read from the rule's code and comment.
 
 The batch-15 tables start each entry with what the rule fixes: a crash, wrong output or a hang
 (port these first), a leak, or a growth in time or memory. Within a table the crash fixes come
@@ -270,29 +271,29 @@ first.
 | `GRC_NO_ASYNCCALLEECONTRACT` | Leak. A function an `async` body calls, and a lambda written inside the body, keeps the ownership contract of ordinary code; only the body itself is placed by the coroutine rules. Before, every function reachable from an `async` body was lowered as coroutine code for all its callers and left each list it built to nobody | Stage 1 has no coroutine bodies yet. When it gets them: do not carry a "may run inside a coroutine" effect over the call graph (`Lowering.CoroutineEffects.cs` still computes the set, `ComputeLiveHandlerEffects` no longer reads it); switch the contract off only while lowering the body |
 | `GRC_NO_ASYNCBODYCLOSURERULES` | Leak. A closure a call returns is asked for whole in a task body under the contract, and kept in an owned slot the body releases (the frame dropper when the task ends suspended) | One predicate: `DeclinesClosureRulesInTaskBody` replaces the body decline in `RequestsWholeClosureResult`. Port after `GRC_NO_ASYNCBODYCONTRACT`; no frame case for functions is needed, the owned slot is a contract-owned frame word |
 | `GRC_NO_ASYNCLOOPCONTRACT` | Leak, and memory linear in the number of turns. The looping coroutine of an async `let recursive` helper is lowered as an ordinary loop under the contract: context from the helper's parameter facts, parameters placed and normalized at entry, counted back edges, exit releases behind the independent result | Port as one piece (`EnterAsyncLoopParameters`, `FinishAsyncLoopResult`, `OwnLoopParametersOfFrame` in `Lowering.AsyncBodyContract.cs`). Three parts are crash guards: the reclaim of the counted back edge carries the coroutine-loop flag (two raced loops crashed without it), a parameter the body never reads starts zero and inactive (`awaiting_helper_keeps_owned_backedge_values.ash` crashed), and a saved parameter is a frame word guarded by its active word |
-| `GRC_NO_ASYNCLOOPPARAMETERTYPES` | Leak, one record a turn. The looping coroutine of an async `let recursive` helper binds the parameters itself, so `RecordTcoParamIdentity`, which fills `TcoContext.ParamTypes` while an ordinary loop's lambda chain is lowered, never ran for it, and every rule asking for a parameter's type by its position (`BackEdgeCopiesListSuccessor`, `BackEdgeNormalizesListParameter`, `BackEdgeNormalizesRecordParameter`, `IsReleasableAffineConsElement` and the others reading `ParamTypes`) answered as for an unknown type. A cell consed onto a list parameter in one arm only (`go(i - 1)(s)(s :: kept)` beside `go(i - 1)(s)(kept)`) was then not a cell the back edge copies: it retained its head and the copy retained it again. `RecordAsyncLoopParameterTypes` records each parameter's type from its binding before the placements are decided. Stage 1: record the types where the looping coroutine binds its parameters. |
-| `GRC_NO_AWAITEDOPERATIONTEXT` | Leak, one cell a send; a keep-alive server grows by its response for every request. In `LowerAwait`, when the operand's last instruction is the runtime operation creating the awaited task (TCP or TLS send, HTTP get or post, TCP or TLS connect, TLS handshake), each text operand that is a newly produced reference-counted temp is released behind the `AwaitTask` or `RunTask` (the consumed-operand release reading builtins use). The temp is live across the suspension, so it is a saved temp the body releases and the frame dropper owns it. Stage 1: same place, same test of the temp ownership fact. |
-| `GRC_NO_TASKOWNEDTEXT` | Leak, one cell a send. A leaf operation task is allocated with two owned text words behind its header (`TaskStructLayout.OwnedTextWords`, zeroed; the frame size covers them, so a spawn's frame copy carries them). Where lowering creates a TCP or TLS send, an HTTP get or post, or a TCP or TLS connect task, each text operand that is a newly produced reference-counted temp is stored in an owned word, its fact becomes transferred, and the task's `FrameDropper` word gets the address of one synthesized function (`__operation_text_drop`) that releases and clears every owned word still set. The scheduler already calls that word at completion and at cancel. Stage 1: the same two words in the leaf constructor, the same store at the six creation sites, one shared dropper. |
-| `GRC_NO_COMPLETEDWAITERSKIP` | Wrong result and a hang (backend, read at compile time). In the scheduler run loop a completed task is delivered to its waiter only while the waiter is not itself `StateCompleted`; otherwise the loop continues. Without it a cancelled race loser, found complete later, overwrote the finished race composite's result with its `Ok(0)` and enqueued it again. Stage 1: the same test at the head of the deliver block of the run loop, all targets. |
-| `GRC_NO_FORKEDCHILDQUEUEDONCE` | Wrong result and a crash (backend). `fork` sets `SchedulerFlagForked` (bit 2 of the flag word) on the child before it enqueues it; every place that enqueues a task another task starts to wait for (the suspend phase, the child loop of an `all` / `race` composite, the scope start) skips the enqueue when the task carries the bit and has not completed. The sleep task constructor must zero its scheduler fields. Stage 1: same bit, same three sites, same zeroing. |
-| `GRC_NO_LOOPFORKSCOPE` | Crash and wrong result. An async loop that forked got a task group of its own, whose end read the loop's bare result as a `Result`: an Int, Float or Bool result ended the program, a child's error took the place of the value. `Lowering.TaskForks.cs`: a helper binding carries its arity and whether its body forks (`CoroutineHelperShape`, a walk over the body that stops at lambdas and nested `async`, enters the bodies of nested loops, and resolves `fork` through the scope and the module alias); a loop's task never gets a scope composite, an `async` body gets one when that walk over it is true (a loop it captured and calls counts), and such a body is lowered as a suspending one even without an `await`. A saturated call of a forking loop outside a coroutine body is refused. A local of the loop (parameter or round binding, not a capture) the forked expression names is copied into the arena if it is reference-counted and its deep copy is complete, and the expression is lowered over the copy. Not under the switch: the backend's `fork` walks the `Waiter` words up to the first scope composite and marks each task on the way interleaved, and the scope-release analysis of the state machine takes a `ForkScopedTask` for an await. Stage 1: the same walk and binding shape, the same three sites in the task lowering, the walk in the `fork` emission of IrCodegen, the extra case in the save analysis. |
-| `GRC_NO_UNSTARTEDTASKSLOT` | Leak, one cell a task never started. A `let` whose value is an operation task that was handed a text (the last instruction of the value is the store of the teardown word), and whose name occurs in the body only as the operand of an `await` outside every lambda, nested `async`, `handle` and `perform`, or not at all, stores the task in a second local registered as an owned slot with `UnstartedTask` set and the type of an inline value, so every rule deciding by the slot's type skips it. Its release (`EmitUnstartedTaskSlotDrop`): if the slot is set, clear it, and if the task's state is not completed call `__operation_text_drop` on the task. It is emitted where owned slots are released, first at every back edge that captured the slot, and at the `let`'s scope end before the arena range is given back. Stage 1: the same slot kind, the same three release points. |
-| `GRC_NO_OPERATIONTASKKEEPSTEXT` | Use after release: wrong bytes sent, a crash on a large text (lifetime placement). In the alias propagation of the placement pass, the target of an instruction creating an operation task (TCP or TLS send, HTTP get or post, TCP or TLS connect, TLS handshake, TLS server handshake) is an alias of an owner when one of its text operands is, and so is the target of `spawn`, `all`, `race`, `fork` and `join` when its task, list or handle operand is. The owner's release then lands behind the last use of the task (the `AwaitTask` or `RunTask`) instead of behind its creation. Stage 1: the same cases in its alias propagation. |
-| `GRC_NO_OPERATIONTASKRETAINSTEXT` | Use after release: a task returned out of the scope of the name its text is bound to read freed bytes. Where `HandTextsToOperationTask` meets a text operand whose fact is reference-counted but not newly produced, it tests the pointer at run time (`IsReferenceCounted`), retains the text and stores it in the next owned word; the shared teardown releases it. Stage 1: the same branch at the six creation sites. With this rule and `GRC_NO_OPERATIONTASKKEEPSTEXT` each alone covering a named text awaited in place, a test shows the second only with the first switched off as well. |
-| `GRC_NO_ABANDONEDFRAMETEARDOWN` | Leak, every owned word of a task still suspended at a normal program end (backend, read at compile time). In the drain block of the outermost scheduler run, before the ready queue and the parked list are zeroed: for each task on the parked list (linked through `ReadyNext`), walk from it along `Waiter` while the task is non-null and its state is not completed, calling its `FrameDropper` word when set. Stage 1: the same two nested loops in its run epilogue. |
-| `GRC_NO_VIEWINGCALLRESULT` | Wrong result (a read of released bytes, seen under RC poison 2). The walk that decides whether a scope's result may view a bound value (`ResultMayViewCallArgument`) answered no for a body that is the viewing builtin's call itself (`let s = .. in Ashes.Byte.fromText(s)`, `Ashes.Text.uncons(s)`, `unconsText`, `subView`), so the result was not copied before the binding's release. It answers yes when the body is a saturated call to one of the four with the bound name as its viewed argument. Stage 1: the same case in its walk, if it binds a viewing builtin's new argument by a let of its own. |
-| `GRC_NO_TEXTREADASBYTES` | Use after release: an arm, a branch, a cell's field or a loop's next state answering `Ashes.Byte.fromText(s)`, `s` matched out of a value the scope releases (`match ls(i) with \| s :: _ -> Ashes.Byte.fromText(s)`). The Bytes value is the text's own cell, and who hands a text on takes a reference to it by the expression being a name; the call was none. The readers that ask which variable a value is (`ResultThroughLetAliases`, `VariableTheValueIs`, `CollectBorrowedRuntimeOwnersInto`) look through the call. Stage 1: the same look through `fromText` in its readers. |
-| `GRC_NO_ONEARMPARAMETERJOIN` | Double release: `let a = (match pr(i) with \| (_, x) -> st) in loop(..)(a)`, `st` a loop's counted parameter of any heap type. A match of one arm answering the parameter is a join of borrowed parameters like one of two arms, but the rule taking a reference per arm (`GRC_NO_JOINOFBORROWEDPARAMETERS`) asked for two arms; the join was counted without a reference, the let took it for its own and the back edge released the state twice. The rule and the join normalization accept one arm. Stage 1: the same, if its rule counts arms. |
-| `GRC_NO_CLOSUREHANDEDBACKRETAINED` | Double release: `loop(i + 1)(n)(step(i)(st))`, `step` answering the closure it was lent. The owned slot of an arena-kept closure parameter took every counted call result for a reference the call brought (`GRC_NO_SUCCESSORBRINGSCLOSUREREFERENCE`); in the first round it so owned the reference the loop's caller holds. The back edge asks at run time whether the result is the call's own argument or a closure parameter of the round, and whether the call was handed a reference to it (bit 0 of its argument flag); without one, the slot retains the closure. Stage 1: the same test, if its loops keep a slot beside a closure parameter. |
-| `GRC_NO_PARTCAPTUREBORROWSOWNER` | Use after release: an arena closure in a record, tuple or constructor over a part of a counted let (`let x = mk(i) in let s = x.name in Run(.., go = given (u) -> s)`). A closure literal capturing `x` marks it as borrowed, so its release waits for the counted copy of the result (`GRC_NO_ARENACLOSUREOWNERKEPT`); capturing `s`, an arena binding that lends `x`'s part, marked nothing. The capture marks every counted owner the binding borrows from, in the same frame. Stage 1: the same, if its closures mark the owners they capture. |
-| `GRC_NO_SUCCESSORVIEWOFROUNDOWNER` | Use after release: a loop parameter kept in the arena (a mutually recursive group with an accumulator) handed a view into a counted value the round releases at the back edge (`pong(i + 1)(Ashes.Byte.subView(x)(0)(2))`, the tail of an `unconsText` of a let). The view is copied into a counted text of its own where the argument is evaluated, found by walking backwards from the argument through locals, cell reads and viewing instructions to the slot of a live counted owner. A view of the loop's own parameter is not copied. Stage 1: the same copy, if its groups keep a parameter in the arena. |
-| `GRC_NO_CAPTURESVIEWSUBJECT` | Use after release and a leak, one text a match of a subject built in place. The groups `Ashes.Internal.Regex.capturesFrom(code)(subject)(start)` returns are views of the subject, its second argument, and neither place that knows the viewing builtins named it. The list of viewing builtins now gives each one's arity and the index of the viewed argument (`ViewingBuiltin`, `ViewingIntrinsic`: 0 for the four others, 1 here), so a new subject is bound by a let of its own; an argument in front of the viewed one that may produce a value is bound before it, which keeps the evaluation order. The alias propagation of the placement pass makes the target of `RegexCaptures` a view alias when its subject is an alias, as for `BytesSubView`, so the subject's release lands behind the last read of a group. Stage 1: the same case in its alias propagation, and the index in its list if it binds a viewing builtin's new argument. |
-| `GRC_NO_TASKBODYVIEWCOPY` | Leak, one text per split of a text produced in place in a task body (`match Ashes.Text.uncons(label(n)) with ...`). A body under the ownership contract binds a viewing builtin's new argument by a let of its own and copies a scope result that may view a value before releasing the value, as a function does; both were declined in every task body, the binding because of the fault `GRC_NO_VIEWINGCALLRESULT` names. Stage 1: nothing to port while its task bodies follow the older rules. |
-| `GRC_NO_ASYNCLOOPTURNOWNERS` | Leak, one text a turn of an async `let recursive` loop that splits a text produced in place and reads the tail after an await (`match Ashes.Text.uncons(label(i)) with \| Some((_, rest)) -> match await t with \| Ok(_) -> go(i - 1)(acc + rest)`). The loop context of a coroutine loop under the contract records the ownership-scope depth at its entry, and the back edge releases the values of the scopes above it whose result may view them (their scope-end release carries no owner slot, so placement does not move it in front of the jump); every other turn owner is left to its placed scope-end release. Stage 1: nothing to port while its coroutine loops follow the older rules. |
-| `GRC_NO_UNSTARTEDTASKCHOSEN` | Leak, one text a task not chosen: `await (if c then t else o)` starts one of two bound operation tasks and the other is never started. The scan deciding whether a bound task may be kept in an unstarted-task slot (`AwaitedInPlaceOrUnused`) counts the name as awaited where it is the whole result of a branch of an `if` or of an arm of a `match` that is the operand of an `await` of the same body, at any depth of such choices (`CountChosenAwaitOperands`); conditions, scrutinees, guards and branches that are not a bare name are scanned as before. The slot and its release are those of `GRC_NO_UNSTARTEDTASKSLOT`. Stage 1: the same case in the scan, nothing else. |
-| (test runner) | The cancelled-send test uses `// tcp-server: hold` (the fixture keeps the accepted connection open, unread, until the program has ended). A test runner written in Ashes needs the directive too. |
-| `GRC_NO_OLDERRULEBODYARENARESULT` | Leak, and a read of a released cell (crash). In a task body outside the contract (the await-free body, lowered inline with the coroutine flag set) the final argument of a call carries the arena-result request when the result type is not a function, cannot be arena-reset as a scalar, has a resolved layout and can be normalized into the arena; the call-result classification then drops the static runtime-managed claim and the verified-runtime-managed claim for that result. Stage 1: same predicate at the two applied-call sites and in the result classification. |
-| `GRC_NO_NESTEDTASKBODYOLDERRULES` | Leak, one cell a call. `Ashes.Task.task(build(n))` awaited inside an async body: the await-free body is lowered inline and keeps to the older rules, but it was still marked as part of the suspending body around it, which follows the contract, so its calls did not carry the arena-result request of `GRC_NO_OLDERRULEBODYARENARESULT`. The contract flag is now off while an await-free body is lowered. Stage 1: the same reset where it lowers a completed task's value. |
+| `GRC_NO_ASYNCLOOPPARAMETERTYPES` | Leak, one record a turn. The looping coroutine of an async `let recursive` helper binds the parameters itself, so `RecordTcoParamIdentity`, which fills `TcoContext.ParamTypes` while an ordinary loop's lambda chain is lowered, never ran for it, and every rule asking for a parameter's type by its position (`BackEdgeCopiesListSuccessor`, `BackEdgeNormalizesListParameter`, `BackEdgeNormalizesRecordParameter`, `IsReleasableAffineConsElement` and the others reading `ParamTypes`) answered as for an unknown type. A cell consed onto a list parameter in one arm only (`go(i - 1)(s)(s :: kept)` beside `go(i - 1)(s)(kept)`) was then not a cell the back edge copies: it retained its head and the copy retained it again. `RecordAsyncLoopParameterTypes` records each parameter's type from its binding before the placements are decided. | Record the types where the looping coroutine binds its parameters. |
+| `GRC_NO_AWAITEDOPERATIONTEXT` | Leak, one cell a send; a keep-alive server grows by its response for every request. In `LowerAwait`, when the operand's last instruction is the runtime operation creating the awaited task (TCP or TLS send, HTTP get or post, TCP or TLS connect, TLS handshake), each text operand that is a newly produced reference-counted temp is released behind the `AwaitTask` or `RunTask` (the consumed-operand release reading builtins use). The temp is live across the suspension, so it is a saved temp the body releases and the frame dropper owns it. | Same place, same test of the temp ownership fact. |
+| `GRC_NO_TASKOWNEDTEXT` | Leak, one cell a send. A leaf operation task is allocated with two owned text words behind its header (`TaskStructLayout.OwnedTextWords`, zeroed; the frame size covers them, so a spawn's frame copy carries them). Where lowering creates a TCP or TLS send, an HTTP get or post, or a TCP or TLS connect task, each text operand that is a newly produced reference-counted temp is stored in an owned word, its fact becomes transferred, and the task's `FrameDropper` word gets the address of one synthesized function (`__operation_text_drop`) that releases and clears every owned word still set. The scheduler already calls that word at completion and at cancel. | The same two words in the leaf constructor, the same store at the six creation sites, one shared dropper. |
+| `GRC_NO_COMPLETEDWAITERSKIP` | Wrong result and a hang (backend, read at compile time). In the scheduler run loop a completed task is delivered to its waiter only while the waiter is not itself `StateCompleted`; otherwise the loop continues. Without it a cancelled race loser, found complete later, overwrote the finished race composite's result with its `Ok(0)` and enqueued it again. | The same test at the head of the deliver block of the run loop, all targets. |
+| `GRC_NO_FORKEDCHILDQUEUEDONCE` | Wrong result and a crash (backend). `fork` sets `SchedulerFlagForked` (bit 2 of the flag word) on the child before it enqueues it; every place that enqueues a task another task starts to wait for (the suspend phase, the child loop of an `all` / `race` composite, the scope start) skips the enqueue when the task carries the bit and has not completed. The sleep task constructor must zero its scheduler fields. | Same bit, same three sites, same zeroing. |
+| `GRC_NO_LOOPFORKSCOPE` | Crash and wrong result. An async loop that forked got a task group of its own, whose end read the loop's bare result as a `Result`: an Int, Float or Bool result ended the program, a child's error took the place of the value. `Lowering.TaskForks.cs`: a helper binding carries its arity and whether its body forks (`CoroutineHelperShape`, a walk over the body that stops at lambdas and nested `async`, enters the bodies of nested loops, and resolves `fork` through the scope and the module alias); a loop's task never gets a scope composite, an `async` body gets one when that walk over it is true (a loop it captured and calls counts), and such a body is lowered as a suspending one even without an `await`. A saturated call of a forking loop outside a coroutine body is refused. A local of the loop (parameter or round binding, not a capture) the forked expression names is copied into the arena if it is reference-counted and its deep copy is complete, and the expression is lowered over the copy. Not under the switch: the backend's `fork` walks the `Waiter` words up to the first scope composite and marks each task on the way interleaved, and the scope-release analysis of the state machine takes a `ForkScopedTask` for an await. | The same walk and binding shape, the same three sites in the task lowering, the walk in the `fork` emission of IrCodegen, the extra case in the save analysis. |
+| `GRC_NO_UNSTARTEDTASKSLOT` | Leak, one cell a task never started. A `let` whose value is an operation task that was handed a text (the last instruction of the value is the store of the teardown word), and whose name occurs in the body only as the operand of an `await` outside every lambda, nested `async`, `handle` and `perform`, or not at all, stores the task in a second local registered as an owned slot with `UnstartedTask` set and the type of an inline value, so every rule deciding by the slot's type skips it. Its release (`EmitUnstartedTaskSlotDrop`): if the slot is set, clear it, and if the task's state is not completed call `__operation_text_drop` on the task. It is emitted where owned slots are released, first at every back edge that captured the slot, and at the `let`'s scope end before the arena range is given back. | The same slot kind, the same three release points. |
+| `GRC_NO_OPERATIONTASKKEEPSTEXT` | Use after release: wrong bytes sent, a crash on a large text (lifetime placement). In the alias propagation of the placement pass, the target of an instruction creating an operation task (TCP or TLS send, HTTP get or post, TCP or TLS connect, TLS handshake, TLS server handshake) is an alias of an owner when one of its text operands is, and so is the target of `spawn`, `all`, `race`, `fork` and `join` when its task, list or handle operand is. The owner's release then lands behind the last use of the task (the `AwaitTask` or `RunTask`) instead of behind its creation. | The same cases in its alias propagation. |
+| `GRC_NO_OPERATIONTASKRETAINSTEXT` | Use after release: a task returned out of the scope of the name its text is bound to read freed bytes. Where `HandTextsToOperationTask` meets a text operand whose fact is reference-counted but not newly produced, it tests the pointer at run time (`IsReferenceCounted`), retains the text and stores it in the next owned word; the shared teardown releases it. | The same branch at the six creation sites. With this rule and `GRC_NO_OPERATIONTASKKEEPSTEXT` each alone covering a named text awaited in place, a test shows the second only with the first switched off as well. |
+| `GRC_NO_ABANDONEDFRAMETEARDOWN` | Leak, every owned word of a task still suspended at a normal program end (backend, read at compile time). In the drain block of the outermost scheduler run, before the ready queue and the parked list are zeroed: for each task on the parked list (linked through `ReadyNext`), walk from it along `Waiter` while the task is non-null and its state is not completed, calling its `FrameDropper` word when set. | The same two nested loops in its run epilogue. |
+| `GRC_NO_VIEWINGCALLRESULT` | Wrong result (a read of released bytes, seen under RC poison 2). The walk that decides whether a scope's result may view a bound value (`ResultMayViewCallArgument`) answered no for a body that is the viewing builtin's call itself (`let s = .. in Ashes.Byte.fromText(s)`, `Ashes.Text.uncons(s)`, `unconsText`, `subView`), so the result was not copied before the binding's release. It answers yes when the body is a saturated call to one of the four with the bound name as its viewed argument. | The same case in its walk, if it binds a viewing builtin's new argument by a let of its own. |
+| `GRC_NO_TEXTREADASBYTES` | Use after release: an arm, a branch, a cell's field or a loop's next state answering `Ashes.Byte.fromText(s)`, `s` matched out of a value the scope releases (`match ls(i) with \| s :: _ -> Ashes.Byte.fromText(s)`). The Bytes value is the text's own cell, and who hands a text on takes a reference to it by the expression being a name; the call was none. The readers that ask which variable a value is (`ResultThroughLetAliases`, `VariableTheValueIs`, `CollectBorrowedRuntimeOwnersInto`) look through the call. | The same look through `fromText` in its readers. |
+| `GRC_NO_ONEARMPARAMETERJOIN` | Double release: `let a = (match pr(i) with \| (_, x) -> st) in loop(..)(a)`, `st` a loop's counted parameter of any heap type. A match of one arm answering the parameter is a join of borrowed parameters like one of two arms, but the rule taking a reference per arm (`GRC_NO_JOINOFBORROWEDPARAMETERS`) asked for two arms; the join was counted without a reference, the let took it for its own and the back edge released the state twice. The rule and the join normalization accept one arm. | The same, if its rule counts arms. |
+| `GRC_NO_CLOSUREHANDEDBACKRETAINED` | Double release: `loop(i + 1)(n)(step(i)(st))`, `step` answering the closure it was lent. The owned slot of an arena-kept closure parameter took every counted call result for a reference the call brought (`GRC_NO_SUCCESSORBRINGSCLOSUREREFERENCE`); in the first round it so owned the reference the loop's caller holds. The back edge asks at run time whether the result is the call's own argument or a closure parameter of the round, and whether the call was handed a reference to it (bit 0 of its argument flag); without one, the slot retains the closure. | The same test, if its loops keep a slot beside a closure parameter. |
+| `GRC_NO_PARTCAPTUREBORROWSOWNER` | Use after release: an arena closure in a record, tuple or constructor over a part of a counted let (`let x = mk(i) in let s = x.name in Run(.., go = given (u) -> s)`). A closure literal capturing `x` marks it as borrowed, so its release waits for the counted copy of the result (`GRC_NO_ARENACLOSUREOWNERKEPT`); capturing `s`, an arena binding that lends `x`'s part, marked nothing. The capture marks every counted owner the binding borrows from, in the same frame. | The same, if its closures mark the owners they capture. |
+| `GRC_NO_SUCCESSORVIEWOFROUNDOWNER` | Use after release: a loop parameter kept in the arena (a mutually recursive group with an accumulator) handed a view into a counted value the round releases at the back edge (`pong(i + 1)(Ashes.Byte.subView(x)(0)(2))`, the tail of an `unconsText` of a let). The view is copied into a counted text of its own where the argument is evaluated, found by walking backwards from the argument through locals, cell reads and viewing instructions to the slot of a live counted owner. A view of the loop's own parameter is not copied. | The same copy, if its groups keep a parameter in the arena. |
+| `GRC_NO_CAPTURESVIEWSUBJECT` | Use after release and a leak, one text a match of a subject built in place. The groups `Ashes.Internal.Regex.capturesFrom(code)(subject)(start)` returns are views of the subject, its second argument, and neither place that knows the viewing builtins named it. The list of viewing builtins now gives each one's arity and the index of the viewed argument (`ViewingBuiltin`, `ViewingIntrinsic`: 0 for the four others, 1 here), so a new subject is bound by a let of its own; an argument in front of the viewed one that may produce a value is bound before it, which keeps the evaluation order. The alias propagation of the placement pass makes the target of `RegexCaptures` a view alias when its subject is an alias, as for `BytesSubView`, so the subject's release lands behind the last read of a group. | The same case in its alias propagation, and the index in its list if it binds a viewing builtin's new argument. |
+| `GRC_NO_TASKBODYVIEWCOPY` | Leak, one text per split of a text produced in place in a task body (`match Ashes.Text.uncons(label(n)) with ...`). A body under the ownership contract binds a viewing builtin's new argument by a let of its own and copies a scope result that may view a value before releasing the value, as a function does; both were declined in every task body, the binding because of the fault `GRC_NO_VIEWINGCALLRESULT` names. | Nothing to port while its task bodies follow the older rules. |
+| `GRC_NO_ASYNCLOOPTURNOWNERS` | Leak, one text a turn of an async `let recursive` loop that splits a text produced in place and reads the tail after an await (`match Ashes.Text.uncons(label(i)) with \| Some((_, rest)) -> match await t with \| Ok(_) -> go(i - 1)(acc + rest)`). The loop context of a coroutine loop under the contract records the ownership-scope depth at its entry, and the back edge releases the values of the scopes above it whose result may view them (their scope-end release carries no owner slot, so placement does not move it in front of the jump); every other turn owner is left to its placed scope-end release. | Nothing to port while its coroutine loops follow the older rules. |
+| `GRC_NO_UNSTARTEDTASKCHOSEN` | Leak, one text a task not chosen: `await (if c then t else o)` starts one of two bound operation tasks and the other is never started. The scan deciding whether a bound task may be kept in an unstarted-task slot (`AwaitedInPlaceOrUnused`) counts the name as awaited where it is the whole result of a branch of an `if` or of an arm of a `match` that is the operand of an `await` of the same body, at any depth of such choices (`CountChosenAwaitOperands`); conditions, scrutinees, guards and branches that are not a bare name are scanned as before. The slot and its release are those of `GRC_NO_UNSTARTEDTASKSLOT`. | The same case in the scan, nothing else. |
+| (test runner) | The cancelled-send test uses `// tcp-server: hold` (the fixture keeps the accepted connection open, unread, until the program has ended). | A test runner written in Ashes needs the directive too |
+| `GRC_NO_OLDERRULEBODYARENARESULT` | Leak, and a read of a released cell (crash). In a task body outside the contract (the await-free body, lowered inline with the coroutine flag set) the final argument of a call carries the arena-result request when the result type is not a function, cannot be arena-reset as a scalar, has a resolved layout and can be normalized into the arena; the call-result classification then drops the static runtime-managed claim and the verified-runtime-managed claim for that result. | Same predicate at the two applied-call sites and in the result classification. |
+| `GRC_NO_NESTEDTASKBODYOLDERRULES` | Leak, one cell a call. `Ashes.Task.task(build(n))` awaited inside an async body: the await-free body is lowered inline and keeps to the older rules, but it was still marked as part of the suspending body around it, which follows the contract, so its calls did not carry the arena-result request of `GRC_NO_OLDERRULEBODYARENARESULT`. The contract flag is now off while an await-free body is lowered. | The same reset where it lowers a completed task's value. |
 | `GRC_NO_ASYNCBODYCONTRACT` | Leak. A suspending task body follows the ownership contract: owned slots, released behind a result made independent as at a function's return, the result copied into the task's region and its original released; the frame dropper releases an owned slot saved across an await when the task ends suspended. Not in a body without an await, an async loop helper, or a body a parallel worker may create | Stage 1 has no coroutine bodies yet. Port with them: finish the body like a function (`FinishAsyncBodyResult` in `Lowering.AsyncBodyContract.cs`), and give the frame dropper the body's owned slots (`OwnContractSlotsOfFrame`). Two parts guard against a double release and must be ported with it: a saved word is frame-owned only when the body itself releases it (`DisownSavedWordsTheBodyNeverReleases`; a borrowed view of an owned text is counted too, and was released twice on cancel), and the let that binds a viewing builtin's new argument is not added in a body (`BindViewedBuiltinArgument`; test `async_views_of_owned_text_held_across_an_await.ash` aborts without it). The rules that still decline in a body each say what they protect |
 | `GRC_NO_EMPTYTASKRESULTLIST` | Crash. The release of a reference-counted list behind the region copy of a suspending task's result tests for the empty list | Port with the coroutine result copy (`NormalizeCoroutineResultToRegion` in `Lowering.Builtins.cs`) |
 | `GRC_NO_TASKRESULTLISTCELLS` | Leak. That release walks the list cell by cell, stopping at a cell something else holds, where it freed the first cell only | Same place; the copy is complete for the list kinds it accepts, so the ordinary list release applies |
@@ -333,8 +334,7 @@ Rules of the earlier batches (11 to 13, on main) whose notes name a port:
 | --- | --- | --- |
 | `GRC_NO_ARENAJOINCOPYBEHINDRESTORE` | Crash. An arena successor join (`let reaches = match known with [] -> compute(..)` beside an arm returning `known`) copied its counted arm into the arena before that arm's own arena restore and reclaim, so the next iteration's parameter pointed at reclaimed memory (segfault under `ASHES_ARENA_POISON=1`). The arm's join store now moves behind the resets that follow it; the copy moves, none is added | Stage 1's arena successor join demotion must write the arm's copy behind the arm's arena resets (`Lowering.ArenaSuccessorJoin.cs`) |
 | `GRC_NO_ARENAJOINCOPYBEHINDARMRELEASES` | Wrong result or crash, in a plain run with no leak. The move of `GRC_NO_ARENAJOINCOPYBEHINDRESTORE` looked only at resets directly following the arm's store. An arm that owns what it matched or bound (`match ls(i) with \| s :: js -> let x = [s] in match x with \| p :: _ -> [p] ..` beside `\| [] -> st`) releases those owners between the store and its resets, so the copy stayed in the arm's window, was reclaimed, and the next round's copy landed on the state an accumulator (`st :: acc`) still read: `t2\|t2\|t1\|a` for `t2\|t1\|t0\|a`. The same fault read reclaimed memory without a wrong text in `loop(i + 1)(n)(let w = churn(i + 2)([]) in match w with \| _ :: js -> js \| [] -> st)` (segfault under `ASHES_ARENA_POISON=1`). The store now moves behind the last reset before the arm's end, which each match arm and if branch records by its store (an if branch has no window of its own, so nothing moves there); a store a join normalization writes in place of an arm's store inherits the end, and a store with none recorded fails a debug assertion | Stage 1 has the defect (the reduced program prints `a\|a\|a\|a`, the Option form crashes): its demotion must place the arm's copy behind the last reset before the arm's end, across the arm's releases (`Lowering.ArenaSuccessorJoin.cs`) |
-| `GRC_NO_ARENAJOINCOPYBEHINDARMRELEASES` | Wrong result or crash, in a plain run with no leak. The move of `GRC_NO_ARENAJOINCOPYBEHINDRESTORE` looked only at resets directly following the arm's store. An arm that owns what it matched or bound (`match ls(i) with \| s :: js -> let x = [s] in match x with \| p :: _ -> [p] ..` beside `\| [] -> st`) releases those owners between the store and its resets, so the copy stayed in the arm's window, was reclaimed, and the next round's copy landed on the state an accumulator (`st :: acc`) still read: `t2\|t2\|t1\|a` for `t2\|t1\|t0\|a`. The store now moves behind the last reset before the arm's end jump, which each match arm records by its store | Stage 1 has the defect (the reduced program prints `a\|a\|a\|a`, the Option form crashes): its demotion must place the arm's copy behind the last reset before the arm's end, across the arm's releases (`Lowering.ArenaSuccessorJoin.cs`) |
-| `GRC_NO_SUCCESSORLETUNDERCHOICE` | Wrong result in a plain run, crash under RC poison, no leak. The tests for a `let` the self call hands on (`SelfCallOrdinalPassing`, so `IsArenaLoopSuccessorLet`, the kept successor loop and `KeepingLetOrdinalPassing`) asked for the name as the whole argument. A `let` handed on under a choice written in the argument (`let a = match x with \| h :: _ -> h :: st \| [] -> st in pong(i + 1)(n)(if i % 2 == 0 then a else st)`) was taken for a value the round keeps to itself: its cell borrowed the text matched out of a counted tuple, the back edge released the tuple, and the arena state read a freed text on a later round. Seen first in a mutually recursive pair, where the state is an arena parameter of the dispatch loop; the rule is not about groups. The name in result position of an `if` or `match` in the argument counts as passed, to 8 levels, a `match` case that rebinds the name excepted. Port: the same widening in the stage-1 test for a successor `let`. |
+| `GRC_NO_SUCCESSORLETUNDERCHOICE` | Wrong result in a plain run, crash under RC poison, no leak. The tests for a `let` the self call hands on (`SelfCallOrdinalPassing`, so `IsArenaLoopSuccessorLet`, the kept successor loop and `KeepingLetOrdinalPassing`) asked for the name as the whole argument. A `let` handed on under a choice written in the argument (`let a = match x with \| h :: _ -> h :: st \| [] -> st in pong(i + 1)(n)(if i % 2 == 0 then a else st)`) was taken for a value the round keeps to itself: its cell borrowed the text matched out of a counted tuple, the back edge released the tuple, and the arena state read a freed text on a later round. Seen first in a mutually recursive pair, where the state is an arena parameter of the dispatch loop; the rule is not about groups. The name in result position of an `if` or `match` in the argument counts as passed, to 8 levels, a `match` case that rebinds the name excepted. | The same widening in the stage-1 test for a successor `let`. |
 | `GRC_NO_SUCCESSORJOINLITERALHEADCOPY`, `GRC_NO_SUCCESSORJOINCELLHEADCOPY` | Leak, one head a round. In `let a = if c then st else (let x = [tx(i)] in if d then tx(i + 7) :: x else x) in loop(i + 1)(n)(a)(st :: acc)` the value becomes a loop parameter left in the arena, and the literal's fresh counted head sat in an owned slot of the iteration: no back edge may release it while an arena successor can hold the cell, and the next round that builds the literal stored over it. The same held for the fresh tuple heading a cell consed onto the literal (`(tx(i + 7), i) :: x`). Inside such a value the cell now stores an arena copy of the head and the head is released behind it; with 1 KB texts the peak is unchanged at 1,000 and 400,000 rounds, since the join already copied the list into the arena. Open: a head that is a `let` name (`let p = (tx(i), i) in .. p :: x`) still leaves the reference its cell took in the slot | Stage 1 keeps such a head in an owned slot as well: copy it into the arena where the literal or cell is lowered inside an arena successor join (`Lowering.SuccessorJoinLiteralHead.cs`) |
 | `GRC_NO_NULLARYBESIDENEWLYPRODUCED` | Leak, one value a round (main has it as well). A join of an arm building a counted cell and an arm that is a nullary constructor (`match i % 4 with \| 2 -> Two(tx(i), xs) \| _ -> Zero`, the same `if`) was counted but not fresh, though the immortal nullary cell holds no reference, so the arena list cell of `loop(i + 1)([entry(i)])` did not take the value for its own to release. Such a join, nil arms included, is newly produced | Where a join is judged fresh when all arms are, let an arm that is nil or a nullary constructor's immortal cell pass beside at least one fresh arm |
 | `GRC_NO_OWNEDJOINFORARENAPARAMETER` | Leak, one value a round (main has it as well). A successor joined from arms that each hand over a reference of their own (`match x with \| _ :: t -> t \| [] -> []` retains the tail of a value the round matched) given to a loop parameter left in the arena: only a call's result was parked for the function and released at the back edge (`GRC_NO_FRESHCALLRESULTFORARENAPARAMETER`), so nobody released the join's reference. Such a join is parked the same way; memory no longer grows with the rounds | Widen the question "is this successor a fresh call result" at the parking to "does this successor bring a reference nobody else holds", joins included |
@@ -498,7 +498,6 @@ Rules of the earlier batches (11 to 13, on main) whose notes name a port:
 | `GRC_NO_UNCOPYABLEACCUMULATORELEMENT` | Crash, to check. A cell consed onto a loop's list parameter is counted only when the parameter's own list can be copied onto the counted heap: the loop's first list may be the caller's arena list. An element holding a value with no counted copy (a record of a closure whose type is not admitted, `boxes(rest)(box(head) :: acc)`) leaves the cell in the arena, whatever placement the head itself has | Port note derived from the code: the successor cons placement asks whether the back-edge deep copy can express the element type (`Lowering.UncopyableAccumulatorElement.cs`) |
 | `GRC_NO_ITERATIONVIEWEDOWNERSLOT`, `GRC_NO_VIEWEDOWNEROFHOLDER` | Leak. The value a scope keeps alive because its result may name it goes to an owned slot tied to the scope's result (`GRC_NO_VIEWEDOWNERSLOT`). A scope inside an iteration (`let r = (let names = .. in let z = .. in z) in loop(i + 1)(sum + weight(r))`) has one such value a turn, which the back edge releases when every successor holds references of its own. Where the result is a let-bound arena cell of a type with a function field that an early exit returns (`let w = Cell(names) in if i == 7 then w else loop(w)`), the slot goes to the caller with the result, as does the reference taken for each place the name is stored in outside a loop (`[w, w]`) | With `GRC_NO_VIEWEDOWNERSLOT` (`Lowering.ViewedOwnerInOwnedSlot.cs`) |
 | `GRC_NO_KEPTRESULTNOPARAMETERHOLDS` | Memory growth. A call result is kept until the loop returns when an arena successor that accumulates it may borrow a part of it; a parameter whose type is still a variable at the call (`repeat(times - 1)(total + countEntries(made)(0))`, `total` unannotated) counts as one that may. The back edge, emitted after inference, releases the kept list when no parameter of the loop is then of a type that can hold a heap part of the result. Without it a loop that never returns keeps every round (12 / 37 / 127 MB at 4,000 / 16,000 / 64,000 rounds). The compiler front that lowers an already-typed binding never keeps here; only a lowering that meets the parameter untyped does | With types known before lowering (step 8) the keep is never decided on a variable and the rule has nothing to do; before that, the back edge of a loop with kept results asks the same question of the settled parameter types |
-| `GRC_NO_KEPTRESULTNOPARAMETERHOLDS` | Memory growth. A call result is kept until the loop returns when an arena successor that accumulates it may borrow a part of it; a parameter whose type is still a variable at the call (`repeat(times - 1)(total + countEntries(made)(0))`, `total` unannotated) counts as one that may. The back edge, emitted after inference, releases the kept list when no parameter of the loop is then of a type that can hold a heap part of the result. Without it a loop that never returns keeps every round (12 / 37 / 127 MB at 4,000 / 16,000 / 64,000 rounds). The compiler front that lowers an already-typed binding never keeps here; only a lowering that meets the parameter untyped does | With types known before lowering (step 8) the keep is never decided on a variable and the rule has nothing to do; before that, the back edge of a loop with kept results asks the same question of the settled parameter types |
 | `GRC_NO_NEXTROUNDREACH` | Memory growth. A loop pushes one owner a round onto lists it releases when the function returns: the owner behind an arena value (`KeepOwnerBehindArenaValue`, which several rules call), the old value of a closure parameter a successor may borrow (`GRC_NO_OWNEDCLOSURELOOPPARAMETER`), a counted closure slot's park (`GRC_NO_CLOSURESLOTBACKEDGEWITHOUTRESET`). A loop making one closure a round and rotating it through its parameters (`turnOut(i - 1)(b)(c)(mk(xs))(given (u) -> a(u) + c(u))(xs)`) kept every one, about 0.9 KB a round where the earlier compiler was flat. A round gets earlier rounds' values through the parameters only, so parameter p flows to q when a back edge's successor for q names p or a name bound from it; parameters whose type can hold neither the value nor a closure are left out. Where the flows have no cycle and the longest path is at most six parameters, each list is cut at the back edge behind its head of that many rounds ago. No bound, and nothing cut, where a flow returns to a parameter (an accumulator, a chain wrapping the previous closure), in a coroutine body, in a body with a handler or an operation, or when a back edge was emitted without its successor expressions. The arena closure literal such a loop hands on still stays for the loop (`GRC_NO_UNADMITTEDCLOSUREPOSITIONARENA`), 40 bytes a round | Port note derived from the code: one proof with one entry point, asked at the back edge after the edge's own pushes; the lists register themselves when their slot is made (`Lowering.NextRoundReach.cs`). Stage 1 has none of the three lists' cuts; port the proof with them |
 | `GRC_NO_HANDEDONPARAMETERSTAYS` | Memory growth. `GRC_NO_NEXTROUNDREACH` took a parameter a back edge hands on by its own name (`loop(i + 1)(n)(st)` beside an arm replacing `st`, a closure `k` handed on as `k`) for a flow of the parameter to itself, so it proved no bound and the loop kept every round's parked owner: 283 MB at 400,000 rounds of `match mks(i) with \| _ :: x :: _ -> loop(i + 1)(n)(part(x)) \| _ -> loop(i + 1)(n)(st)` where the earlier compiler stays at 8 MB. A parameter handed on holds what it held, so that is no flow; the edge is no step along a path of flows either. The bound therefore counts the back edges handing no holding parameter on, and the lists are cut at those edges only: with each parameter ranked by the longest path of flows leaving it, the highest rank among a value's holders never rises at a back edge and falls at every counted one. A stretch of rounds that only hand the state on cuts nothing and pushes nothing for the state | Port note derived from the code: part of the proof (`ComputeRoundsThatMayReach` leaves the self flow out and lists the edges, `ReleaseParkedBeyondReach` skips them); port with `GRC_NO_NEXTROUNDREACH` |
 | `GRC_NO_UNCHANGEDPARAMETERHOLDSNOROUNDSVALUE` | Memory growth. A parameter every back edge hands on as it is (a closure `k` beside a state the loop replaces, `loop(i + 1)(n)(k)(part(x))`) counted as a holder for `GRC_NO_NEXTROUNDREACH`, and with `GRC_NO_HANDEDONPARAMETERSTAYS` every back edge then handed a holder on, so no edge cut the parked lists: 276 MB at 400,000 rounds where the earlier compiler stays at 8 MB. Such a parameter has in every round the value the loop was entered with: it points to nothing a round made, and what it points to it holds by references it did not get from the loop. It is left out of the holders, so it starts no flow and its edges are counted | Port note derived from the code: `HoldsNoRoundsValue` reads the eager pass-through fact of every back edge (`PendingTcoReset.PassThrough`, exact about shadowing); port with `GRC_NO_NEXTROUNDREACH` |
@@ -508,9 +507,6 @@ Rules of the earlier batches (11 to 13, on main) whose notes name a port:
 | `GRC_NO_CAPTUREDCLOSUREKEPTONCE` | Memory growth and time. A counted closure the function captured (`shared`, a top-level one, or a let of the function around a loop) is handed to a call whose arena answer may hold it (`keep(i - 1)(pick(i)(shared)(b) :: acc)` beside a stored declining thunk). The call got an arena copy with a copy of all the environment holds, one a call: 740 MB for 20,000 kept answers over a closure with 160 texts where the earlier compiler takes 28 whatever the closure holds. The capture is the same closure as long as the function runs, so one reference on an owner list of its own keeps it for every answer: the list is filled when it is empty, released when the function returns, or handed on with a result that holds the closure | Port note derived from the code: `Lowering.CapturedClosureKeptOnce.cs`, asked first in `EmitDemotedClosureArenaCopy`; port with `GRC_NO_TUPLEARGUMENTCLOSUREOWNERARENACOPY` and `GRC_NO_CLOSUREARGUMENTOFARENAAGGREGATECALL` |
 | `GRC_NO_CAPTUREDCLOSUREOFLOOPCELL` | Leak, one reference a round to a closure the function captured, so the closure with all it holds stayed at exit whatever the number of rounds. Beside a stored declining thunk the parameter of `boxes(i - 1)(Box(names)(shared) :: acc)` stays in the arena, and so does the one of `loop(i + 1)(Box(names)(shared))` or `loop(i + 1)([shared])`. The cell took a reference to `shared` and no arena cell releases one. The first round's reference goes onto an owner list, each later one is given back at once, and the list is released or handed on as that of `GRC_NO_CAPTUREDCLOSUREKEPTONCE`. It holds one cell at most, so no back edge cuts it | Port note derived from the code: `Lowering.CapturedClosureKeptOnce.cs`, asked where an arena cell is consed onto the loop's accumulator, and at the tail self call for a successor of a type the contract declines |
 | `GRC_NO_INVARIANTTEXTPARAMETERBORROW` | Memory growth. A loop a parallel worker runs that hands a `Str` or `Bytes` parameter on unchanged (the mapped input every chunk of a parallel fold scans) took a copy of the whole value at its entry, once per call: another thread's cell and a mapped view both answer "not reference-counted" to the worker. The workers together held as many copies of the input as there are workers (1BRC, 4 workers, 1,200,000 rows: 72 MB against 20 MB). In a function that may run as a worker, such a parameter not in the first position keeps the caller's pointer and starts inactive when the value is not the thread's own counted cell, so the exit releases nothing; an own counted value is retained as before | Port with the worker owner rule: stage 1 has no worker placement yet. The loop entry of a loop-invariant text parameter tests the representation and borrows instead of copying |
-| `GRC_NO_LOOPEXITCALLCLOSURE` | Leak. A loop whose rebuilt closure parameter stays in the arena (`go(i - 1)(given (x) -> both(p)(x) - x)` over a pair of closures) returns an arena result, so its caller releases nothing. An exit returning the closure a call made (`if i == 100 then mk(i) else ..`) returns a counted closure the loop owns, and no caller was told: the whole-result hand-over leaves loops out. The exit's reference is noted in a slot (the mixed join's own slot where another exit returns the parameter), and at the return a result that is the slot's value is handed over through the caller's mask, the function's label joining the ones a caller asks for a whole closure result | Where the self-hosted lowering finishes a loop function's result, after the kept-owner hand-over (the mask's first word is the request cell's accept word, so the owners must be written first); needs the declined-successor loop set, the whole-result request and mask (`Lowering.WholeResultHandOver.cs`) and the mixed join's owned slot (`Lowering.OwnedArmOfMixedJoin.cs`) (`Lowering.LoopExitCallClosure.cs`) |
-| `GRC_NO_LOOPEXITLETCLOSURE` | Leak. The same exit with the call's closure bound to a name first (`let g = mk(i) in g`): the let's slot is stored once and read once, by the result, so the let gave its closure up and releases nothing, and the search for the exit's call stopped at every named slot | With `GRC_NO_LOOPEXITCALLCLOSURE`: the walk from the result back to the call follows a named slot that has one store and one read; needs nothing else |
-| `GRC_NO_PARKEDSLOTSBEHINDOWNINGCLOSURE` | Leak. A loop that parks the closure each round hands to a call keeps the last two in slots and the older ones in a list. At a return whose result is a counted closure owning its captures the list is released, but the two slots were kept for the exit that returns a closure borrowing them and were released on no path: three cells per call once the loop had run a round and left through a call's closure, where another exit returns the parameter. The return now releases a slot's value on that path unless it is the result | Where the self-hosted lowering settles the parked links at a return (the port of `Lowering.ParkedClosureLinks.cs`), on the branch that releases the list; needs the predecessor slot and its origin slot |
 
 ### Batch 15: closures over a let arena cell
 
@@ -1011,46 +1007,46 @@ unable to outlive the iteration, so the back edge releases the cell's retains.
 
 | Switch | What the rule does | Stage 1 |
 | --- | --- | --- |
-| `GRC_NO_REGEXTEXTRELEASE` | Leak, main too, one cell a text. `Ashes.Internal.Regex.findFrom`, `substituteAll`, `compileRaw` and `compileError` keep nothing of the texts they read, but released none that was built in place for the call. The operand is released behind the instruction when it is newly produced and reference-counted, as for the other reading builtins. Stage 1: the same release after its regex instructions. |
-| `GRC_NO_RETURNEDPARAMSCOPECOPY` | Leak, main too, one cell a call. `let step (value: Str) = let _ = Ashes.IO.write("x") in value`: the end of a scope that held an owned value copies its text result out of the arena, before it is known that the function's entry makes the parameter a counted value of its own; the copy was returned and nothing released the parameter. Where every way to the result is the parameter, through such copies, a join's duplicates and the slots between them (`Lowering.ReturnedParameterScopeCopy.cs`), each copy becomes a read of the parameter and the function hands its own reference over. Not for a parameter a counted aggregate took over or a closure captures. Stage 1: check whether its scope end copies a returned parameter; if so, the same rewrite after the entry normalization. |
-| `GRC_NO_RETURNEDPARAMCLONEDCAPTURE` | Leak, main too, one cell a call: the rule above beside a closure over the parameter (`let f = given (x) -> value + x in let _ = f("a") in value`). The copy also becomes a read of the parameter when closures are all that keeps it from being read only, and each was given a clone of it or a reference of its own: behind the entry, no read of the parameter is stored into memory, and one stored into a slot is replaced there by its clone, is a read of the result, or is never loaded again. A closure whose environment took the parameter itself keeps the copy. Stage 1: with the rule above. |
-| `GRC_NO_DISPATCHPARAMETERSEED` | Refused program, main too. `let recursive f i (st: Rec) = .. g(i)(st with name = ..) and g ..` was "Record update requires a record type, got a": the members were accepted, but the dispatch loop built for their tail calls lowers the bodies again behind parameters without types. In a group with a record update the loop's record slots now take the type the member layout gives them. The other slots take theirs with `GRC_NO_DISPATCHLOOPPARAMETERS`. Stage 1: check whether its dispatch loop is lowered after inference; if so nothing is needed. |
+| `GRC_NO_REGEXTEXTRELEASE` | Leak, main too, one cell a text. `Ashes.Internal.Regex.findFrom`, `substituteAll`, `compileRaw` and `compileError` keep nothing of the texts they read, but released none that was built in place for the call. The operand is released behind the instruction when it is newly produced and reference-counted, as for the other reading builtins. | The same release after its regex instructions. |
+| `GRC_NO_RETURNEDPARAMSCOPECOPY` | Leak, main too, one cell a call. `let step (value: Str) = let _ = Ashes.IO.write("x") in value`: the end of a scope that held an owned value copies its text result out of the arena, before it is known that the function's entry makes the parameter a counted value of its own; the copy was returned and nothing released the parameter. Where every way to the result is the parameter, through such copies, a join's duplicates and the slots between them (`Lowering.ReturnedParameterScopeCopy.cs`), each copy becomes a read of the parameter and the function hands its own reference over. Not for a parameter a counted aggregate took over or a closure captures. | Check whether its scope end copies a returned parameter; if so, the same rewrite after the entry normalization. |
+| `GRC_NO_RETURNEDPARAMCLONEDCAPTURE` | Leak, main too, one cell a call: the rule above beside a closure over the parameter (`let f = given (x) -> value + x in let _ = f("a") in value`). The copy also becomes a read of the parameter when closures are all that keeps it from being read only, and each was given a clone of it or a reference of its own: behind the entry, no read of the parameter is stored into memory, and one stored into a slot is replaced there by its clone, is a read of the result, or is never loaded again. A closure whose environment took the parameter itself keeps the copy. | With the rule above. |
+| `GRC_NO_DISPATCHPARAMETERSEED` | Refused program, main too. `let recursive f i (st: Rec) = .. g(i)(st with name = ..) and g ..` was "Record update requires a record type, got a": the members were accepted, but the dispatch loop built for their tail calls lowers the bodies again behind parameters without types. In a group with a record update the loop's record slots now take the type the member layout gives them. The other slots take theirs with `GRC_NO_DISPATCHLOOPPARAMETERS`. | Check whether its dispatch loop is lowered after inference; if so nothing is needed. |
 | `GRC_NO_DISPATCHLOOPPARAMETERS` | Leak (main leaks or crashes). The dispatch loop of a recursive group met its parameters without a type, and a member's parameter returned or stored whole was a copy in a let: whether a parameter is counted was known at the first back edge only, after that round's arguments were lowered. `match ls(i) with x :: _ -> pong(i + 1)(n)(if c then st else x + "a")` left the choice owned on one side and retained it again. Every slot takes the type the member layout gives it, and every member parameter is the loop's own, so the loop is lowered as a self-recursive one | The dispatch loop's parameter types and the renaming of member parameters to its slots (`Lowering.RecursiveGroupParameterSeed.cs`, `DispatchParameterRenamed`) |
 | `GRC_NO_DISPATCHSLOTUSES` | Leak (main too), the round's tuple and its text. `ping i n st = .. let a = (i, tx(i), []) in pong(i + 1)(n)(a) and pong ..` never says what the list holds, so the group is generic in the element and the dispatch loop's state has no layout. A loop of one function is copied per type (`GRC_NO_UNRESOLVEDLOOPSTATECOPIES`); a dispatch loop is not, since a copy without the loop would grow the stack. Where every use of the group in the program takes the variable at one type of plain data, the slots take that type; a use that is a variable nothing settles takes it too | After whole-program inference, for the slots of a dispatch loop (`Lowering.DispatchSlotUses.cs`) |
 | `GRC_NO_SUCCESSORMADECLOSUREREFERENCE` | Leak (main too), the closure and what it captures each round. A counted closure made where it is handed on (`pong(i + 1)(n)(let a = size(st(Unit)) in given (u) -> x(Unit) + a)`) brings the reference it was made with; the parameter's owned slot took a second one, and the first was nobody's | With `GRC_NO_SUCCESSORBRINGSCLOSUREREFERENCE`: the counted closure literal is one more successor that brings its own reference (`SuccessorBringsItsOwnClosureReference`) |
 | `GRC_NO_COPIEDARENALISTINCELL` | Leak (main too), one text a round. The arm `Name(s) -> Jobs([s])` beside an arm answering the matched value: the constructor lies in the arena with the list in it, the list's cell took a reference to `s`, and the join's counted copy takes one of its own. Behind the copy only the references of the constructor's own fields were released; those the cells of a list only it holds took are released too, written as a literal or with cells: a value of a let or out of a pattern, a counted pair built there (`Box([(s, js)])`), the fields of a constructor in the list (`Box([Some(s)])`), and the list the cells were put in front of. One read from a loop's parameter is the loop's | Where stage 1 releases what a copied arena cell retained: go through the list cells in its fields (`Lowering.CopiedArenaListInCell.cs`), in one pass over the function, and release more than four references of a list by a walk when the program runs |
-| `GRC_NO_RESOURCEBRANCHES` | Refused program, main too. A resource both branches of an `if`, or several arms of a `match`, consumed was `ASH008` (or `ASH006`) in the second one lowered, because the owners' release state is shared by the branches. What a branch released is undone before the next and put back at the join, where a resource any branch released counts as released (`Lowering.ResourceBranches.cs`). What an arm's guard released stays released for the arms behind it. Stage 1: the same at its branch joins, if it keeps the release state in one place for all branches. |
-| `GRC_NO_CERTAINSECONDCLOSE` | Accepted program that closes twice, main too. `let a = File.close(f) in let b = File.close(f) in ..` compiled, and the second close can hit the next file opened, which gets the same number. `File.close` had no check at all, a parameter had none for any resource type, and a function that closes its parameter on every path counted as an ordinary move. A close behind a certain release in the same function is `ASH007` behind a close and `ASH008` behind a store into an aggregate or such a function (`Lowering.SecondClose.cs`). `File.close` behind any other call stays accepted. Stage 1: the same check at its closing built-ins, with the certainty kept beside the release state. |
-| `GRC_NO_RESOURCELISTLITERAL` | Double close, and a read of a closed file, main too. `[file]` did not move `file` into the list as a tuple, a constructor or `::` does, so the binding closed it beside the list and `listed path` handed on a closed one. The elements of a literal are moved behind its lowering, except where the literal is the argument of a function that only reads the resources inside (`Lowering.ResourceListLiteral.cs`). Stage 1: the same move at its list literal. |
-| `GRC_NO_RESOURCEFIELDMOVE` | Double close, main too. `shut(record.file)`, `(record.file, 1)`, `let file = record.file in ..`, a returned `record.file` and `match record.opened with ..` left the record's owner in charge beside the new one. The owner moves with the field. A binding of, or a match over, a field of a record that is named again closes nothing, as the record may be read afterwards (`Lowering.ResourceField.cs`). Stage 1: the same. |
-| `GRC_NO_TAGLESSRESOURCEFIELD` | Leak of files, main too, and a read behind the cell. A type whose field is a type parameter has no tag word, also where the parameter stands for a file; the walk that closes the resources inside read a tag and took the field one word too far. It asks the layout now. Stage 1: the same at its resource walk. |
-| `GRC_NO_RESOURCEBRANCHFLAG` | Leak of files, main too. A resource one branch closed or moved stayed open on the others, for the rest of the program. A local flag is one in front of the branches and zero at the end of each that released the resource; the scope's end, a back edge and an exit close it where the flag is still one (`Lowering.ResourceBranches.cs`). A later release of a value holding a resource clears the flag. The join also put the release back through the setter that disarms a keeper, which left a captured file open. Stage 1: the same flag, or a release at the end of the branches that did not. |
-| `GRC_NO_RETURNEDRESOURCE` | Read of a closed file and double close, main too. `match File.open(p) with <arms>` and `let r = File.open(p) in r` closed the file at the end of the scope that returned it. The reads that are a resource scope's result are noted where the scope opens, and each moves the owner where it is lowered (`Lowering.ReturnedResource.cs`). Stage 1: the same, by the position of the read. |
-| `GRC_NO_CHOSENRESOURCE` | Double close, main too. `let k = if c then f else g` gave `k` an owner beside the one of `f` or `g`, and both closed the number, the second time perhaps the next file's. Each branch now moves the resource it answers, and the flag of `GRC_NO_RESOURCEBRANCHFLAG` closes the other. The same for a choice stored, closed, or passed to a consuming function; one matched where it is made is bound by a `let` first. A resource with a keeper, a captured one and one owned elsewhere are not taken: the binding then has no owner (`Lowering.ChosenResource.cs`). Stage 1: the same, decided before the value is lowered. |
-| `GRC_NO_CHOICELEAVESNAMEDRESOURCE` | Refused program and early close, from the rule above. A resource that is named again behind the choice stays with its owner and the binding borrows. A flag closes what a branch opened itself. When the binding is closed or handed on, the owners count as moved, and each keeps its duty at run time unless the binding holds the same handle (`Lowering.BorrowedResourceChoice.cs`). A function that may outlive the binding leaves the files open. Stage 1: the same; "named again" is asked of the owner's whole scope, behind the choice only. |
-| `GRC_NO_OUTERRESOURCERESULT` | Double close, not on main. `let pick c = f in let k = pick(1)` gave `k` an owner beside the one of `f`. A value whose result is a call is walked through the called functions: a resource one reads from outside itself stays with its owner and the binding borrows, as behind a choice. When the function may also answer one it opened, a comparison of the handles behind the call tells which it was; a value holding a resource, or an outer one the caller cannot read, stays open. A callee without a name is asked only when some literal of the program answers a captured resource (`Lowering.OuterResourceResult.cs`). Stage 1: the same walk; the captured names and the literals come from the pass that discovers types. |
-| `GRC_NO_CERTAINSECONDSTORE` | Double close, main too. `let t = (f, 1) in let u = (f, 2)`, `[f, f]` and the like gave the file two owners; the second store is `ASH008` now, for a value holding a resource and for a parameter as well. A store of a call that answers one outer resource and no other counts for its owner. A release on some branches only, or of a binding that may stand for several, is noted as uncertain and refuses nothing. A function literal that leaves with the result of a scope owning such a value may not read what was stored in front of it. The note of a certain release is the one of `GRC_NO_CERTAINSECONDCLOSE`, so a store behind an unproven call is accepted (`Lowering.SecondClose.cs`). Stage 1: the same. |
-| `GRC_NO_CLOSEBEHINDCHOICE` | Double close, main too. `let k = if c then f else g`, `close(f)`, then `close(k)`: `k` has no owner, and the second close saw no first one. `File.close(k)` compares its handle with those certainly released before it and answers `Error` without closing when it is one of them; the close is refused only when every owner `k` may stand for let go (`Lowering.SecondClose.cs`). Stage 1: the same. |
-| `GRC_NO_RELEASEDHANDLE` | Double close, main too: a file that only perhaps has a second owner (a choice stored or handed to a closing function behind a store or close of one of its files, a store behind an `if` that stored it on one branch). Where the branch flag or the comparison of the handles tells that it was given away, every read of the name answers an invalid handle in place of the number: closing it is an `Error`, a new owner closes nothing and a read is an error. -1 for a file and a socket, 0 for a TLS session and a process, which are read through their handle: the TLS steps complete with an error on it, and a process operation reads a constant process without pipes and with an id nobody has (`Lowering.ReleasedHandle.cs`; `ClosedProcessGlobal`, `EmitFailOnClosedTlsSession`). A coroutine frame that gives up a socket closed by an awaited operation keeps -1 in the word, not 0, which is a descriptor and was closed as one (`EmitCoroutineSocketHandoff`). Stage 1: the same. |
-| `GRC_NO_USEBEHINDCLOSEDCHOICE` | Refused program. Behind `File.close(k)`, `k` chosen between `f` and `g`, a use or close of `f` was `ASH008`, though `k` may have been `g`. The owner notes that its only release is the one of a choice, for each branch by itself, and the use is accepted: the flag of the owner tells whether the read answers an invalid handle (`ReleasedThroughChoice`, `Lowering.ReleasedHandle.cs`). A choice made behind such a release compares with what the owner still held there, as the number of a closed file goes to the next one opened. Stage 1: the same. |
-| `GRC_NO_LISTEDCHOICE` | Double close, main too. `[f, k]` and `k :: f :: []`, `k` perhaps being `f`: the elements of a literal were moved behind the last one, so the read of the second saw no store of the first. A literal with such an element moves each one as it is lowered (`Lowering.ResourceListLiteral.cs`). Stage 1: the same. |
-| `GRC_NO_CHOSENPARAMETER` | Double close, main too. `let k = if c then f else g`, `f` and `g` parameters: `k` closes the one it is, and an explicit close of the parameter did so again. The parameter and the binding know each other as an owner and a choice do (`Lowering.ChosenParameter.cs`). A binding made in a branch is forgotten behind it. Stage 1: the same. |
-| `GRC_NO_FILENUMBERCOUNT` | Double close, main too: whatever owner of a file the rules above do not see closed the bare number again, the second time perhaps the next file's (a function literal that captured a choice, a parameter closed in a branch and behind it, a value holding a file perhaps stored twice, a store behind an unproven call that closed the file). A file handle, and a pipe of a process, carries in its upper half how often the number was closed when it was opened; a read or close compares it with the count of now (`LlvmCodegenBuiltins.FileNumber.cs`). The second close answers `Error`; the close claims the number with one compare-and-exchange, and so does the first file's mapping of the table of counts. Stage 1: the same in its backend (`IrCodegen.Filesystem.ash`), no lowering is touched. |
+| `GRC_NO_RESOURCEBRANCHES` | Refused program, main too. A resource both branches of an `if`, or several arms of a `match`, consumed was `ASH008` (or `ASH006`) in the second one lowered, because the owners' release state is shared by the branches. What a branch released is undone before the next and put back at the join, where a resource any branch released counts as released (`Lowering.ResourceBranches.cs`). What an arm's guard released stays released for the arms behind it. | The same at its branch joins, if it keeps the release state in one place for all branches. |
+| `GRC_NO_CERTAINSECONDCLOSE` | Accepted program that closes twice, main too. `let a = File.close(f) in let b = File.close(f) in ..` compiled, and the second close can hit the next file opened, which gets the same number. `File.close` had no check at all, a parameter had none for any resource type, and a function that closes its parameter on every path counted as an ordinary move. A close behind a certain release in the same function is `ASH007` behind a close and `ASH008` behind a store into an aggregate or such a function (`Lowering.SecondClose.cs`). `File.close` behind any other call stays accepted. | The same check at its closing built-ins, with the certainty kept beside the release state. |
+| `GRC_NO_RESOURCELISTLITERAL` | Double close, and a read of a closed file, main too. `[file]` did not move `file` into the list as a tuple, a constructor or `::` does, so the binding closed it beside the list and `listed path` handed on a closed one. The elements of a literal are moved behind its lowering, except where the literal is the argument of a function that only reads the resources inside (`Lowering.ResourceListLiteral.cs`). | The same move at its list literal. |
+| `GRC_NO_RESOURCEFIELDMOVE` | Double close, main too. `shut(record.file)`, `(record.file, 1)`, `let file = record.file in ..`, a returned `record.file` and `match record.opened with ..` left the record's owner in charge beside the new one. The owner moves with the field. A binding of, or a match over, a field of a record that is named again closes nothing, as the record may be read afterwards (`Lowering.ResourceField.cs`). | The same. |
+| `GRC_NO_TAGLESSRESOURCEFIELD` | Leak of files, main too, and a read behind the cell. A type whose field is a type parameter has no tag word, also where the parameter stands for a file; the walk that closes the resources inside read a tag and took the field one word too far. It asks the layout now. | The same at its resource walk. |
+| `GRC_NO_RESOURCEBRANCHFLAG` | Leak of files, main too. A resource one branch closed or moved stayed open on the others, for the rest of the program. A local flag is one in front of the branches and zero at the end of each that released the resource; the scope's end, a back edge and an exit close it where the flag is still one (`Lowering.ResourceBranches.cs`). A later release of a value holding a resource clears the flag. The join also put the release back through the setter that disarms a keeper, which left a captured file open. | The same flag, or a release at the end of the branches that did not. |
+| `GRC_NO_RETURNEDRESOURCE` | Read of a closed file and double close, main too. `match File.open(p) with <arms>` and `let r = File.open(p) in r` closed the file at the end of the scope that returned it. The reads that are a resource scope's result are noted where the scope opens, and each moves the owner where it is lowered (`Lowering.ReturnedResource.cs`). | The same, by the position of the read. |
+| `GRC_NO_CHOSENRESOURCE` | Double close, main too. `let k = if c then f else g` gave `k` an owner beside the one of `f` or `g`, and both closed the number, the second time perhaps the next file's. Each branch now moves the resource it answers, and the flag of `GRC_NO_RESOURCEBRANCHFLAG` closes the other. The same for a choice stored, closed, or passed to a consuming function; one matched where it is made is bound by a `let` first. A resource with a keeper, a captured one and one owned elsewhere are not taken: the binding then has no owner (`Lowering.ChosenResource.cs`). | The same, decided before the value is lowered. |
+| `GRC_NO_CHOICELEAVESNAMEDRESOURCE` | Refused program and early close, from the rule above. A resource that is named again behind the choice stays with its owner and the binding borrows. A flag closes what a branch opened itself. When the binding is closed or handed on, the owners count as moved, and each keeps its duty at run time unless the binding holds the same handle (`Lowering.BorrowedResourceChoice.cs`). A function that may outlive the binding leaves the files open. | The same; "named again" is asked of the owner's whole scope, behind the choice only. |
+| `GRC_NO_OUTERRESOURCERESULT` | Double close, not on main. `let pick c = f in let k = pick(1)` gave `k` an owner beside the one of `f`. A value whose result is a call is walked through the called functions: a resource one reads from outside itself stays with its owner and the binding borrows, as behind a choice. When the function may also answer one it opened, a comparison of the handles behind the call tells which it was; a value holding a resource, or an outer one the caller cannot read, stays open. A callee without a name is asked only when some literal of the program answers a captured resource (`Lowering.OuterResourceResult.cs`). | The same walk; the captured names and the literals come from the pass that discovers types. |
+| `GRC_NO_CERTAINSECONDSTORE` | Double close, main too. `let t = (f, 1) in let u = (f, 2)`, `[f, f]` and the like gave the file two owners; the second store is `ASH008` now, for a value holding a resource and for a parameter as well. A store of a call that answers one outer resource and no other counts for its owner. A release on some branches only, or of a binding that may stand for several, is noted as uncertain and refuses nothing. A function literal that leaves with the result of a scope owning such a value may not read what was stored in front of it. The note of a certain release is the one of `GRC_NO_CERTAINSECONDCLOSE`, so a store behind an unproven call is accepted (`Lowering.SecondClose.cs`). | The same. |
+| `GRC_NO_CLOSEBEHINDCHOICE` | Double close, main too. `let k = if c then f else g`, `close(f)`, then `close(k)`: `k` has no owner, and the second close saw no first one. `File.close(k)` compares its handle with those certainly released before it and answers `Error` without closing when it is one of them; the close is refused only when every owner `k` may stand for let go (`Lowering.SecondClose.cs`). | The same. |
+| `GRC_NO_RELEASEDHANDLE` | Double close, main too: a file that only perhaps has a second owner (a choice stored or handed to a closing function behind a store or close of one of its files, a store behind an `if` that stored it on one branch). Where the branch flag or the comparison of the handles tells that it was given away, every read of the name answers an invalid handle in place of the number: closing it is an `Error`, a new owner closes nothing and a read is an error. -1 for a file and a socket, 0 for a TLS session and a process, which are read through their handle: the TLS steps complete with an error on it, and a process operation reads a constant process without pipes and with an id nobody has (`Lowering.ReleasedHandle.cs`; `ClosedProcessGlobal`, `EmitFailOnClosedTlsSession`). A coroutine frame that gives up a socket closed by an awaited operation keeps -1 in the word, not 0, which is a descriptor and was closed as one (`EmitCoroutineSocketHandoff`). | The same. |
+| `GRC_NO_USEBEHINDCLOSEDCHOICE` | Refused program. Behind `File.close(k)`, `k` chosen between `f` and `g`, a use or close of `f` was `ASH008`, though `k` may have been `g`. The owner notes that its only release is the one of a choice, for each branch by itself, and the use is accepted: the flag of the owner tells whether the read answers an invalid handle (`ReleasedThroughChoice`, `Lowering.ReleasedHandle.cs`). A choice made behind such a release compares with what the owner still held there, as the number of a closed file goes to the next one opened. | The same. |
+| `GRC_NO_LISTEDCHOICE` | Double close, main too. `[f, k]` and `k :: f :: []`, `k` perhaps being `f`: the elements of a literal were moved behind the last one, so the read of the second saw no store of the first. A literal with such an element moves each one as it is lowered (`Lowering.ResourceListLiteral.cs`). | The same. |
+| `GRC_NO_CHOSENPARAMETER` | Double close, main too. `let k = if c then f else g`, `f` and `g` parameters: `k` closes the one it is, and an explicit close of the parameter did so again. The parameter and the binding know each other as an owner and a choice do (`Lowering.ChosenParameter.cs`). A binding made in a branch is forgotten behind it. | The same. |
+| `GRC_NO_FILENUMBERCOUNT` | Double close, main too: whatever owner of a file the rules above do not see closed the bare number again, the second time perhaps the next file's (a function literal that captured a choice, a parameter closed in a branch and behind it, a value holding a file perhaps stored twice, a store behind an unproven call that closed the file). A file handle, and a pipe of a process, carries in its upper half how often the number was closed when it was opened; a read or close compares it with the count of now (`LlvmCodegenBuiltins.FileNumber.cs`). The second close answers `Error`; the close claims the number with one compare-and-exchange, and so does the first file's mapping of the table of counts. | The same in its backend (`IrCodegen.Filesystem.ash`), no lowering is touched. |
 | `GRC_NO_SOCKETNUMBERCOUNT` | Double close, main too. A socket closed twice (`let once = maybeShut(first)(c)`, then `close(first)`; a function literal over a name chosen between two) closed the connection or file that had got its number, and a TLS session closed twice freed its connection twice as well. A `Socket` is a handle like a file's, over the same table of counts; what a task waits with stays the bare number, a cancelled operation makes the handle of it again for the frames that hold the socket, and a TLS session holds its socket's handle and forgets its connection with the close. Windows numbers that are no multiple of four are not counted | The same in stage 1's backend, with `GRC_NO_FILENUMBERCOUNT`: encode in connect, listen and accept, decode at the start of each step (`EmitOpenSocketNumber`), the Mbed TLS callbacks included |
-| `GRC_NO_INLINEDHELPERVALUEUSE` | Right program refused (`ASH014`), main too. `let line n = said(ofList)([Ok([n])])("")` called from a loop: `line` was inlined there, although `ofList`, a closure over a library function, is in no scope of the loop; it counted as found because calls of it are inlined, but here it is handed on as a value. A helper counts only when the body calls it with all its arguments wherever it names it; otherwise the body stays where it is. The same for a body copied for the reuse of its argument (`InlinesEveryUseOf`, `Lowering.InlinedHelperUses.cs`). Stage 1: the same where it asks whether an inlined body's names resolve. |
+| `GRC_NO_INLINEDHELPERVALUEUSE` | Right program refused (`ASH014`), main too. `let line n = said(ofList)([Ok([n])])("")` called from a loop: `line` was inlined there, although `ofList`, a closure over a library function, is in no scope of the loop; it counted as found because calls of it are inlined, but here it is handed on as a value. A helper counts only when the body calls it with all its arguments wherever it names it; otherwise the body stays where it is. The same for a body copied for the reuse of its argument (`InlinesEveryUseOf`, `Lowering.InlinedHelperUses.cs`). | The same where it asks whether an inlined body's names resolve. |
 | `GRC_NO_HANDLEOUTSIDETAIL` | Wrong result, main too. A self call of a loop that is the body of a `handle` in tail position (`handle go(i - 1)(acc) with .. \| return(v) -> v + 1000`), or ends its return arm, jumped to the loop's start: the handler stayed installed and the return arm and the posts were left out. Nothing in a `handle` is in tail position. Beside it, without a switch: a return arm over a body value the handle does not own was lowered with no name of the function around it in scope (`return(v) -> v + k` was refused, `ASH001`, or `ASH014` for a top-level helper), and the body was asked for the type expected of the whole handle | Check in stage 1 that a return arm is lowered in the scope around the handle, that the handle's expected type goes to its return arm and to the body only where there is no arm, and that no self call in a handle is a jump |
 | `GRC_NO_INLINEDHELPERNESTEDUSE` | Right program refused (`ASH014`; main compiles it). `let localOf n = let f s = ofList([s]) in f(n)` called in a loop's successor: `localOf` was inlined there because calls of `ofList` are inlined in a successor, but a function literal or a handler's arm inside the body stands in no successor (`GRC_NO_NESTEDBODYPOSITION`) and in no reuse arm, so the call in it was an ordinary one and its callee in no scope. A helper read inside a nested function leaves the body where it is; inside a specialization, where every helper call is inlined, nothing changes (`LeavesNestedUseOf`, `Lowering.InlinedHelperUses.cs`) | With `GRC_NO_INLINEDHELPERVALUEUSE` |
-| `GRC_NO_RELEASEDDECLAREDRESOURCE` | Destructor called twice, main too: `GRC_NO_RELEASEDHANDLE` for a type with a declared destructor. A name whose resource was given away answers a word no address has (not null, which a library may answer itself), and both the explicit call of the destructor (`CallExternal.DestroysResource`) and the automatic one are left out for it (`EmitCallResourceDestructor`). A function that calls the destructor on its parameter on every path counts as closing it, as one calling `File.close` does. Stage 1: the same; the flag is a field of its call instruction. |
-| `GRC_NO_RELEASEDHANDLECAPTURE` | Resource closed twice, main too. A function literal that captured such a name behind the release (`shut(f)`, then `given (u) -> shut(k)`) read the raw handle from its environment. The environment takes the invalid handle (`Lowering.ReleasedHandle.cs`). Stage 1: the same where it fills an environment. |
-| `GRC_NO_ENTRYOWNEDFUNCTIONCAPTURE` | Leak of 2 cells a call, not on main. `if c then given (u) -> read(f) else given (u) -> name(u)`: the counted closure of the second branch reads a top-level function whose arena closure has an owner in the entry function, so it was taken for one that borrows, and the return did not answer that it was made there (`IsEntryOwnedFunctionCapture`, `Lowering.ClosureCaptureOwnership.cs`). Stage 1: count such a function as an owned capture. |
-| `GRC_NO_SECONDKEEPER` | Leak of files and cells, main too. `\| (Ok(f), Ok(g)) -> given (n) -> ..` over both: the keeper of the second was made inside the scope of the first one's, did not find its resource there and was none. The scope is looked up behind the keepers in front of it (`Lowering.ResourceKeeper.cs`). Stage 1: the same. |
-| `GRC_NO_KEPTCAPTUREOWNED` | Leak of files and cells, not on main. `\| Ok(f) -> if n < 5 then given (u) -> read(f) else given (u) -> ""` beside an arm with an arena closure: the counted closure over the file was not seen to own its captures (the keeper, the file through it, a top-level function), so the return did not answer that it was made there and the caller copied it (`IsKeptCaptureOwned`, `Lowering.ResourceKeeper.cs`). Stage 1: count a keeper and what it covers as owned captures. |
-| `GRC_NO_ADMITTEDCOPYOFMADEARM` | Leak of files and cells, not on main. The same with a `let` in one branch: the arm's closure is copied at the end of the scope owning the file's keeper. The return now answers for that copy, and a closure a branch made on the counted heap is the arm's reference as it is, not retained once more (`Lowering.RetainedJoinArmAnswer.cs`). Stage 1: the same two places. |
-| `GRC_NO_SETTLEDREADINGMATCHTYPE`, `GRC_NO_RESOURCEMADEINARGUMENT` | Leak of files, main too. `stateOf(make(n))` and `let r = make(n) in stateOf(r)`, `stateOf` only reading what is inside. The reading match was judged while its parameter's type was still open, so an arm `\| Error(m) -> m` counted as a possible hand-over; it is now judged with the type the discovery pass settled. A resource itself, a tuple, a cell or a record made in the argument of a reading function or operation is bound first, as a call holding a resource was, unless the function that answers a bare resource reaches one from outside it, whose owner closes it (`Lowering.ResourceReadingParameter.cs`). Stage 1: the same two places. |
-| `GRC_NO_UNOWNEDUSEAFTERCLOSE` | Accepted program that reads a closed file, main too. `File.close(x)` and behind it `File.readLine(x)` compiled for a parameter, where a local binding is `ASH006`. The closes of names without an owner were noted for the second close only; the check of a use asks them as well (`Lowering.SecondClose.cs`). Stage 1: the same. |
-| `GRC_NO_IFBRANCHTYPESUNIFIED` | Wrong program accepted, main too. `if c then Error("x") else Ashes.IO.File.readText(p)` did not unify the two branches when the else branch is a built-in operation: the text then passed for an `Int`, and a file inside was no resource to the compiler. The join unifies them (`JoinIfBranchTypes`). Stage 1: check that the join unifies both branches whatever the branch is. |
-| `GRC_NO_OPAQUECHILDDROP` | Compiler crash, not on main. `if .. then (let t = shut(file) in Error(t)) else Ok(file)`: the release of the counted `Result` walked into the `FileHandle` field, a type without constructors, and indexed its first one. An opaque field is no counted cell and is skipped; its owner closes it. Stage 1: the same case in the child release. |
-| `GRC_NO_LITERALELEMENTORDER` | Wrong order of effects, main too. A list literal is lowered from its last cell to its first, a record literal and a record update in the order the type declares the fields, so `[say(1), say(2)]` printed 21. Before any analysis the source is walked once (`Lowering.LiteralElementOrder.cs`): every function and every element of such a literal gets a scope listing its calls, and a fixpoint says which can be observed (a capability, an `await`, a division by something other than a non-zero literal, a builtin that may stop the program, a call the walk cannot name, a call of a parameter that is not known to be harmless). A literal with two or more observable values is rewritten: each of them is bound by an anonymous `let` around the literal in the written order. Any other literal keeps its node, so its lowering and every ownership decision about it are unchanged. Stage 1: check the order its lowering evaluates the three forms in, then the same rewrite of the syntax tree. |
+| `GRC_NO_RELEASEDDECLAREDRESOURCE` | Destructor called twice, main too: `GRC_NO_RELEASEDHANDLE` for a type with a declared destructor. A name whose resource was given away answers a word no address has (not null, which a library may answer itself), and both the explicit call of the destructor (`CallExternal.DestroysResource`) and the automatic one are left out for it (`EmitCallResourceDestructor`). A function that calls the destructor on its parameter on every path counts as closing it, as one calling `File.close` does. | The same; the flag is a field of its call instruction. |
+| `GRC_NO_RELEASEDHANDLECAPTURE` | Resource closed twice, main too. A function literal that captured such a name behind the release (`shut(f)`, then `given (u) -> shut(k)`) read the raw handle from its environment. The environment takes the invalid handle (`Lowering.ReleasedHandle.cs`). | The same where it fills an environment. |
+| `GRC_NO_ENTRYOWNEDFUNCTIONCAPTURE` | Leak of 2 cells a call, not on main. `if c then given (u) -> read(f) else given (u) -> name(u)`: the counted closure of the second branch reads a top-level function whose arena closure has an owner in the entry function, so it was taken for one that borrows, and the return did not answer that it was made there (`IsEntryOwnedFunctionCapture`, `Lowering.ClosureCaptureOwnership.cs`). | Count such a function as an owned capture. |
+| `GRC_NO_SECONDKEEPER` | Leak of files and cells, main too. `\| (Ok(f), Ok(g)) -> given (n) -> ..` over both: the keeper of the second was made inside the scope of the first one's, did not find its resource there and was none. The scope is looked up behind the keepers in front of it (`Lowering.ResourceKeeper.cs`). | The same. |
+| `GRC_NO_KEPTCAPTUREOWNED` | Leak of files and cells, not on main. `\| Ok(f) -> if n < 5 then given (u) -> read(f) else given (u) -> ""` beside an arm with an arena closure: the counted closure over the file was not seen to own its captures (the keeper, the file through it, a top-level function), so the return did not answer that it was made there and the caller copied it (`IsKeptCaptureOwned`, `Lowering.ResourceKeeper.cs`). | Count a keeper and what it covers as owned captures. |
+| `GRC_NO_ADMITTEDCOPYOFMADEARM` | Leak of files and cells, not on main. The same with a `let` in one branch: the arm's closure is copied at the end of the scope owning the file's keeper. The return now answers for that copy, and a closure a branch made on the counted heap is the arm's reference as it is, not retained once more (`Lowering.RetainedJoinArmAnswer.cs`). | The same two places. |
+| `GRC_NO_SETTLEDREADINGMATCHTYPE`, `GRC_NO_RESOURCEMADEINARGUMENT` | Leak of files, main too. `stateOf(make(n))` and `let r = make(n) in stateOf(r)`, `stateOf` only reading what is inside. The reading match was judged while its parameter's type was still open, so an arm `\| Error(m) -> m` counted as a possible hand-over; it is now judged with the type the discovery pass settled. A resource itself, a tuple, a cell or a record made in the argument of a reading function or operation is bound first, as a call holding a resource was, unless the function that answers a bare resource reaches one from outside it, whose owner closes it (`Lowering.ResourceReadingParameter.cs`). | The same two places. |
+| `GRC_NO_UNOWNEDUSEAFTERCLOSE` | Accepted program that reads a closed file, main too. `File.close(x)` and behind it `File.readLine(x)` compiled for a parameter, where a local binding is `ASH006`. The closes of names without an owner were noted for the second close only; the check of a use asks them as well (`Lowering.SecondClose.cs`). | The same. |
+| `GRC_NO_IFBRANCHTYPESUNIFIED` | Wrong program accepted, main too. `if c then Error("x") else Ashes.IO.File.readText(p)` did not unify the two branches when the else branch is a built-in operation: the text then passed for an `Int`, and a file inside was no resource to the compiler. The join unifies them (`JoinIfBranchTypes`). | Check that the join unifies both branches whatever the branch is. |
+| `GRC_NO_OPAQUECHILDDROP` | Compiler crash, not on main. `if .. then (let t = shut(file) in Error(t)) else Ok(file)`: the release of the counted `Result` walked into the `FileHandle` field, a type without constructors, and indexed its first one. An opaque field is no counted cell and is skipped; its owner closes it. | The same case in the child release. |
+| `GRC_NO_LITERALELEMENTORDER` | Wrong order of effects, main too. A list literal is lowered from its last cell to its first, a record literal and a record update in the order the type declares the fields, so `[say(1), say(2)]` printed 21. Before any analysis the source is walked once (`Lowering.LiteralElementOrder.cs`): every function and every element of such a literal gets a scope listing its calls, and a fixpoint says which can be observed (a capability, an `await`, a division by something other than a non-zero literal, a builtin that may stop the program, a call the walk cannot name, a call of a parameter that is not known to be harmless). A literal with two or more observable values is rewritten: each of them is bound by an anonymous `let` around the literal in the written order. Any other literal keeps its node, so its lowering and every ownership decision about it are unchanged. | Check the order its lowering evaluates the three forms in, then the same rewrite of the syntax tree. |
 | `GRC_NO_SELFOWNERSHIPALIAS` | Hang. `let s = s` inside a function pointed the name's ownership alias at itself, and the next lookup never left the alias chain: the compiler hung. The rebinding is now the same owner | Port note derived from the code: check whether stage 1's ownership alias lookup can loop on a self-rebinding (`Lowering.Ownership.cs`) |
 | `GRC_NO_ADTDROPLIVECONSTRUCTOR` | Crash. The last route of the counted variant drop read the first constructor's fields from any cell, so for a type with a function field a cell of another constructor was released as the first one (a list released as a closure, a closure walked as a list: segfault once the wrapped own-field hand-over kept such cells). A type with more than one constructor, any of which owns a heap child, now goes through the synthesized dropper that switches on the tag | Port note derived from the code: check that stage 1's variant droppers switch on the tag for every multi-constructor type, function fields included (`Lowering.Ownership.cs`) |
 | `GRC_NO_COUNTEDCELLFORARENAPARAMETER` | Leak. A constructor a self call's argument builds on the counted heap (`let w = ls(i) in loop(i + 1)(n)(Jobs(w))((r, given (j) -> show(st)))` beside a stored declining thunk) for a parameter that ends in the arena, a declined closure capturing it: the cell and all it holds had no owner. A second reference goes onto the list the loop releases at its return and the back edge releases the round's own, as for a call's result | Widening of the next switches: the successor test accepts a counted constructor cell too (`IsCountedConstructorCellOfIteration`) |
@@ -1083,10 +1079,8 @@ unable to outlive the iteration, so the back edge releases the cell's retains.
 | `GRC_NO_KEEPERBEHINDRESULTCOPY` | A file left open and a 16-byte cell per file. A keeper whose closure was written inside an option, a list or a record in the binding arm (`\| Ok(fh) -> Some(given (n) -> ...)`) is borrowed by a region closure, so its `let` owner was kept and released by nobody. It waits for the function's counted result copy as a kept text does (`NoteKeptOwnerAwaitingResultCopy`), whose closures retained it when they were copied; a closure that is itself the scope's result is not answered for | Goes with the keeper's port: stage 1 has no keeper |
 | `GRC_NO_ENTRYKEPTCLOSURECAPTURE` | Leak (3 cells and an open file). A top-level region closure capturing a counted closure that has no arena copy (`let g = hold(1)` over a file, then `let pick v = g`) took a reference nothing released. In the program entry, outside a loop, the reference is stored in an owned slot of the entry and released at the program's normal end (`OwnKeptClosureCaptureAtProgramEntry`). Not specific to resources: any counted closure without a twin captured at the top level | Stage 1 has no arena closure twin; when it gains the copy dispatcher, the kept path needs the same slot |
 | `GRC_NO_RESOURCELETRESULTMATCH` | A file, socket, process or external handle left open to the end of the program. `let? fh = open(..) in body` bound the payload to a local with no owner, so nothing closed it, and reading it after an explicit close compiled. A `let?` whose payload type holds a resource is lowered as the match it abbreviates (`Lowering.ResourceLetResult.cs`): the arm owns the resource, closes it at its end, in reverse order through a chain and also when a later `let?` fails, not when the body closed, moved or returned it, with `ASH006`/`ASH008` as for a match, and with a keeper when a function captures it. The payload type is known only after the value is lowered, so the discovery pass records the sites by span and name and the emitting pass asks | Not ported. Stage 1 lowers `let?` by its tag test; the port is the same rewrite, decided where stage 1 knows the payload type |
-| `GRC_NO_BORROWEDRESOURCEARM` | Wrong result. A `let`-bound value holding a file, matched twice (`let r = open(..) in` two matches reading `Ok(fh)`): the first arm took the file over and closed it at its end, the second read the closed file and closed it again (300 rounds: 300 failed reads, 300 failed closes, -299999700 instead of 600). A match over a named value with an owner in the function, whose arms only read the resources they take out, borrows them (`Lowering.BorrowedResourceArm.cs`): the binders get no owner, the value is not marked moved, and its owner closes the resource once at the end of its scope. The walk sees through tuple and constructor patterns only (test `resource_inside_a_value_matched_twice_is_closed_once_by_the_value`) | Not ported. Stage 1 marks the matched binding moved in the same place; the port is the same test of the arms before it does |
-| `GRC_NO_CONSUMEDRESOURCEVALUEMATCH` | Wrong result. A value holding a file whose first match closed the file (or returned, stored, captured or handed it on), matched a second time: the second arm bound the closed file, read from it and closed it again, with no diagnostic. A match whose arms the borrow walk could read, and of which one does more than read a resource it takes out, records the value's owner; a later match over that value while it is still moved is an `ASH008` (`Lowering.BorrowedResourceArm.cs`, test `resource_inside_a_value_matched_after_an_arm_closed_it_diagnostic`). A value passed to a function and then matched is not reported yet | Not ported |
+| `GRC_NO_CONSUMEDRESOURCEVALUEMATCH` | Wrong result. A value holding a file whose first match closed the file (or returned, stored, captured or handed it on), matched a second time: the second arm bound the closed file, read from it and closed it again, with no diagnostic. A match whose arms the borrow walk could read, and of which one does more than read a resource it takes out, records the value's owner; a later match over that value while it is still moved is an `ASH008` (`Lowering.BorrowedResourceArm.cs`, test `resource_inside_a_value_matched_after_an_arm_closed_it_diagnostic`). A value passed to a function and then matched is not reported | Not ported |
 | `GRC_NO_BORROWEDRESOURCEARM` | Wrong result. A `let`-bound value holding a file, matched twice (`let r = open(..) in` two matches reading `Ok(fh)`): the first arm took the file over and closed it at its end, the second read the closed file and closed it again (300 rounds: 300 failed reads, 300 failed closes, -299999700 instead of 600). A match over a named value with an owner in the function, whose arms only read the resources they take out, borrows them (`Lowering.BorrowedResourceArm.cs`): the binders get no owner, the value is not marked moved, and its owner closes the resource once at the end of its scope. The walk types tuple, constructor and record patterns and alternatives (test `resource_inside_a_value_matched_twice_is_closed_once_by_the_value`) | Not ported. Stage 1 marks the matched binding moved in the same place; the port is the same test of the arms before it does |
-| `GRC_NO_CONSUMEDRESOURCEVALUEMATCH` | Wrong result. A value holding a file whose first match closed the file (or returned, stored, captured or handed it on), matched a second time: the second arm bound the closed file, read from it and closed it again, with no diagnostic. A match whose arms the borrow walk could read, and of which one does more than read a resource it takes out, records the value's owner; a later match over that value while it is still moved is an `ASH008` (`Lowering.BorrowedResourceArm.cs`, test `resource_inside_a_value_matched_after_an_arm_closed_it_diagnostic`). A value passed to a function and then matched is not reported yet | Not ported |
 | `GRC_NO_UNOWNEDRESOURCEVALUEARM` | Wrong result. A function whose parameter is annotated as a value holding a file (`let use (r: Result(Str, FileHandle)) = match r with \| Ok(fh) -> read(fh) ..`) knows the type where the arm is lowered, so the binder became an owner and closed the caller's file at the arm's end; a caller that used the value again read a closed file and closed it again (300 rounds: -299999700 instead of 600). An arm over a name its function has no owner for gives the resources it takes out no owner, unless a function of the arm captures the binder (`Lowering.UnclosedResourceArm.cs`, test `resource_inside_an_annotated_parameter_is_not_closed_by_the_arm_that_reads_it`). Cost: `use(open(..))` with an annotated `use` was closed by the callee's arm and now stays open like the unannotated form, until the caller owns an unnamed argument | Not ported |
 | `GRC_NO_REUSEDRESOURCEVALUEARM` | Wrong result. A value holding a file matched twice through a pattern the borrow walk cannot type (a list cell, a binder whose type is still a variable) was closed by the first arm and read and closed again by the second. Through such a pattern an arm that only reads every name it binds borrows; otherwise, when the binding is named more than once in its scope, no arm closes and the binding is marked moved, so the file stays open (`Lowering.UnclosedResourceArm.cs`). The walk also types record patterns and alternatives now, under `GRC_NO_BORROWEDRESOURCEARM` (test `resource_inside_a_value_matched_twice_through_a_record_list_or_alternative_pattern_is_closed_at_most_once`) | Not ported |
 | `GRC_NO_RESOURCEREADINGPARAMETER` | A file left open to the end of the program. A `Result` holding a file handed to a function whose arm only reads it (`let use r = match r with \| Ok(fh) -> read(fh) ..`, called as `use(open(..))`, `use(r)`, `use(r) + use(r)`, `use(take(open(..)))`, `open(..) \|> use`): the call moved the value and the callee's arm had no owner for the file. The discovery pass records the matches over a parameter whose scrutinee type holds a resource; the emitting pass, lowering the callee, keeps those whose arms only read; a parameter reads when it is the function's last, every mention of it is the scrutinee of such a match outside any function literal, and the body awaits nothing. A named argument is then passed as a borrow and keeps its owner; an argument written as a call is bound by a hidden `let` first (`Lowering.ResourceReadingParameter.cs`, test `resource_inside_a_value_handed_to_a_function_that_only_reads_it_is_closed_by_the_caller`). A callee not proven keeps the file open | Not ported |
@@ -1107,7 +1101,6 @@ unable to outlive the iteration, so the back edge releases the cell's retains.
 | `GRC_NO_LOOPCELLOWNEDTAILSLOT` | Leak. An arena cell a loop builds outside every successor over a tail it owns (a call's result or an owned choice: `(t :: "m" :: (if c then ts else us)) :: built(n - 1)`) was that tail's only holder. The tail goes to an owned slot, as in a function that is no loop | Not ported. One more case of `GRC_NO_ARENACELLOWNEDTAILSLOT` (`Lowering.ArenaCellOwnedCallTail.cs`, `KeepsOwnedTailUnderAnotherName`) |
 | `GRC_NO_PARKEDBORROWREACHEDBYSLOT` | Use after free. A loop handing on, inside a `Maybe`, a tuple, a record or a constructor, an arena closure a call built over a `let` of the round (`latest(n - 1)(Some(two(t)(g(Unit))))`) returned that value as it was and released the list of parked `let`s behind it: the caller read a freed text. The list is tied to the `let`'s slot, so a result reaching the slot keeps it and the asking caller is handed it | Not ported. A case of `GRC_NO_CALLCLOSUREBORROWPARKED` (`Lowering.CallClosureBorrowBesideCopiedSuccessor.cs`, `TryParkOwnerBorrowedByCallClosure`) |
 | `GRC_NO_PARKEDARGUMENTCLOSUREBORROW` | Leak. A named value handed to a call returning a closure is passed as a reference of its own, parked in an owned slot behind the closure, and the `let` was kept as borrowed by that closure too: `(let t = str(e) in Some(mk(t))) :: build(rest)` kept both and gave back only the slot's. The `let` is released as if the value had been passed as a copy. Only for a value holding no closure | Not ported. A case of `GRC_NO_COPIEDARGUMENTCLOSUREBORROW` (`Lowering.CopiedArgumentClosureBorrow.cs`, `NotingOwnReference`, `NoteOwnReferenceParked`) |
-| `GRC_NO_RESOURCEKEEPER` | A file left open to the end of the program. A resource a match arm binds and a function literal of the arm reads was closed only where a `let` was proven the closure's last holder; held by an option, a list, a record, a tuple, another closure, or read again in the arm after the closure, it stayed open. The arm is lowered as if a keeper were bound beside the resource (`let fh$keeper = ...`) and held by each such literal (`Lowering.ResourceKeeper.cs`): a counted cell of the type `TResourceKeeper` (the resource and an armed flag) whose release through `__rcdrop_keeper_N` closes the resource with the last reference. A counted closure retains it and its dropper releases it; a copy of the closure retains it again and never copies it; a region or stack closure borrows it under the rule that keeps a borrowed `let` owner; an explicit close or a hand-over clears the flag; an `async` body binds none | Stage 1 has no closure resource dropper and no resource cleanup through closures, so it leaves every such file open and closes none early. The port is the rewrite of the arm (before the arm is lowered, when the matched type holds a resource), the keeper type as a counted leaf that is retained where a text is copied, the release helper, and the disarm at `File.close` and at a move |
 | `GRC_NO_WORKEROWNERRULE` | Memory. Reference counts are plain words, so a function that can run as a structured-parallelism worker callback was excluded from counted placement. A program that forks now follows one rule: a thread writes only the headers of cells it allocated, and another thread's cell is immortal to it (retain and release do nothing, it is never unique, and it tests as not reference-counted, so a consumer that must own it copies it). The owner is exact: the region is claimed in 64 KiB granules and a table with one word per granule names the claiming thread | Lowering: drop the worker exclusion of the placement context (`Lowering.HandlerEffects.cs`). Backend: the granule table and the owner test in retain, release, the uniqueness test and the representation test, emitted only in a program that forks (`LlvmCodegenMemory.CellOwner.cs`; stage 1: `IrCodegen.Rc.ash`, `IrCodegen.RcRegion.ash`, `IrCodegen.Parallel.ash`) |
 | `GRC_NO_CLOSURERELEASEQUEUE` | Crash, to check (stack depth). Releasing a closure that owns a closure recursed once per link of the chain. The droppers that can reach another closure queue it instead, and one loop releases the queue in the order the recursion ran, droppers that close a file or a socket included; whether a loop runs is one word per thread, the free-list bin of size 0 | Backend only: the closure release helper and the dropper classification (`LlvmCodegenMemory.ClosureRelease.cs`; stage 1: `IrCodegen.Rc.ash`) |
 | `GRC_NO_EMPTYENVIRONMENTSKIP` | Leak. A closure whose every capture was pruned keeps the address of an environment of size zero. Its counted copy allocated a cell for that environment, and the release, which frees an environment only when its size is not zero, never freed it. The copy allocates none | Backend only: the closure copy-out tests the environment size beside the nil test (`LlvmCodegenMemory.cs`; stage 1: `IrCodegen.Copy.ash`) |
@@ -1124,7 +1117,6 @@ unable to outlive the iteration, so the back edge releases the cell's retains.
 | `GRC_NO_STRINGPARAMETERSTOREDTWICE` | Crash. A string parameter the function owns, moved into two stores (a counted record's field and its closure's environment): both released it, and the second release freed the caller's string. Every such store takes a reference of its own and the function releases the one it owns. One store keeps the move | Port note derived from the code: the move of an owned string parameter counts its stores (`Lowering.StringParameterStoredTwice.cs`) |
 | `GRC_NO_VALUETYPEVARIABLEPIN` | Leak. `let kept = keep(100)([])`, `keep` making a list of results that are errors throughout, has the type `List(Result(Err, a))` for every `a`. The call's result type still held the variable, a type without a known layout, so no owner was given to the value. The call takes the variable to be Int, as for one nothing generalizes, and the binding generalizes it again, so its uses and the type shown are unchanged. A function's variables stay open, but for `GRC_NO_FUNCTIONRESULTVARIABLEPIN` | With `GRC_NO_NEVERFIXEDVARIABLEPIN` (`Lowering.ValueTypeVariables.cs`) |
 | `GRC_NO_NEVERFIXEDSPECIALIZATION` | Leak (main too), every counted result a loop collects. `total(keep(20)([]))(0)`, `keep` making a list of results that are errors throughout: the list is handed straight on, no let generalizes the `Ok` side and nothing settles it. The types a call chooses its copy of a generic function by took only the variables of values for Int, so the call ran the generic `keep`, which cannot own what it collects. A variable no binding generalizes is Int there too, as it already is in the call's result type (`GRC_NO_NEVERFIXEDVARIABLEPIN`) | With `GRC_NO_VALUETYPEVARIABLEPIN`, one test less (`FixValueVariables` in `Lowering.ValueTypeVariables.cs`) |
-| `GRC_NO_PARAMETERSTANDINSTAYS` | Leak, the texts of a state handed through (above main for a group whose result is matched directly). A group lowered at the one type its uses take (`GRC_NO_DISPATCHSLOTUSES`) had the variable opened again in its result and not in its parameter: `ping : Int -> Int -> P(Str) -> P(a)`. A caller read the result's list as one no value has, so `[walk(n)]` kept no owner for it and a match released the cells without the texts | With `GRC_NO_FUNCTIONRESULTVARIABLEPIN`: a stand-in met in a parameter's type is no longer one a binding opens (`KeepParameterStandIns` in `Lowering.ValueTypeVariables.cs`) |
 | `GRC_NO_PARAMETERSTANDINSTAYS` | Leak, the texts of a state handed through (above main for a group whose result is matched directly). A group lowered at the one type its uses take (`GRC_NO_DISPATCHSLOTUSES`) had the variable opened again in its result and not in its parameter: `ping : Int -> Int -> P(Str) -> P(a)`. A caller read the result's list as one no value has, so `[walk(n)]` kept no owner for it and a match released the cells without the texts | With `GRC_NO_FUNCTIONRESULTVARIABLEPIN`: the stand-in of a dispatch loop's slot, met in a parameter's type, is no longer one a binding opens (`KeepParameterStandIns` in `Lowering.ValueTypeVariables.cs`). Not for any other function's: a local loop compiled at its one instance (`GRC_NO_SINGLEINSTANCELOCALRECURSION`) needs its result opened |
 | `GRC_NO_PHANTOMTUPLECALL` | Leak (main the same), five cells a round. `emptied x = match x with (k, s, _) -> (k, s, [])` answers an `(Int, Str, List(a))`: with the variable open a loop calling it had no copy of the result, so it gave up the outer cell of the argument alone and left the argument's list behind | With `GRC_NO_PHANTOM`: the call reads the empty list as a list of integers where the function's scheme says no value of the element's type exists, and takes the tuple as any resolved call does (`ContractOrCopiedTupleLayout` in `Lowering.GeneralRc.cs`). Only right while a result's open variable really stands in no parameter, see the row above |
 | `GRC_NO_FUNCTIONRESULTVARIABLEPIN` | Leak (main too). `ans i st = match st with (k, s, _) -> (k, s, [])` is generic in the element of the list, which stands in no parameter: no value a caller hands over can become one, so every list it answers is empty. A function answering a call of `ans` held a result whose type still had the variable, so it could not copy the result, and released its argument without its parts. Inside the function such a variable is, from the end of inference on, the one type its uses settle on, or Int where none does, at each call, each read of a generalized value, each empty list literal and each constructor, and the function's binding generalizes it again. Function and caller must agree on the type: `(None, "b" :: ts)` holds real texts beside the open part, and a function compiled for `Maybe(Int)` handed them over by other rules than a caller reading `Maybe(Str)` or a `Maybe` of a closure took them by. So where the uses differ (but for a variable that is only the element of lists), or one holds a closure or a resource, the variable stays open. A variable of a parameter (also of a function in the result), of a type with a function in its fields, of a capability or of a trait goal, and a result that is a bare variable, stay open. A call routed to a copy of a generic function is looked up by the callee the source names. A body lowered in place of a call, or for one caller's types, takes no such type. A site the discovery pass met both in the function and in a copy of it keeps the stand-in the binding opens again. A lowering that took stand-ins and fails is given up for one that leaves every such variable open | With `GRC_NO_VALUETYPEVARIABLEPIN`, whose sets it shares (`Lowering.FunctionResultTypeVariables.cs`) |
@@ -1208,6 +1200,46 @@ unable to outlive the iteration, so the back edge releases the cell's retains.
 | `GRC_NO_STRINGPARAMETERLISTHANDED` | Leak, two cells a call (main three). `let trimmedPair h = Pair2(first = "p", inner = trimmed(h), again = h)` called through a function a loop received: the list holding the function's own text parameter behind the record was not among the owners a result of a closure and counted fields hands over | With `GRC_NO_ARGUMENTRETAINLISTHANDED`: the list `KeepStringParameterBehindClosureRecord` makes is handed to the caller that asks (`Lowering.OwnersBehindClosureRecord.cs`) |
 | `GRC_NO_PARKEDBORROWBEHINDCLOSURERESULT` | Leak, the last two rounds' lists for each call of the loop (main every round's). `last(i - 1)(wrapped(given (u) -> joined("")(xs)))`, `joined` a local function with a trait requirement, the loop returning its closure: the list of the owners the self calls parked is tied to the owner's slot and was not among what a returned bare closure hands over | With `GRC_NO_PARKEDBORROWREACHEDBYSLOT` and `GRC_NO_LITERALARGUMENTBORROWREACHEDBYSLOT`: that list goes to the caller that asks (`IsParkedBorrowList` in `Lowering.CallClosureBorrowBesideCopiedSuccessor.cs`) |
 
+### Batch 15: owners, joins and copies
+
+Rules the rows above name and build on. The port note is derived from the code: each is one file of
+stage 0, named in the third column.
+
+| Switch | What the rule does | Stage 1 |
+| --- | --- | --- |
+| `GRC_NO_MOVEARGUMENTIDENTITY` | Wrong result: a value still shared was rebuilt in place. The move proof counts the uses of a binding by name and stops where the name is bound again, while the argument written there was taken for the binding. The argument node has to stand where its name still means the binding the proof speaks of | `Lowering.MoveArgumentIdentity.cs`: a test by node identity in front of the move proof |
+| `GRC_NO_CONSEDINLINEHANDOVER` | Crash. A handed-over closure-holder result consed onto a loop's arena accumulator where the call stands (`loop(i + 1)(own(i) :: acc)`), or as one arm of a join, was released at the back edge while the list held it. The list cell stores the arena copy and the slot is released right away; behind a join a slot is copied only when the value used is its cell | `Lowering.ConsedInlineHandOver.cs`, beside the copy of hand-overs a `let` names |
+| `GRC_NO_ESCAPINGCLOSUREUNOWNEDCAPTURE` | Crash. A counted closure that escapes its scope stored a capture without an owner in the function (a parameter, a name matched out of one) bare, and its caller reclaimed the arena under it. The environment holds a reference of its own to each such value: a retain of a counted one, a counted copy of an arena one. A capture counted data cannot own keeps the closure in the arena | `Lowering.EscapingClosureUnownedCapture.cs`; which captures the closure owns is decided once, before its environment is filled |
+| `GRC_NO_MATCHARMCLOSURECAPTURECOPY` | Crash. A closure an arm returns outlives the release of the matched value, so an arena closure stores an arena copy of a part of that value, of the part's own type | `Lowering.MatchArmClosureCapture.cs` |
+| `GRC_NO_MATCHARMCLOSUREOWNERKEPT` | Crash. Any other arena closure over the matched value that the arm's result can hold (one a call built over a part) keeps the value unreleased, as a `let` owner is kept | With `GRC_NO_MATCHARMCLOSURECAPTURECOPY` |
+| `GRC_NO_COUNTEDCLOSUREPARTCAPTURE` | Crash. A counted closure capturing a part of an owner took the owner over and released the part as a value of the owner's type. It holds a reference of its own to the part, released as the part's type, and the owner stays with its scope | With `GRC_NO_MATCHARMCLOSURECAPTURECOPY` (`Lowering.MatchArmClosureCapture.cs`) |
+| `GRC_NO_LETALIASRESULT` | Use after release. The result of a branch that is a binder under a second name (`\| x :: _ -> let a = x in a`) was taken for a value nobody owns, since the `let` is out of scope when the result is decided, and the arm released the list with the text it returned. The result of a `let` chain is read through the chain's aliases, and a name the chain bound to a value of its own is never one of the same name outside | `Lowering.LetAliasResult.cs`: the same reading of the result expression where a branch result is classified |
+| `GRC_NO_SINGLEINSTANCELOCALFUNCTION` | Leak. A local function generalized but read at one closed type only is lowered at that type, as if its parameters were annotated. Compiled once for every type, its closure had a capture no normalizer can copy, and its label kept every function type it could be an instance of out of counted data | `Lowering.SingleInstanceLocalFunction.cs`: the type of every read, recorded by the pass that discovers types; after inference in stage 1 |
+| `GRC_NO_LIBRARYFUNCTIONSUNLIFTED` | Leak. The closed local functions of the standard library stay where they are and are not lowered as top-level ones: several rules read the results of its loops by the closure they are captured as | With `GRC_NO_CLOSEDLOCALFUNCTIONLIFT` (`Lowering.ClosedLocalFunctionLift.cs`) |
+| `GRC_NO_OWNEDARMOFMIXEDJOIN` | Leak. A join of a type with a function field, used where it stands, of which one arm owns its cell and the other does not, is no owned value. The owned arm's cell is kept in an owned slot and released at the function's exit or the loop's back edge | `Lowering.OwnedArmOfMixedJoin.cs`: the slot most later rules on mixed joins fill |
+| `GRC_NO_BUILTTUPLEARMOFMIXEDJOIN` | Leak. The same for a tuple an arm builds on the counted heap around a counted closure of its own (`let f = counter(n) in (f, "s")`), beside an arm whose tuple holds a closure literal and stays in the arena | With `GRC_NO_OWNEDARMOFMIXEDJOIN` |
+| `GRC_NO_RETAINEDJOINARMANSWER` | Leak. A function returning a join of which one arm retained a `let`'s counted closure records that reference, and the return answers a caller that asked for the whole result when the result is that reference. Not in a loop | `Lowering.RetainedJoinArmAnswer.cs`; needs the whole-result request and its mask |
+| `GRC_NO_FRESHCLOSURETUPLEHANDOVER` | Leak. A tuple with a closure in it, built on the counted heap and returned through a function that cannot say what it returns (`run f = f(0)`), was taken for an arena value. The caller asks for the whole result, the function that made the cell answers in the caller's mask, and the caller keeps the tuple in an owned slot | `Lowering.FreshClosureTupleHandOver.cs`; needs the whole-result request and its mask |
+| `GRC_NO_CLOSURERESULTKEPTOWNER` | Leak. A closure returned over a part of an arena value borrows the owners a call handed over with that value, and its own type says nothing of what it holds; those owners are handed on to the caller with the closure | `Lowering.ClosureResultKeptOwner.cs`; needs the hand-over of kept owners |
+| `GRC_NO_UNNAMEDCLOSUREKEPTOWNER` | Leak. A closure result can be handed over itself and have owners behind it as well. The caller asks for both in one request cell: the accept word, and a second word naming the function, or no one when its contract is not known. Only in a program that declares a non-regular type or has a function found to hand such owners on | With `GRC_NO_CLOSURERESULTKEPTOWNER` |
+| `GRC_NO_ERASEDKEPTOWNER` | Leak. Kept owners are handed over to a caller that cannot name the function it calls. Its request cell names no one, and the function answers with an owner of any type: a counted closure that is never applied, whose environment holds the kept owners and whose dropper releases them | `Lowering.ErasedKeptOwner.cs`; needs the hand-over of kept owners |
+| `GRC_NO_OVERAPPLIEDEVIDENCECHAINASKS` | Leak. A dictionary call that applies the closure its function returns released that closure as a stage, which frees the cells alone. A function that hands its closure over whole is asked for it, with its stages, and the caller releases them behind the result | `Lowering.OverAppliedEvidenceChain.cs` |
+| `GRC_NO_CHAINSTAGEARENACOPY` | Leak. A dictionary call chain whose result may point into the stages it applies asks for each stage before the last argument and replaces it by its arena copy, so the counted stage is released right away. A stage without a copy is kept as before | `Lowering.ChainStageArenaCopy.cs`; needs the arena twin of a closure label (`Lowering.ArenaClosureTwin.cs`) |
+| `GRC_NO_UNUSEDSTAGEPARAMETERARGUMENT` | Leak. A fresh counted argument passed for a parameter the function's body never names is held by nothing, so the caller settles it as a consumed one: released after a saturated call, parked when the call is still a function | `Lowering.UnusedStageParameterArgument.cs` |
+| `GRC_NO_VIEWEDOWNERSLOT` | Leak. The value a scope keeps alive because its result may name it goes to an owned slot of the function tied to the scope's result: the return releases it behind the copy of a result reaching it, or hands it on. Inside an iteration the back edge releases it when every successor holds references of its own | `Lowering.ViewedOwnerInOwnedSlot.cs` |
+| `GRC_NO_BYTELESSLETVIEW` | Leak. A `let` whose value can hold no text or bytes (`let k = length(xs)`) hands its body no view of the owner its call reads, so the owner is not kept for it | With `GRC_NO_ESCAPINGTERMINALCLOSUREARGUMENTARENACOPY`; asked again at the scope's end, when the value's type is known |
+| `GRC_NO_LOOPEXITADMITTEDRESULTCOPY` | Leak. A closure of an admitted type a loop returns over a counted parameter is copied onto the counted heap, so the caller owns it and the parameter is released | `Lowering.LoopExitClosureCapture.cs`; as for an owned value of a function without a loop |
+| `GRC_NO_SOLEOWNERCOPY` | Growth in memory. An arena copy of a counted value a loop is about to release is made only when the value alone owns every cell it reaches. A value sharing cells with one the loop keeps would be copied in full in every iteration, quadratic in its length; it is left as it was | `Lowering.SoleOwnerCopy.cs`: the run-time test the accumulator copies make first |
+| `GRC_NO_ACCUMULATEDCELLFRESHFIELD` | Leak. A fresh counted value stored into an arena cell a self call conses onto its accumulator (`loop(Jobs(churn(3)([])) :: acc)`) is copied into the arena and released right away, when it alone owns its cells | `Lowering.AccumulatedCellFreshField.cs`; with `GRC_NO_SOLEOWNERCOPY` |
+| `GRC_NO_ACCUMULATEDCELLLETOWNER` | Leak. The same for a `let`'s counted value read into such a cell, when no successor but the accumulator keeps the value; the `let`'s release then frees the cells the copy was made of | `Lowering.AccumulatedCellLetOwner.cs`; with `GRC_NO_SOLEOWNERCOPY` |
+| `GRC_NO_ARENACELLOWNEDTAILSLOT` | Leak. The slot that owns the tail of an arena cell answers for a list the loop returns from an exit too: the return copies the answer and releases the slot behind it. One slot stands for one list | With `GRC_NO_ARENACELLOWNEDCALLTAIL` (`Lowering.ArenaCellOwnedCallTail.cs`) |
+| `GRC_NO_ARENATUPLEKEPTREFERENCE` | Leak. The reference an arena tuple holds to a counted value of a type with a function field goes to an owned slot of the function. In a loop only a tuple that replaces a parameter gets one, and the back edge releases the earlier turn's value | `Lowering.ArenaTupleKeptReference.cs` |
+| `GRC_NO_REPLACEDTUPLEELEMENT` | Leak. A fresh counted part of a tuple that replaces a loop parameter beside a part whose type the loop never learns gets an owned slot, and the earlier turn's part is released at the back edge | `Lowering.ReplacedTupleElement.cs` |
+| `GRC_NO_REPLACEDCELLFIELDKEPT` | Leak. The field of a replaced cell that is still in its predecessor slot when the slot is stored again was left to a successor. It moves onto a list released at the return, or handed over with a result that reaches it | `Lowering.ReplacedCellRetainedField.cs` |
+| `GRC_NO_ESCAPINGCELLNAMEDCLOSURE` | Leak. The reference an arena list cell inside another holder takes to a `let`'s counted closure of an admitted type (`let f = mk(n) in Some([f])`) is kept in an owned slot | `Lowering.LetReferenceHeadOfCell.cs` |
+| `GRC_NO_ESCAPINGCELLNAMEDHEAD` | Leak. The reference an escaping arena cell takes to a counted `let` it heads (`Name("q") :: x :: acc` at a function's result) goes to an owned slot, as the one to its tail does | The list cell of `Lowering.cs`; a successor's cell is settled by the back edge |
+| `GRC_NO_JOINEDARENACELLRETAINS` | Leak. Where a `let`'s result joins several arena cells, the reference each cell took is kept in a slot of its own, empty on the other arms, and released behind the counted copy | `Lowering.CopiedArenaCellRetains.cs` |
+
 ### Batch 15: no port needed
 
 - `GRC_NO_HANDOVERMASKSTACKCELL` (`Lowering.HandOverMaskCell.cs`): a call asking its callee to
@@ -1237,13 +1269,688 @@ unable to outlive the iteration, so the back edge releases the cell's retains.
   Not needed while stage 1 has no Windows target; `IrCodegen.RcRegion.ash` is the Linux
   counterpart.
 
-### Written, not merged
+### Older rules, by file
 
-Rules that exist outside `aab2333a`. None of them is part of the port until it is merged.
+The switches of the rules written before the two batches above, one row each, with the file that
+reads the switch, where a comment usually says what the rule does. The tables above are the port
+list. Whether the self-hosted compiler has the rules below is not recorded here: some are ported
+under a name of their own, so check each against `selfhost/packages/semantics` before porting it.
 
-| Switch | What the rule does | Where it is |
-| --- | --- | --- |
-| `GRC_NO_CONSHEADHELDRETAINS` | An arena cons head's held retains are released behind the back edge's list copy | Committed as `098e6b9ba` and reverted (`fc5aa2aae`): wrong output on two `tests/tco_*` programs. The site it was written for is covered by `GRC_NO_DEFERREDOWNERDUPSCOPE` |
+| Switch | Where it is read |
+| --- | --- |
+| `GRC_NO_REGEXCODEVALUE` | `LlvmCodegenBuiltins.Regex.cs` |
+| `GRC_NO_PARALLELRIGHTARENARESULT` | `LlvmCodegenParallel.cs` |
+| `GRC_NO_PARAMETERSLOTENTRYVALUE` | `IrOptimizer.cs` |
+| `GRC_NO_ABSTRACTCALLRESULTARGUMENTCOPIES` | `Lowering.AbstractCallResultArgumentCopies.cs` |
+| `GRC_NO_ABSTRACTRESULTKEPTSLOTCOPIES` | `Lowering.AbstractResultKeptSlotCopies.cs` |
+| `GRC_NO_ADOPTEDCLOSURELOOPARG` | `Lowering.AdoptedClosureLoopArgument.cs` |
+| `GRC_NO_ADOPTIONCALLER` | `Lowering.AdoptionCaller.cs` |
+| `GRC_NO_LOCALCLOSUREALIASROUTE` | `Lowering.AdoptionCaller.cs` |
+| `GRC_NO_LOCALCLOSUREROUTE` | `Lowering.AdoptionCaller.cs` |
+| `GRC_NO_ADOPTIONOWNEDMODE` | `Lowering.AdoptionMode.cs` |
+| `GRC_NO_ADOPTIONRECORDS` | `Lowering.AdoptionRecords.cs` |
+| `GRC_NO_STAGETAKEOVERBIT` | `Lowering.AdoptionRecords.cs` |
+| `GRC_NO_TAKEOVERRELEASE` | `Lowering.AdoptionRecords.cs` |
+| `GRC_NO_AFFINELATEHEADTUPLE` | `Lowering.AffineListArenaHeadTuple.cs` |
+| `GRC_NO_APPLIEDLAMBDAPARTIALCALLEE` | `Lowering.AppliedLambdaPartialCallee.cs` |
+| `GRC_NO_APPLIEDLAMBDAPHANTOM` | `Lowering.AppliedLambdaPhantomResult.cs` |
+| `GRC_NO_ARENACELLFRESHCTORLISTHEAD` | `Lowering.ArenaCellConstructorListHead.cs` |
+| `GRC_NO_ARENACELLFRESHCTORLISTTAIL` | `Lowering.ArenaCellConstructorListTail.cs` |
+| `GRC_NO_ARENACELLOWNEDCALLHEAD` | `Lowering.ArenaCellOwnedCallHead.cs` |
+| `GRC_NO_ARENACLOSUREOWNERKEPT` | `Lowering.ArenaClosureOwnerKept.cs` |
+| `GRC_NO_ARENACOPIEDCAPTUREVIEW` | `Lowering.ArenaClosureOwnerKept.cs` |
+| `GRC_NO_EMPTYENVFUNCTIONCAPTUREOWNS` | `Lowering.ArenaClosureOwnerKept.cs` |
+| `GRC_NO_OPAQUEHANDLEHOLDSNOCLOSURE` | `Lowering.ArenaClosureOwnerKept.cs` |
+| `GRC_NO_ARENACLOSURETWIN` | `Lowering.ArenaClosureTwin.cs` |
+| `GRC_NO_ARENALOOPCALLKEEP` | `Lowering.ArenaLoopCallKeep.cs` |
+| `GRC_NO_LETBOUNDCALLKEEP` | `Lowering.ArenaLoopCallKeep.cs` |
+| `GRC_NO_ARENASLOTNORMALIZEDSUCCESSOR` | `Lowering.ArenaSlotNormalizedSuccessor.cs` |
+| `GRC_NO_ARENASLOTOWNEDCALLRESULT` | `Lowering.ArenaSlotOwnedCallResult.cs` |
+| `GRC_NO_ARENASUCCESSORCELLBORROW` | `Lowering.ArenaSuccessorCellBorrow.cs` |
+| `GRC_NO_ARENASUCCESSORCHILDCOPY` | `Lowering.ArenaSuccessorChildren.cs` |
+| `GRC_NO_ARENASUCCESSORJOIN` | `Lowering.ArenaSuccessorJoin.cs` |
+| `GRC_NO_ARMCELLFRESHHEADSLOT` | `Lowering.ArmCellHeadSlot.cs` |
+| `GRC_NO_ARMCELLHEADSLOT` | `Lowering.ArmCellHeadSlot.cs` |
+| `GRC_NO_ARMCELLHEADTUPLEMARKERSLOT` | `Lowering.ArmCellHeadSlot.cs` |
+| `GRC_NO_ARMCELLTAILMARKERSLOT` | `Lowering.ArmCellHeadSlot.cs` |
+| `GRC_NO_LOOPRESULTLITERALPARAM` | `Lowering.ArmCellHeadSlot.cs` |
+| `GRC_NO_TMCCLOSEARMCELLHEADSLOT` | `Lowering.ArmCellHeadSlot.cs` |
+| `GRC_NO_BORROWEDCLOSUREARGUMENTARENACOPY` | `Lowering.BorrowedClosureArgumentArenaCopy.cs` |
+| `GRC_NO_BIGINTOPERANDRELEASE` | `Lowering.Builtins.cs` |
+| `GRC_NO_BIGINTREADRELEASE` | `Lowering.Builtins.cs` |
+| `GRC_NO_BYTESAPPENDSOURCERELEASE` | `Lowering.Builtins.cs` |
+| `GRC_NO_BYTESFROMLISTRELEASE` | `Lowering.Builtins.cs` |
+| `GRC_NO_COMPLETEDTASKJOINDEMOTE` | `Lowering.Builtins.cs` |
+| `GRC_NO_COMPLETEDTASKRESULTCOPY` | `Lowering.Builtins.cs` |
+| `GRC_NO_COROUTINERESULTJOINDEMOTE` | `Lowering.Builtins.cs` |
+| `GRC_NO_DEEPCOPYRELEASE` | `Lowering.Builtins.cs` |
+| `GRC_NO_HOSTSTRINGARGRELEASE` | `Lowering.Builtins.cs` |
+| `GRC_NO_PARALLELBOTHCOMPLETE` | `Lowering.Builtins.cs` |
+| `GRC_NO_PARALLELTHUNKARENARESULT` | `Lowering.Builtins.cs` |
+| `GRC_NO_PARSEBIGINTTEXTRELEASE` | `Lowering.Builtins.cs` |
+| `GRC_NO_PARSEDTEXTRELEASE` | `Lowering.Builtins.cs` |
+| `GRC_NO_SEQUENTIALBOTHTUPLE` | `Lowering.Builtins.cs` |
+| `GRC_NO_AGGRETSLOT` | `Lowering.CallArgumentRetains.cs` |
+| `GRC_NO_ARENASUCCESSORCOPY` | `Lowering.CallArgumentRetains.cs` |
+| `GRC_NO_ARGRET` | `Lowering.CallArgumentRetains.cs` |
+| `GRC_NO_ARGRETCLOSEDREGION` | `Lowering.CallArgumentRetains.cs` |
+| `GRC_NO_ARGRETMARKER` | `Lowering.CallArgumentRetains.cs` |
+| `GRC_NO_ARGUMENTCELLOWNERDUP` | `Lowering.CallArgumentRetains.cs` |
+| `GRC_NO_ARGUMENTTUPLEOWNERDUP` | `Lowering.CallArgumentRetains.cs` |
+| `GRC_NO_BACKEDGERC` | `Lowering.CallArgumentRetains.cs` |
+| `GRC_NO_BRANCHOWNERDUPSLOT` | `Lowering.CallArgumentRetains.cs` |
+| `GRC_NO_FORGETARGRET` | `Lowering.CallArgumentRetains.cs` |
+| `GRC_NO_OWNERDUPAFTERCLOSEDREGION` | `Lowering.CallArgumentRetains.cs` |
+| `GRC_NO_OWNERDUPBEFORECLOSEDREGION` | `Lowering.CallArgumentRetains.cs` |
+| `GRC_NO_OWNERDUPOPENBRANCH` | `Lowering.CallArgumentRetains.cs` |
+| `GRC_NO_CALLPARTACCUMULATOR` | `Lowering.CallPartAccumulator.cs` |
+| `GRC_NO_COMPUTEDCALLPARTARM` | `Lowering.CallPartAccumulator.cs` |
+| `GRC_NO_TYPECOPYPINSCOPE` | `Lowering.CallResultTypePins.cs` |
+| `GRC_NO_CALLRESULTPOSTGUARD` | `Lowering.Capabilities.cs` |
+| `GRC_NO_CONTINUATIONARENARESULT` | `Lowering.Capabilities.cs` |
+| `GRC_NO_PENDINGPOSTGUARD` | `Lowering.Capabilities.cs` |
+| `GRC_NO_POSTARENARESULT` | `Lowering.Capabilities.cs` |
+| `GRC_NO_POSTFREEHANDLEFOLD` | `Lowering.Capabilities.cs` |
+| `GRC_NO_PROVIDERARENARESULT` | `Lowering.Capabilities.cs` |
+| `GRC_NO_CAPABILITYDICTCALLRESULT` | `Lowering.CapabilityDictionaries.cs` |
+| `GRC_NO_CAPTUREDARENACELLRETAIN` | `Lowering.CapturedArenaCellRetains.cs` |
+| `GRC_NO_CLOSUREDATA` | `Lowering.ClosureDataGate.cs` |
+| `GRC_NO_REACHABLECLOSUREGATE` | `Lowering.ClosureDataGate.cs` |
+| `GRC_NO_BOUNDGENERICCALLTYPES` | `Lowering.ConstrainedSpecialization.cs` |
+| `GRC_NO_CONSTRAINEDSPECIALIZATION` | `Lowering.ConstrainedSpecialization.cs` |
+| `GRC_NO_LETBOUNDCONSTRAINEDARGUMENT` | `Lowering.ConstrainedSpecialization.cs` |
+| `GRC_NO_CONSTRAINEDSTAGEARGUMENTARENACOPY` | `Lowering.ConstrainedStageArgumentArenaCopy.cs` |
+| `GRC_NO_CONSTRAINEDCALLTYPES` | `Lowering.ConstrainedTypeCopies.cs` |
+| `GRC_NO_CONSTRAINEDCOPYCAPTURES` | `Lowering.ConstrainedTypeCopies.cs` |
+| `GRC_NO_CONSTRAINEDEVIDENCECALLGUARD` | `Lowering.ConstrainedTypeCopies.cs` |
+| `GRC_NO_CONSTRAINEDOVERAPPLIEDCOPIES` | `Lowering.ConstrainedTypeCopies.cs` |
+| `GRC_NO_CONSTRAINEDPARTIALCOPIES` | `Lowering.ConstrainedTypeCopies.cs` |
+| `GRC_NO_CONSTRAINEDTYPECOPIES` | `Lowering.ConstrainedTypeCopies.cs` |
+| `GRC_NO_CONSTRAINEDVALUECOPIES` | `Lowering.ConstrainedTypeCopies.cs` |
+| `GRC_NO_SETTLEDCOPYCONSTRAINTCHECK` | `Lowering.ConstrainedTypeCopies.cs` |
+| `GRC_NO_BACKEDGEFLAGRESET` | `Lowering.ConstructionRetains.cs` |
+| `GRC_NO_CONSHEADPARAMETERRETAIN` | `Lowering.ConstructionRetains.cs` |
+| `GRC_NO_COPIEDCELLRETAINS` | `Lowering.ConstructionRetains.cs` |
+| `GRC_NO_DEFERREDCOPYREAD` | `Lowering.ConstructionRetains.cs` |
+| `GRC_NO_JOINCOPYWITHDRAW` | `Lowering.ConstructionRetains.cs` |
+| `GRC_NO_LETCARRIEDCELLRETAINS` | `Lowering.ConstructionRetains.cs` |
+| `GRC_NO_LETCOPIEDAGGREGATEDUP` | `Lowering.ConstructionRetains.cs` |
+| `GRC_NO_LETCOPIEDCELLTAILDUP` | `Lowering.ConstructionRetains.cs` |
+| `GRC_NO_NESTEDHELDRETAINS` | `Lowering.ConstructionRetains.cs` |
+| `GRC_NO_NESTEDJOINCOPYWITHDRAW` | `Lowering.ConstructionRetains.cs` |
+| `GRC_NO_RELEASEAFTERCOPY` | `Lowering.ConstructionRetains.cs` |
+| `GRC_NO_SCRUTINEEOWNERDUPWITHDRAW` | `Lowering.ConstructionRetains.cs` |
+| `GRC_NO_SHAPEONLYPATTERN` | `Lowering.ConstructionRetains.cs` |
+| `GRC_NO_UNUSEDSCRUTINEEBINDER` | `Lowering.ConstructionRetains.cs` |
+| `GRC_NO_ADMITTEDCLOSURERESULTCOPY` | `Lowering.ContractClosureCapture.cs` |
+| `GRC_NO_CONTRACTCLOSURECAPTURE` | `Lowering.ContractClosureCapture.cs` |
+| `GRC_NO_COPIEDLITERALHEADRELEASE` | `Lowering.CopiedLiteralHeadRelease.cs` |
+| `GRC_NO_FLATCOPYCAPTUREREACH` | `Lowering.CoroutineFrame.cs` |
+| `GRC_NO_COUNTEDCLOSURELOOPPARAM` | `Lowering.CountedClosureLoopParameter.cs` |
+| `GRC_NO_COUNTEDFRESHRESULTCELL` | `Lowering.CountedFreshResultCell.cs` |
+| `GRC_NO_COUNTEDREUSESPECIALIZATION` | `Lowering.CountedReuseSpecialization.cs` |
+| `GRC_NO_APPLIEDCLOSURELET` | `Lowering.cs` |
+| `GRC_NO_APPLIEDLAMBDAVERIFIED` | `Lowering.cs` |
+| `GRC_NO_ARENACELLFRESHBYTES` | `Lowering.cs` |
+| `GRC_NO_ARENACELLFRESHCTORHEAD` | `Lowering.cs` |
+| `GRC_NO_ARENACELLFRESHHEAD` | `Lowering.cs` |
+| `GRC_NO_ARENACELLFRESHLISTHEAD` | `Lowering.cs` |
+| `GRC_NO_ARENACELLFRESHSTRINGLISTHEAD` | `Lowering.cs` |
+| `GRC_NO_ARENACLOSURELOOPPARAMCOPY` | `Lowering.cs` |
+| `GRC_NO_ARENALISTFRESHHEAD` | `Lowering.cs` |
+| `GRC_NO_ARENAREQUESTMASK` | `Lowering.cs` |
+| `GRC_NO_ARENASTRINGUNLESSOWNED` | `Lowering.cs` |
+| `GRC_NO_ARENASUCCESSORPARTS` | `Lowering.cs` |
+| `GRC_NO_ARENATUPLEMATERIALIZEDSTRING` | `Lowering.cs` |
+| `GRC_NO_ARGUMENTCELL` | `Lowering.cs` |
+| `GRC_NO_ARGUMENTCELLANYCALL` | `Lowering.cs` |
+| `GRC_NO_ARGUMENTCELLOWNED` | `Lowering.cs` |
+| `GRC_NO_BORROW` | `Lowering.cs` |
+| `GRC_NO_BORROWEDBINDINGCHILDKEEP` | `Lowering.cs` |
+| `GRC_NO_BORROWEDCHILDKEEP` | `Lowering.cs` |
+| `GRC_NO_BORROWEDFIELDCHILDKEEP` | `Lowering.cs` |
+| `GRC_NO_BORROWEDSUCCESSOR` | `Lowering.cs` |
+| `GRC_NO_BYTESLOOPRC` | `Lowering.cs` |
+| `GRC_NO_CALL` | `Lowering.cs` |
+| `GRC_NO_CALLARGUMENTCELLHEADPARAM` | `Lowering.cs` |
+| `GRC_NO_CAPTUREDLISTHEADBINDER` | `Lowering.cs` |
+| `GRC_NO_CELLHEADPARAM` | `Lowering.cs` |
+| `GRC_NO_CHAININNERHEAD` | `Lowering.cs` |
+| `GRC_NO_CLOSURERECORDPARAM` | `Lowering.cs` |
+| `GRC_NO_CONTRACTPARAMRESULT` | `Lowering.cs` |
+| `GRC_NO_COPIEDARMCELLS` | `Lowering.cs` |
+| `GRC_NO_COPIEDCELLBORROW` | `Lowering.cs` |
+| `GRC_NO_COPIEDCELLFRESHHEAD` | `Lowering.cs` |
+| `GRC_NO_COPIEDCONSHEAD` | `Lowering.cs` |
+| `GRC_NO_COPIEDENTRYSTAGE` | `Lowering.cs` |
+| `GRC_NO_COPIEDHEADTUPLE` | `Lowering.cs` |
+| `GRC_NO_COPIEDINNERCELL` | `Lowering.cs` |
+| `GRC_NO_COPIEDLITERALCELL` | `Lowering.cs` |
+| `GRC_NO_COPIEDLITERALSUCCESSOR` | `Lowering.cs` |
+| `GRC_NO_COROUTINEARENAHEADCOPY` | `Lowering.cs` |
+| `GRC_NO_CURRYSTAGEFRESHSLOT` | `Lowering.cs` |
+| `GRC_NO_CURRYSTAGESLOT` | `Lowering.cs` |
+| `GRC_NO_DEFERREDARENACOPYOUT` | `Lowering.cs` |
+| `GRC_NO_DEFERREDPATTERNOWNER` | `Lowering.cs` |
+| `GRC_NO_DEFERREDROOTDROP` | `Lowering.cs` |
+| `GRC_NO_DISCARDEDRESULTRELEASE` | `Lowering.cs` |
+| `GRC_NO_EMITTEDBORROWCALL` | `Lowering.cs` |
+| `GRC_NO_ESCAPINGCELLCOPYHEAD` | `Lowering.cs` |
+| `GRC_NO_ESCAPINGCELLFRESHHEAD` | `Lowering.cs` |
+| `GRC_NO_ESCAPINGCELLTAILSKIP` | `Lowering.cs` |
+| `GRC_NO_ESCAPINGCELLTAILSLOT` | `Lowering.cs` |
+| `GRC_NO_ESCAPINGCLOSUREOWNS` | `Lowering.cs` |
+| `GRC_NO_EXITCELL` | `Lowering.cs` |
+| `GRC_NO_FIELDINSTANCE` | `Lowering.cs` |
+| `GRC_NO_FRESHBYTESHEAD` | `Lowering.cs` |
+| `GRC_NO_FRESHEXITRESULT` | `Lowering.cs` |
+| `GRC_NO_GENERICADTARG` | `Lowering.cs` |
+| `GRC_NO_GENERICBYTESARG` | `Lowering.cs` |
+| `GRC_NO_GENERICLISTARG` | `Lowering.cs` |
+| `GRC_NO_GENERICSCALARTUPLEARG` | `Lowering.cs` |
+| `GRC_NO_GENERICSTRARG` | `Lowering.cs` |
+| `GRC_NO_GUARDEDCALLCOPYOWNED` | `Lowering.cs` |
+| `GRC_NO_GUARDEDSCALARCALLBORROW` | `Lowering.cs` |
+| `GRC_NO_HANDEDPARTSSLOT` | `Lowering.cs` |
+| `GRC_NO_HANDEDSLOT` | `Lowering.cs` |
+| `GRC_NO_HANDEDTYPE` | `Lowering.cs` |
+| `GRC_NO_HANDLERCONTEXTARENACELL` | `Lowering.cs` |
+| `GRC_NO_IFBRANCHCLOSUREMOVE` | `Lowering.cs` |
+| `GRC_NO_KEPTLETSUCCESSOR` | `Lowering.cs` |
+| `GRC_NO_KEPTSUCCESSORARENACOPY` | `Lowering.cs` |
+| `GRC_NO_LATECOPIEDCELLHEAD` | `Lowering.cs` |
+| `GRC_NO_LATECOPIEDCELLTAIL` | `Lowering.cs` |
+| `GRC_NO_LATECOPIEDHEADTUPLE` | `Lowering.cs` |
+| `GRC_NO_LATECOPIEDINNERCELL` | `Lowering.cs` |
+| `GRC_NO_LATECOPIEDLETCELL` | `Lowering.cs` |
+| `GRC_NO_LATEPATTERNOWNERRELEASE` | `Lowering.cs` |
+| `GRC_NO_LETBOUNDVIEW` | `Lowering.cs` |
+| `GRC_NO_LETCALLTAIL` | `Lowering.cs` |
+| `GRC_NO_LETSUCCESSOR` | `Lowering.cs` |
+| `GRC_NO_LETVALUEOWNERSHIP` | `Lowering.cs` |
+| `GRC_NO_LITERALCELLFRESHLISTHEAD` | `Lowering.cs` |
+| `GRC_NO_LITERALCHAINTAIL` | `Lowering.cs` |
+| `GRC_NO_LITERALFIELDCELL` | `Lowering.cs` |
+| `GRC_NO_LITERALFRESHSTRHEAD` | `Lowering.cs` |
+| `GRC_NO_LITERALRCTAILHEAD` | `Lowering.cs` |
+| `GRC_NO_LOOPRESULTFIELDCELLHEADDUP` | `Lowering.cs` |
+| `GRC_NO_NESTEDHEADTUPLE` | `Lowering.cs` |
+| `GRC_NO_NESTEDRECURSIVELABEL` | `Lowering.cs` |
+| `GRC_NO_NESTEDUPDATERELEASE` | `Lowering.cs` |
+| `GRC_NO_NULLARYNORMALIZATIONCELL` | `Lowering.cs` |
+| `GRC_NO_NULLARYRESULTCELL` | `Lowering.cs` |
+| `GRC_NO_OPERATOROPERANDREAD` | `Lowering.cs` |
+| `GRC_NO_OWNEDACCUMULATORREUSEDECLINE` | `Lowering.cs` |
+| `GRC_NO_OWNEDLETRESULTMATCH` | `Lowering.cs` |
+| `GRC_NO_OWNEDRUNTIMEBYTESKEPT` | `Lowering.cs` |
+| `GRC_NO_PATTERNTAILDUPOWNS` | `Lowering.cs` |
+| `GRC_NO_PATTERNTAILOWNED` | `Lowering.cs` |
+| `GRC_NO_PRODUCERCALLHEAD` | `Lowering.cs` |
+| `GRC_NO_PRODUCERHEADCOPY` | `Lowering.cs` |
+| `GRC_NO_PRODUCERHEADTUPLEDUP` | `Lowering.cs` |
+| `GRC_NO_PRODUCERSTRINGHEAD` | `Lowering.cs` |
+| `GRC_NO_PROMOTEDCONCATOWNER` | `Lowering.cs` |
+| `GRC_NO_RCTCORESETGUARD` | `Lowering.cs` |
+| `GRC_NO_RECORDFIELDCELL` | `Lowering.cs` |
+| `GRC_NO_RELEASABLEAFFINECONS` | `Lowering.cs` |
+| `GRC_NO_RETURNEDWORKERLABEL` | `Lowering.cs` |
+| `GRC_NO_SCALARRESULTCALLBORROWS` | `Lowering.cs` |
+| `GRC_NO_SCALARRESULTWHOLEARGDROP` | `Lowering.cs` |
+| `GRC_NO_SELFCALLTYPE` | `Lowering.cs` |
+| `GRC_NO_SHALLOWCOPYPARTS` | `Lowering.cs` |
+| `GRC_NO_SOURCECHILDTEST` | `Lowering.cs` |
+| `GRC_NO_SPLICEKEEPSCALLSETS` | `Lowering.cs` |
+| `GRC_NO_STRINGPARAMLITERALCOPY` | `Lowering.cs` |
+| `GRC_NO_STRINGPARAMMOVENESTED` | `Lowering.cs` |
+| `GRC_NO_STRPARAMBEHINDRESULT` | `Lowering.cs` |
+| `GRC_NO_SUFFIX` | `Lowering.cs` |
+| `GRC_NO_TCOCALLARGUMENTLITERAL` | `Lowering.cs` |
+| `GRC_NO_TMCCONSTRUCTORHEADRETAINS` | `Lowering.cs` |
+| `GRC_NO_TMCHEADRETAIN` | `Lowering.cs` |
+| `GRC_NO_TMCLISTBASE` | `Lowering.cs` |
+| `GRC_NO_TUPLEBEHINDPARAM` | `Lowering.cs` |
+| `GRC_NO_TUPLEBINDERPASSTHROUGH` | `Lowering.cs` |
+| `GRC_NO_TUPLEELEMENTTYPE` | `Lowering.cs` |
+| `GRC_NO_TUPLEOWNRESULT` | `Lowering.cs` |
+| `GRC_NO_TUPLESUCCESSORLITERALS` | `Lowering.cs` |
+| `GRC_NO_UNKNOWNCALLEEARENA` | `Lowering.cs` |
+| `GRC_NO_UNKNOWNCALLEESCALARTUPLEARENA` | `Lowering.cs` |
+| `GRC_NO_UNKNOWNCALLEETUPLEARENA` | `Lowering.cs` |
+| `GRC_NO_UNREADPARAMINACTIVE` | `Lowering.cs` |
+| `GRC_NO_UNRESOLVEDHANDEDSLOT` | `Lowering.cs` |
+| `GRC_NO_UNSETTLEDCALLEEARENA` | `Lowering.cs` |
+| `GRC_NO_VIEWCOPYINGCLOSURE` | `Lowering.cs` |
+| `GRC_NO_WIDELISTRESULT` | `Lowering.cs` |
+| `GRC_NO_ARENACURRYBORROW` | `Lowering.CurryStageBorrows.cs` |
+| `GRC_NO_ADMITTEDCLOSUREARGUMENTARENACOPY` | `Lowering.DeclinedClosureArgumentArenaCopy.cs` |
+| `GRC_NO_ARGUMENTCOPYNEEDSKNOWNCLOSURERESULT` | `Lowering.DeclinedClosureArgumentArenaCopy.cs` |
+| `GRC_NO_CLOSURERESULTARGUMENTARENACOPY` | `Lowering.DeclinedClosureArgumentArenaCopy.cs` |
+| `GRC_NO_DECLINEDCLOSUREARGUMENTARENACOPY` | `Lowering.DeclinedClosureArgumentArenaCopy.cs` |
+| `GRC_NO_FINALRESULTTYPERESOLVED` | `Lowering.DeclinedClosureArgumentArenaCopy.cs` |
+| `GRC_NO_HANDLERESULTKEEPSNOARGUMENT` | `Lowering.DeclinedClosureArgumentArenaCopy.cs` |
+| `GRC_NO_PARTIALAPPLICATIONKEEPSARGUMENTS` | `Lowering.DeclinedClosureArgumentArenaCopy.cs` |
+| `GRC_NO_ZEROCOSTDEEPCOPY` | `Lowering.DeepCopyCompleteness.cs` |
+| `GRC_NO_DEFERREDOWNERSCOPERELEASE` | `Lowering.DeferredOwnerScopeRelease.cs` |
+| `GRC_NO_ARENACOPYCOMPLETENESS` | `Lowering.DemotedArmKeptByReference.cs` |
+| `GRC_NO_DICTIONARYFUNCTIONIDENTITY` | `Lowering.DictionaryFunctionIdentity.cs` |
+| `GRC_NO_DICTIONARYCALLTYPES` | `Lowering.DictionaryValueRead.cs` |
+| `GRC_NO_DICTIONARYVALUEREAD` | `Lowering.DictionaryValueRead.cs` |
+| `GRC_NO_CAPTUREDSTACKCLOSURE` | `Lowering.DirectCalleeAnalysis.cs` |
+| `GRC_NO_DROPPERSHAREDCHILDFASTPATH` | `Lowering.DropperSharedChildFastPath.cs` |
+| `GRC_NO_FOLDSPECIALIZATION` | `Lowering.ElementSpecialization.cs` |
+| `GRC_NO_SETTLEDACCUMULATOR` | `Lowering.ElementSpecialization.cs` |
+| `GRC_NO_SPECIALIZATIONOWNERSHIPSCOPE` | `Lowering.ElementSpecialization.cs` |
+| `GRC_NO_SPECIALIZATIONRETAINFRAMESCOPE` | `Lowering.ElementSpecialization.cs` |
+| `GRC_NO_ESCAPINGAGGREGATECLOSURECOPY` | `Lowering.EscapingClosureArenaCopy.cs` |
+| `GRC_NO_ESCAPINGCLOSUREARENACOPY` | `Lowering.EscapingClosureArenaCopy.cs` |
+| `GRC_NO_ESCAPINGLETAGGREGATECLOSURECOPY` | `Lowering.EscapingClosureArenaCopy.cs` |
+| `GRC_NO_ESCAPINGOWNEDSLOTCAPTURECOPY` | `Lowering.EscapingClosureArenaCopy.cs` |
+| `GRC_NO_ARENAELEMENTCAPTURECOMPLETE` | `Lowering.EscapingClosureOwner.cs` |
+| `GRC_NO_ARENAELEMENTCAPTURESHARESNOTHING` | `Lowering.EscapingClosureOwner.cs` |
+| `GRC_NO_ESCAPINGCLOSURETAKESCLOSURE` | `Lowering.EscapingClosureOwner.cs` |
+| `GRC_NO_EXITPARAMOWNFIELDS` | `Lowering.ExitParameterRelease.cs` |
+| `GRC_NO_EXITREPLACEDCELL` | `Lowering.ExitParameterRelease.cs` |
+| `GRC_NO_FRESHBORROWEDLITERALARG` | `Lowering.FreshBorrowedLiteralArgument.cs` |
+| `GRC_NO_REACHEDFRESHLITERALARG` | `Lowering.FreshBorrowedLiteralArgument.cs` |
+| `GRC_NO_FRESHCLOSURERESULTHANDOVER` | `Lowering.FreshClosureResultHandOver.cs` |
+| `GRC_NO_ARENACELLARMCOPY` | `Lowering.GeneralRc.cs` |
+| `GRC_NO_CHAINRESULTSUCCESSOR` | `Lowering.GeneralRc.cs` |
+| `GRC_NO_CHILDRETAININGCOPY` | `Lowering.GeneralRc.cs` |
+| `GRC_NO_CLOSUREFIELD` | `Lowering.GeneralRc.cs` |
+| `GRC_NO_CURRIEDCHAINRESULT` | `Lowering.GeneralRc.cs` |
+| `GRC_NO_ENTRYRELEASE` | `Lowering.GeneralRc.cs` |
+| `GRC_NO_FIXEDCOPYRESULT` | `Lowering.GeneralRc.cs` |
+| `GRC_NO_FULLDERIVATION` | `Lowering.GeneralRc.cs` |
+| `GRC_NO_HANDEDONPREDECESSOR` | `Lowering.GeneralRc.cs` |
+| `GRC_NO_INLINECONSPARAMETERPART` | `Lowering.GeneralRc.cs` |
+| `GRC_NO_INLINESPINEFLOW` | `Lowering.GeneralRc.cs` |
+| `GRC_NO_ITERATIONSLOTNAMES` | `Lowering.GeneralRc.cs` |
+| `GRC_NO_ITERATIONSTRINGPARTS` | `Lowering.GeneralRc.cs` |
+| `GRC_NO_KEEP` | `Lowering.GeneralRc.cs` |
+| `GRC_NO_KEPTCOUNTEDONLY` | `Lowering.GeneralRc.cs` |
+| `GRC_NO_KEPTNULLARY` | `Lowering.GeneralRc.cs` |
+| `GRC_NO_LISTS` | `Lowering.GeneralRc.cs` |
+| `GRC_NO_NORMALIZEDSUCCESSORPARTS` | `Lowering.GeneralRc.cs` |
+| `GRC_NO_NOTRANSFER` | `Lowering.GeneralRc.cs` |
+| `GRC_NO_OWNEDPARAMRESULT` | `Lowering.GeneralRc.cs` |
+| `GRC_NO_OWNEDRESULTPOSITION` | `Lowering.GeneralRc.cs` |
+| `GRC_NO_OWNEDRESULTSUCCESSORPARTS` | `Lowering.GeneralRc.cs` |
+| `GRC_NO_OWNEDSLOTALIAS` | `Lowering.GeneralRc.cs` |
+| `GRC_NO_OWNEDSLOTPART` | `Lowering.GeneralRc.cs` |
+| `GRC_NO_PHANTOM` | `Lowering.GeneralRc.cs` |
+| `GRC_NO_PHANTOMNORMALIZED` | `Lowering.GeneralRc.cs` |
+| `GRC_NO_PREDECESSOR` | `Lowering.GeneralRc.cs` |
+| `GRC_NO_PREDECESSORENTRYPARTS` | `Lowering.GeneralRc.cs` |
+| `GRC_NO_PREDECESSORNAMES` | `Lowering.GeneralRc.cs` |
+| `GRC_NO_RECURSIVEPHANTOM` | `Lowering.GeneralRc.cs` |
+| `GRC_NO_RESOLVEDMATCHBINDERS` | `Lowering.GeneralRc.cs` |
+| `GRC_NO_SCALARVARIANTLISTRESULT` | `Lowering.GeneralRc.cs` |
+| `GRC_NO_STRINGPARTS` | `Lowering.GeneralRc.cs` |
+| `GRC_NO_TCO` | `Lowering.GeneralRc.cs` |
+| `GRC_NO_TOPREFADOPTION` | `Lowering.GeneralRc.cs` |
+| `GRC_NO_TUPLEPARTS` | `Lowering.GeneralRc.cs` |
+| `GRC_NO_UNNAMEDPREDECESSORFLOW` | `Lowering.GeneralRc.cs` |
+| `GRC_NO_UNREACHEDRESULTINPLACE` | `Lowering.GeneralRc.cs` |
+| `GRC_NO_VARIANTPARAM` | `Lowering.GeneralRc.cs` |
+| `GRC_NO_GENERICADOPTION` | `Lowering.GenericAdoption.cs` |
+| `GRC_NO_CAPTUREDVARIABLETYPECOPIES` | `Lowering.GenericTypeCopies.cs` |
+| `GRC_NO_GENERICTYPECOPIES` | `Lowering.GenericTypeCopies.cs` |
+| `GRC_NO_RETURNEDCLOSURETYPECOPIES` | `Lowering.GenericTypeCopies.cs` |
+| `GRC_NO_GENERICVARIANTLOOPRC` | `Lowering.GenericVariantLoop.cs` |
+| `GRC_NO_TUPLEROOTEXIT` | `Lowering.GenericVariantLoop.cs` |
+| `GRC_NO_UNREACHEDGENERICLOOPRC` | `Lowering.GenericVariantLoop.cs` |
+| `GRC_NO_HANDEDCLOSUREARGSLOT` | `Lowering.HandedOverClosureArgument.cs` |
+| `GRC_NO_PARKEDCLOSUREPREDECESSOR` | `Lowering.HandedOverClosureArgument.cs` |
+| `GRC_NO_POSTFREEHANDLERGENERALRC` | `Lowering.HandlerEffects.cs` |
+| `GRC_NO_IDENTITYCLOSURELOOPPARAM` | `Lowering.IdentityClosureLoopParameter.cs` |
+| `GRC_NO_INDEPENDENTCOUNTEDRESULT` | `Lowering.IndependentResult.cs` |
+| `GRC_NO_INDEPENDENTRESULT` | `Lowering.IndependentResult.cs` |
+| `GRC_NO_INLINABLEDEFINITIONIDENTITY` | `Lowering.InlinableIdentity.cs` |
+| `GRC_NO_INLINABLEREFERENCEIDENTITY` | `Lowering.InlinableReferences.cs` |
+| `GRC_NO_INLINEDRESULTBORROWEDARG` | `Lowering.InlinedResultBorrowedArgument.cs` |
+| `GRC_NO_INNERTYPECOPYCALLS` | `Lowering.InnerTypeCopyCalls.cs` |
+| `GRC_NO_INPLACERESULTPARTDUP` | `Lowering.InPlaceResultPartDuplicate.cs` |
+| `GRC_NO_BYTESJOIN` | `Lowering.JoinNormalization.cs` |
+| `GRC_NO_CTORFIELDLESS` | `Lowering.JoinNormalization.cs` |
+| `GRC_NO_CTORFRESH` | `Lowering.JoinNormalization.cs` |
+| `GRC_NO_CTORMARKERSKIP` | `Lowering.JoinNormalization.cs` |
+| `GRC_NO_CTORMARKERSLOT` | `Lowering.JoinNormalization.cs` |
+| `GRC_NO_CTORRETAIN` | `Lowering.JoinNormalization.cs` |
+| `GRC_NO_CTORRETAINSLOT` | `Lowering.JoinNormalization.cs` |
+| `GRC_NO_CTORTAILOWNER` | `Lowering.JoinNormalization.cs` |
+| `GRC_NO_DEMOTE` | `Lowering.JoinNormalization.cs` |
+| `GRC_NO_DEMOTEBESIDEARENA` | `Lowering.JoinNormalization.cs` |
+| `GRC_NO_FRESHARM` | `Lowering.JoinNormalization.cs` |
+| `GRC_NO_FRESHUNIFORMJOIN` | `Lowering.JoinNormalization.cs` |
+| `GRC_NO_NILBESIDEFRESHJOIN` | `Lowering.JoinNormalization.cs` |
+| `GRC_NO_NORMALIZEDARMCONCAT` | `Lowering.JoinNormalization.cs` |
+| `GRC_NO_NORMALIZEDELEMENTRETAIN` | `Lowering.JoinNormalization.cs` |
+| `GRC_NO_NORMALIZEDFRESHJOIN` | `Lowering.JoinNormalization.cs` |
+| `GRC_NO_NORMALIZEDIFFRESH` | `Lowering.JoinNormalization.cs` |
+| `GRC_NO_NULLARYBESIDENORMALIZED` | `Lowering.JoinNormalization.cs` |
+| `GRC_NO_NULLARYJOINARM` | `Lowering.JoinNormalization.cs` |
+| `GRC_NO_NULLARYTUPLEELEMENT` | `Lowering.JoinNormalization.cs` |
+| `GRC_NO_OWNEDBESIDEBORROWED` | `Lowering.JoinNormalization.cs` |
+| `GRC_NO_OWNEDBESIDEBORROWEDREACHING` | `Lowering.JoinNormalization.cs` |
+| `GRC_NO_OWNEDSCOPEIFJOIN` | `Lowering.JoinNormalization.cs` |
+| `GRC_NO_PASSTHROUGHSCALARJOIN` | `Lowering.JoinNormalization.cs` |
+| `GRC_NO_RCTUPLE` | `Lowering.JoinNormalization.cs` |
+| `GRC_NO_RCTUPLESIBLING` | `Lowering.JoinNormalization.cs` |
+| `GRC_NO_RECUPDFRESH` | `Lowering.JoinNormalization.cs` |
+| `GRC_NO_RECURSIVECELLFRESHCHILD` | `Lowering.JoinNormalization.cs` |
+| `GRC_NO_RECURSIVECELLLOOPPARAM` | `Lowering.JoinNormalization.cs` |
+| `GRC_NO_RETAINEDARMJOIN` | `Lowering.JoinNormalization.cs` |
+| `GRC_NO_SCALARCTORJOINARM` | `Lowering.JoinNormalization.cs` |
+| `GRC_NO_STACKCELLFRESHFIELD` | `Lowering.JoinNormalization.cs` |
+| `GRC_NO_TUPLE` | `Lowering.JoinNormalization.cs` |
+| `GRC_NO_TUPLEJOIN` | `Lowering.JoinNormalization.cs` |
+| `GRC_NO_APPLIEDLAMBDA` | `Lowering.KnownClosureResults.cs` |
+| `GRC_NO_CAPTUREDSELFRESULT` | `Lowering.KnownClosureResults.cs` |
+| `GRC_NO_CAPTUREDSELFTUPLERESULT` | `Lowering.KnownClosureResults.cs` |
+| `GRC_NO_DIRECTSELFRESULT` | `Lowering.KnownClosureResults.cs` |
+| `GRC_NO_FRESHCONSTAILCELL` | `Lowering.KnownClosureResults.cs` |
+| `GRC_NO_FRESHTAILCELL` | `Lowering.KnownClosureResults.cs` |
+| `GRC_NO_FRESHTAILCELLFRESHHEAD` | `Lowering.KnownClosureResults.cs` |
+| `GRC_NO_FRESHTAILTUPLEHEAD` | `Lowering.KnownClosureResults.cs` |
+| `GRC_NO_LOOPSELFADTRESULT` | `Lowering.KnownClosureResults.cs` |
+| `GRC_NO_SCALARTUPLERESULTSKIP` | `Lowering.KnownClosureResults.cs` |
+| `GRC_NO_UNCOMPILEDSIBLINGRESULT` | `Lowering.KnownClosureResults.cs` |
+| `GRC_NO_UNKNOWNCALLEEDEEPADTRESULT` | `Lowering.KnownClosureResults.cs` |
+| `GRC_NO_LATECOPIEDCELLHEADPART` | `Lowering.LateCopiedCellHeadParts.cs` |
+| `GRC_NO_CLOSUREFIELDLAYOUTGATE` | `Lowering.LayoutCapability.cs` |
+| `GRC_NO_CLOSURELISTHEAD` | `Lowering.LayoutCapability.cs` |
+| `GRC_NO_LETARENACELLRETAIN` | `Lowering.LetArenaCellRetains.cs` |
+| `GRC_NO_LETBOUNDEXITCELL` | `Lowering.LetBoundExitCell.cs` |
+| `GRC_NO_LETHOLDERCLOSUREDEMOTE` | `Lowering.LetHolderClosureDemote.cs` |
+| `GRC_NO_LETOWNEDCLOSUREARGUMENTARENACOPY` | `Lowering.LetOwnedClosureArgumentArenaCopy.cs` |
+| `GRC_NO_LETSETTLEBEHINDRESULTCOPY` | `Lowering.LetSettleBehindResultCopy.cs` |
+| `GRC_NO_LISTHEADHANDOVER` | `Lowering.ListHeadHandOver.cs` |
+| `GRC_NO_LOCALSTAGEALIAS` | `Lowering.LocalStageEntryAlias.cs` |
+| `GRC_NO_LOCALSTAGEENTRY` | `Lowering.LocalStageEntryAlias.cs` |
+| `GRC_NO_LOOPRESULTCONSTRUCTORFIELDCELL` | `Lowering.LoopResultPatternPart.cs` |
+| `GRC_NO_LOOPRESULTPATTERNPART` | `Lowering.LoopResultPatternPart.cs` |
+| `GRC_NO_LOOPRESULTTUPLEPARAMETER` | `Lowering.LoopResultPatternPart.cs` |
+| `GRC_NO_LOOPSLOTCLOSURERESULTARGUMENTCOPY` | `Lowering.LoopSlotClosureArgumentCopy.cs` |
+| `GRC_NO_QUALIFIEDCALLEELABEL` | `Lowering.ModuleResolution.cs` |
+| `GRC_NO_BRANCHACCUMULATOR` | `Lowering.MoveAnalysis.cs` |
+| `GRC_NO_CALLBYTESPROVENANCE` | `Lowering.MoveAnalysis.cs` |
+| `GRC_NO_CALLPARTEDGE` | `Lowering.MoveAnalysis.cs` |
+| `GRC_NO_CALLPARTREBUILD` | `Lowering.MoveAnalysis.cs` |
+| `GRC_NO_CHAINBYTESPROVENANCE` | `Lowering.MoveAnalysis.cs` |
+| `GRC_NO_CHAINEDFRESHCLOSURE` | `Lowering.MoveAnalysis.cs` |
+| `GRC_NO_CHAINPARAMHEAD` | `Lowering.MoveAnalysis.cs` |
+| `GRC_NO_CHAINRCTAILHEAD` | `Lowering.MoveAnalysis.cs` |
+| `GRC_NO_CONSCHAIN` | `Lowering.MoveAnalysis.cs` |
+| `GRC_NO_CONSEDTAILANYMATCH` | `Lowering.MoveAnalysis.cs` |
+| `GRC_NO_CONSEDTAILCALLREFILL` | `Lowering.MoveAnalysis.cs` |
+| `GRC_NO_CONSEDTAILCHOICE` | `Lowering.MoveAnalysis.cs` |
+| `GRC_NO_CONSEDTAILREBUILD` | `Lowering.MoveAnalysis.cs` |
+| `GRC_NO_CONSONTOLETCALL` | `Lowering.MoveAnalysis.cs` |
+| `GRC_NO_CONSUMINGCALLACCUMULATOR` | `Lowering.MoveAnalysis.cs` |
+| `GRC_NO_DISPATCHPARAMRENAME` | `Lowering.MoveAnalysis.cs` |
+| `GRC_NO_DISPATCHTUPLEELEMENTREAD` | `Lowering.MoveAnalysis.cs` |
+| `GRC_NO_EMPTIEDACCUMULATOR` | `Lowering.MoveAnalysis.cs` |
+| `GRC_NO_FRESHAGGREGATEPARTS` | `Lowering.MoveAnalysis.cs` |
+| `GRC_NO_GENERICSPINERELEASE` | `Lowering.MoveAnalysis.cs` |
+| `GRC_NO_IMPORTALIASSCOPE` | `Lowering.MoveAnalysis.cs` |
+| `GRC_NO_IMPORTALIASVAR` | `Lowering.MoveAnalysis.cs` |
+| `GRC_NO_INNERTAILHANDON` | `Lowering.MoveAnalysis.cs` |
+| `GRC_NO_LETALIASCHAIN` | `Lowering.MoveAnalysis.cs` |
+| `GRC_NO_REFILLONLY` | `Lowering.MoveAnalysis.cs` |
+| `GRC_NO_RESETACCUMULATOR` | `Lowering.MoveAnalysis.cs` |
+| `GRC_NO_RESETLITERAL` | `Lowering.MoveAnalysis.cs` |
+| `GRC_NO_RESETSITE` | `Lowering.MoveAnalysis.cs` |
+| `GRC_NO_STOREDPARAMETERALIAS` | `Lowering.MoveAnalysis.cs` |
+| `GRC_NO_TCOPARAMETERALIAS` | `Lowering.MoveAnalysis.cs` |
+| `GRC_NO_TUPLECALLSCRUTINEEPARTS` | `Lowering.MoveAnalysis.cs` |
+| `GRC_NO_TUPLECHAINTAIL` | `Lowering.MoveAnalysis.cs` |
+| `GRC_NO_TUPLETAILOWNER` | `Lowering.MoveAnalysis.cs` |
+| `GRC_NO_WALKEDSTACK` | `Lowering.MoveAnalysis.cs` |
+| `GRC_NO_WALKREFILLCALLPART` | `Lowering.MoveAnalysis.cs` |
+| `GRC_NO_WALKREFILLCONSONTOCALL` | `Lowering.MoveAnalysis.cs` |
+| `GRC_NO_NESTEDFUNCTIONBACKEDGELOOP` | `Lowering.NestedFunctionBackEdgeLoop.cs` |
+| `GRC_NO_NORMALIZEDHEADCONSTRUCTORDUP` | `Lowering.NormalizedHeadConstructor.cs` |
+| `GRC_NO_NORMALIZEDHEADTUPLEDUP` | `Lowering.NormalizedHeadTuple.cs` |
+| `GRC_NO_BYTESREADRELEASE` | `Lowering.Operators.cs` |
+| `GRC_NO_RESULTPIPEARENAREQUEST` | `Lowering.Operators.cs` |
+| `GRC_NO_RESULTPIPEMATCH` | `Lowering.Operators.cs` |
+| `GRC_NO_SHORTCIRCUITNONTAIL` | `Lowering.Operators.cs` |
+| `GRC_NO_STRCOMPAREFRAMEOWNER` | `Lowering.Operators.cs` |
+| `GRC_NO_STRCOMPARELOCAL` | `Lowering.Operators.cs` |
+| `GRC_NO_STRCOMPAREOPERAND` | `Lowering.Operators.cs` |
+| `GRC_NO_TIPRIGHTRELEASE` | `Lowering.Operators.cs` |
+| `GRC_NO_OUTERFRAMECAPTURERETAIN` | `Lowering.OuterFrameCaptureRetain.cs` |
+| `GRC_NO_OWNEDARMBESIDEARENAJOIN` | `Lowering.OwnedArmBesideArenaJoin.cs` |
+| `GRC_NO_OWNEDADMISSIBLECALLREACH` | `Lowering.OwnedCompleteCallReach.cs` |
+| `GRC_NO_OWNEDCOMPLETECALLREACH` | `Lowering.OwnedCompleteCallReach.cs` |
+| `GRC_NO_OWNEDPOSTGATE` | `Lowering.OwnedPosts.cs` |
+| `GRC_NO_OWNEDPOSTSRESULTDROPCOMPLETE` | `Lowering.OwnedPosts.cs` |
+| `GRC_NO_POSTOWNSCAPTURES` | `Lowering.OwnedPosts.cs` |
+| `GRC_NO_OWNEDSCRUTINEEPART` | `Lowering.OwnedScrutineePart.cs` |
+| `GRC_NO_OWNEDSPECACCUMULATOR` | `Lowering.OwnedSpecializationAccumulator.cs` |
+| `GRC_NO_ALIASOWNERPREDECESSOR` | `Lowering.Ownership.cs` |
+| `GRC_NO_ALIASOWNERSLOT` | `Lowering.Ownership.cs` |
+| `GRC_NO_ARENAPARAMCOPY` | `Lowering.Ownership.cs` |
+| `GRC_NO_CAPTUREDCLOSURENORMALIZE` | `Lowering.Ownership.cs` |
+| `GRC_NO_CLOSURECAPTURECOPY` | `Lowering.Ownership.cs` |
+| `GRC_NO_CLOSUREVIEWKEEP` | `Lowering.Ownership.cs` |
+| `GRC_NO_COPIEDOWNERRESULT` | `Lowering.Ownership.cs` |
+| `GRC_NO_DEEPCOPYBORROW` | `Lowering.Ownership.cs` |
+| `GRC_NO_DROPROUTE` | `Lowering.Ownership.cs` |
+| `GRC_NO_ENVOWNEDBIT` | `Lowering.Ownership.cs` |
+| `GRC_NO_FRAMEOWNERLOOKUP` | `Lowering.Ownership.cs` |
+| `GRC_NO_FUNCTIONSCOPEDOWNERDUPS` | `Lowering.Ownership.cs` |
+| `GRC_NO_GUARDEDOWNERRESULT` | `Lowering.Ownership.cs` |
+| `GRC_NO_ITERATIONUPDATEFIELDDUP` | `Lowering.Ownership.cs` |
+| `GRC_NO_LISTCAPTURENORMALIZE` | `Lowering.Ownership.cs` |
+| `GRC_NO_LISTOFSELFCOPY` | `Lowering.Ownership.cs` |
+| `GRC_NO_LOOPRESULTCTORFIELDRETAIN` | `Lowering.Ownership.cs` |
+| `GRC_NO_LOOPRESULTUPDATEFIELDDUP` | `Lowering.Ownership.cs` |
+| `GRC_NO_MARKERITERATIONUPDATEFIELD` | `Lowering.Ownership.cs` |
+| `GRC_NO_NORMALIZEDPARAMETERCOPYKEPT` | `Lowering.Ownership.cs` |
+| `GRC_NO_OPAQUEHANDLEWORD` | `Lowering.Ownership.cs` |
+| `GRC_NO_OWNERPARTCHILD` | `Lowering.Ownership.cs` |
+| `GRC_NO_PENDINGLOOPRESULTPARAMCOPY` | `Lowering.Ownership.cs` |
+| `GRC_NO_SCALARRESULTERRORTEXT` | `Lowering.Ownership.cs` |
+| `GRC_NO_SCOPECOPYTAILRELEASE` | `Lowering.Ownership.cs` |
+| `GRC_NO_SUPERSEDEDOWNERDUP` | `Lowering.Ownership.cs` |
+| `GRC_NO_VIEWBACKINGNORMALIZE` | `Lowering.Ownership.cs` |
+| `GRC_NO_VIEWCOPYRELEASE` | `Lowering.Ownership.cs` |
+| `GRC_NO_OWNFIELDRECORD` | `Lowering.OwnFieldRecord.cs` |
+| `GRC_NO_OWNINGEVIDENCECOPYHANDOVER` | `Lowering.OwningEvidenceCopyHandOver.cs` |
+| `GRC_NO_GENERICDEEPADTARG` | `Lowering.ParameterPartGenericArgument.cs` |
+| `GRC_NO_GENERICSHALLOWADTARG` | `Lowering.ParameterPartGenericArgument.cs` |
+| `GRC_NO_GENERICSTRCONTRACTRESULT` | `Lowering.ParameterPartGenericArgument.cs` |
+| `GRC_NO_PARAMETERPARTGENERICSTR` | `Lowering.ParameterPartGenericArgument.cs` |
+| `GRC_NO_CONSONTOSELFRESULT` | `Lowering.ParameterPassthrough.cs` |
+| `GRC_NO_REUSEDCONSCELL` | `Lowering.ParameterPassthrough.cs` |
+| `GRC_NO_PROJECTEDCAPTURE` | `Lowering.PatternBindingOwnership.cs` |
+| `GRC_NO_TUPLEELEMENTHANDON` | `Lowering.PatternBindingOwnership.cs` |
+| `GRC_NO_TUPLESCRUTINEELINEAGE` | `Lowering.PatternBindingOwnership.cs` |
+| `GRC_NO_TUPLESUBPATTERNHANDON` | `Lowering.PatternBindingOwnership.cs` |
+| `GRC_NO_ARMRESULTOWNERCOPY` | `Lowering.Patterns.cs` |
+| `GRC_NO_FRESHHEADREUSE` | `Lowering.Patterns.cs` |
+| `GRC_NO_NILBESIDENEWLYPRODUCED` | `Lowering.Patterns.cs` |
+| `GRC_NO_PERFORMSCRUTINEE` | `Lowering.Patterns.cs` |
+| `GRC_NO_SHAREDMATCHFIELD` | `Lowering.Patterns.cs` |
+| `GRC_NO_TAILBRANCHKEEPSOWNER` | `Lowering.Patterns.cs` |
+| `GRC_NO_TUPLEROOTCOPY` | `Lowering.Patterns.cs` |
+| `GRC_NO_PROCESSEXITOWNEDSLOTS` | `Lowering.ProcessExitRelease.cs` |
+| `GRC_NO_PROCESSEXITRELEASE` | `Lowering.ProcessExitRelease.cs` |
+| `GRC_NO_PRODUCERCHAINCELL` | `Lowering.ProducerChainCell.cs` |
+| `GRC_NO_RECURSIVEGROUPPARAMSEED` | `Lowering.RecursiveGroupParameterSeed.cs` |
+| `GRC_NO_GROUPTYPECOPIES` | `Lowering.RecursiveGroupTypeCopies.cs` |
+| `GRC_NO_REFRESHEDPREDECESSOR` | `Lowering.RefreshedPredecessor.cs` |
+| `GRC_NO_RESULTHOLDSNOTHINGCALL` | `Lowering.ResultHoldsNothing.cs` |
+| `GRC_NO_ALIASOWNERREACH` | `Lowering.ResultReachedOwnedSlots.cs` |
+| `GRC_NO_ARENARECORDCHILDMOVE` | `Lowering.ResultReachedOwnedSlots.cs` |
+| `GRC_NO_ARENARECORDDERIVEDJOIN` | `Lowering.ResultReachedOwnedSlots.cs` |
+| `GRC_NO_ARENARECORDJOINMOVE` | `Lowering.ResultReachedOwnedSlots.cs` |
+| `GRC_NO_ARENARECORDREPLACEDFIELD` | `Lowering.ResultReachedOwnedSlots.cs` |
+| `GRC_NO_ARENATUPLECHILDMOVE` | `Lowering.ResultReachedOwnedSlots.cs` |
+| `GRC_NO_ARENATUPLERECORDELEMENTMOVE` | `Lowering.ResultReachedOwnedSlots.cs` |
+| `GRC_NO_DEMOTEDSLOTREACH` | `Lowering.ResultReachedOwnedSlots.cs` |
+| `GRC_NO_INDEPENDENTOWNEDSLOTS` | `Lowering.ResultReachedOwnedSlots.cs` |
+| `GRC_NO_KEPTLISTREACH` | `Lowering.ResultReachedOwnedSlots.cs` |
+| `GRC_NO_OWNEDTUPLERESULT` | `Lowering.ResultReachedOwnedSlots.cs` |
+| `GRC_NO_REACHEDPREDECESSOR` | `Lowering.ResultReachedOwnedSlots.cs` |
+| `GRC_NO_RESULTREACHEDSLOTS` | `Lowering.ResultReachedOwnedSlots.cs` |
+| `GRC_NO_RESULTTYPEREACH` | `Lowering.ResultTypeReach.cs` |
+| `GRC_NO_RETAINEDJOINRESULT` | `Lowering.RetainedArmJoinResult.cs` |
+| `GRC_NO_RETAINEDOWNERJOIN` | `Lowering.RetainedArmJoinResult.cs` |
+| `GRC_NO_RETAINEDSTAGERESULTOWNER` | `Lowering.RetainedStageResultOwner.cs` |
+| `GRC_NO_RETURNEDAGGREGATECLOSUREFIELDDEMOTE` | `Lowering.ReturnedAggregateClosureFieldDemote.cs` |
+| `GRC_NO_RETURNEDCALLCLOSURELABEL` | `Lowering.ReturnedCallClosureLabel.cs` |
+| `GRC_NO_RETURNEDCLOSURECAPTUREDEMOTE` | `Lowering.ReturnedClosureCaptureDemote.cs` |
+| `GRC_NO_RETURNEDCLOSURECLOSURECAPTUREDEMOTE` | `Lowering.ReturnedClosureCaptureDemote.cs` |
+| `GRC_NO_RETURNEDCLOSUREPARTCAPTURECOPY` | `Lowering.ReturnedClosureCaptureDemote.cs` |
+| `GRC_NO_CONTRACTLISTCAPTURE` | `Lowering.ReturnedClosureLiteralCopy.cs` |
+| `GRC_NO_EMPTYENVFUNCTIONCAPTURE` | `Lowering.ReturnedClosureLiteralCopy.cs` |
+| `GRC_NO_RETURNEDCLOSURELITERALCOPY` | `Lowering.ReturnedClosureLiteralCopy.cs` |
+| `GRC_NO_RETURNEDOWNEDSLOTMOVE` | `Lowering.ReturnedOwnedSlotMove.cs` |
+| `GRC_NO_COUNTEDSPECRESULT` | `Lowering.Reuse.cs` |
+| `GRC_NO_PARALLELSPECARENARESULT` | `Lowering.Reuse.cs` |
+| `GRC_NO_PARALLELSPECLISTRELEASE` | `Lowering.Reuse.cs` |
+| `GRC_NO_PARALLELSPECOWNERSHIPSCOPE` | `Lowering.Reuse.cs` |
+| `GRC_NO_QUEUEDREDUCELISTRELEASE` | `Lowering.Reuse.cs` |
+| `GRC_NO_REGIONREUSESPECIALIZATION` | `Lowering.Reuse.cs` |
+| `GRC_NO_REUSESPECFRESHHEAD` | `Lowering.Reuse.cs` |
+| `GRC_NO_REUSESPECRESULT` | `Lowering.Reuse.cs` |
+| `GRC_NO_REUSESPECUNCOPIABLEHEAD` | `Lowering.Reuse.cs` |
+| `GRC_NO_SEQUENTIALCOMBINATORCALL` | `Lowering.Reuse.cs` |
+| `GRC_NO_UNREUSEDSPECACCUMULATOR` | `Lowering.Reuse.cs` |
+| `GRC_NO_UNSCOPEDCOMBINATORSPECIALIZATION` | `Lowering.Reuse.cs` |
+| `GRC_NO_CONSTRAINEDNEVERAPPLIED` | `Lowering.RoutedGenericLabels.cs` |
+| `GRC_NO_STATICGENERICFUNCTIONCAPTURE` | `Lowering.RoutedGenericLabels.cs` |
+| `GRC_NO_ROUTEDSTAGECLOSUREOWNED` | `Lowering.RoutedStageClosureOwned.cs` |
+| `GRC_NO_SCALARTUPLEELEMENTREACH` | `Lowering.ScalarTupleElementReach.cs` |
+| `GRC_NO_SCALARTUPLEARENAJOIN` | `Lowering.ScalarTupleJoin.cs` |
+| `GRC_NO_SHORTCIRCUITTAILANALYSIS` | `Lowering.ShortCircuit.cs` |
+| `GRC_NO_SPECIALIZABLEIDENTITY` | `Lowering.SpecializableIdentity.cs` |
+| `GRC_NO_SPECIALIZABLEREFERENCEIDENTITY` | `Lowering.SpecializableReferences.cs` |
+| `GRC_NO_STAGECLOSUREJOIN` | `Lowering.StageClosureResult.cs` |
+| `GRC_NO_STAGECLOSURERESULTOWNS` | `Lowering.StageClosureResult.cs` |
+| `GRC_NO_ARENAELEMENTEVIDENCEVALUE` | `Lowering.StaticEvidence.cs` |
+| `GRC_NO_COUNTEDARENASTRINGRESULTCOPY` | `Lowering.StaticEvidence.cs` |
+| `GRC_NO_DICTIONARYCALLINDEPENDENTRESULT` | `Lowering.StaticEvidence.cs` |
+| `GRC_NO_DICTIONARYCHAINARENARESULT` | `Lowering.StaticEvidence.cs` |
+| `GRC_NO_EVIDENCEARENASTRINGRESULT` | `Lowering.StaticEvidence.cs` |
+| `GRC_NO_EVIDENCECLOSURESLOT` | `Lowering.StaticEvidence.cs` |
+| `GRC_NO_EVIDENCEINTERMEDIATESTAGE` | `Lowering.StaticEvidence.cs` |
+| `GRC_NO_EVIDENCERESULTHANDOVER` | `Lowering.StaticEvidence.cs` |
+| `GRC_NO_EVIDENCESTAGEFLATRESULT` | `Lowering.StaticEvidence.cs` |
+| `GRC_NO_EVIDENCESTAGENULLARYRESULT` | `Lowering.StaticEvidence.cs` |
+| `GRC_NO_EVIDENCESTAGESCALARRESULT` | `Lowering.StaticEvidence.cs` |
+| `GRC_NO_EVIDENCESTAGESTRINGRESULT` | `Lowering.StaticEvidence.cs` |
+| `GRC_NO_SINGLEDICTIONARYSCALARSTAGE` | `Lowering.StaticEvidence.cs` |
+| `GRC_NO_STAGECLOSURERELEASE` | `Lowering.StaticEvidence.cs` |
+| `GRC_NO_THREADEDSINGLEDICTIONARYSTAGE` | `Lowering.StaticEvidence.cs` |
+| `GRC_NO_STATICKNOWNFUNCTIONCAPTURE` | `Lowering.StaticKnownFunctionCapture.cs` |
+| `GRC_NO_ARENACELLCOPY` | `Lowering.Symbols.cs` |
+| `GRC_NO_ARENACELLPARTCOMPLETE` | `Lowering.Symbols.cs` |
+| `GRC_NO_ARENACTORFRESHAGGREGATE` | `Lowering.Symbols.cs` |
+| `GRC_NO_ARENACTORFRESHFIELD` | `Lowering.Symbols.cs` |
+| `GRC_NO_ARENATUPLEFRESHELEMENT` | `Lowering.Symbols.cs` |
+| `GRC_NO_CTORARGRETAIN` | `Lowering.Symbols.cs` |
+| `GRC_NO_LOOPRESULTCELLOWNERDUP` | `Lowering.Symbols.cs` |
+| `GRC_NO_LOOPRESULTPARTOWNERDUP` | `Lowering.Symbols.cs` |
+| `GRC_NO_OWNEDCHILDRETAIN` | `Lowering.Symbols.cs` |
+| `GRC_NO_UNRESOLVEDCELLPARAMCLONE` | `Lowering.Symbols.cs` |
+| `GRC_NO_SETTLEOWNERLOAD` | `Lowering.TakenOverRecord.cs` |
+| `GRC_NO_TAKENOVEROWNEDCONSUMER` | `Lowering.TakenOverRecord.cs` |
+| `GRC_NO_TAKENOVERRECORD` | `Lowering.TakenOverRecord.cs` |
+| `GRC_NO_TAKENOVERTUPLECONSUMER` | `Lowering.TakenOverRecord.cs` |
+| `GRC_NO_ARENAAGGREGATELIST` | `Lowering.TcoArenaAggregateList.cs` |
+| `GRC_NO_CLOSURERECORDSTRINGPARAM` | `Lowering.TcoClosureRecordString.cs` |
+| `GRC_NO_CALLREACHFLOW` | `Lowering.TcoParameterFlow.cs` |
+| `GRC_NO_IFCONDFLOW` | `Lowering.TcoParameterFlow.cs` |
+| `GRC_NO_MATCHARMFLOW` | `Lowering.TcoParameterFlow.cs` |
+| `GRC_NO_OPERATORFLOW` | `Lowering.TcoParameterFlow.cs` |
+| `GRC_NO_SPECIALIZEDCALLFLOW` | `Lowering.TcoParameterFlow.cs` |
+| `GRC_NO_ACCUMULATORPARTSIBLING` | `Lowering.TcoPromotionCostSignal.cs` |
+| `GRC_NO_GENERALTUPLETAIL` | `Lowering.TcoPromotionCostSignal.cs` |
+| `GRC_NO_HANDEDONFRESHLIST` | `Lowering.TcoPromotionCostSignal.cs` |
+| `GRC_NO_HEAPACCUMULATOR` | `Lowering.TcoPromotionCostSignal.cs` |
+| `GRC_NO_HEAPLISTUNBLOCK` | `Lowering.TcoPromotionCostSignal.cs` |
+| `GRC_NO_INLINELISTUNBLOCK` | `Lowering.TcoPromotionCostSignal.cs` |
+| `GRC_NO_INLINETUPLETAIL` | `Lowering.TcoPromotionCostSignal.cs` |
+| `GRC_NO_MIXEDLIST` | `Lowering.TcoPromotionCostSignal.cs` |
+| `GRC_NO_SCALARFIELDACCUMULATOR` | `Lowering.TcoPromotionCostSignal.cs` |
+| `GRC_NO_SPINEFLOW` | `Lowering.TcoPromotionCostSignal.cs` |
+| `GRC_NO_STRCALLRESULTACCUMULATOR` | `Lowering.TcoPromotionCostSignal.cs` |
+| `GRC_NO_STRFLOWSET` | `Lowering.TcoPromotionCostSignal.cs` |
+| `GRC_NO_TMCCHOICEACCUMULATOR` | `Lowering.TcoPromotionCostSignal.cs` |
+| `GRC_NO_UNBOUNDEDACCUMULATOR` | `Lowering.TcoPromotionCostSignal.cs` |
+| `GRC_NO_UNGATEDBYTESLIST` | `Lowering.TcoPromotionCostSignal.cs` |
+| `GRC_NO_WALKREFILL` | `Lowering.TcoPromotionCostSignal.cs` |
+| `GRC_NO_WALKREFILLCAPTUREDHEAD` | `Lowering.TcoPromotionCostSignal.cs` |
+| `GRC_NO_WALKREFILLPATHS` | `Lowering.TcoPromotionCostSignal.cs` |
+| `GRC_NO_WALKREFILLRECORDS` | `Lowering.TcoPromotionCostSignal.cs` |
+| `GRC_NO_WALKREFILLSCALARLISTS` | `Lowering.TcoPromotionCostSignal.cs` |
+| `GRC_NO_WALKREFILLSCALARS` | `Lowering.TcoPromotionCostSignal.cs` |
+| `GRC_NO_WALKREFILLSTRINGVARIANTS` | `Lowering.TcoPromotionCostSignal.cs` |
+| `GRC_NO_TMCBASECELLRETAINS` | `Lowering.TmcBaseConstructionRetains.cs` |
+| `GRC_NO_TMCNAMEDLISTBASE` | `Lowering.TmcNamedListBase.cs` |
+| `GRC_NO_DISPATCHFACTS` | `Lowering.TopLevel.cs` |
+| `GRC_NO_EARLYDICTIONARYMEMBERSIGNATURE` | `Lowering.TopLevel.cs` |
+| `GRC_NO_GENERICNULLARYARG` | `Lowering.ToSpaceCallArguments.cs` |
+| `GRC_NO_HANDEDOVERFRESHSOURCE` | `Lowering.ToSpaceCallArguments.cs` |
+| `GRC_NO_TOSPACEARGUMENTREPRESENTATION` | `Lowering.ToSpaceCallArguments.cs` |
+| `GRC_NO_TYPECOPYHANDEDARGUMENT` | `Lowering.ToSpaceCallArguments.cs` |
+| `GRC_NO_ARENAREQUESTEDOPERATORCOPYRESULT` | `Lowering.TraitEvidence.cs` |
+| `GRC_NO_DICTFRESHARG` | `Lowering.TraitEvidence.cs` |
+| `GRC_NO_DICTHANDEDSLOT` | `Lowering.TraitEvidence.cs` |
+| `GRC_NO_DICTIONARYCALLOWNEDRESULT` | `Lowering.TraitEvidence.cs` |
+| `GRC_NO_DICTSLOTPREDECESSOR` | `Lowering.TraitEvidence.cs` |
+| `GRC_NO_DICTUNREACHEDRELEASE` | `Lowering.TraitEvidence.cs` |
+| `GRC_NO_DICTUNRESOLVEDSLOT` | `Lowering.TraitEvidence.cs` |
+| `GRC_NO_OPERATORCOPYARENASTRING` | `Lowering.TraitEvidence.cs` |
+| `GRC_NO_THREADEDEVIDENCEHANDOVER` | `Lowering.TraitEvidence.cs` |
+| `GRC_NO_TRAITOPERATORCOPYFRESHRESULT` | `Lowering.TraitEvidence.cs` |
+| `GRC_NO_TRAITOPERATORCOPYOWNEDRESULT` | `Lowering.TraitEvidence.cs` |
+| `GRC_NO_TRAITOPERATORDEFINITIONIDENTITY` | `Lowering.TraitEvidence.cs` |
+| `GRC_NO_UNRESOLVEDCOPYDECLINE` | `Lowering.TraitEvidence.cs` |
+| `GRC_NO_BORROWEDCOMPARE` | `Lowering.Traits.cs` |
+| `GRC_NO_COMPAREOPERAND` | `Lowering.Traits.cs` |
+| `GRC_NO_GENERICTRAITMETHODARENA` | `Lowering.Traits.cs` |
+| `GRC_NO_GENERICTRAITOPERATORARENA` | `Lowering.Traits.cs` |
+| `GRC_NO_PINNEDBEFOREACTIVEFALLBACK` | `Lowering.Traits.cs` |
+| `GRC_NO_TRAITMETHODARENARESULT` | `Lowering.Traits.cs` |
+| `GRC_NO_TRAITMETHODHEAPARGUMENTRELEASE` | `Lowering.Traits.cs` |
+| `GRC_NO_TRAITMETHODOWNEDRESULT` | `Lowering.Traits.cs` |
+| `GRC_NO_TRAITMETHODSTRINGARGUMENTRELEASE` | `Lowering.Traits.cs` |
+| `GRC_NO_TRAITOPERATORARENARESULT` | `Lowering.Traits.cs` |
+| `GRC_NO_TUPLESTRINGPARTS` | `Lowering.TupleBorrowedStringParts.cs` |
+| `GRC_NO_TUPLENESTEDCELLDUPS` | `Lowering.TupleNestedCellDuplicates.cs` |
+| `GRC_NO_ALIASOWNERPARTNORMALIZE` | `Lowering.TupleResultParts.cs` |
+| `GRC_NO_ARENAREQUESTEDPARTCOPY` | `Lowering.TupleResultParts.cs` |
+| `GRC_NO_FORWARDEDARENARESULTREQUEST` | `Lowering.TupleResultParts.cs` |
+| `GRC_NO_FORWARDEDTUPLEPARTS` | `Lowering.TupleResultParts.cs` |
+| `GRC_NO_PARTOWNERMOVE` | `Lowering.TupleResultParts.cs` |
+| `GRC_NO_SCRATCHAGGREGATEFORWARD` | `Lowering.TupleResultParts.cs` |
+| `GRC_NO_TUPLEPARTSSIGNAL` | `Lowering.TupleResultParts.cs` |
+| `GRC_NO_TUPLERESULTPARTS` | `Lowering.TupleResultParts.cs` |
+| `GRC_NO_TYPECOPYCONSTRAINEDCALLTYPES` | `Lowering.TypeCopyConstrainedCallTypes.cs` |
+| `GRC_NO_UNREACHABLEARGUMENTPARTS` | `Lowering.UnreachableArgumentParts.cs` |
+| `GRC_NO_OWNUNRESOLVEDLETSONLY` | `Lowering.UnresolvedLayoutLetCopies.cs` |
+| `GRC_NO_UNRESOLVEDLETTYPECOPIES` | `Lowering.UnresolvedLayoutLetCopies.cs` |
+| `GRC_NO_VIEWEDBUILTINARGUMENT` | `Lowering.ViewedBuiltinArgument.cs` |
+| `GRC_NO_CLOSURERESULTCOPY` | `Lowering.WholeResultHandOver.cs` |
+| `GRC_NO_INTERMEDIATESTAGECLOSUREREQUEST` | `Lowering.WholeResultHandOver.cs` |
+| `GRC_NO_OTHERCLOSURECANDIDATERELEASE` | `Lowering.WholeResultHandOver.cs` |
+| `GRC_NO_OWNEDCLOSURECAPTURENORMALIZER` | `Lowering.WholeResultHandOver.cs` |
+| `GRC_NO_SHAREDCAPTURECOPYDECLINE` | `Lowering.WholeResultHandOver.cs` |
+| `GRC_NO_THREADEDEVIDENCESTAGEREQUEST` | `Lowering.WholeResultHandOver.cs` |
+| `GRC_NO_WHOLECLOSURERESULTREQUEST` | `Lowering.WholeResultHandOver.cs` |
+| `GRC_NO_WHOLERESULTHANDOVER` | `Lowering.WholeResultHandOver.cs` |
+| `GRC_NO_WRAPPEDRESULTHANDOVER` | `Lowering.WholeResultHandOver.cs` |
+| `GRC_NO_BORROWINGCELLFIELDREAD` | `PerceusLifetimePlacement.ArenaCells.cs` |
+| `GRC_NO_ESCAPEDCELLRELEASE` | `PerceusLifetimePlacement.ArenaCells.cs` |
+| `GRC_NO_OWNVALUECOPY` | `PerceusLifetimePlacement.ArenaCells.cs` |
+| `GRC_NO_BRANCHUSEDROP` | `PerceusLifetimePlacement.cs` |
+| `GRC_NO_CALLDUPEMPTY` | `PerceusLifetimePlacement.cs` |
+| `GRC_NO_REDEFINEDOWNERBACKEDGE` | `PerceusLifetimePlacement.cs` |
+| `GRC_NO_SPLITEDGEREGION` | `PerceusLifetimePlacement.cs` |
 
 ## How a round is run
 
