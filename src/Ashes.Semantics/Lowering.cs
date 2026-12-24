@@ -15111,7 +15111,7 @@ public sealed partial class Lowering
             ArenaCellEdgeCaptures = new(UncapturedArenaCellRetainsAtBackEdge(iterationOwnedDrops), ArenaCellClosuresAtBackEdge(iterationOwnedDrops)) { Settled = TakeSettledCellClosures(), Hosted = TakeHostedCellClosures() },
             IdentityClosureSources = IdentityClosureArgumentSources(tco, collectedArgs),
             SharedNormalizerStableParts = SharedNormalizerStableParts(tco, collectedArgs),
-            SuccessorLetCells = SuccessorLetCellsOfTailCall(collectedArgs),
+            SuccessorLetCells = SuccessorLetCellsOfTailCall(tco, collectedArgs),
             HandsOnArenaClosure = HandedOnArenaClosureArguments(tco, collectedArgs, (newArgTemps, newArgTypes)),
             BorrowedByCallClosureHandedOn = OwnersBorrowedByCallClosureHandedOn(tco, collectedArgs, newArgTypes, iterationOwnedDrops),
             KeptOwnerEdge = KeptOwnerEdgeAt(tco, collectedArgs, (newArgTemps, newArgTypes), iterationOwnedDrops),

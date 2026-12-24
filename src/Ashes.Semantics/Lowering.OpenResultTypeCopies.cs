@@ -38,9 +38,53 @@ public sealed partial class Lowering
         }
 
         HashSet<int> resultVariables = [];
-        FtvType(result, resultVariables);
+        CollectValueTypeVariables(result, resultVariables);
         resultVariables.ExceptWith(parameterVariables);
         return resultVariables.Overlaps(_variablesLeftOpen);
+    }
+
+    // The variables a value's layout hangs on. The capability row of a closure in the result (`(mk(n),
+    // b)`, a pair of `Int -> Int`) is a variable too, which no reader of the result settles and no
+    // layout asks for: taken for an open part, it made a copy of every loop answering a new closure
+    // (GRC_NO_RESULTROWNOTOPEN).
+    private void CollectValueTypeVariables(TypeRef type, HashSet<int> variables)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_RESULTROWNOTOPEN") is not null)
+        {
+            FtvType(type, variables);
+            return;
+        }
+
+        switch (Prune(type))
+        {
+            case TypeRef.TVar variable:
+                _ = variables.Add(variable.Id);
+                break;
+            case TypeRef.TFun function:
+                CollectValueTypeVariables(function.Arg, variables);
+                CollectValueTypeVariables(function.Ret, variables);
+                break;
+            case TypeRef.TList list:
+                CollectValueTypeVariables(list.Element, variables);
+                break;
+            case TypeRef.TTuple tuple:
+                foreach (TypeRef element in tuple.Elements)
+                {
+                    CollectValueTypeVariables(element, variables);
+                }
+
+                break;
+            case TypeRef.TNamedType named:
+                foreach (TypeRef argument in named.TypeArgs)
+                {
+                    CollectValueTypeVariables(argument, variables);
+                }
+
+                break;
+            case TypeRef.TPtr pointer:
+                CollectValueTypeVariables(pointer.Pointee, variables);
+                break;
+        }
     }
 
     private TypeRef? AppliedResult(TypeRef functionType, int arity, out HashSet<int> parameterVariables)
