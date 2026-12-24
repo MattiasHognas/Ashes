@@ -12706,6 +12706,7 @@ public sealed partial class Lowering
     {
         _loweringLambdaLabels.TryPop(out _);
         PopAdoptionStage();
+        EmptyFinishedBody(frame.Inst, frame.TempOwnershipFacts);
         _inst = frame.Inst;
         _nextTempSlot = frame.TempSlot;
         _nextLocalSlot = frame.LocalSlot;
