@@ -233,7 +233,8 @@ public sealed partial class Lowering
                 fieldTemps[i] = RetainUnchangedRecordUpdateField(
                     targetParameter,
                     loadedTemp,
-                    InstantiateConstructorParameterType(ctor, i, resultType));
+                    InstantiateConstructorParameterType(ctor, i, resultType),
+                    resultType);
             }
         }
 
@@ -1609,7 +1610,8 @@ public sealed partial class Lowering
             argTypes,
             argTemps,
             runtimeManagedCandidate,
-            request.RuntimeAdtChildBindings);
+            request.RuntimeAdtChildBindings,
+            resultType);
         NoteLetsBorrowedByArenaCell(args, argTemps, runtimeManagedCandidate);
         CloneNormalizedStringParameterIntoArenaCell(args, argTemps, argTypes, resultType, runtimeManagedCandidate);
         CopyRequestedResultPartsIntoArenaCell(argTemps, argTypes, runtimeManagedCandidate || stackAllocate);
@@ -1758,10 +1760,11 @@ public sealed partial class Lowering
         IReadOnlyList<TypeRef> argumentTypes,
         List<int> argumentTemps,
         bool runtimeManagedCandidate,
-        IReadOnlyDictionary<string, bool>? childBindings)
+        IReadOnlyDictionary<string, bool>? childBindings,
+        TypeRef cellType)
     {
         BeginArenaCellRetains(runtimeManagedCandidate, arguments);
-        RetainRuntimeManagedTcoConstructorArguments(arguments, argumentTypes, argumentTemps, runtimeManagedCandidate);
+        RetainRuntimeManagedTcoConstructorArguments(arguments, argumentTypes, argumentTemps, runtimeManagedCandidate, cellType);
         if (!runtimeManagedCandidate)
         {
             CopyFreshFieldsIntoArenaCell(argumentTemps, argumentTypes);
@@ -1814,7 +1817,8 @@ public sealed partial class Lowering
         IReadOnlyList<Expr> arguments,
         IReadOnlyList<TypeRef> argumentTypes,
         List<int> argumentTemps,
-        bool runtimeManagedCandidate)
+        bool runtimeManagedCandidate,
+        TypeRef cellType)
     {
         for (int index = 0; index < arguments.Count; index++)
         {
@@ -1832,7 +1836,7 @@ public sealed partial class Lowering
             if (!IsRuntimeManagedTcoParamSlot(local))
             {
                 int pendingSourceTemp = argumentTemps[index];
-                argumentTemps[index] = EmitPendingRuntimeManagedConstructorFieldRetain(pendingSourceTemp, local.Slot, out int pendingRetainTemp, LoopParameterClosureOfArenaCell(argumentTypes[index], runtimeManagedCandidate), runtimeManagedCandidate ? null : argumentTypes[index]);
+                argumentTemps[index] = EmitPendingRuntimeManagedConstructorFieldRetain(pendingSourceTemp, local.Slot, out int pendingRetainTemp, LoopParameterClosureOfArenaCell(argumentTypes[index], runtimeManagedCandidate), runtimeManagedCandidate ? null : (argumentTypes[index], cellType));
                 if (!runtimeManagedCandidate)
                 {
                     DeferArenaCopyOfPendingLoopResultParameter(arguments[index], argumentTypes[index], pendingSourceTemp, pendingRetainTemp);
@@ -1841,7 +1845,7 @@ public sealed partial class Lowering
                 NoteOwnFieldParameterRetain(arguments[index], retained: false);
             }
             else if (!runtimeManagedCandidate
-                && !(KeepsCallCellParameterRetain(argumentTypes[index]) && !EmitDeepCopyIsComplete(argumentTypes[index]))
+                && !(KeepsCallCellParameterRetain(argumentTypes[index], cellType) && !EmitDeepCopyIsComplete(argumentTypes[index]))
                 && TryGetArenaSuccessorDestination(out int destinationSlot))
             {
                 argumentTemps[index] = EmitRetainOrArenaCopyForDestination(argumentTemps[index], argumentTypes[index], destinationSlot);
@@ -1865,7 +1869,7 @@ public sealed partial class Lowering
                     NoteOwnFieldParameterRetain(arguments[index], retained: true);
                     if (!runtimeManagedCandidate
                         && !KeepLoopResultConstructorFieldRetainOwned(argumentTemps[index], argumentTypes[index])
-                        && !KeepCallCellParameterRetain(argumentTemps[index], argumentTypes[index]))
+                        && !KeepCallCellParameterRetain(argumentTemps[index], argumentTypes[index], cellType))
                     {
                         NoteUnbalancedArenaCellRetain(readTemp, argumentTemps[index], argumentTypes[index]);
                     }
@@ -1928,7 +1932,7 @@ public sealed partial class Lowering
         return retainedTemp;
     }
 
-    private int EmitPendingRuntimeManagedConstructorFieldRetain(int sourceTemp, int parameterSlot, out int retainedTemp, TypeRef.TFun? keptClosure, TypeRef? arenaCellFieldType)
+    private int EmitPendingRuntimeManagedConstructorFieldRetain(int sourceTemp, int parameterSlot, out int retainedTemp, TypeRef.TFun? keptClosure, (TypeRef Field, TypeRef Cell)? arenaCell)
     {
         int runtimeManagedFlagTemp = NewTemp();
         Emit(new IrInst.LoadConstInt(runtimeManagedFlagTemp, 1));
@@ -1944,9 +1948,9 @@ public sealed partial class Lowering
         {
             KeepLoopParameterClosureForTheRound(retainedTemp, keptClosure);
         }
-        else if (arenaCellFieldType is not null)
+        else if (arenaCell is { } stored)
         {
-            _ = KeepCallCellParameterRetain(retainedTemp, arenaCellFieldType);
+            _ = KeepCallCellParameterRetain(retainedTemp, stored.Field, stored.Cell);
         }
 
         Emit(new IrInst.Label(doneLabel));
@@ -2367,7 +2371,7 @@ public sealed partial class Lowering
 
     // A constructor argument lowered as the field it becomes: a cell built as the argument itself
     // knows it is a field of the value (KeepLoopResultFieldCellHeadDuplicateOwned).
-    private LoweredValue LowerConstructorFieldElement(Expr argument, LoweredValueRequest request, bool escapesArenaParent, bool tailTransparent, bool runtimeManagedParent)
+    private LoweredValue LowerConstructorFieldElement(Expr argument, LoweredValueRequest request, bool escapesArenaParent, bool tailTransparent, bool runtimeManagedParent, TypeRef fieldType)
     {
         Expr? savedLoopResultConstructorField = EnterLoopResultConstructorField(argument, runtimeManagedParent || tailTransparent);
         Expr? savedLoopResultNestedCell = EnterLoopResultNestedCell(argument, runtimeManagedParent || tailTransparent);
@@ -2376,14 +2380,15 @@ public sealed partial class Lowering
         // Only an erased zero-cost constructor has no remaining construction.
         using TcoTailPositionScope tailPosition = new(tailTransparent ? null : _tcoCtx);
         Expr? savedConstructorFieldArgument = _constructorFieldArgument;
-        _constructorFieldArgument = argument;
+        TypeRef? savedConstructorFieldType = _constructorFieldType;
+        (_constructorFieldArgument, _constructorFieldType) = (argument, fieldType);
         try
         {
             return LowerArenaAggregateElement(argument, request, escapesArenaParent);
         }
         finally
         {
-            _constructorFieldArgument = savedConstructorFieldArgument;
+            (_constructorFieldArgument, _constructorFieldType) = (savedConstructorFieldArgument, savedConstructorFieldType);
             _loopResultConstructorField = savedLoopResultConstructorField;
             _loopResultNestedCell = savedLoopResultNestedCell;
         }
@@ -2401,7 +2406,7 @@ public sealed partial class Lowering
             fieldType,
             runtimeManagedParent,
             parentRequest);
-        LoweredValue LowerField() => LowerConstructorFieldElement(argument, request, !runtimeManagedParent && EscapesArenaParent(parentRequest), tailTransparent, runtimeManagedParent);
+        LoweredValue LowerField() => LowerConstructorFieldElement(argument, request, !runtimeManagedParent && EscapesArenaParent(parentRequest), tailTransparent, runtimeManagedParent, fieldType);
         LoweredValue loweredValue = runtimeManagedParent ? LowerField() : ArenaFieldElementReadingEvidence(argument, LowerField);
         if (runtimeManagedParent && fieldType is TypeRef.TBytes)
         {

@@ -753,7 +753,7 @@ public sealed partial class Lowering
     // them, then releases the old parameter's own children, so a borrowed field would be freed
     // twice. An update handed to a call instead is an arena aggregate built as a call argument: its
     // retains are released after the call once the call's result holds its own references.
-    private int RetainUnchangedRecordUpdateField(Binding.Local? targetParameter, int loadedTemp, TypeRef fieldType)
+    private int RetainUnchangedRecordUpdateField(Binding.Local? targetParameter, int loadedTemp, TypeRef fieldType, TypeRef recordType)
     {
         if (targetParameter is null || CanArenaReset(Prune(fieldType)))
         {
@@ -762,7 +762,7 @@ public sealed partial class Lowering
 
         int retainedTemp = DuplicateTcoParameterReadForAggregate(targetParameter, loadedTemp, fieldType);
         bool collected = RecordCallArgumentArenaRetain(loadedTemp, retainedTemp, fieldType, targetParameter.Slot);
-        collected = collected || KeepCallCellUpdateFieldRetain(loadedTemp, retainedTemp, fieldType);
+        collected = collected || KeepCallCellUpdateFieldRetain(loadedTemp, retainedTemp, fieldType, recordType);
         KeepLoopResultUpdateFieldDuplicateOwned(loadedTemp, retainedTemp, fieldType);
         KeepIterationUpdateFieldDuplicateOwned(loadedTemp, retainedTemp, fieldType, collected);
         return retainedTemp;

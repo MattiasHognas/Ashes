@@ -32,7 +32,8 @@ public sealed partial class Lowering
         Expr? LoopResultConstructorField,
         Expr? LoopResultLiteralElement,
         Expr? LoopResultNestedCell,
-        Expr? ConstrainedCallArgument);
+        Expr? ConstrainedCallArgument,
+        TypeRef? ConstructorFieldType);
 
     private ExpressionPosition CurrentExpressionPosition()
         => new(
@@ -51,10 +52,11 @@ public sealed partial class Lowering
             _loopResultConstructorField,
             _loopResultLiteralElement,
             _loopResultNestedCell,
-            _constrainedCallArgument);
+            _constrainedCallArgument,
+            _constructorFieldType);
 
     private static readonly ExpressionPosition NoExpressionPosition =
-        new(false, null, null, null, null, null, null, null, false, null, null, null, null, null, null, null);
+        new(false, null, null, null, null, null, null, null, false, null, null, null, null, null, null, null, null);
 
     private ExpressionPosition EnterNestedBodyPosition()
     {
@@ -85,5 +87,6 @@ public sealed partial class Lowering
         _loopResultLiteralElement = position.LoopResultLiteralElement;
         _loopResultNestedCell = position.LoopResultNestedCell;
         _constrainedCallArgument = position.ConstrainedCallArgument;
+        _constructorFieldType = position.ConstructorFieldType;
     }
 }
