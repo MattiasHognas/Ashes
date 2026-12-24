@@ -2072,9 +2072,11 @@ public sealed partial class Lowering
             }
             else if (shared)
             {
-                int duplicatedTemp = NewTemp();
-                Emit(new IrInst.RcDup(duplicatedTemp, argumentTemps[i], RuntimeManaged: true));
-                argumentTemps[i] = duplicatedTemp;
+                // An empty list has no cell to count the second reference in
+                // (`let w = ls(i) in loop(i + 1)(n)(Jobs(w))(w)`, GRC_NO_SHAREDCHILDEMPTYLIST).
+                bool mayBeEmpty = Environment.GetEnvironmentVariable("GRC_NO_SHAREDCHILDEMPTYLIST") is null
+                    && (info.Type is not { } childType || MayUseEmptyListRepresentation(Prune(childType)));
+                argumentTemps[i] = EmitRuntimeManagedConstructorFieldRetain(argumentTemps[i], mayBeEmpty);
                 info.RuntimeDeepUnique = false;
             }
             else
