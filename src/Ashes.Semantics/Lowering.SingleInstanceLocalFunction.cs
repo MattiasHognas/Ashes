@@ -131,21 +131,33 @@ public sealed partial class Lowering
     private bool CollectsPartlyOpenValues(TypeRef type, int arity)
     {
         bool collects = false;
-        for (TypeRef stage = Prune(type); arity > 0 && stage is TypeRef.TFun function; arity--, stage = Prune(function.Ret))
+        bool handsValueRound = false;
+        TypeRef stage = Prune(type);
+        for (; arity > 0 && stage is TypeRef.TFun function; arity--, stage = Prune(function.Ret))
         {
             TypeRef parameter = Prune(function.Arg);
-            if (parameter is TypeRef.TList list)
+            if (IsListOfPartlyOpenValues(parameter))
             {
-                collects |= Prune(list.Element) is TypeRef.TTuple or TypeRef.TNamedType && ContainsUnresolvedLayoutType(list.Element, []);
+                collects = true;
             }
             else if (parameter is TypeRef.TTuple or TypeRef.TNamedType && ContainsUnresolvedLayoutType(parameter, []))
             {
-                return false;
+                handsValueRound = true;
             }
         }
 
-        return collects;
+        // `let recursive older i last before = if i == 0 then before :: last :: [] else older(i -
+        // 1)(failed(i))(last)`: the values handed round end in a list the loop makes itself, which it
+        // could not count at the open type (GRC_NO_SINGLEINSTANCELISTEDSTATE).
+        return handsValueRound
+            ? IsListOfPartlyOpenValues(stage) && Environment.GetEnvironmentVariable("GRC_NO_SINGLEINSTANCELISTEDSTATE") is null
+            : collects;
     }
+
+    private bool IsListOfPartlyOpenValues(TypeRef type)
+        => type is TypeRef.TList list
+            && Prune(list.Element) is TypeRef.TTuple or TypeRef.TNamedType
+            && ContainsUnresolvedLayoutType(list.Element, []);
 
     private TypeRef? SettledLocalRecursiveType(Expr.LetRecursive binding, bool usesTraitDictionary)
     {
