@@ -69,6 +69,7 @@ public sealed partial class Lowering
                 int storeIndex = NormalizeJoinArmStore(store, pruned, Environment.GetEnvironmentVariable("GRC_NO_FRESHARM") is null && arm.Body is { } body && ConstructsFreshCell(body));
                 ReleaseRetainsBehindArmCopy(storeIndex, cellRetains);
                 RecordJoinCopiedArenaCell(store.Source);
+                NoteJoinCopiedCellsReachedThroughLet(store.Source);
                 EmitSuccessorLetCellExitReleases(storeIndex, arm.Body);
             }
             else if (IsOwnedJoinArm(arm))

@@ -18,6 +18,18 @@ public sealed partial class Lowering
         }
     }
 
+    // A loop's exit answering what it takes out of a let's tuple (`let w = ([match st with | (s, _) ->
+    // (s, [s])], i) in match w with | (a, _) -> a`) beside a round that hands on a counted value: the
+    // exit's arm is copied for the join, not at the return, and the cells of the list are found
+    // through the tuple only (GRC_NO_JOINCOPIEDCELLSTHROUGHLET).
+    private void NoteJoinCopiedCellsReachedThroughLet(int cellTemp)
+    {
+        if (_tcoCtx is { } tco && Environment.GetEnvironmentVariable("GRC_NO_JOINCOPIEDCELLSTHROUGHLET") is null)
+        {
+            _normalizedElementCells.Add(new BorrowedScrutinee(tco, cellTemp));
+        }
+    }
+
     private void WithdrawNormalizedElementCellRetains(TcoContext? tco)
     {
         List<BorrowedScrutinee> elements = _normalizedElementCells.FindAll(element => ReferenceEquals(element.Tco, tco));
