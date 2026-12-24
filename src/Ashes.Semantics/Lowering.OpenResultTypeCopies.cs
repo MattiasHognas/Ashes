@@ -27,6 +27,26 @@ public sealed partial class Lowering
         }
     }
 
+    // A recursive function that reads nothing around it is known by a scheme with variables of its own
+    // (`let recursive called n a b = .. (s, g, None) ..`): each stands for the one it replaces, and is
+    // left open where that one was. Without it only a function that captures another was copied
+    // (GRC_NO_CLOSEDOPENRESULTCOPIES).
+    private void NoteFreshenedVariablesLeftOpen(TypeScheme scheme, TypeScheme freshened)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_CLOSEDOPENRESULTCOPIES") is not null)
+        {
+            return;
+        }
+
+        for (int index = 0; index < scheme.Quantified.Count; index++)
+        {
+            if (_variablesLeftOpen.Contains(scheme.Quantified[index].Id))
+            {
+                _ = _variablesLeftOpen.Add(freshened.Quantified[index].Id);
+            }
+        }
+    }
+
     // Whether a call's parameter types leave open what the result holds: a variable that was left
     // open in the function's body stands below the result's root and in no parameter.
     private bool LeavesResultTypeOpen(TypeRef functionType, int arity)
@@ -38,9 +58,53 @@ public sealed partial class Lowering
         }
 
         HashSet<int> resultVariables = [];
-        FtvType(result, resultVariables);
+        CollectValueTypeVariables(result, resultVariables);
         resultVariables.ExceptWith(parameterVariables);
         return resultVariables.Overlaps(_variablesLeftOpen);
+    }
+
+    // The variables a value's layout hangs on. The capability row of a closure in the result (`(mk(n),
+    // b)`, a pair of `Int -> Int`) is a variable too, which no reader of the result settles and no
+    // layout asks for: taken for an open part, it made a copy of every loop answering a new closure
+    // (GRC_NO_RESULTROWNOTOPEN).
+    private void CollectValueTypeVariables(TypeRef type, HashSet<int> variables)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_RESULTROWNOTOPEN") is not null)
+        {
+            FtvType(type, variables);
+            return;
+        }
+
+        switch (Prune(type))
+        {
+            case TypeRef.TVar variable:
+                _ = variables.Add(variable.Id);
+                break;
+            case TypeRef.TFun function:
+                CollectValueTypeVariables(function.Arg, variables);
+                CollectValueTypeVariables(function.Ret, variables);
+                break;
+            case TypeRef.TList list:
+                CollectValueTypeVariables(list.Element, variables);
+                break;
+            case TypeRef.TTuple tuple:
+                foreach (TypeRef element in tuple.Elements)
+                {
+                    CollectValueTypeVariables(element, variables);
+                }
+
+                break;
+            case TypeRef.TNamedType named:
+                foreach (TypeRef argument in named.TypeArgs)
+                {
+                    CollectValueTypeVariables(argument, variables);
+                }
+
+                break;
+            case TypeRef.TPtr pointer:
+                CollectValueTypeVariables(pointer.Pointee, variables);
+                break;
+        }
     }
 
     private TypeRef? AppliedResult(TypeRef functionType, int arity, out HashSet<int> parameterVariables)

@@ -67,7 +67,7 @@ public sealed partial class Lowering
             }
         }
 
-        if (pruned is not TypeRef.TNamedType named || !expandedTypeNames.Add(named.Symbol.Name))
+        if (pruned is not TypeRef.TNamedType named || !expandedTypeNames.Add(ExpandedInstanceName(named)))
         {
             return false;
         }

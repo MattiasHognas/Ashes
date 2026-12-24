@@ -49,9 +49,7 @@ public sealed partial class Lowering
             && type is TypeRef.TFun
             && binding is not Binding.Self
             && TryResolveKnownFunctionLabel(name, out string label)
-            && _closureLayoutsByLabel.TryGetValue(label, out var layout)
-            && layout.Captures.Count == 0
-            && layout.Records == 0;
+            && IsStaticClosureLabel(label);
     }
 
     private void NoteResultCopyNormalizerPlan(

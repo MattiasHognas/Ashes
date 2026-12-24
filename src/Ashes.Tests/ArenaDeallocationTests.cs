@@ -1613,15 +1613,19 @@ public sealed class ArenaDeallocationTests
         instructions.Any(instruction => instruction is IrInst.ReclaimArenaChunks).ShouldBeTrue();
     }
 
-    // A back edge that normalizes nothing parks the closure it replaces on a list the function drains
-    // at its return. The only back edge here normalizes and releases the predecessor itself, so the
-    // list stays empty: the drain's drop site never runs beside the two others.
+    // A back edge that normalizes nothing parks the closure it replaces on a list, which every back
+    // edge cuts behind the last cell a round may still reach and the function drains at its return.
+    // The only back edge here normalizes and releases the predecessor itself, so the list stays empty:
+    // the drop sites of the cut and the drain never run beside the two others.
     private static void AssertParkedClosuresAreOnlyDrained(List<IrInst> instructions, List<int> closureDropSources)
     {
-        instructions
-            .OfType<IrInst.LoadMemOffset>()
-            .Count(load => closureDropSources.Contains(load.Target))
-            .ShouldBe(1, "The parked closures are dropped at one site, out of the list's cells.");
+        int backEdge = instructions.FindLastIndex(instruction => instruction is IrInst.Jump jump
+            && jump.Target.EndsWith("_body", StringComparison.Ordinal));
+        backEdge.ShouldBeGreaterThan(0);
+        List<int> drains = [.. Enumerable.Range(0, instructions.Count)
+            .Where(index => instructions[index] is IrInst.LoadMemOffset load && closureDropSources.Contains(load.Target))];
+        drains.Count(index => index < backEdge).ShouldBe(1, "The back edge drops parked closures at one site, out of the list's cells.");
+        drains.Count(index => index > backEdge).ShouldBe(1, "The return drops parked closures at one site, out of the list's cells.");
         instructions.Any(instruction => instruction is IrInst.Alloc { RuntimeManaged: true, SizeBytes: 16 }).ShouldBeFalse(
             "No closure may be parked in a list cell: the back edge released the one it replaced.");
     }
@@ -2108,7 +2112,8 @@ public sealed class ArenaDeallocationTests
             match result with | [] -> 0 | head :: _ -> head
             """);
         // A function an async body calls returns before the body can suspend, so it is ordinary code:
-        // its list result is counted, and the body that called it has to release it.
+        // its list result is counted. The body completes at once and owns no counted value, so it asks
+        // for the result's arena form, and the callee has to release the counted list it copied.
         IrProgram taskScrutinee = LowerProgram(
             """
             let choose : List(Int) -> List(Int) = given source ->
@@ -2133,19 +2138,16 @@ public sealed class ArenaDeallocationTests
         CopyOutInstructions(ordinary).All(IsCountedOrResultBoundaryCopy).ShouldBeTrue();
         foreach (IrProgram task in new[] { taskScrutinee, taskLet })
         {
-            CopyOutInstructions(task).All(IsCountedOrResultBoundaryCopy).ShouldBeTrue(
+            CopyOutInstructions(task.Functions).All(IsCountedOrResultBoundaryCopy).ShouldBeTrue(
                 "A function an async body calls copies like ordinary code, with no region boundary.");
             CopyOutInstructions(task).Any(instruction => instruction is IrInst.CopyOutList
             {
                 RuntimeManaged: true,
                 Purpose: IrInst.CopyOutPurpose.RcNormalization,
             }).ShouldBeTrue("The callee's list result is counted.");
+            AssertCompletedTaskBodyAsksForTheArenaList(task);
         }
 
-        CountedListCallResultIsReleasedOnEveryPathToTask(taskLet.EntryFunction).ShouldBeTrue(
-            "The body releases the counted list it bound to a let.");
-        CountedListCallResultIsReleasedOnEveryPathToTask(taskScrutinee.EntryFunction).ShouldBeTrue(
-            "The body releases the counted list it matched as a call result.");
         CopyOutInstructions(clone).Any(instruction => instruction switch
         {
             IrInst.CopyOutArena { Purpose: IrInst.CopyOutPurpose.IndependentClone } => true,
@@ -2156,10 +2158,11 @@ public sealed class ArenaDeallocationTests
     }
 
     [Test]
-    public void Task_bearing_TCO_callee_keeps_a_counted_accumulator_the_body_releases()
+    public void Task_bearing_TCO_callee_keeps_a_counted_accumulator_and_releases_it_behind_the_arena_result()
     {
-        // The loop an async body calls is ordinary code: its accumulator is counted, the back edge
-        // compacts no arena cell, and the body that called it has to release the list it returned.
+        // The loop an async body calls is ordinary code: its accumulator is counted and the back edge
+        // compacts no arena cell. The body that called it completes at once and asks for the result's
+        // arena form, so the loop has to release the counted list it copied.
         IrProgram taskScrutinee = LowerProgram(
             """
             let recursive build : Int -> List(Str) -> List(Str) = given n -> given values ->
@@ -2179,19 +2182,15 @@ public sealed class ArenaDeallocationTests
 
         foreach (IrProgram task in new[] { taskScrutinee, taskLet })
         {
-            CopyOutInstructions(task).All(IsCountedOrResultBoundaryCopy).ShouldBeTrue(
+            CopyOutInstructions(task.Functions).All(IsCountedOrResultBoundaryCopy).ShouldBeTrue(
                 "A loop an async body calls compacts no arena accumulator and crosses no region boundary.");
             CopyOutInstructions(task).Any(instruction => instruction is IrInst.CopyOutList
             {
                 RuntimeManaged: true,
                 Purpose: IrInst.CopyOutPurpose.RcNormalization,
             }).ShouldBeTrue("The loop's list parameter is counted.");
+            AssertCompletedTaskBodyAsksForTheArenaList(task);
         }
-
-        CountedListCallResultIsReleasedOnEveryPathToTask(taskLet.EntryFunction).ShouldBeTrue(
-            "The body releases the counted list it bound to a let.");
-        CountedListCallResultIsReleasedOnEveryPathToTask(taskScrutinee.EntryFunction).ShouldBeTrue(
-            "The body releases the counted list it matched as a call result.");
     }
 
     [Test]
@@ -2781,8 +2780,11 @@ public sealed class ArenaDeallocationTests
     }
 
     private static IEnumerable<IrInst> CopyOutInstructions(IrProgram ir)
+        => CopyOutInstructions(ir.Functions.Append(ir.EntryFunction));
+
+    private static IEnumerable<IrInst> CopyOutInstructions(IEnumerable<IrFunction> functions)
     {
-        return ir.Functions.Append(ir.EntryFunction)
+        return functions
             .SelectMany(function => function.Instructions)
             .Where(instruction => instruction is IrInst.CopyOutArena
                 or IrInst.CopyOutList
@@ -2807,17 +2809,37 @@ public sealed class ArenaDeallocationTests
         };
     }
 
-    // Whether every path from the last call ahead of the completed task's creation to that creation
-    // releases a counted list cell. The body of an async expression that completes at once is lowered
-    // into the function that creates the task, so the call's result has no other place to be released.
-    private static bool CountedListCallResultIsReleasedOnEveryPathToTask(IrFunction function)
+    // The body of an async expression that completes at once is lowered into the function that creates
+    // the task and owns no counted value. Its call asks for the arena form of the list it returns, the
+    // body holds no counted list in any form, and the callee, once it has copied its counted list for
+    // that request, releases it on every path to its return.
+    private static void AssertCompletedTaskBodyAsksForTheArenaList(IrProgram program)
     {
-        List<IrInst> code = function.Instructions;
-        int task = code.FindIndex(instruction => instruction is IrInst.CreateCompletedTask);
+        const long arenaResultRequest = 2;
+        List<IrInst> body = program.EntryFunction.Instructions;
+        int task = body.FindIndex(instruction => instruction is IrInst.CreateCompletedTask);
         task.ShouldBeGreaterThan(0);
-        int call = code.FindLastIndex(task, instruction => instruction is IrInst.CallClosure or IrInst.CallKnown);
-        call.ShouldBeGreaterThanOrEqualTo(0);
+        IrInst.CallClosure call = body.Take(task).OfType<IrInst.CallClosure>().Last();
+        IrInst.LoadConstInt ownership = body.OfType<IrInst.LoadConstInt>()
+            .Single(constant => constant.Target == call.RuntimeManagedArgumentFlagTemp);
+        (ownership.Value & arenaResultRequest).ShouldBe(arenaResultRequest, "The body asks its callee for an arena list.");
+        body.Take(task).Any(instruction => instruction
+            is IrInst.Alloc { RuntimeManaged: true }
+            or IrInst.CopyOutList { RuntimeManaged: true }
+            or IrInst.RcDup { RuntimeManaged: true }
+            or IrInst.RcDrop { RuntimeManaged: true }).ShouldBeFalse("The body holds no counted list, so it has none to release.");
 
+        // The callee answers the request with an arena copy of its list: the one function that does.
+        static bool CopiesListForRequest(IrInst instruction)
+            => instruction is IrInst.CopyOutList { RuntimeManaged: false, Purpose: IrInst.CopyOutPurpose.ArenaResultBoundary };
+        List<IrInst> callee = program.Functions.Single(function => function.Instructions.Any(CopiesListForRequest)).Instructions;
+        CountedListIsReleasedOnEveryPathFrom(callee, callee.FindIndex(CopiesListForRequest) + 1).ShouldBeTrue(
+            "The callee releases the counted list it copied for the body.");
+    }
+
+    // Whether every path from the instruction to the function's return releases a counted list cell.
+    private static bool CountedListIsReleasedOnEveryPathFrom(List<IrInst> code, int start)
+    {
         // A release walks the list behind a test for the empty list, which has no cell: the label
         // that heads the block holding the release stands for it, so the empty list's path counts.
         var labels = new Dictionary<string, int>(StringComparer.Ordinal);
@@ -2839,7 +2861,7 @@ public sealed class ArenaDeallocationTests
 
         var visited = new HashSet<int>();
         var pending = new Stack<int>();
-        pending.Push(call + 1);
+        pending.Push(start);
         while (pending.Count > 0)
         {
             int index = pending.Pop();
@@ -2847,7 +2869,7 @@ public sealed class ArenaDeallocationTests
             {
                 switch (code[index])
                 {
-                    case IrInst.CreateCompletedTask or IrInst.Return:
+                    case IrInst.Return:
                         return false;
                     case IrInst.Jump jump:
                         index = labels[jump.Target];

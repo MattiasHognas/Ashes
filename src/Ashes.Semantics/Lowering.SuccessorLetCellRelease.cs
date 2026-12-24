@@ -21,7 +21,16 @@ public sealed partial class Lowering
     private static bool SuccessorLetCellReleaseEnabled
         => Environment.GetEnvironmentVariable("GRC_NO_SUCCESSORLETCELLRELEASE") is null;
 
-    private sealed record SuccessorLetCell(Expr.Let Let, int Slot, TypeRef Type);
+    private sealed record SuccessorLetCell(Expr.Let Let, int Slot, TypeRef Type, TcoContext Loop);
+
+    // A function copied for a type is lowered from the same tree as its generic body. The cells found
+    // by a `let` or a call of the tree are those of every lowering so far, and their slots are numbers of
+    // the body that bound them: the copy's back edge released a slot once for each body, a double
+    // release where both numbered it alike (GRC_NO_SUCCESSORLETCELLSOFONEBODY).
+    private static IEnumerable<SuccessorLetCell> CellsBoundByLoop(List<SuccessorLetCell> cells, TcoContext? loop)
+        => Environment.GetEnvironmentVariable("GRC_NO_SUCCESSORLETCELLSOFONEBODY") is not null
+            ? cells
+            : cells.Where(cell => ReferenceEquals(cell.Loop, loop));
 
     private readonly Dictionary<TcoContext, List<SuccessorLetCell>> _successorLetCellsByLoop = new(ReferenceEqualityComparer.Instance);
 
@@ -54,7 +63,7 @@ public sealed partial class Lowering
             return;
         }
 
-        SuccessorLetCell cell = new(let, slot, type);
+        SuccessorLetCell cell = new(let, slot, type, loop);
         if (!_successorLetCellsByLoop.TryGetValue(loop, out List<SuccessorLetCell>? cells))
         {
             cells = [];
@@ -127,9 +136,9 @@ public sealed partial class Lowering
         }
     }
 
-    private SuccessorLetCell[] SuccessorLetCellsOfTailCall(List<Expr> arguments)
+    private SuccessorLetCell[] SuccessorLetCellsOfTailCall(TcoContext tco, List<Expr> arguments)
         => arguments.Count > 0 && _successorLetCellsByTailCall.TryGetValue(arguments[0], out List<SuccessorLetCell>? cells)
-            ? [.. cells]
+            ? [.. CellsBoundByLoop(cells, tco)]
             : [];
 
     // The slots a copy that borrows its cells' children does not follow: a successor `let`'s cell
@@ -154,7 +163,7 @@ public sealed partial class Lowering
         {
             if (_successorLetCellsByLet.TryGetValue(let, out List<SuccessorLetCell>? bound))
             {
-                cells.AddRange(bound);
+                cells.AddRange(CellsBoundByLoop(bound, _tcoCtx));
             }
 
             armBody = let.Body;
@@ -225,7 +234,7 @@ public sealed partial class Lowering
     {
         if (!ownedResult
             || !_successorLetCellsByLet.TryGetValue(let, out List<SuccessorLetCell>? bound)
-            || bound.FindAll(cell => IsSuccessorLetCellType(cell.Type)) is not { Count: > 0 } cells)
+            || CellsBoundByLoop(bound, _tcoCtx).Where(cell => IsSuccessorLetCellType(cell.Type)).ToList() is not { Count: > 0 } cells)
         {
             return;
         }
@@ -432,7 +441,8 @@ public sealed partial class Lowering
         List<int> consumed = [];
         for (int index = 0; index < info.ArgTemps.Length; index++)
         {
-            if (Prune(info.ArgTypes[index]) is TypeRef.TNamedType or TypeRef.TTuple)
+            if (Prune(info.ArgTypes[index]) is TypeRef.TNamedType or TypeRef.TTuple
+                && !IsTupleAnsweredByCall(info.ArgTemps[index], info.ArgTypes[index]))
             {
                 consumed.Add(info.ArgTemps[index]);
             }

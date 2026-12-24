@@ -39,9 +39,7 @@ public sealed partial class Lowering
         }
 
         bool topLevelFunction = TryResolveKnownFunctionLabel(capture, out string label)
-            && _closureLayoutsByLabel.TryGetValue(label, out (IReadOnlyList<string> Captures, int Records) layout)
-            && layout.Captures.Count == 0
-            && layout.Records == 0;
+            && IsStaticClosureLabel(label);
         bool copied = storedTemp != captureTemp
             && LookupOwnedValue(capture) is { } owner
             && _arenaCopiedCapturesByLambda.TryGetValue(lambda, out List<OwnershipInfo>? owners)
