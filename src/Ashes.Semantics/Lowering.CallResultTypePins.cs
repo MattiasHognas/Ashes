@@ -351,10 +351,6 @@ public sealed partial class Lowering
 
                     return new TypeRef.TNamedType(symbol, arguments);
                 }
-            case TypeRef.TFun function:
-                return TranslateProvenType(function.Arg) is { } argumentType && TranslateProvenType(function.Ret) is { } resultType
-                    ? new TypeRef.TFun(argumentType, resultType) { Row = function.Row }
-                    : null;
             default:
                 return type;
         }
