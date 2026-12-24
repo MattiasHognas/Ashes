@@ -3193,6 +3193,11 @@ public sealed partial class Lowering
             _activeTraitImplementationOrdinals[ordinalKey] = ordinal;
         }
         string selfName = $"__trait_impl_{constraint.Trait.Name}_{method}_{ordinal}";
+        // A method is made again inside itself for a part that reaches its type through another one
+        // (`Node(List(Tree))`), once per way there; without end, its reference to itself was missed.
+        System.Diagnostics.Debug.Assert(
+            _activeTraitImplementationMethods.Count(active => string.Equals(active.BindingName, selfName, StringComparison.Ordinal)) < 16,
+            $"The method {method} of {FormatTraitConstraint(constraint)} is lowered inside itself without end.");
         _activeTraitImplementationMethods.Add(new ActiveTraitImplementationMethod(constraint, method, selfName));
         _generatedTraitRecursiveTypes[selfName] = expectedType;
         return selfName;
