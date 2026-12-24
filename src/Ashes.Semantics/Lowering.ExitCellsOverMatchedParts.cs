@@ -26,18 +26,14 @@ public sealed partial class Lowering
         }
 
         HashSet<int> parameterSlots = [.. tco.ParamSlots];
-        HashSet<int> copiedByBackEdge = [.. ResultCopyCarrierSlots(parameterSlots)];
-        copiedByBackEdge.ExceptWith(parameterSlots);
-        HashSet<int> cells = ArenaCellsHeldBy(bodyTemp, parameterSlots, []);
-        bool borrows = cells.Any(cell => PartsStoredInCell(cell).Any(part => (IsDefinedBy<IrInst.Borrow>(part) || (ownDuplicates && PatternOwnerAggregateDuplicates.Contains(part))) && ReadsPartOfParameter(part, counted, parameterSlots)));
+        ResultCellReach reach = new(_inst, parameterSlots);
+        HashSet<int> cells = reach.CellsHeldBy([bodyTemp]);
+        bool borrows = cells.Any(cell => reach.PartsOf(cell).Any(part => (IsDefinedBy<IrInst.Borrow>(part) || (ownDuplicates && PatternOwnerAggregateDuplicates.Contains(part))) && reach.ReadsPartOf(part, counted)));
         if (borrows)
         {
-            HashSet<int> handedOn = [];
-            foreach (IrInst.StoreLocal store in _inst.OfType<IrInst.StoreLocal>().Where(store => copiedByBackEdge.Contains(store.Slot)).ToList())
-            {
-                handedOn.UnionWith(ArenaCellsHeldBy(store.Source, parameterSlots, []));
-            }
-
+            HashSet<int> copiedByBackEdge = [.. ResultCopyCarrierSlots(parameterSlots)];
+            copiedByBackEdge.ExceptWith(parameterSlots);
+            HashSet<int> handedOn = reach.CellsHeldBy(copiedByBackEdge.SelectMany(reach.StoredInto));
             foreach (int cell in cells.Except(handedOn))
             {
                 NameCellCopiedWithoutRelease(cell);
@@ -67,95 +63,204 @@ public sealed partial class Lowering
         return counted.Count > 0 && ResultBorrowsMatchedParts(bodyTemp, tco, counted, ownDuplicates: true);
     }
 
-    // The arena cells a value is or holds: through borrows, local slots, the parts stored in each
-    // cell, and a part read back out of one.
-    private HashSet<int> ArenaCellsHeldBy(int valueTemp, HashSet<int> parameterSlots, HashSet<int> visited)
+    // What the instructions emitted so far make of the values a result is read from. A slot may be
+    // stored from a read of itself (a walk down a list, a let updated on several edges), so the cells
+    // a value may be are collected as sets that grow until none changes.
+    internal sealed class ResultCellReach
     {
-        HashSet<int> cells = [];
-        Stack<int> pending = new([valueTemp]);
-        while (pending.TryPop(out int temp))
+        private readonly HashSet<int> _parameterSlots;
+        private readonly Dictionary<int, IrInst> _definitions = [];
+        private readonly Dictionary<int, List<int>> _slotSources = [];
+        private readonly Dictionary<int, Dictionary<int, int>> _parts = [];
+        private readonly Dictionary<int, HashSet<int>> _cellsOfValue = [];
+        private readonly List<int> _knownValues = [];
+
+        public ResultCellReach(List<IrInst> instructions, HashSet<int> parameterSlots)
         {
-            if (!visited.Add(temp))
+            _parameterSlots = parameterSlots;
+            foreach (IrInst instruction in instructions)
             {
-                continue;
-            }
+                foreach (int target in StateMachineTransform.GetDefinedTemps(instruction))
+                {
+                    _definitions[target] = instruction;
+                }
 
-            if (IsArenaCell(temp))
-            {
-                cells.Add(temp);
-                PartsStoredInCell(temp).ForEach(pending.Push);
-                continue;
-            }
-
-            switch (DefinitionOf(temp))
-            {
-                case IrInst.Borrow borrow:
-                    pending.Push(borrow.SourceTemp);
-                    break;
-                case IrInst.LoadLocal load when !parameterSlots.Contains(load.Slot):
-                    _inst.OfType<IrInst.StoreLocal>().Where(store => store.Slot == load.Slot).ToList().ForEach(store => pending.Push(store.Source));
-                    break;
-                case IrInst.LoadMemOffset read:
-                    foreach (int cell in ArenaCellsHeldBy(read.BasePtr, parameterSlots, []))
-                    {
-                        if (ConstructionWordSource(cell, read.OffsetBytes) is int word)
-                        {
-                            pending.Push(word);
-                        }
-                    }
-
-                    break;
-                case IrInst.GetAdtField read:
-                    foreach (int cell in ArenaCellsHeldBy(read.Ptr, parameterSlots, []))
-                    {
-                        if (ConstructionFieldSource(cell, read.FieldIndex) is int field)
-                        {
-                            pending.Push(field);
-                        }
-                    }
-
-                    break;
+                switch (instruction)
+                {
+                    case IrInst.StoreLocal store:
+                        Listed(_slotSources, store.Slot).Add(store.Source);
+                        break;
+                    case IrInst.SetAdtField field:
+                        Listed(_parts, field.Ptr)[field.FieldIndex] = field.Source;
+                        break;
+                    case IrInst.StoreMemOffset store:
+                        Listed(_parts, store.BasePtr)[store.OffsetBytes / 8] = store.Source;
+                        break;
+                }
             }
         }
 
-        return cells;
-    }
+        public IEnumerable<int> PartsOf(int cell)
+            => _parts.TryGetValue(cell, out Dictionary<int, int>? parts) ? parts.Values : [];
 
-    // Whether the temp reads a part, at any depth, of one of the counted parameters, through the
-    // slots of pattern binders.
-    private bool ReadsPartOfParameter(int temp, HashSet<int> counted, HashSet<int> parameterSlots)
-    {
-        HashSet<int> visited = [];
-        Stack<int> pending = new([temp]);
-        while (pending.TryPop(out int current))
+        public List<int> StoredInto(int slot)
+            => _slotSources.TryGetValue(slot, out List<int>? sources) ? sources : [];
+
+        // The arena cells the values are, or hold at any depth.
+        public HashSet<int> CellsHeldBy(IEnumerable<int> values)
         {
-            if (!visited.Add(current))
+            HashSet<int> cells = [];
+            Stack<int> pending = new(values);
+            HashSet<int> visited = [];
+            while (pending.TryPop(out int value))
             {
-                continue;
+                if (!visited.Add(value))
+                {
+                    continue;
+                }
+
+                foreach (int cell in CellsOf(value).Where(cells.Add))
+                {
+                    foreach (int part in PartsOf(cell))
+                    {
+                        pending.Push(part);
+                    }
+                }
             }
 
-            switch (DefinitionOf(current))
+            return cells;
+        }
+
+        // Whether the value is a part, at any depth, of one of the counted parameters, read through
+        // the slots of pattern binders.
+        public bool ReadsPartOf(int value, HashSet<int> counted)
+        {
+            HashSet<int> visited = [];
+            Stack<int> pending = new([value]);
+            while (pending.TryPop(out int current))
             {
+                if (!visited.Add(current))
+                {
+                    continue;
+                }
+
+                switch (_definitions.GetValueOrDefault(current))
+                {
+                    case IrInst.Borrow borrow:
+                        pending.Push(borrow.SourceTemp);
+                        break;
+                    case IrInst.RcDup duplicate:
+                        pending.Push(duplicate.SourceTemp);
+                        break;
+                    case IrInst.LoadMemOffset read:
+                        pending.Push(read.BasePtr);
+                        break;
+                    case IrInst.GetAdtField read:
+                        pending.Push(read.Ptr);
+                        break;
+                    case IrInst.LoadLocal load when counted.Contains(load.Slot):
+                        return true;
+                    case IrInst.LoadLocal load:
+                        SourcesOf(load.Slot).ForEach(pending.Push);
+                        break;
+                }
+            }
+
+            return false;
+        }
+
+        private static TList Listed<TList>(Dictionary<int, TList> table, int key)
+            where TList : new()
+        {
+            if (!table.TryGetValue(key, out TList? listed))
+            {
+                listed = new TList();
+                table[key] = listed;
+            }
+
+            return listed;
+        }
+
+        // A loop parameter's own slot is not followed: its stores are other rounds'.
+        private List<int> SourcesOf(int slot)
+            => _parameterSlots.Contains(slot) ? [] : StoredInto(slot);
+
+        // The arena cells the value may be. Every value asked for so far is settled together, so a
+        // value read out of itself only grows its own set.
+        private HashSet<int> CellsOf(int value)
+        {
+            bool changed = Know(value);
+            while (changed)
+            {
+                changed = false;
+                for (int index = 0; index < _knownValues.Count; index++)
+                {
+                    changed |= GrowCellsOf(_knownValues[index]);
+                }
+            }
+
+            return _cellsOfValue[value];
+        }
+
+        private bool Know(int value)
+        {
+            if (!_cellsOfValue.TryAdd(value, []))
+            {
+                return false;
+            }
+
+            _knownValues.Add(value);
+            return true;
+        }
+
+        // Adds what the value's definition makes of the cells known so far; true when a set grew or
+        // a value was met for the first time.
+        private bool GrowCellsOf(int value)
+        {
+            switch (_definitions.GetValueOrDefault(value))
+            {
+                case IrInst.AllocAdt { RuntimeManaged: false } or IrInst.Alloc { RuntimeManaged: false } or IrInst.AllocAdtStack:
+                    return _cellsOfValue[value].Add(value);
                 case IrInst.Borrow borrow:
-                    pending.Push(borrow.SourceTemp);
-                    break;
-                case IrInst.RcDup duplicate:
-                    pending.Push(duplicate.SourceTemp);
-                    break;
+                    return GrowFrom(value, borrow.SourceTemp);
+                case IrInst.LoadLocal load:
+                    bool grew = false;
+                    foreach (int source in SourcesOf(load.Slot))
+                    {
+                        grew |= GrowFrom(value, source);
+                    }
+
+                    return grew;
                 case IrInst.LoadMemOffset read:
-                    pending.Push(read.BasePtr);
-                    break;
+                    return GrowFromPart(value, read.BasePtr, read.OffsetBytes / 8);
                 case IrInst.GetAdtField read:
-                    pending.Push(read.Ptr);
-                    break;
-                case IrInst.LoadLocal load when counted.Contains(load.Slot):
-                    return true;
-                case IrInst.LoadLocal load when !parameterSlots.Contains(load.Slot):
-                    _inst.OfType<IrInst.StoreLocal>().Where(store => store.Slot == load.Slot).ToList().ForEach(store => pending.Push(store.Source));
-                    break;
+                    return GrowFromPart(value, read.Ptr, read.FieldIndex);
+                default:
+                    return false;
             }
         }
 
-        return false;
+        private bool GrowFrom(int value, int source)
+        {
+            bool grew = Know(source);
+            HashSet<int> cells = _cellsOfValue[value];
+            int before = cells.Count;
+            cells.UnionWith(_cellsOfValue[source]);
+            return grew || cells.Count != before;
+        }
+
+        private bool GrowFromPart(int value, int holder, int part)
+        {
+            bool grew = Know(holder);
+            foreach (int cell in _cellsOfValue[holder].ToList())
+            {
+                if (_parts.TryGetValue(cell, out Dictionary<int, int>? parts) && parts.TryGetValue(part, out int stored))
+                {
+                    grew |= GrowFrom(value, stored);
+                }
+            }
+
+            return grew;
+        }
     }
 }
