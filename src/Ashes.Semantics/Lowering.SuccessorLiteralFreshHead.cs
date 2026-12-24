@@ -201,6 +201,7 @@ public sealed partial class Lowering
         if (KeepsClosureHeadBesideLoop(list, head, request))
         {
             KeepOwnerBehindArenaValue(head.Temp, type, head.Temp);
+            _ = _closureListsBehindHolder.Add((_inst, _generalRcOwnedSlots[^1].Slot));
             NoteFreshHeadOwnedBySlot(head.Temp);
             return head;
         }
