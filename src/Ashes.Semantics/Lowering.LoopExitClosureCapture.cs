@@ -297,16 +297,18 @@ public sealed partial class Lowering
             return [];
         }
 
+        HashSet<int> ownedTexts = [];
         foreach (IrInst instruction in _inst)
         {
             if (instruction is IrInst.CopyOutClosure or IrInst.CopyOutArena or IrInst.CopyOutList)
             {
                 independentTemps.UnionWith(StateMachineTransform.GetDefinedTemps(instruction));
+                AddOwnedTextSource(instruction, ownedTexts);
             }
         }
 
         AddDemotedClosureCaptures(independentTemps);
-        AddTextsClosuresAnswered(independentTemps);
+        AddTextsClosuresAnswered(ownedTexts, independentTemps);
 
         // A counted parameter holds references of its own: what an earlier iteration built its value
         // from is no part of the result.
@@ -320,7 +322,7 @@ public sealed partial class Lowering
             {
                 builders.Add(closure.Target);
             }
-            else if (instruction is IrInst.CallClosure call && visited.Contains(call.Target) && !IsTextCallResultOwned(call.Target))
+            else if (instruction is IrInst.CallClosure call && visited.Contains(call.Target) && !ownedTexts.Contains(call.Target))
             {
                 builders.Add(call.Target);
             }
@@ -334,23 +336,29 @@ public sealed partial class Lowering
     // A text the loop's closure parameter answered (`let s = st(Unit) in given (u) -> s` at the exit)
     // is the callee's own counted result or a counted copy made behind the call, and points at
     // nothing: a result holding it does not reach the parameter. Taken as reaching it, the exit kept a
-    // closure the function alone held (GRC_NO_LOOPEXITTEXTCALLRESULT).
-    private bool IsTextCallResultOwned(int resultTemp)
-        => Environment.GetEnvironmentVariable("GRC_NO_LOOPEXITTEXTCALLRESULT") is null
-            && _inst.Exists(instruction => instruction is IrInst.CopyOutArena { RuntimeManaged: true, StaticSizeBytes: -1, DeferredElementType: null } copy && copy.SrcTemp == resultTemp);
+    // closure the function alone held (GRC_NO_LOOPEXITTEXTCALLRESULT). The copy behind the call names
+    // the call's result as its source; the sources are collected once for the body.
+    private static void AddOwnedTextSource(IrInst instruction, HashSet<int> ownedTexts)
+    {
+        if (instruction is IrInst.CopyOutArena { RuntimeManaged: true, StaticSizeBytes: -1, DeferredElementType: null } copy
+            && Environment.GetEnvironmentVariable("GRC_NO_LOOPEXITTEXTCALLRESULT") is null)
+        {
+            ownedTexts.Add(copy.SrcTemp);
+        }
+    }
 
     // Such a text handed to a call whose result the exit answers (`cl(st(Unit))`) leads that call's
     // result to the text alone, not to the closure that answered it (GRC_NO_LOOPEXITTEXTBEHINDCALL).
-    private void AddTextsClosuresAnswered(HashSet<int> independentTemps)
+    private void AddTextsClosuresAnswered(HashSet<int> ownedTexts, HashSet<int> independentTemps)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_LOOPEXITTEXTBEHINDCALL") is not null)
+        if (ownedTexts.Count == 0 || Environment.GetEnvironmentVariable("GRC_NO_LOOPEXITTEXTBEHINDCALL") is not null)
         {
             return;
         }
 
         foreach (IrInst instruction in _inst)
         {
-            if (instruction is IrInst.CallClosure call && IsTextCallResultOwned(call.Target))
+            if (instruction is IrInst.CallClosure call && ownedTexts.Contains(call.Target))
             {
                 independentTemps.Add(call.Target);
             }
