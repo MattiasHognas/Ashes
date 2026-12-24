@@ -4333,7 +4333,7 @@ public sealed partial class Lowering
         }
         _currentSourceExpr = enclosingSourceExpr;
 
-        (int Temp, TypeRef Type) result = LowerSequentialBindingChainResult(current, frames[^1].Kind, request);
+        (int Temp, TypeRef Type) result = RetainOwnersOfAnsweredChainName(frames, current, LowerSequentialBindingChainResult(current, frames[^1].Kind, request));
 
         for (int index = frames.Count - 1; index >= 0; index--)
         {
@@ -8519,7 +8519,7 @@ public sealed partial class Lowering
 
         if (result is Expr.Var borrowing && BorrowsLiveRuntimeOwner(borrowing))
         {
-            return NormalizeBranchResultBorrowingRuntimeOwner(branchTemp);
+            return CopyOrRetainOwnersOfAnsweredCell(borrowing, branchTemp);
         }
 
         if (!matchArm)
