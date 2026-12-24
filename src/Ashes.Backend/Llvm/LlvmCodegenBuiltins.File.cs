@@ -284,7 +284,7 @@ internal static partial class LlvmCodegen
         StoreMemory(state, stringRef, 0, fileLength, "fs_read_len");
         LlvmApi.BuildStore(builder, stringRef, stringSlot);
         LlvmApi.BuildStore(builder, fileLength, remainingSlot);
-        LlvmApi.BuildStore(builder, GetStringBytesAddress(state, stringRef, "fs_read_cursor_start"), cursorSlot);
+        LlvmApi.BuildStore(builder, GetTextBytesAddress(state, stringRef, "fs_read_cursor_start"), cursorSlot);
         LlvmValueHandle isEmpty = LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq, fileLength, LlvmApi.ConstInt(state.I64, 0, 0), "fs_read_empty");
         LlvmApi.BuildCondBr(builder, isEmpty, utf8CheckBlock, readCheckBlock);
     }
@@ -1426,7 +1426,7 @@ internal static partial class LlvmCodegen
     {
         LlvmBuilderHandle builder = state.Target.Builder;
         LlvmValueHandle byteCount = LoadStringLength(state, bytesRef, "fwb_len");
-        LlvmValueHandle dataAddress = LlvmApi.BuildAdd(builder, bytesRef, LlvmApi.ConstInt(state.I64, 8, 0), "fwb_data_addr");
+        LlvmValueHandle dataAddress = GetTextBytesAddress(state, bytesRef, "fwb_data_addr");
         return IsLinuxFlavor(state.Flavor)
             ? EmitLinuxFileWriteBytes(state, pathRef, dataAddress, byteCount)
             : EmitWindowsFileWriteBytes(state, pathRef, dataAddress, byteCount);
