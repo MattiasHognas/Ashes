@@ -2251,7 +2251,9 @@ the copy, and the caller owns it (`GRC_NO_ADMITTEDCLOSURERESULTCOPY`). A record 
 string parameter beside a closure over it holds the parameter in both places, and the copy takes a
 reference for each instead of a text for each (`GRC_NO_STRINGSHAREDBYRECORDANDCLOSURE`).
 Such a closure applied where it is made (`make(n)("a")`) is lowered as the `let` it stands for
-(`let f = make(n) in f("a")`), whose release follows the use (`GRC_NO_APPLIEDCLOSURELET`). A
+(`let f = make(n) in f("a")`), whose release follows the use (`GRC_NO_APPLIEDCLOSURELET`), and a
+lambda under a `let` applied where it is written (`(let s = f(x) in given (u) -> s)(y)`) as the
+`let` around the application, so its closure is on the stack (`GRC_NO_APPLIEDLETCLOSURE`). A
 closure hands a capture to its result without a reference (`given (x) -> (x, text)` builds an arena
 pair pointing at the text its environment owns), so a `let` owning a counted closure does not
 release it at its end when its body applies the closure and yields an unowned value with heap parts:

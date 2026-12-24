@@ -13045,7 +13045,7 @@ public sealed partial class Lowering
             return builtinResult;
         }
 
-        return TryLowerAppliedClosureAsLet(call, rootExpr, collectedArgs, request) ?? LowerCallGeneral(call, rootExpr, collectedArgs, request);
+        return TryLowerAppliedClosureAsLet(call, rootExpr, collectedArgs, request) ?? TryLowerAppliedLetClosure(call, rootExpr, collectedArgs, request) ?? LowerCallGeneral(call, rootExpr, collectedArgs, request);
     }
 
     // A known function's reference-counted closure result applied where it is made (`make(n)("a")`)
