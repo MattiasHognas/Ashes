@@ -23,7 +23,16 @@ public sealed partial class Lowering
         bool ElementEvidenceArenaCell,
         int BackEdgeArgumentSlot,
         (TcoContext Loop, int Slot)? TcoArgumentDestination,
-        (string Name, int Slot, int ResvStart, int ResvEnd)? AffineAppendContext);
+        (string Name, int Slot, int ResvStart, int ResvEnd)? AffineAppendContext,
+        CallArgumentRetainFrame? RetainFrame);
+
+    // The retains a call's argument takes are collected for a release behind the call, and the rules
+    // for a cell a loop answers or hands on stand back while an argument is lowered, leaving the
+    // cell to that release. A function lowered inside the argument (`f(let recursive walk .. in ..)`)
+    // has other cells: the frame holds none of its retains, and with the rules standing back nobody
+    // released them (GRC_NO_NESTEDBODYRETAINFRAME).
+    private static bool NestedBodyRetainFrameCleared
+        => Environment.GetEnvironmentVariable("GRC_NO_NESTEDBODYRETAINFRAME") is null;
 
     // The accumulator a self call's argument appends to is known by its name and its slot in the
     // function making the call. A type copy lowered inside that argument (`total(i - 1)(acc +
@@ -57,7 +66,9 @@ public sealed partial class Lowering
             _elementEvidenceArenaCell,
             _loweringTcoBackEdgeArgumentSlot,
             _tcoArgumentDestination,
-            _affineAppendCtx);
+            _affineAppendCtx,
+            _callArgumentRetainFrame);
+        _callArgumentRetainFrame = NestedBodyRetainFrameCleared ? null : _callArgumentRetainFrame;
         _tcoArgumentDestination = NestedBodyDestinationCleared ? null : _tcoArgumentDestination;
         _affineAppendCtx = FunctionScopedAppendEnabled ? null : _affineAppendCtx;
         _reuseTokenFieldBindings = [];
@@ -86,6 +97,7 @@ public sealed partial class Lowering
         _loweringTcoBackEdgeArgumentSlot = saved.BackEdgeArgumentSlot;
         _tcoArgumentDestination = saved.TcoArgumentDestination;
         _affineAppendCtx = saved.AffineAppendContext;
+        _callArgumentRetainFrame = saved.RetainFrame;
     }
 
     // Sets the instruction list and the temp ownership table aside for a body emitted in isolation.
