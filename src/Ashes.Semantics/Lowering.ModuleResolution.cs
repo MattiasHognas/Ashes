@@ -93,14 +93,29 @@ public sealed partial class Lowering
     {
         exportedBindingName = "";
         if (Environment.GetEnvironmentVariable("GRC_NO_QUALIFIEDCALLEELABEL") is not null
-            || TryGetTraitMethod(reference, out _, out _)
-            || _capabilitySymbols.ContainsKey(reference.Module))
+            || BuiltinRegistry.TryGetModule(ResolveModuleAlias(reference.Module), out _))
         {
             return false;
         }
 
-        string resolvedModule = ResolveModuleAlias(reference.Module);
-        if (BuiltinRegistry.TryGetModule(resolvedModule, out _))
+        return TryGetStitchedBindingName(reference, out exportedBindingName);
+    }
+
+    // The binding a qualified reference to a function of a library module written in Ashes
+    // (`Ashes.Collection.List.map`) lowers to, a member the compiler provides itself excepted.
+    private bool TryGetLibraryBindingName(Expr.QualifiedVar reference, out string bindingName)
+    {
+        bindingName = "";
+        return BuiltinRegistry.TryGetModule(ResolveModuleAlias(reference.Module), out BuiltinRegistry.BuiltinModule? module)
+            && !module.Members.ContainsKey(reference.Name)
+            && TryGetStitchedBindingName(reference, out bindingName);
+    }
+
+    private bool TryGetStitchedBindingName(Expr.QualifiedVar reference, out string exportedBindingName)
+    {
+        exportedBindingName = "";
+        if (TryGetTraitMethod(reference, out _, out _)
+            || _capabilitySymbols.ContainsKey(reference.Module))
         {
             return false;
         }

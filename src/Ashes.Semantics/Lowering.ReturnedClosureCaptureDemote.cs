@@ -36,11 +36,12 @@ public sealed partial class Lowering
             return;
         }
 
+        HashSet<int> unreachedSlots = SlotsReturnedClosureDoesNotReach(bodyTemp, resultType);
         for (int index = 0; index < captures.Count; index++)
         {
             if (ReturnedClosureClosureCaptureType(captures, index) is { } closureType)
             {
-                foreach (GeneralRcOwnedSlot owned in OwnedSlotsOfType(closureType))
+                foreach (GeneralRcOwnedSlot owned in OwnedSlotsOfType(closureType).Where(owned => !unreachedSlots.Contains(owned.Slot)))
                 {
                     EmitOwnedClosureCaptureDemote(make.EnvPtrTemp, index * 8, owned, closureType);
                 }
@@ -57,12 +58,22 @@ public sealed partial class Lowering
                 continue;
             }
 
-            foreach (GeneralRcOwnedSlot owned in OwnedSlotsOfType(captureType))
+            foreach (GeneralRcOwnedSlot owned in OwnedSlotsOfType(captureType).Where(owned => !unreachedSlots.Contains(owned.Slot)))
             {
                 EmitOwnedCaptureDemote(make.EnvPtrTemp, index * 8, owned, captureType, partCopies);
             }
         }
     }
+
+    // The owned slots the closure is not made from: the exit releases them behind it. A slot of a
+    // capture's type is not always the capture's (`let expanded = expandCases(cases)(environment)([])
+    // in given (prefix) -> prefix + render(cases)`, both lists of one type), and the copy stored into
+    // the capture field where the two are the same value made the closure reach the slot
+    // (GRC_NO_UNREACHEDSLOTNOTDEMOTED).
+    private HashSet<int> SlotsReturnedClosureDoesNotReach(int bodyTemp, TypeRef resultType)
+        => Environment.GetEnvironmentVariable("GRC_NO_UNREACHEDSLOTNOTDEMOTED") is null
+            ? [.. OwnedSlotsOutOfResultReach(bodyTemp, resultType, _generalRcOwnedSlots).Select(owned => owned.Slot)]
+            : [];
 
     // A counted closure the returned closure captures from an owned slot (a closure handed through a
     // generic identity, `let f = same(mk(n)) in given (u) -> f(u)`, waits in the slot of the
