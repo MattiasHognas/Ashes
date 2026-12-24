@@ -2731,7 +2731,9 @@ public sealed partial class Lowering
         _scopes.Pop();
         _scopes.Push(scope);
 
-        var (valueTemp, valueType) = LowerExpr(valueArg);
+        var (valueTemp, valueType) = contractLabel is null
+            ? LowerExpr(valueArg).AsPair()
+            : WithFunctionBody(valueArg, successType, () => LowerExpr(valueArg).AsPair());
         _completedTaskResultJoins = savedResultJoins;
         Unify(valueType, successType);
         if (ContainsStructuredScopeValue(valueType))
