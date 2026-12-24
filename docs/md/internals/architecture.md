@@ -1795,7 +1795,8 @@ arena closure of the round captures is kept by a reference on such a list
 instead of copied to the arena (`GRC_NO_BOUNDEDOWNEROVERARENACOPY=1`). A counted
 closure the function itself captured is the same in every round, so a call's
 arena answer that may hold it needs one reference on such a list however often it
-is handed out (`GRC_NO_CAPTUREDCLOSUREKEPTONCE=1`).
+is handed out (`GRC_NO_CAPTUREDCLOSUREKEPTONCE=1`), and so do all the arena cells
+the loop builds over it (`GRC_NO_CAPTUREDCLOSUREOFLOOPCELL=1`).
 
 An arena closure handed to the next round that may name a part of a counted
 parameter the same back edge replaces is copied onto the counted heap before the
