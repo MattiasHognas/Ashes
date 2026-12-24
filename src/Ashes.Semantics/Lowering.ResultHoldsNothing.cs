@@ -197,6 +197,18 @@ public sealed partial class Lowering
         }
     }
 
+    // The same for an argument before the last (`assertEqual(t)("3,b,")` with `t` read again): the
+    // stage applied to it is called without an ownership word, captures it for the rest of the chain
+    // and is released before the owner. The duplicate placement gave the call was released by nobody
+    // (GRC_NO_HEAPFREERESULTBORROWSEARLIERARGUMENT).
+    private void MarkEarlierArgumentOfHeapFreeResultBorrowed(int stageTemp, TypeRef resultType)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_HEAPFREERESULTBORROWSEARLIERARGUMENT") is null)
+        {
+            MarkArgumentsOfHeapFreeResultBorrowed([stageTemp], resultType);
+        }
+    }
+
     private bool IsVariantWithoutFields(TypeRef type)
         => Prune(type) is TypeRef.TNamedType named
             && named.Symbol.Constructors.Count > 0

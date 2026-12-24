@@ -3376,7 +3376,8 @@ A closure never crosses a fork. A `both` whose thunks yield a function value, ba
 constructor or a tuple, is lowered sequentially: both thunks run on the forking thread and in its
 arena, and no thread is created (measured as `clone` calls of a program running
 `Ashes.Task.Parallel.map` over 60 and then 40 elements: 0 when the mapped function returns a
-closure, 73 when it returns an `Int`). Closures a worker
+closure, 73 when it returns an `Int`). The same holds for a list or tuple without an arena copy, such as
+a list of lists of strings, on either side: the pair owns both counted results. Closures a worker
 builds, keeps and applies stay inside the worker and end with its arena and RC region. A closure
 copied onto the counted heap may therefore keep pointing into the arena it was made in.
 

@@ -2615,7 +2615,8 @@ file when the function only read it. Behind a function that closes its parameter
 
 Only one branch of an `if` and one arm of a `match` runs, so each is judged by itself: a resource every
 branch closes or moves is accepted, in whatever order they do it. After the `if` or `match` a resource
-that any branch closed or moved counts as closed or moved.
+that any branch closed or moved counts as closed or moved. Where a branch that did neither ran, the
+resource is still closed when its binding goes out of scope.
 
 **Resources inside values.** A value that holds a resource (the `Result` an `open` returns, a tuple,
 a list, a constructor) is owned like a resource: by the binding of the value, or, for a value written

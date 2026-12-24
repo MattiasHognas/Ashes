@@ -156,7 +156,14 @@ public sealed partial class Lowering
     // is that result, and BehindHolderTuple tells a tuple holding closure cells from a value of a
     // non-regular type. UnstartedTask marks the slot keeping an operation task nothing may have
     // started, whose release is the task's teardown (Lowering.UnstartedOperationTask.cs).
-    private sealed record GeneralRcOwnedSlot(int Slot, TypeRef Type, TcoContext? Loop, int FreshSlot = -1, bool Predecessor = false, GeneralRcBranch[]? Branches = null, HashSet<string>? Binders = null, int Origin = -1, bool HandedOverParts = false, bool PartDuplicate = false, int AliasTemp = -1, int KeptOf = -1, int HandedOwnersOf = -1, bool BehindHolderTuple = false, bool UnstartedTask = false);
+    private sealed record GeneralRcOwnedSlot(int Slot, TypeRef Type, TcoContext? Loop, int FreshSlot = -1, bool Predecessor = false, GeneralRcBranch[]? Branches = null, HashSet<string>? Binders = null, int Origin = -1, bool HandedOverParts = false, bool PartDuplicate = false, int AliasTemp = -1, int KeptOf = -1, int HandedOwnersOf = -1, bool BehindHolderTuple = false, bool UnstartedTask = false, IterationClosureSlots? AppliedClosure = null);
+
+    // Of a slot keeping a closure for one iteration of a loop: the local the closure is read out of
+    // besides, and the slot of the list keeping the closures a successor borrows from. It sits on
+    // the owned slot itself, since slots are numbered per function: noted by its number, a slot
+    // answered for the unrelated slot of the same number in every function lowered after it, whose
+    // value a back edge then moved onto a slot no return releases.
+    private sealed record IterationClosureSlots(int ClosureSlot, int KeptSlot);
 
     // One arm of a match or branch of an if, by the join it belongs to.
     private readonly record struct GeneralRcBranch(string Join, int Arm);

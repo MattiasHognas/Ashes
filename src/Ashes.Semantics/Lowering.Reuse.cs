@@ -631,6 +631,7 @@ public sealed partial class Lowering
         List<Expr> args,
         LoweredValueRequest request = default)
     {
+        MoveResourceFieldsIntoInlinedBody(paramNames, body, args);
         var argSlots = new int[paramNames.Count];
         var argTemps = new int[paramNames.Count];
         var argTypes = new TypeRef[paramNames.Count];
