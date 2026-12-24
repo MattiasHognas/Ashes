@@ -28,7 +28,7 @@ public sealed partial class Lowering
                 case IrInst.LoadConstInt { Value: 0 } empty:
                     lengths[empty.Target] = 0;
                     break;
-                case IrInst.Alloc { SizeBytes: 16, RuntimeManaged: false } cell:
+                case IrInst.Alloc { SizeBytes: 16 } cell:
                     cells.Add(cell.Target);
                     break;
                 case IrInst.StoreMemOffset { OffsetBytes: 8 } store when cells.Contains(store.BasePtr) && lengths.TryGetValue(store.Source, out int tail):
