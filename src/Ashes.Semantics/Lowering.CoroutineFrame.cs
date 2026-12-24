@@ -422,7 +422,7 @@ public sealed partial class Lowering
         int zeroTemp = NewTemp();
         Emit(new IrInst.LoadConstInt(zeroTemp, 0));
         int invalidSocket = zeroTemp;
-        if (owned.Any(slot => IsOwnedFrameSocket(slot) && slot.Kind == CoroutineFrameSlotKind.Capture))
+        if (owned.Any(IsOwnedFrameSocket))
         {
             // Capture words are always initialized. Descriptor zero is valid when stdin was closed.
             invalidSocket = NewTemp();
@@ -439,6 +439,13 @@ public sealed partial class Lowering
             Emit(new IrInst.CmpIntNe(presentTemp, valueTemp, cleared));
             string clearedLabel = NewLabel("frame_slot_cleared");
             Emit(new IrInst.JumpIfFalse(presentTemp, clearedLabel));
+            if (IsOwnedFrameSocket(slot) && cleared == zeroTemp)
+            {
+                int openTemp = NewTemp();
+                Emit(new IrInst.CmpIntNe(openTemp, valueTemp, invalidSocket));
+                Emit(new IrInst.JumpIfFalse(openTemp, clearedLabel));
+            }
+
             if (slot.GuardOffsetBytes >= 0)
             {
                 int guardTemp = NewTemp();
@@ -478,8 +485,8 @@ public sealed partial class Lowering
             Emit(new IrInst.CmpIntEq(matches, value, socket));
             string next = NewLabel("frame_other_socket");
             Emit(new IrInst.JumpIfFalse(matches, next));
-            int cleared = slot.Kind == CoroutineFrameSlotKind.Capture ? invalidSocket : zeroTemp;
-            Emit(new IrInst.StoreMemOffset(taskTemp, slot.OffsetBytes, cleared));
+            // The body may read the word again: a binding chosen between this socket and another one.
+            Emit(new IrInst.StoreMemOffset(taskTemp, slot.OffsetBytes, invalidSocket));
             Emit(new IrInst.Label(next));
         }
         Emit(new IrInst.Return(zeroTemp));

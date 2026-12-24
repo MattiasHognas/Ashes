@@ -8643,7 +8643,8 @@ public sealed partial class Lowering
         int leftTemp,
         Expr rightBranch,
         int rightTemp,
-        TypeRef resultType)
+        TypeRef resultType,
+        bool newlyProducedBesideNullary)
     {
         bool runtimeManaged =
             (IsRuntimeManagedResultTemp(leftTemp) || BranchJoinsRuntimeManagedResult(leftBranch, resultType))
@@ -8653,7 +8654,7 @@ public sealed partial class Lowering
             resultTemp,
             resultType,
             runtimeManaged,
-            IsNewlyProducedRcTemp(leftTemp) && IsNewlyProducedRcTemp(rightTemp));
+            newlyProducedBesideNullary || (IsNewlyProducedRcTemp(leftTemp) && IsNewlyProducedRcTemp(rightTemp)));
     }
 
     private (int, TypeRef) LowerLambda(
@@ -19775,7 +19776,7 @@ public sealed partial class Lowering
         for (int i = list.Elements.Count - 1; i >= 0; i--)
         {
             LoweredValue head = LowerLoopResultLiteralElement(list, i, savedTailPos, request, () => LowerElementReadingEvidence(list.Elements[i], () => LowerRuntimeManagedListElement(list.Elements[i], elementRequest, elemType), list, i, arenaCell: true));
-            if (IsBackEdgeCopiedCell(list))
+            if (IsBackEdgeCopiedCell(list) || IsSuccessorArenaLiteral(list, request, countedParameter: true))
             {
                 KeepCopiedCellFreshHeadOwned(list.Elements[i], head);
             }
@@ -19783,12 +19784,12 @@ public sealed partial class Lowering
             {
                 Unify(head.Type, elemType);
             }
-            head = CopyFreshScalarListHeadIntoLiteralCell(list, head, request);
+            head = CopyFreshHeadIntoArenaSuccessorLiteral(list, CopyFreshScalarListHeadIntoLiteralCell(list, head, request), request);
             head = tailIsFreshCell ? head : CopyFreshClosureHeadIntoArenaCell(list, list.Elements[i], head, request, lateDuplicate: false);
             int headTemp = tailIsFreshCell
                 ? CopyArenaHeadOverReferenceCountedTail(head.Temp, elemType, request)
                 : CopyCoroutineArenaCellFreshHead(head, request);
-            int storedTemp = DuplicateLoopResultLiteralPatternPart(list, list.Elements[i], headTemp, savedTailPos, request);
+            int storedTemp = DuplicateLoopResultLiteralPatternPart(list, StoringListedElement(list, list.Elements[i]), headTemp, savedTailPos, request);
             (tailTemp, tailType) = LowerConsCell(
                 storedTemp,
                 tailTemp,
@@ -20664,6 +20665,7 @@ public sealed partial class Lowering
         try
         {
             _closureListConsTails.Push((cons.Tail, listType));
+            _ = StoringListedElement(cons, cons.Head);
             (int, TypeRef) cell = LowerConsTail(cons, head, listType, transfersChildren, savedTailPos, request);
             return exitCell && escapesThroughCall ? KeepArgumentExitCellOwned(cell) : cell;
         }
@@ -20799,7 +20801,7 @@ public sealed partial class Lowering
         {
             tailTemp = KeepArenaCellPartsOwned(cons, head, CopyFreshConstructorListTailIntoArenaCell(cons, tailTemp, tailType), tailType, transfersChildren, CopiesFreshConstructorHeadIntoLoopCell(cons, head, request, lateHeadDuplicate >= 0) || CopiesFreshHeadIntoSuccessorJoinCell(cons, head, request, lateHeadDuplicate >= 0));
         }
-        MarkResourceStored(cons.Head);
+        StoreConsHeadBehindTail(cons);
         MarkResourceArgMoved(cons.Tail);
         if (_tcoCtx is not null) _tcoCtx.InTailPosition = savedTailPos;
 

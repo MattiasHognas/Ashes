@@ -1186,7 +1186,9 @@ flags for global or unmodelled reach and internal sharing. The existing
 projections of those facts.
 
 Result reach records the depth a parameter is reached at, so a result that embeds
-a parameter is distinguished from one rebuilt out of its destructured parts.
+a parameter is distinguished from one rebuilt out of its destructured parts. A cell the
+function builds itself is tracked by its parts: what a pattern takes out of `(st, i)` is `st`
+itself, not a component of it (`GRC_NO_HELDPARTREACH`).
 Whether the result is confined and whether that account is complete are separate
 questions. A construct this analysis cannot see through still contributes the
 values it was given: an unknown callee — a parameter applied as a function, a

@@ -38,6 +38,7 @@ public sealed partial class Lowering
         {
             info.CertainlyReleasedIn = TempNoteScopeKey;
             info.ReleasedPerhaps = false;
+            info.ReleasedThroughChoice = false;
         }
         else if (UnownedResourcePlace(name) is { } place)
         {
@@ -47,8 +48,10 @@ public sealed partial class Lowering
             foreach (OwnershipInfo owner in OwnersBehindChoice(name))
             {
                 bool wasCertain = CertainReleaseOf(owner) is not null;
+                bool onlyThroughChoice = !owner.IsDropped || owner.ReleasedThroughChoice;
                 owner.CertainlyReleasedIn = TempNoteScopeKey;
                 owner.ReleasedPerhaps = perhaps && !wasCertain;
+                owner.ReleasedThroughChoice = owner.ReleasedPerhaps && onlyThroughChoice;
             }
         }
     }
@@ -78,10 +81,9 @@ public sealed partial class Lowering
         ResourceReleaseKind releaseKind;
         if (LookupOwnedValue(variable.Name) is { } info)
         {
-            releaseKind = acceptsUnprovenMove
-                && !(CertainSecondCloseEnabled && ReferenceEquals(info.CertainlyReleasedIn, TempNoteScopeKey))
-                    ? ResourceReleaseKind.None
-                    : info.ReleaseKind;
+            bool unproven = acceptsUnprovenMove
+                && !(CertainSecondCloseEnabled && ReferenceEquals(info.CertainlyReleasedIn, TempNoteScopeKey));
+            releaseKind = unproven || MayBeUsedBehindClosedChoice(info) ? ResourceReleaseKind.None : info.ReleaseKind;
         }
         else if (CertainSecondCloseEnabled && ReleaseOfWholeChoice(variable.Name) is { } wholeRelease)
         {
@@ -126,33 +128,9 @@ public sealed partial class Lowering
     // The resources a chosen binding may stand for that were certainly released already.
     private List<OwnershipInfo> ReleasedOwnersBehindChoice(Expr closed)
         => CloseBehindChoiceEnabled && closed is Expr.Var chosen && LookupOwnedValue(chosen.Name) is null
-            ? [.. OwnersBehindChoice(chosen.Name).Where(owner => owner.FrameDepth == _lambdaDepth && CertainReleaseOf(owner) is not null)]
+            ? [.. OwnersBehindChoice(chosen.Name).Where(owner => owner.FrameDepth == _lambdaDepth
+                && (CertainReleaseOf(owner) is not null || (BorrowedChoiceBoundTo(chosen.Name) is null && IsOwnerOutOfScope(owner))))]
             : [];
-
-    // A close of a binding that may stand for a resource closed or stored already: where the handle is
-    // that one, nothing is closed and the answer is an `Error`.
-    private int EmitCloseUnlessReleased(int handleTemp, List<OwnershipInfo> released, Func<int> close)
-    {
-        if (released.Count == 0 || !TryGetStandardResultParts(out _, out _, out ConstructorSymbol errorConstructor))
-        {
-            return close();
-        }
-
-        int resultSlot = NewLocal();
-        string closedLabel = NewLabel("resource_closed_already");
-        string doneLabel = NewLabel("resource_close_done");
-        EmitJumpWhenReleased(handleTemp, released, closedLabel);
-        Emit(new IrInst.StoreLocal(resultSlot, close()));
-        Emit(new IrInst.Jump(doneLabel));
-        Emit(new IrInst.Label(closedLabel));
-        int messageTemp = NewTemp();
-        Emit(new IrInst.LoadConstStr(messageTemp, InternString("the resource is closed already")));
-        Emit(new IrInst.StoreLocal(resultSlot, LowerSingleFieldConstructorValue(errorConstructor, messageTemp)));
-        Emit(new IrInst.Label(doneLabel));
-        int resultTemp = NewTemp();
-        Emit(new IrInst.LoadLocal(resultTemp, resultSlot));
-        return resultTemp;
-    }
 
     private static bool SecondStoreEnabled
         => Environment.GetEnvironmentVariable("GRC_NO_CERTAINSECONDSTORE") is null;

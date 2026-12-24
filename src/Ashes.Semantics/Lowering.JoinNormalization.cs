@@ -69,6 +69,8 @@ public sealed partial class Lowering
                 int storeIndex = NormalizeJoinArmStore(store, pruned, Environment.GetEnvironmentVariable("GRC_NO_FRESHARM") is null && arm.Body is { } body && ConstructsFreshCell(body));
                 ReleaseRetainsBehindArmCopy(storeIndex, cellRetains);
                 RecordJoinCopiedArenaCell(store.Source);
+                NoteJoinCopiedCellsReachedThroughLet(store.Source);
+                NoteClosureEnvironmentsOfJoinArm(store.Source, pruned);
                 EmitSuccessorLetCellExitReleases(storeIndex, arm.Body);
             }
             else if (IsOwnedJoinArm(arm))
@@ -1466,7 +1468,7 @@ public sealed partial class Lowering
 
         if (ReachingArmsAllReferenceCounted(arms))
         {
-            RecordControlFlowJoinTemp(resultTemp, resultType, runtimeManaged: true, allBranchesNewlyProduced: ReachingArmsAllNewlyProduced(arms));
+            RecordControlFlowJoinTemp(resultTemp, resultType, runtimeManaged: true, allBranchesNewlyProduced: ReachingArmsAllNewlyProduced(arms) || NullaryBesideNewlyProducedArms(arms));
             return arms;
         }
 
@@ -1493,7 +1495,7 @@ public sealed partial class Lowering
             RecordOwnedUniformJoin(resultTemp, arms);
         }
 
-        MarkUniformRuntimeManagedResult(resultTemp, iff.Then, then.Temp, iff.Else, otherwise.Temp, resultType);
+        MarkUniformRuntimeManagedResult(resultTemp, iff.Then, then.Temp, iff.Else, otherwise.Temp, resultType, NullaryBesideNewlyProducedArms(arms));
         if (!IsRuntimeManagedResultTemp(resultTemp))
         {
             KeepOwnedArmsOfMixedJoin(resultTemp, arms, resultType);

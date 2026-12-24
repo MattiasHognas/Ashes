@@ -68,4 +68,16 @@ public sealed partial class Lowering
             && Lookup(capture)?.DefinitionSpan is { } definition
             && definition != default
             && _topLevelFunctionDefinitionSpans.Contains(definition);
+
+    // A top-level function whose arena closure has an owner in the entry function lives as long as the
+    // program too. A counted closure reading it (`else given (u) -> name(u)`) beside a branch that
+    // holds a file was taken for one that borrows: nobody answered for it, the caller copied it, and
+    // the made one was left behind (GRC_NO_ENTRYOWNEDFUNCTIONCAPTURE).
+    private bool IsEntryOwnedFunctionCapture(string capture)
+        => Environment.GetEnvironmentVariable("GRC_NO_ENTRYOWNEDFUNCTIONCAPTURE") is null
+            && LookupOwnedValue(capture) is { RuntimeManaged: false } owner
+            && IsFunctionOwnership(owner)
+            && Lookup(capture)?.DefinitionSpan is { } definition
+            && definition != default
+            && _topLevelFunctionDefinitionSpans.Contains(definition);
 }
