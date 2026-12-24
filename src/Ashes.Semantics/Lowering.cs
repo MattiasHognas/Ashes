@@ -1548,6 +1548,7 @@ public sealed partial class Lowering
     private void EmitTcoBackEdgeArenaBlock(PendingTcoReset info)
     {
         info = TcoBackEdgeRefreshRuntimeManagedParams(info);
+        info = CopySuccessorClosuresOverReplacedParameters(info);
         EmitOwnedClosureParameterBackEdge(info);
         EmitKeptOwnerSlotBackEdge(info);
         ReleaseParkedBeyondReach(info);
