@@ -3033,10 +3033,8 @@ public sealed partial class Lowering
             return;
         }
 
-        int referenceCountedTemp = NewTemp();
-        Emit(new IrInst.IsReferenceCounted(referenceCountedTemp, childTemp));
         string arenaLabel = NewLabel("rc_source_child_in_arena");
-        Emit(new IrInst.JumpIfFalse(referenceCountedTemp, arenaLabel));
+        EmitSkipUnlessCellHoldsReference(childTemp, storedTemp, arenaLabel);
         EmitRuntimeManagedTcoSourceChildDrop(childTemp, Prune(childType));
         Emit(new IrInst.Label(arenaLabel));
     }
