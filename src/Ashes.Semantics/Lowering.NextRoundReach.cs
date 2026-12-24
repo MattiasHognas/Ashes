@@ -35,6 +35,16 @@ namespace Ashes.Semantics;
 /// leaving it, the highest rank among a value's holders never rises at a back edge, and falls at
 /// each edge that hands no holder on.
 /// </para>
+/// <para>
+/// A parameter placed reference-counted whose type is admitted whole owns every value it points
+/// to: each back edge copies or retains its successor, so nothing the loop parked keeps its value
+/// (<c>GRC_NO_COUNTEDPARAMETEROWNS</c> takes it for a holder). It ends every path that comes to
+/// it, as one step, since the successor is copied after the edge's cut, and an edge handing it on
+/// is counted. That holds only while no parameter without references of its own is given a part
+/// of it: such a parameter would point to the value without a count once the counted one was
+/// replaced, so a counted parameter that flows to one stays an ordinary holder. A closure
+/// parameter kept in the arena takes references with such a flow, its successor being copied.
+/// </para>
 /// </summary>
 public sealed partial class Lowering
 {
@@ -147,6 +157,7 @@ public sealed partial class Lowering
                     && MentionsAnyName(edge.ArgExpressions[to], carried))));
         }
 
+        bool[] owns = ParametersOwningWhatTheyHold(tco, edges, holds, flows);
         int longest = 0;
         int[] depth = new int[parameters];
         for (int ordinal = 0; ordinal < parameters; ordinal++)
@@ -157,8 +168,83 @@ public sealed partial class Lowering
             }
         }
 
-        return new ReachAnswer(longest > LongestReachCounted ? null : longest, holds);
+        bool[] holdsUncounted = [.. holds.Select((held, ordinal) => held && !owns[ordinal])];
+        return new ReachAnswer(longest > LongestReachCounted ? null : longest, holdsUncounted);
     }
+
+    private static bool CountedParameterOwnsEnabled =>
+        Environment.GetEnvironmentVariable("GRC_NO_COUNTEDPARAMETEROWNS") is null;
+
+    // Whether a closure parameter kept in the arena takes references to what its successor names of
+    // the counted parameter `from`: every back edge copies such a successor onto the counted heap
+    // before it releases the old value of `from` (CopySuccessorClosuresOverReplacedParameters), the
+    // copy owns its captures, which every closure of an admitted type does, and the parameter's
+    // owned slot or its list keeps the copy as long as the closure is reached.
+    private bool CountedParameterFlowsAsCopiedClosure(TcoContext tco, PendingTcoReset edge, int from, int to)
+        => CountedParameterOwnsEnabled
+            && Environment.GetEnvironmentVariable("GRC_NO_SUCCESSORCLOSUREBESIDEREPLACEDPARAMETER") is null
+            && !LeavesClosureParameterBackEdgeOut
+            && _ownedClosureLoopParameters.TryGetValue(tco, out List<OwnedClosureParameter>? placed)
+            && placed.Exists(parameter => parameter.Ordinal == to)
+            && edge.ParamPlacements[to]?.Representation != TcoPlacementRepresentation.RuntimeRc
+            && edge.ParamPlacements[from]?.Representation == TcoPlacementRepresentation.RuntimeRc
+            && Prune(edge.ArgTypes[from]) is not TypeRef.TFun
+            && !BackEdgeLeavesSlot(edge, from)
+            && Prune(edge.ArgTypes[to]) is TypeRef.TFun function
+            && IsOwnedClosureParameterType(function)
+            && IsClosureDataAdmissible(function);
+
+    // Whether the back edge's successor for `to` names the parameter `from` or a name bound from it.
+    private bool SuccessorNames(PendingTcoReset edge, int to, int from)
+        => edge.Tco.Body is { } body
+            && MentionsAnyName(edge.ArgExpressions[to], NamesCarrying(edge.Tco.ParamNames[from], AllNodesOf(body)));
+
+    // The holding parameters that own whatever they point to, by ordinal; the flows leaving them
+    // are taken out of `flows`. One that flows to a parameter outside the set is no member, unless
+    // that one takes a reference with every flow: it may point into the value without a reference.
+    private bool[] ParametersOwningWhatTheyHold(TcoContext tco, List<PendingTcoReset> edges, bool[] holds, List<int>[] flows)
+    {
+        bool[] owns = new bool[holds.Length];
+        List<PendingTcoReset> placed = [.. edges.Select(TcoBackEdgeRefreshRuntimeManagedParams)];
+        if (!CountedParameterOwnsEnabled || !GeneralRcEnabled || !placed.TrueForAll(BackEdgeNormalizesCountedSuccessors))
+        {
+            return owns;
+        }
+
+        for (int ordinal = 0; ordinal < holds.Length; ordinal++)
+        {
+            owns[ordinal] = holds[ordinal]
+                && tco.ParamPlacements[tco.ParamSlots[ordinal]].Current?.Representation == TcoPlacementRepresentation.RuntimeRc
+                && edges.TrueForAll(edge => IsClosureDataAdmissible(edge.ArgTypes[ordinal]) || IsGeneralRcAdmissible(edge.ArgTypes[ordinal]));
+        }
+
+        bool changed = true;
+        while (changed)
+        {
+            changed = false;
+            for (int ordinal = 0; ordinal < holds.Length; ordinal++)
+            {
+                if (owns[ordinal]
+                    && flows[ordinal].Exists(to => !owns[to] && !placed.TrueForAll(edge => CountedParameterFlowsAsCopiedClosure(tco, edge, ordinal, to))))
+                {
+                    owns[ordinal] = false;
+                    changed = true;
+                }
+            }
+        }
+
+        foreach (int ordinal in Enumerable.Range(0, holds.Length).Where(ordinal => owns[ordinal]))
+        {
+            flows[ordinal].Clear();
+        }
+
+        return owns;
+    }
+
+    // Whether the back edge stores a copy or a reference of its own in every counted parameter it
+    // replaces. The other ways over a back edge store some successors as they are.
+    private bool BackEdgeNormalizesCountedSuccessors(PendingTcoReset edge)
+        => TcoBackEdgeTakesRuntimeManagedReset(edge) || TcoBackEdgeTakesRuntimeManagedSuccessorsWithoutReset(edge);
 
     // Whether every back edge of the loop hands the parameter on as it is. Its value is then the
     // one the loop was entered with, in every round: it points to nothing a round made, and what

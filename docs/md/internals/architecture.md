@@ -1781,7 +1781,14 @@ counted, so the bound is in back edges that hand no holding parameter on and the
 lists are cut at those (`GRC_NO_HANDEDONPARAMETERSTAYS=1` takes it for a flow
 again). A parameter every back edge hands on as it is holds the value the loop
 was entered with and nothing a round made, so it is no holder at all
-(`GRC_NO_UNCHANGEDPARAMETERHOLDSNOROUNDSVALUE=1`). With a bound, a counted closure an
+(`GRC_NO_UNCHANGEDPARAMETERHOLDSNOROUNDSVALUE=1`). A parameter placed
+reference-counted whose type is admitted whole owns every value it points to,
+where every back edge normalizes its successors: it ends a path of flows as one
+step, whatever it hands to itself or to another such parameter
+(`GRC_NO_COUNTEDPARAMETEROWNS=1`). It stays an ordinary holder when it flows to a
+parameter that takes no references. A closure parameter kept in the arena takes
+them: a successor that names the counted parameter is copied, as the next
+paragraph says. With a bound, a counted closure an
 arena closure of the round captures is kept by a reference on such a list
 instead of copied to the arena (`GRC_NO_BOUNDEDOWNEROVERARENACOPY=1`).
 
