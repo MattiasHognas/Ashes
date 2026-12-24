@@ -127,7 +127,7 @@ public sealed partial class Lowering
             || !EmitDeepCopyIsComplete(Prune(type))
             || !ArenaSuccessorLetCopyIsBounded(lambda, capture, Prune(type)))
         {
-            return false;
+            return TryKeepArenaSuccessorLetHolderCapture(lambda, capture, captureTemp, request, out copyTemp);
         }
 
         copyTemp = EmitDeepCopyBehindRelease(captureTemp, Prune(type));

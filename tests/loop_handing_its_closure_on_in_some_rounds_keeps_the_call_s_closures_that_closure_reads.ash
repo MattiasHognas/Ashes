@@ -1,4 +1,4 @@
-// expect: 14 18 105 | 13 19 115 | 17 24 153 | 18 24 139 |a a+t2+t1 a+t8+t7+t5+t4+t2+t1
+// expect: 14 18 105 | 13 19 115 | 17 24 153 | 18 24 139 | a a+t2+t1 a+t8+t7+t5+t4+t2+t1
 // A loop wraps its closure over a pair with a call's closure in some rounds and hands it on as it
 // is, or over one more function, in the others: the closure handed on still reads what the
 // rounds before asked the call for. Every third round, the wrapping edge written first, the
