@@ -33,7 +33,7 @@ public sealed partial class Lowering
             return candidates;
         }
 
-        foreach (string closureLabel in _arenaClosureTwinSources.Keys.Order(StringComparer.Ordinal).ToList())
+        foreach (string closureLabel in ArenaClosureTwinSourceLabels())
         {
             Dictionary<int, TypeRef> bound = [];
             if (!covered.Contains(closureLabel)

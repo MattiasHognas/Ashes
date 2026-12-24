@@ -231,13 +231,39 @@ public sealed partial class Lowering
         }
     }
 
+    // The labels in the order the dispatchers name them, for as long as none is added: a program has
+    // thousands of labels and dispatchers, and labels are only ever added.
+    private (int Counted, int Normalized, List<string> Labels) _labelsMetCounted = (0, 0, []);
+
+    private (int Count, List<string> Labels) _arenaClosureTwinSourceLabels = (0, []);
+
+    private List<string> LabelsMetCounted()
+    {
+        if (_labelsMetCounted.Counted != _countedClosureLabels.Count || _labelsMetCounted.Normalized != _runtimeManagedClosureNormalizerLabels.Count)
+        {
+            _labelsMetCounted = (_countedClosureLabels.Count, _runtimeManagedClosureNormalizerLabels.Count,
+                [.. _countedClosureLabels.Union(_runtimeManagedClosureNormalizerLabels.Keys, StringComparer.Ordinal).Order(StringComparer.Ordinal)]);
+        }
+
+        return _labelsMetCounted.Labels;
+    }
+
+    private List<string> ArenaClosureTwinSourceLabels()
+    {
+        if (_arenaClosureTwinSourceLabels.Count != _arenaClosureTwinSources.Count)
+        {
+            _arenaClosureTwinSourceLabels = (_arenaClosureTwinSources.Count, [.. _arenaClosureTwinSources.Keys.Order(StringComparer.Ordinal)]);
+        }
+
+        return _arenaClosureTwinSourceLabels.Labels;
+    }
+
     private void SynthesizeArenaClosureCopyDispatcher(string label, TypeRef type)
     {
         List<(string ClosureLabel, string Copier)> candidates = [];
         // A label is met counted when one of its closures is built counted or copied onto the
         // counted heap through its environment normalizer.
-        foreach (string closureLabel in _countedClosureLabels.Union(_runtimeManagedClosureNormalizerLabels.Keys, StringComparer.Ordinal)
-            .Order(StringComparer.Ordinal).ToList())
+        foreach (string closureLabel in LabelsMetCounted())
         {
             if (_closureLabelTypes.TryGetValue(closureLabel, out TypeRef? closureType)
                 && (TypesStructurallyEqual(ResolveTypeDeep(closureType), type) || EvidenceBodyLabelAnswersType(closureLabel, closureType, type) || EvidenceCaptureTypeAnswersLabel(type, closureType) || DictionaryEntryLabelAnswersType(closureLabel, closureType, type) || OpenStageLabelAnswersType(closureLabel, closureType, type))
@@ -559,7 +585,8 @@ public sealed partial class Lowering
 
         string twin = closureLabel + "$arena_twin";
         int diagnosticsBefore = _diag.StructuredErrors.Count;
-        Dictionary<Expr.Lambda, string> appliedLabels = new(_appliedLambdaLabels, ReferenceEqualityComparer.Instance);
+        Dictionary<Expr.Lambda, string> appliedLabels = _appliedLambdaLabels;
+        _appliedLambdaLabels = new(appliedLabels, ReferenceEqualityComparer.Instance);
         ElementSpecializationSavedContext saved = EnterElementSpecializationContext([]);
         SpecializationOwnershipSnapshot? ownership = SpecializationOwnershipScopeEnabled ? null : EnterTwinOwnershipScope();
         EnterTwinScopes(source);
@@ -592,11 +619,7 @@ public sealed partial class Lowering
             LeaveEvidenceBodyTwinDictionaries(savedDictionaries);
             LeaveSpecializationOwnershipScope(ownership);
             LeaveElementSpecializationContext(saved);
-            _appliedLambdaLabels.Clear();
-            foreach ((Expr.Lambda lambda, string label) in appliedLabels)
-            {
-                _appliedLambdaLabels[lambda] = label;
-            }
+            _appliedLambdaLabels = appliedLabels;
         }
     }
 
