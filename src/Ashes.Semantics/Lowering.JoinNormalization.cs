@@ -65,7 +65,7 @@ public sealed partial class Lowering
             else if (!IsOwnedJoinArm(arm) && !(consingOnly && arm.Body is { } nil && IsEmptyListLiteral(nil)))
             {
                 IrInst.StoreLocal store = arm.Store!;
-                List<(int Slot, TypeRef Type)> cellRetains = KeepRetainsOfJoinedArenaCells(store.Source);
+                List<CopiedCellRetain> cellRetains = KeepRetainsOfJoinedArenaCells(store.Source);
                 int storeIndex = NormalizeJoinArmStore(store, pruned, Environment.GetEnvironmentVariable("GRC_NO_FRESHARM") is null && arm.Body is { } body && ConstructsFreshCell(body));
                 ReleaseRetainsBehindArmCopy(storeIndex, cellRetains);
                 RecordJoinCopiedArenaCell(store.Source);
@@ -1262,6 +1262,11 @@ public sealed partial class Lowering
         Emit(new IrInst.Label(doneLabel));
         int resultTemp = NewTemp();
         Emit(new IrInst.LoadLocal(resultTemp, resultSlot));
+        if (!keepsReference && Prune(type) is TypeRef.TStr)
+        {
+            NoteFunctionTemp(_arenaTexts, resultTemp);
+        }
+
         _wholeArenaCopyOfCounted = resultTemp;
         return resultTemp;
     }
@@ -1306,7 +1311,7 @@ public sealed partial class Lowering
             runtimeManaged = IsRuntimeManageableTupleElement(elements[i])
                 || (Environment.GetEnvironmentVariable("GRC_NO_TUPLE") is null && IsGeneralRcValueType(elements[i].Type))
                 || (holdsReferenceCounted && IsNormalizableSiblingElement(elements[i]))
-                || (holdsReferenceCounted && IsEmptyListLiteralElement(elements[i]));
+                || (holdsReferenceCounted && IsEmptyListLiteralElement(elements[i]) && !IsFieldOfArenaConstructor(request, sources));
         }
 
         normalized = NormalizeGeneralRcTupleElements(elements, runtimeManaged, holdsReferenceCounted, sources);
@@ -1321,6 +1326,32 @@ public sealed partial class Lowering
             && Prune(element.Type) is TypeRef.TList
             && _inst.FindLast(instruction => instruction is IrInst.LoadConstInt load && load.Target == element.Temp)
                 is IrInst.LoadConstInt { Value: 0 };
+
+    // Such a tuple as the field of a constructor (`Some((s, []))`), or in a literal that is one
+    // (`Some([(s, [])])`): the cell's type is as unresolved as the tuple's, so the cell stays in the
+    // arena and neither owns the tuple nor hands it to an owned slot. A loop's back edge copied the
+    // cell and released the parts of a tuple written there as an arena one's, freeing the text the
+    // counted tuple still held, or left the tuple behind. The tuple stays in the arena with its cell
+    // (GRC_NO_EMPTYLISTTUPLEFIELDINARENA).
+    private bool IsFieldOfArenaConstructor(LoweredValueRequest request, IReadOnlyList<Ashes.Frontend.Expr>? sources)
+        => Environment.GetEnvironmentVariable("GRC_NO_EMPTYLISTTUPLEFIELDINARENA") is null
+            && !request.EmitsRuntime(LoweredValueRuntimeRepresentation.Tuple)
+            && sources is not null
+            && _constructorFieldArgument is { } argument
+            && IsTupleOfLiteral(StripOrSelf(argument), sources);
+
+    private static bool IsTupleOfLiteral(Ashes.Frontend.Expr literal, IReadOnlyList<Ashes.Frontend.Expr> elements)
+        => literal switch
+        {
+            Ashes.Frontend.Expr.TupleLit tuple => ReferenceEquals(tuple.Elements, elements)
+                || tuple.Elements.Any(element => IsTupleOfLiteral(element, elements)),
+            Ashes.Frontend.Expr.ListLit list => list.Elements.Any(element => IsTupleOfLiteral(element, elements)),
+            Ashes.Frontend.Expr.Cons cons => IsTupleOfLiteral(cons.Head, elements) || IsTupleOfLiteral(cons.Tail, elements),
+            Ashes.Frontend.Expr.If choice => IsTupleOfLiteral(choice.Then, elements) || IsTupleOfLiteral(choice.Else, elements),
+            Ashes.Frontend.Expr.Match match => match.Cases.Any(arm => IsTupleOfLiteral(arm.Body, elements)),
+            Ashes.Frontend.Expr.Let let => IsTupleOfLiteral(let.Body, elements),
+            _ => false,
+        };
 
     // An arena element beside a reference-counted one: copied onto the reference-counted heap, it
     // lets the tuple own both instead of stranding the reference-counted sibling in the arena.

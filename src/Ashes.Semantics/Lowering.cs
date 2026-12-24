@@ -1019,9 +1019,12 @@ public sealed partial class Lowering
     {
         int errorsBefore = _diag.StructuredErrors.Count;
         IrProgram lowered = LowerWithOwnedPosts(program, LowerWithClosureDataAdmissions(program, CreateRelowering), CreateRelowering);
-        return SettledLocalFunctionsFailed(errorsBefore)
-            ? LowerAgainWithoutSettledLocalFunctions(program, errorsBefore, CreateRelowering)
-            : lowered;
+        if (SettledLocalFunctionsFailed(errorsBefore))
+        {
+            return LowerAgainWithoutSettledLocalFunctions(program, errorsBefore, CreateRelowering);
+        }
+
+        return StandInsFailed(errorsBefore) ? LowerAgainWithoutStandIns(program, errorsBefore, CreateRelowering) : lowered;
     }
 
     private Lowering CreateRelowering()
@@ -1041,6 +1044,7 @@ public sealed partial class Lowering
         CopySourceContextTo(relowering);
         relowering._ownedPostsLowering = _ownedPostsLowering;
         relowering._settlesNoLocalFunctions = _settlesNoLocalFunctions;
+        relowering._takesNoStandIns = _takesNoStandIns;
         return relowering;
     }
 
@@ -2203,7 +2207,9 @@ public sealed partial class Lowering
             }
             else
             {
-                return EmitRuntimeManagedTcoListDeepCopy(sourceTemp, list.Element);
+                int copiedTemp = EmitRuntimeManagedTcoListDeepCopy(sourceTemp, list.Element);
+                ReleaseNamedListSuccessorCells(sourceTemp, list, sourceExpression);
+                return copiedTemp;
             }
         }
         else if (argType is TypeRef.TFun)
@@ -3837,14 +3843,7 @@ public sealed partial class Lowering
         var result = LowerVarBound(v, b, request);
         RecordCallbackReference(v, result.Type);
 
-        if (b.DefinitionSpan is { } definition && _recursiveHoverSignatures.TryGetValue(definition, out TypeScheme? signature))
-        {
-            RecordHoverScheme(GetSpan(v), v.Name, signature, GetHoverParameterNames(b), isDefinition: false);
-        }
-        else
-        {
-            RecordHoverType(GetSpan(v), v.Name, result.Type, GetHoverParameterNames(b), GetHoverIsParameter(b));
-        }
+        RecordVariableReadHover(v, b, result.Type);
 
         // Compiler-inferred borrowing.
         // When an owned binding is accessed, emit a Borrow instruction.
@@ -3872,6 +3871,19 @@ public sealed partial class Lowering
         }
 
         return result;
+    }
+
+    // A recursive function read in its own body shows its signature, any other name the type read here.
+    private void RecordVariableReadHover(Expr.Var variable, Binding binding, TypeRef readType)
+    {
+        if (binding.DefinitionSpan is { } definition && _recursiveHoverSignatures.TryGetValue(definition, out TypeScheme? signature))
+        {
+            RecordHoverScheme(GetSpan(variable), variable.Name, signature, GetHoverParameterNames(binding), isDefinition: false);
+        }
+        else
+        {
+            RecordHoverType(GetSpan(variable), variable.Name, readType, GetHoverParameterNames(binding), GetHoverIsParameter(binding));
+        }
     }
 
     // A read of a closure's own environment borrows from it, whatever became of the owner in the
@@ -3933,10 +3945,7 @@ public sealed partial class Lowering
 
         if (TryResolveConstructorSymbol(v.Name, GetSpan(v), out var ctorSym))
         {
-            return LowerConstructorReference(
-                ctorSym,
-                ResolveSourceLocation(AstSpans.GetOrDefault(v)),
-                request);
+            return LowerConstructorReference(ctorSym, ResolveSourceLocation(AstSpans.GetOrDefault(v)), request, v);
         }
 
         if (_topLevelBindingNames.Contains(v.Name))
@@ -3972,10 +3981,11 @@ public sealed partial class Lowering
     private (int, TypeRef) LowerConstructorReference(
         ConstructorSymbol ctorSym,
         SourceLocation? location = null,
-        LoweredValueRequest request = default)
+        LoweredValueRequest request = default,
+        Expr? written = null)
     {
         return ctorSym.Arity == 0
-            ? LowerNullaryConstructor(ctorSym, location: location, request: request)
+            ? LowerNullaryConstructor(ctorSym, location: location, request: request, written: written)
             : LowerExpr(BuildConstructorLambda(ctorSym)).AsPair();
     }
 
@@ -8904,6 +8914,7 @@ public sealed partial class Lowering
         PatchAdoptionRecordReads(loweredFunction, label, captures.Count);
         RecordClosureLabelType(label, funTy);
         int recordCount = EmitAdoptionRecordStores(label, envPtrTemp, captureAllocIndex, captures.Count);
+        DropEmptiedCountedEnvironment(captureAllocIndex, captures.Count + recordCount);
         RecordClosureLayout(label, captures, recordCount);
         RecordClosureCaptureBindings(label, captures);
         if (sharedTraitMethodKey is not null)
@@ -13044,7 +13055,7 @@ public sealed partial class Lowering
             return builtinResult;
         }
 
-        return TryLowerAppliedClosureAsLet(call, rootExpr, collectedArgs, request) ?? LowerCallGeneral(call, rootExpr, collectedArgs, request);
+        return TryLowerAppliedClosureAsLet(call, rootExpr, collectedArgs, request) ?? TryLowerAppliedLetClosure(call, rootExpr, collectedArgs, request) ?? LowerCallGeneral(call, rootExpr, collectedArgs, request);
     }
 
     // A known function's reference-counted closure result applied where it is made (`make(n)("a")`)
@@ -13324,7 +13335,8 @@ public sealed partial class Lowering
             constructor,
             arguments,
             location: ResolveSourceLocation(AstSpans.GetOrDefault(call)),
-            request: request.WithoutExpectedType());
+            request: request.WithoutExpectedType(),
+            written: call);
         if (request.ExpectedType is not null)
         {
             Unify(result.Type, request.ExpectedType);
@@ -16247,11 +16259,12 @@ public sealed partial class Lowering
             if (rootExpr is Expr.Lambda applied)
             {
                 NoteAppliedLambdaPartialCallee(applied, arguments);
+                (int Temp, TypeRef Type) closure = LowerLambda(applied, stackAllocateClosure: true);
+                RecordExprHoverType(applied, closure.Type);
+                return closure;
             }
 
-            return rootExpr is Expr.Lambda lambda
-                ? LowerLambda(lambda, stackAllocateClosure: true)
-                : hasExplicitTraitEvidence
+            return hasExplicitTraitEvidence
                     ? WithEvidenceApplicationRoot(rootExpr, () => LowerExpr(rootExpr).AsPair())
                     : LowerExpr(rootExpr).AsPair();
         }
@@ -18227,7 +18240,7 @@ public sealed partial class Lowering
     private void KeepHandedOverArgumentInOwnedSlot(int temp, TypeRef valueType, int adoptionFlagTemp, bool handedOverParts = false)
     {
         int ownedSlot = NewLocal();
-        int predecessorSlot = HandedOverClosurePredecessorSlot(ownedSlot, valueType);
+        int predecessorSlot = HandedOverArgumentPredecessorSlot(ownedSlot, valueType);
         Emit(new IrInst.StoreLocal(ownedSlot, temp));
         string keptLabel = NewLabel("rc_handed_over_kept");
         Emit(new IrInst.JumpIfFalse(adoptionFlagTemp, keptLabel));
@@ -18241,7 +18254,7 @@ public sealed partial class Lowering
             _generalRcOwnedSlots[_generalRcOwnedSlots.IndexOf(owned)] = owned with { HandedOverParts = true };
         }
 
-        RegisterHandedOverClosurePredecessor(predecessorSlot, valueType, owned);
+        RegisterHandedOverArgumentPredecessor(predecessorSlot, valueType, owned);
     }
 
     // A reference handed over for the callee's result to keep, where the result's type has no place
@@ -18821,6 +18834,7 @@ public sealed partial class Lowering
 
         int resultTemp = NewTemp();
         Emit(new IrInst.LoadLocal(resultTemp, resultSlot));
+        NoteOwnedTextLoad(callCopyOutKind, callCopySize);
         return resultTemp;
     }
 
@@ -19187,6 +19201,8 @@ public sealed partial class Lowering
 
             CarryTakenOverAnchors(raw, renames);
         }
+
+        SwitchKeepGuardsOn();
     }
 
     // A deferred copy-out is resolved after its consumers were lowered for a value of unknown type,
@@ -22474,7 +22490,8 @@ public sealed partial class Lowering
             lowered = LowerNullaryConstructor(
                 nullaryCtor,
                 stackAllocate,
-                ResolveSourceLocation(AstSpans.GetOrDefault(expr)));
+                ResolveSourceLocation(AstSpans.GetOrDefault(expr)),
+                written: expr);
             return true;
         }
 
@@ -22486,7 +22503,8 @@ public sealed partial class Lowering
                 ctor,
                 args,
                 stackAllocate,
-                ResolveSourceLocation(AstSpans.GetOrDefault(expr)));
+                ResolveSourceLocation(AstSpans.GetOrDefault(expr)),
+                written: expr);
             return true;
         }
 

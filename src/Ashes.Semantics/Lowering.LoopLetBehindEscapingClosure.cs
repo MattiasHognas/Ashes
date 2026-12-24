@@ -51,9 +51,12 @@ public sealed partial class Lowering
 
     // An arm of a match on the let's value names the same owner (`| x :: rest -> (Some(mk(x)), x,
     // rest)`). Kept at the arm's exit it counted as handed on in every other arm as well, and an arm
-    // beside it whose closure read the let left it to nobody. The let's own end keeps it for all.
+    // beside it whose closure read the let left it to nobody. The let's own end keeps it for all. A
+    // second let naming the owner (`let y = mk(i) in if i % 2 == 0 then (let q = y in ..a function over
+    // q..) else loop(i + 1)(st)`) is such an arm: kept at the end of `q`, the owner counted as handed
+    // on in the other branch, whose back edge left it (GRC_NO_RENAMEDLETOWNEROUTERSCOPE).
     private bool LeavesLoopOwnerToOuterScope(OwnershipInfo owner)
-        => _keepingMatchArmOwners
+        => (_keepingMatchArmOwners || Environment.GetEnvironmentVariable("GRC_NO_RENAMEDLETOWNEROUTERSCOPE") is null)
             && KeepsLoopLetBehindEscapingClosure(owner)
             && _ownershipScopes.Skip(1).Any(scope => scope.Values.Any(outer => ReferenceEquals(outer, owner)));
 }

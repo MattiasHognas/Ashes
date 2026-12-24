@@ -134,7 +134,41 @@ public sealed partial class Lowering
     // An arm whose value the function owns and only the join reads; one read elsewhere may already
     // have another owner.
     private bool IsOwnedArmReadByJoinOnly(IrInst.StoreLocal store)
-        => EveryJoinedStoreIsAnOwnedCallResult(store.Source, 1)
-            && UseCountOfTemp(store.Source) == 1
+        => ((EveryJoinedStoreIsAnOwnedCallResult(store.Source, 1) && UseCountOfTemp(store.Source) == 1)
+                || IsBuiltClosureArmReadByJoinOnly(ValueBehindLetResults(store.Source)))
             && _inst.Exists(instruction => ReferenceEquals(instruction, store));
+
+    // A closure an arm makes on the counted heap over a let of its own (`if c then st else (let s =
+    // tx(i) in given (u) -> s)`) is the function's as a call's counted closure is: the next round took
+    // a reference of its own to the join's value and the closure's first one was nobody's
+    // (GRC_NO_BUILTCLOSUREARMOFMIXEDJOIN).
+    private bool IsBuiltClosureArmReadByJoinOnly(int temp)
+        => Environment.GetEnvironmentVariable("GRC_NO_BUILTCLOSUREARMOFMIXEDJOIN") is null
+            && DefinitionOf(temp) is IrInst.MakeClosure { RuntimeManaged: true } definition
+            && IsFreshOwningClosure(definition)
+            && _inst.Count(instruction => instruction is not IrInst.CallResultCopyOutPending
+                && !(instruction is IrInst.StoreMemOffset field && field.BasePtr == temp && field.Source != temp)
+                && StateMachineTransform.GetUsedTemps(instruction).Contains(temp)) == 1;
+
+    // The value read back from the result of a further `let` around the closure's own (`else (let x =
+    // f(i) in let s = f(x) in given (u) -> s)`), each result written once and read once: the closure
+    // behind it, or the value itself (GRC_NO_LETBUILTCLOSUREARMOFMIXEDJOIN).
+    private int ValueBehindLetResults(int temp)
+    {
+        for (int depth = 0; depth < 16 && Environment.GetEnvironmentVariable("GRC_NO_LETBUILTCLOSUREARMOFMIXEDJOIN") is null; depth++)
+        {
+            if (DefinitionOf(temp) is not IrInst.LoadLocal { Slot: int slot }
+                || UseCountOfTemp(temp) != 1
+                || !IsReadOnce(slot)
+                || _generalRcOwnedSlots.Any(owned => owned.Slot == slot)
+                || _inst.OfType<IrInst.StoreLocal>().Where(store => store.Slot == slot).Take(2).ToList() is not [{ Source: int source }])
+            {
+                break;
+            }
+
+            temp = source;
+        }
+
+        return temp;
+    }
 }

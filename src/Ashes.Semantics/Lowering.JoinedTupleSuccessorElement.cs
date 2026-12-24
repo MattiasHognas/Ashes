@@ -32,16 +32,22 @@ public sealed partial class Lowering
             {
                 foreach (TypeRef part in TuplePartsApart(type))
                 {
-                    if (SuccessorLetCellsOwnTheirChildren(stored, part, loop))
-                    {
-                        int elementTemp = NewTemp();
-                        Emit(new IrInst.LoadMemOffset(elementTemp, sourceTemp, index * 8));
-                        EmitSuccessorLetCellRelease(elementTemp, Prune(part), loop, [], flagTemp: null);
-                    }
+                    int elementTemp = NewTemp();
+                    Emit(new IrInst.LoadMemOffset(elementTemp, sourceTemp, index * 8));
+                    _releasedElementRead = (elementTemp, [stored]);
+                    ReleaseOwnedPartsOfCell(stored, elementTemp, part, loop, []);
+                    _releasedElementRead = null;
                 }
             }
         }
     }
+
+    // The read of the element being released, and the values its holders store there: the cells it may
+    // be are found from the stored values.
+    private (int Element, List<int> Stored)? _releasedElementRead;
+
+    private List<int> StoredValuesOfReleasedElement(int temp)
+        => _releasedElementRead is { } read && read.Element == temp ? read.Stored : [temp];
 
     // Follows the value back through the slots of the joins and lets it left, each read once, to
     // arena cells each stored once. A let's cell with a release of its own is not one of them.

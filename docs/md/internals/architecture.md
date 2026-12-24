@@ -1335,7 +1335,11 @@ close-out from forcing an arena cell over a reference-counted tail, which nothin
   value had been passed as a copy, when it holds no closure (`GRC_NO_PARKEDARGUMENTCLOSUREBORROW`).
   In a loop the slot's earlier value moves to a predecessor slot, released at the back edge where
   no successor can reach it and kept on a list until the return where one can
-  (`GRC_NO_PREDECESSORBEHINDREPLACEDSUCCESSORS`, `GRC_NO_OVERWRITTENPREDECESSORKEPT`).
+  (`GRC_NO_PREDECESSORBEHINDREPLACEDSUCCESSORS`, `GRC_NO_OVERWRITTENPREDECESSORKEPT`). So does the
+  slot of a reference handed over for a call's arena result to keep
+  (`GRC_NO_HANDEDOVERARGUMENTPREDECESSOR`), and in a loop with a tuple or list state over arena
+  closures that of an owned call result a back edge left unreleased
+  (`GRC_NO_UNRELEASEDPREDECESSORKEPT`).
 - A `let` bound to a concatenation is promoted onto the counted heap once the loop parameter it is
   handed to is placed there, which is after the round's other calls were lowered. A closure call
   lowered before that with the text as its argument (`carried(n - 1)(s)(mk(s))`) passes no
@@ -2251,7 +2255,9 @@ the copy, and the caller owns it (`GRC_NO_ADMITTEDCLOSURERESULTCOPY`). A record 
 string parameter beside a closure over it holds the parameter in both places, and the copy takes a
 reference for each instead of a text for each (`GRC_NO_STRINGSHAREDBYRECORDANDCLOSURE`).
 Such a closure applied where it is made (`make(n)("a")`) is lowered as the `let` it stands for
-(`let f = make(n) in f("a")`), whose release follows the use (`GRC_NO_APPLIEDCLOSURELET`). A
+(`let f = make(n) in f("a")`), whose release follows the use (`GRC_NO_APPLIEDCLOSURELET`), and a
+lambda under a `let` applied where it is written (`(let s = f(x) in given (u) -> s)(y)`) as the
+`let` around the application, so its closure is on the stack (`GRC_NO_APPLIEDLETCLOSURE`). A
 closure hands a capture to its result without a reference (`given (x) -> (x, text)` builds an arena
 pair pointing at the text its environment owns), so a `let` owning a counted closure does not
 release it at its end when its body applies the closure and yields an unowned value with heap parts:

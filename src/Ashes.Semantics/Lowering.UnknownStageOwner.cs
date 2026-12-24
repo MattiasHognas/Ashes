@@ -125,14 +125,16 @@ public sealed partial class Lowering
             && Environment.GetEnvironmentVariable("GRC_NO_OWNERSTHROUGHLISTRESULT") is null;
 
     // The call of a function by its name whose result is a value around one of its caller's to know.
-    // A function calling itself hands the list on whether or not it met its unknown closure yet.
+    // A function calling itself hands the list on whether or not it met its unknown closure yet. A
+    // result open only in what a closure in it takes or performs is no such value: the function
+    // knows its layout and offers a list of its own.
     private bool PassesOwnersThroughOpenResult(Expr rootExpr, int argumentCount, TypeRef resultType)
     {
         TypeRef result = Prune(resultType);
         return OwnersThroughListResultEnabled
             && _appliedKeptOwnerContract is null
             && result is TypeRef.TList or TypeRef.TTuple or TypeRef.TNamedType
-            && HasFreeTypeVariables(result)
+            && ContainsUnresolvedLayoutType(result, [])
             && TryResolveKnownFunctionLabel(rootExpr, out string label)
             && (CalleeMayApplyUnknownStages(rootExpr, argumentCount) || _loweringFunctionLabels.Contains(label));
     }
