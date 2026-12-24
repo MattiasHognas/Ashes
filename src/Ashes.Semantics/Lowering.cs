@@ -20886,8 +20886,9 @@ public sealed partial class Lowering
         if (retainedTemp == tailTemp
             || !GeneralRcEnabled
             || _inst.Count == 0
-            || _inst[^1] is not IrInst.RcDup { RuntimeManaged: true } retain
+            || _inst[^1] is not IrInst.RcDup retain
             || retain.Target != retainedTemp
+            || !(retain.RuntimeManaged || IsPendingRetainOfUnplacedTail(retainedTemp))
             || Prune(tailType) is not TypeRef.TList
             || ContainsUnresolvedLayoutType(Prune(tailType), []))
         {
@@ -20902,8 +20903,21 @@ public sealed partial class Lowering
         int ownedSlot = NewLocal();
         Emit(new IrInst.StoreLocal(ownedSlot, retainedTemp));
         NotePendingCellTailOwner(RegisterGeneralRcOwnedSlot(ownedSlot, Prune(tailType)));
+        if (!retain.RuntimeManaged)
+        {
+            _markerIterationUpdateFieldOwners.Add((TempNoteScopeKey, retainedTemp, ownedSlot));
+        }
+
         return true;
     }
+
+    // The tail is a loop parameter whose placement waits for the end of the body (`if n % 3 == 0 then
+    // ("w" :: known) :: grown(n - 1)(made) else grown(n - 1)("z" :: made)`, the last arm only looping):
+    // the retain is a marker made real there. Its slot is stored all the same, and the store goes when
+    // the parameter stays in the arena and the marker with it (GRC_NO_UNPLACEDCELLTAILSLOT).
+    private bool IsPendingRetainOfUnplacedTail(int retainedTemp)
+        => Environment.GetEnvironmentVariable("GRC_NO_UNPLACEDCELLTAILSLOT") is null
+            && IsPendingTcoParameterAggregateRetain(retainedTemp);
 
     // An arena cell that escapes (a call's argument the callee's result may reach) holding a value
     // produced right there (a fresh reference-counted tuple consed onto an accumulator passed to a
