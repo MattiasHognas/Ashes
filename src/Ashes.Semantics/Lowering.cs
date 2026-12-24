@@ -12117,7 +12117,7 @@ public sealed partial class Lowering
         // A hidden dictionary parameter's body is the binding's own value: once the binding's source
         // type is known it is the type that value is lowered against, so a reference to another
         // constrained binding there is settled before its evidence is chosen.
-        LoweredValueRequest bodyRequest = traitDictionaryScope is not null && Prune(resultType) is not TypeRef.TVar
+        LoweredValueRequest bodyRequest = (TakesOpenResultCopyType(lam) || traitDictionaryScope is not null) && Prune(resultType) is not TypeRef.TVar
             ? default(LoweredValueRequest).WithExpectedType(resultType)
             : default;
         SelfProducerFrame? savedSelfProducer = EnterSelfProducerFrame(lam, selfName);

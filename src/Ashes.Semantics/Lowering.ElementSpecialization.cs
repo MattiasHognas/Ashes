@@ -336,6 +336,7 @@ public sealed partial class Lowering
         if (!candidate.TypeCopy || ProvenTypesSettleEveryParameter(rootExpression, parameterTypes))
         {
             RecordOrPinSpecializationTypes(rootExpression, parameterTypes);
+            RecordParameterTypesOfOpenResultCall(candidate, rootExpression, parameterTypes);
             PinOpenResultClosures(candidate, rootExpression, parameterTypes);
         }
 
@@ -522,7 +523,7 @@ public sealed partial class Lowering
                     recursiveBinder,
                     candidate.Lambda,
                     recursiveType,
-                    default,
+                    RecursiveOpenResultCopyRequest(candidate, recursiveType),
                     forcedLabel: label,
                     originSeed: originSeed);
                 Unify(recursiveType, valueType);
