@@ -319,7 +319,7 @@ public sealed partial class Lowering
             {
                 builders.Add(closure.Target);
             }
-            else if (instruction is IrInst.CallClosure call && visited.Contains(call.Target))
+            else if (instruction is IrInst.CallClosure call && visited.Contains(call.Target) && !IsTextCallResultOwned(call.Target))
             {
                 builders.Add(call.Target);
             }
@@ -329,6 +329,14 @@ public sealed partial class Lowering
         reached.IntersectWith(parameters);
         return reached;
     }
+
+    // A text the loop's closure parameter answered (`let s = st(Unit) in given (u) -> s` at the exit)
+    // is the callee's own counted result or a counted copy made behind the call, and points at
+    // nothing: a result holding it does not reach the parameter. Taken as reaching it, the exit kept a
+    // closure the function alone held (GRC_NO_LOOPEXITTEXTCALLRESULT).
+    private bool IsTextCallResultOwned(int resultTemp)
+        => Environment.GetEnvironmentVariable("GRC_NO_LOOPEXITTEXTCALLRESULT") is null
+            && _inst.Exists(instruction => instruction is IrInst.CopyOutArena { RuntimeManaged: true, StaticSizeBytes: -1, DeferredElementType: null } copy && copy.SrcTemp == resultTemp);
 
     // A counted closure parameter an arena closure captures (`go(i - 1)(next)(given (u) -> a(u) + w(u))`
     // beside a declining thunk) is stored as its arena copy, or with a reference of its own when its
