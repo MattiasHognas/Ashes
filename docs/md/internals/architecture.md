@@ -638,7 +638,7 @@ sit behind one `forkWorkers` intrinsic:
   `PR_SET_PDEATHSIG` so they die with the parent (the crash backstop).
 - **Windows:** no `fork` / `SO_REUSEPORT`, so the parent creates one inheritable listener,
   publishes it (a `__ashes_worker_listener` global + `ASHES_WORKER_FD` env var) and
-  relaunches itself with `CreateProcessA(bInheritHandles=TRUE)`; each worker accepts on
+  relaunches itself with `CreateProcessW(bInheritHandles=TRUE)`; each worker accepts on
   the shared inherited handle, and a Job Object with `KILL_ON_JOB_CLOSE` ties their
   lifetime to the parent.
 
@@ -1779,11 +1779,23 @@ operation gives no bound and the list is kept. A parameter a back edge hands on
 by its own name holds what it held: that is no flow, and such an edge is not
 counted, so the bound is in back edges that hand no holding parameter on and the
 lists are cut at those (`GRC_NO_HANDEDONPARAMETERSTAYS=1` takes it for a flow
-again). A parameter every back edge hands on as it is holds the value the loop
+again). The scope of the self-call decides whether the name is the parameter: a new
+value a match or a let bound to the same name replaces it, and the edge is
+counted (`GRC_NO_REBOUNDPARAMETERNAMEISNEW=1`). A parameter every back edge hands on as it is holds the value the loop
 was entered with and nothing a round made, so it is no holder at all
-(`GRC_NO_UNCHANGEDPARAMETERHOLDSNOROUNDSVALUE=1`). With a bound, a counted closure an
+(`GRC_NO_UNCHANGEDPARAMETERHOLDSNOROUNDSVALUE=1`). A parameter placed
+reference-counted whose type is admitted whole owns every value it points to,
+where every back edge normalizes its successors: it ends a path of flows as one
+step, whatever it hands to itself or to another such parameter
+(`GRC_NO_COUNTEDPARAMETEROWNS=1`). It stays an ordinary holder when it flows to a
+parameter that takes no references. A closure parameter kept in the arena takes
+them: a successor that names the counted parameter is copied, as the next
+paragraph says. With a bound, a counted closure an
 arena closure of the round captures is kept by a reference on such a list
-instead of copied to the arena (`GRC_NO_BOUNDEDOWNEROVERARENACOPY=1`).
+instead of copied to the arena (`GRC_NO_BOUNDEDOWNEROVERARENACOPY=1`). A counted
+closure the function itself captured is the same in every round, so a call's
+arena answer that may hold it needs one reference on such a list however often it
+is handed out (`GRC_NO_CAPTUREDCLOSUREKEPTONCE=1`).
 
 An arena closure handed to the next round that may name a part of a counted
 parameter the same back edge replaces is copied onto the counted heap before the
@@ -1793,6 +1805,10 @@ may name a part of a value the round itself owns: the round's reference to the
 value is then released at that back edge, where every successor able to hold a
 part of it is found at run time to own its captures
 (`GRC_NO_SUCCESSORCLOSUREOVERROUNDVALUE=1`).
+(`GRC_NO_SUCCESSORCLOSUREBESIDEREPLACEDPARAMETER=1`). A closure whose copy would
+not own its environment stays in the arena, and the old value it reads is kept by
+a reference on a list of the kind described above
+(`GRC_NO_REPLACEDPARAMETERBEHINDARENACLOSURE=1`).
 
 One body stays with the older rules: one that completes without suspending. It
 is lowered inside the function creating the task, keeps every value in the
@@ -2697,7 +2713,8 @@ owned value (`GRC_NO_OWNEDSCRUTINEEPART`).
 A result that stays in the arena owns nothing, and may still read values its function owns: a
 closure of a type declined for counted data borrows its captures, and so does a value of a
 non-regular type or an aggregate holding such a closure. The owned values such a result reads are
-its owners: call results the function kept, lists and strings bound by a `let`, counted closures.
+its owners: call results the function kept, lists and strings bound by a `let` (in a loop, each
+round's on a list beside it, `GRC_NO_LOOPLETBEHINDESCAPINGCLOSURE`), counted closures.
 The function cannot release them behind the result, so it hands them to its caller
 (`GRC_NO_KEPTOWNERHANDOVER`):
 
@@ -4239,8 +4256,8 @@ executable images.
 3. Data sections (`.rdata`, `.data`) are packed into a single PE `.rdata`
    section; `.bss` becomes a separate zero-filled PE section.
 4. Import tables are constructed for **KERNEL32.DLL** (`ExitProcess`,
-   `GetStdHandle`, `WriteFile`, `ReadFile`, `CreateFileA`, `CloseHandle`,
-   `VirtualAlloc`, `VirtualFree`, `Sleep`, `CreatePipe`, `CreateProcessA`,
+   `GetStdHandle`, `WriteFile`, `ReadFile`, `CreateFileW`, `CloseHandle`,
+   `VirtualAlloc`, `VirtualFree`, `Sleep`, `CreatePipe`, `CreateProcessW`,
    `TerminateProcess`, `WaitForSingleObject`, etc.), **SHELL32.DLL**
    (`CommandLineToArgvW`), **WS2_32.DLL** (socket APIs), and **CRYPT32.DLL**
    (certificate store APIs).
@@ -4254,6 +4271,9 @@ executable images.
 Import-table slots are positional: KERNEL32 entries are declared in a fixed hint array, each slot's
 IAT address is computed from its index, and the `__imp_<Name>` symbol map points at that address.
 Adding an import changes all three together; skipping one leaves a symbol unresolved at link time.
+A function that takes or returns text is called in its wide form (`...W`): `Str` is UTF-8, and the
+`...A` form reads it in the system's code page. `EmitWindowsWidePath` converts an argument; text that
+is not UTF-8 becomes the empty string, so the call fails instead of naming another file.
 On the codegen side a Windows `HANDLE` is an `i64` throughout — the `ReadFile`/`WriteFile` wrappers
 take it as `i64`, so a pipe or process handle is never converted to a pointer first. On a Linux host
 a win-x64 executable runs under Wine with `WINEDEBUG=-all` and `WINEDLLOVERRIDES="mscoree,mshtml=d"`:

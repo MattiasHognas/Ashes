@@ -52,7 +52,9 @@ public sealed partial class Lowering
 
             int successorTemp = successors[parameter.Ordinal];
             HashSet<int> reached = LocalSlotsReachingTemps([successorTemp]);
-            if (replaced.Exists(index => reached.Contains(info.ParamSlots[index])) || SuccessorReachesRoundValue(info, successorTemp, reached))
+            if (replaced.Exists(index => reached.Contains(info.ParamSlots[index])
+                    || CountedParameterFlowsAsCopiedClosure(info.Tco, info, index, parameter.Ordinal) && SuccessorNames(info, parameter.Ordinal, index))
+                || SuccessorReachesRoundValue(info, successorTemp, reached))
             {
                 successors[parameter.Ordinal] = EmitCopyOfSuccessorClosureOverReplacedParameter(successorTemp, parameter.ParamSlot);
             }

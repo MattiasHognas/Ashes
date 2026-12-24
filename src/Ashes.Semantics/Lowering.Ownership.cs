@@ -185,6 +185,17 @@ public sealed partial class Lowering
         }
     }
 
+    // The same for a value stored into an aggregate, whose owner closes the resource from then on.
+    private void MarkResourceStored(Expr stored)
+    {
+        if (stored is Expr.Var variable && Lookup(variable.Name) is { } binding && GetResourceTypeName(Prune(binding.Type)) is not null)
+        {
+            NoteCertainRelease(variable.Name, ResourceReleaseKind.Moved);
+        }
+
+        MarkResourceArgMoved(stored);
+    }
+
     private int DuplicatePerceusPatternOwnerForAggregate(Expr argument, int argumentTemp)
     {
         // A head the element lowering copied out of its pattern owner into an owned
@@ -436,7 +447,7 @@ public sealed partial class Lowering
     // nothing is retained for it: an owner reference taken there has no release anywhere. The
     // owner's graph is shared with the copy either way, so its release no longer assumes it
     // is unique.
-    private void RetainBorrowedRuntimeOwnersOfAlias(Expr argument, int storedTemp, bool keepOwned = false)
+    private void RetainBorrowedRuntimeOwnersOfAlias(Expr argument, int storedTemp, bool keepOwned = false, TypeRef? callResultType = null)
     {
         if (AliasOrItsFieldRead(argument, storedTemp) is not { } variable
             || LookupOwnedValue(variable.Name) is not
@@ -475,7 +486,7 @@ public sealed partial class Lowering
 
             if (keepOwned)
             {
-                KeepAliasOwnerRetainOwned(ownerTemp, duplicatedTemp, owner.Type, storedTemp, variable.Name);
+                KeepAliasOwnerRetainOwned(ownerTemp, duplicatedTemp, owner.Type, storedTemp, variable.Name, callResultType);
             }
         }
     }
@@ -485,7 +496,7 @@ public sealed partial class Lowering
     // again. It is recorded for the call it is an argument of, or goes to an owned slot released
     // once the function's result holds references of its own. The slot remembers the alias it keeps
     // the owner alive for: a result reaching the alias reaches the slot.
-    private void KeepAliasOwnerRetainOwned(int ownerTemp, int retainedTemp, TypeRef? ownerType, int aliasTemp, string aliasName)
+    private void KeepAliasOwnerRetainOwned(int ownerTemp, int retainedTemp, TypeRef? ownerType, int aliasTemp, string aliasName, TypeRef? callResultType)
     {
         if (!GeneralRcEnabled
             || Environment.GetEnvironmentVariable("GRC_NO_ALIASOWNERSLOT") is not null
@@ -502,7 +513,7 @@ public sealed partial class Lowering
         }
 
         int ownedSlot = NewLocal();
-        bool keepsEveryRound = KeepsAliasOwnerOfEveryRound(aliasName, ownerType);
+        bool keepsEveryRound = KeepsAliasOwnerOfEveryRound(aliasName, ownerType, callResultType);
         int predecessorSlot = AliasOwnerPredecessorEnabled ? SaveGeneralRcOwnedPredecessor(ownedSlot, ownerType, replacedFieldType: keepsEveryRound ? ownerType : null) : -1;
         Emit(new IrInst.StoreLocal(ownedSlot, retainedTemp));
         GeneralRcOwnedSlot owned = RegisterGeneralRcOwnedSlot(ownedSlot, Prune(ownerType));
@@ -510,6 +521,7 @@ public sealed partial class Lowering
         {
             owned = owned with { AliasTemp = aliasTemp };
             _generalRcOwnedSlots[^1] = owned;
+            _ = _aliasOwnerSlots.Add((_inst, ownedSlot));
         }
 
         RegisterGeneralRcOwnedPredecessor(predecessorSlot, Prune(ownerType), owned.Binders, ownedSlot);
@@ -614,7 +626,8 @@ public sealed partial class Lowering
     // structural walk, so a borrowed child would be freed twice.
     private int DuplicateRuntimeManagedTcoParameterForAggregate(Expr element, int elementTemp, TypeRef elementType)
     {
-        if (TryResolveTcoParameterRead(element, elementType, out bool isFieldRead, throughLetChain: true) is not { } local
+        bool isFieldRead = false;
+        if ((RenamedClosureLoopParameter(element, elementType) ?? TryResolveTcoParameterRead(element, elementType, out isFieldRead, throughLetChain: true)) is not { } local
             || !isFieldRead && _loweringTcoBackEdgeArguments && local.Slot == _loweringTcoBackEdgeArgumentSlot
             || IsParameterReadNormalizationCopy(elementTemp))
         {
@@ -1178,6 +1191,7 @@ public sealed partial class Lowering
     private bool TryMarkDropped(string name)
     {
         DisarmResourceKeeperOf(name);
+        NoteCertainRelease(name, ResourceReleaseKind.Closed);
         var info = LookupOwnedValue(name); // already resolves aliases
         if (info is null)
         {

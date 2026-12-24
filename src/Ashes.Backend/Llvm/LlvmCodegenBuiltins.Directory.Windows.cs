@@ -302,21 +302,4 @@ internal static partial class LlvmCodegen
         LlvmApi.BuildStore(builder, LlvmApi.BuildSelect(builder, closeOk, priorStatus, LlvmApi.ConstInt(state.I32, 1, 0), "dir_entries_final_status"), statusSlot);
         LlvmApi.BuildBr(builder, finishBlock);
     }
-
-    private static (LlvmValueHandle Pointer, LlvmValueHandle Count) EmitWindowsWidePath(
-        LlvmCodegenState state,
-        LlvmValueHandle pathRef,
-        string prefix)
-    {
-        LlvmBuilderHandle builder = state.Target.Builder;
-        LlvmTypeHandle i16 = LlvmApi.Int16TypeInContext(state.Target.Context);
-        LlvmTypeHandle bufferType = LlvmApi.ArrayType2(i16, WindowsMaximumPathChars + 1);
-        LlvmValueHandle buffer = LlvmApi.BuildAlloca(builder, bufferType, prefix + "_wide_buffer");
-        LlvmValueHandle cstr = EmitStringToCString(state, pathRef, prefix + "_utf8");
-        LlvmTypeHandle convertType = LlvmApi.FunctionType(state.I32, [state.I32, state.I32, state.I8Ptr, state.I32, state.I8Ptr, state.I32]);
-        LlvmValueHandle convert = EmitOrDeclareExternalFunction(state, "MultiByteToWideChar", convertType);
-        LlvmValueHandle pointer = LlvmApi.BuildBitCast(builder, buffer, state.I8Ptr, prefix + "_wide_ptr");
-        LlvmValueHandle count = LlvmApi.BuildCall2(builder, convertType, convert, [LlvmApi.ConstInt(state.I32, 65001, 0), LlvmApi.ConstInt(state.I32, 8, 0), cstr, LlvmApi.ConstInt(state.I32, unchecked((ulong)(-1L)), 1), pointer, LlvmApi.ConstInt(state.I32, WindowsMaximumPathChars, 0)], prefix + "_convert");
-        return (pointer, count);
-    }
 }

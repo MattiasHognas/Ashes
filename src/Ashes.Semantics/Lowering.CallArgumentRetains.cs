@@ -473,6 +473,18 @@ public sealed partial class Lowering
         }
     }
 
+    // Whether a back edge that does not take the counted reset normalizes its reference-counted
+    // successors all the same.
+    private bool TcoBackEdgeTakesRuntimeManagedSuccessorsWithoutReset(PendingTcoReset info)
+        => (GeneralRcEnabled || Environment.GetEnvironmentVariable("GRC_NO_BACKEDGERCOUTSIDECONTRACT") is null)
+            && Environment.GetEnvironmentVariable("GRC_NO_BACKEDGERC") is null
+            && (!info.CoroutineLoop || info.Tco.CoroutineLoopFollowsContract)
+            && Enumerable.Range(0, info.ArgTypes.Length).Any(i =>
+                info.ParamPlacements[i]?.Representation == TcoPlacementRepresentation.RuntimeRc
+                && Prune(info.ArgTypes[i]) is not TypeRef.TFun)
+            && !Enumerable.Range(0, info.ArgTypes.Length).All(i => TcoBackEdgeArgPlainResetSafe(info, i))
+            && (!TcoBackEdgeAllArgsCopyable(info) || TcoBackEdgeCompactionCopiesRuntimeManagedList(info));
+
     /// <summary>
     /// A loop that can neither reset its arena plainly nor copy every argument out still owns the
     /// reference-counted parameters it placed there: each successor takes a reference of its own
@@ -486,14 +498,7 @@ public sealed partial class Lowering
     /// </summary>
     private bool TcoBackEdgeTryEmitRuntimeManagedSuccessorsWithoutReset(PendingTcoReset info)
     {
-        if (!GeneralRcEnabled && Environment.GetEnvironmentVariable("GRC_NO_BACKEDGERCOUTSIDECONTRACT") is not null
-            || Environment.GetEnvironmentVariable("GRC_NO_BACKEDGERC") is not null
-            || info.CoroutineLoop && !info.Tco.CoroutineLoopFollowsContract
-            || !Enumerable.Range(0, info.ArgTypes.Length).Any(i =>
-                info.ParamPlacements[i]?.Representation == TcoPlacementRepresentation.RuntimeRc
-                && Prune(info.ArgTypes[i]) is not TypeRef.TFun)
-            || Enumerable.Range(0, info.ArgTypes.Length).All(i => TcoBackEdgeArgPlainResetSafe(info, i))
-            || (TcoBackEdgeAllArgsCopyable(info) && !TcoBackEdgeCompactionCopiesRuntimeManagedList(info)))
+        if (!TcoBackEdgeTakesRuntimeManagedSuccessorsWithoutReset(info))
         {
             return false;
         }

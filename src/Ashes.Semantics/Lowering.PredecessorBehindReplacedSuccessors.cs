@@ -86,22 +86,47 @@ public sealed partial class Lowering
 
     private static bool AddNamesBoundFromCarried(Expr node, HashSet<string> carried)
     {
+        if (!BindsCarriedValue(node, carried))
+        {
+            return false;
+        }
+
+        int before = carried.Count;
+        carried.UnionWith(NamesBoundBy(node));
+        return carried.Count != before;
+    }
+
+    // Whether the expression binds names to a value naming one of `carried`.
+    private static bool BindsCarriedValue(Expr node, HashSet<string> carried)
+        => node switch
+        {
+            Expr.Let let => MentionsAnyName(let.Value, carried),
+            Expr.LetResult letResult => MentionsAnyName(letResult.Value, carried),
+            Expr.LetRecursive letRecursive => MentionsAnyName(letRecursive.Value, carried),
+            RecursiveGroupExpr group => group.Bindings.Any(binding => MentionsAnyName(binding.Value, carried)),
+            Expr.Match match => MentionsAnyName(match.Value, carried),
+            _ => false,
+        };
+
+    // The names the expression itself binds: a let's, or those of a match's patterns.
+    private static HashSet<string> NamesBoundBy(Expr node)
+    {
         HashSet<string> bound = new(StringComparer.Ordinal);
         switch (node)
         {
-            case Expr.Let let when MentionsAnyName(let.Value, carried):
+            case Expr.Let let:
                 bound.Add(let.Name);
                 break;
-            case Expr.LetResult letResult when MentionsAnyName(letResult.Value, carried):
+            case Expr.LetResult letResult:
                 bound.Add(letResult.Name);
                 break;
-            case Expr.LetRecursive letRecursive when MentionsAnyName(letRecursive.Value, carried):
+            case Expr.LetRecursive letRecursive:
                 bound.Add(letRecursive.Name);
                 break;
-            case RecursiveGroupExpr group when group.Bindings.Any(binding => MentionsAnyName(binding.Value, carried)):
+            case RecursiveGroupExpr group:
                 bound.UnionWith(group.Bindings.Select(binding => binding.Name));
                 break;
-            case Expr.Match match when MentionsAnyName(match.Value, carried):
+            case Expr.Match match:
                 foreach (MatchCase matchCase in match.Cases)
                 {
                     CollectPatternBinders(matchCase.Pattern, bound);
@@ -110,9 +135,7 @@ public sealed partial class Lowering
                 break;
         }
 
-        int before = carried.Count;
-        carried.UnionWith(bound);
-        return carried.Count != before;
+        return bound;
     }
 
     private static List<Expr> AllNodesOf(Expr root)

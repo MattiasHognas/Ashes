@@ -1,0 +1,186 @@
+using Ashes.Frontend;
+
+namespace Ashes.Semantics;
+
+// A certain second close of a resource (`let a = File.close(f) in let b = File.close(f) in ..`). The
+// number of a closed file is given to the next file opened, so the second close may close that one.
+// Refused with ASH007 behind a close and with ASH008 behind a move into something that owns the
+// resource from then on: a tuple, a list, a record, a constructor, or a function that closes its
+// parameter on every path. A close in another function literal is not counted, as the literal may
+// never be applied. `File.close` behind a call of a function that is not proven to close or keep the
+// file stays accepted: when the function only read, nobody else closes the file.
+//
+// A name this function has no owner for (a parameter, a part of one) has no release state, so what
+// closed it is noted beside the owners, branch by branch as theirs is (GRC_NO_CERTAINSECONDCLOSE).
+public sealed partial class Lowering
+{
+    private static bool CertainSecondCloseEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_CERTAINSECONDCLOSE") is null;
+
+    // How each closed name without an owner was released, by function and binding.
+    private Dictionary<(object Function, int Place), ResourceReleaseKind> _releasedUnownedResources = [];
+
+    private readonly Dictionary<(FunctionOwnershipSummary Summary, int Parameter), bool> _closingParameters = [];
+
+    private (object Function, int Place)? UnownedResourcePlace(string name)
+        => Lookup(ResolveOwnershipAlias(name)) switch
+        {
+            Binding.Local local => (TempNoteScopeKey, local.Slot),
+            Binding.Env captured => (TempNoteScopeKey, -1 - captured.Index),
+            _ => null,
+        };
+
+    // Notes that the resource bound to the name was closed, or taken by something that closes it.
+    private void NoteCertainRelease(string name, ResourceReleaseKind releaseKind)
+    {
+        if (LookupOwnedValue(name) is { } info)
+        {
+            info.CertainlyReleasedIn = TempNoteScopeKey;
+        }
+        else if (UnownedResourcePlace(name) is { } place)
+        {
+            _releasedUnownedResources.TryAdd(place, releaseKind);
+        }
+    }
+
+    // The check in front of a close. A closing operation that refuses every close behind a move
+    // passes `acceptsUnprovenMove` false.
+    private void CheckSecondClose(Expr argument, bool acceptsUnprovenMove)
+    {
+        if (argument is not Expr.Var variable)
+        {
+            return;
+        }
+
+        ResourceReleaseKind releaseKind;
+        if (LookupOwnedValue(variable.Name) is { } info)
+        {
+            releaseKind = acceptsUnprovenMove
+                && !(CertainSecondCloseEnabled && ReferenceEquals(info.CertainlyReleasedIn, TempNoteScopeKey))
+                    ? ResourceReleaseKind.None
+                    : info.ReleaseKind;
+        }
+        else if (!CertainSecondCloseEnabled
+            || UnownedResourcePlace(variable.Name) is not { } place
+            || !_releasedUnownedResources.TryGetValue(place, out releaseKind))
+        {
+            return;
+        }
+
+        if (releaseKind == ResourceReleaseKind.Moved)
+        {
+            ReportDiagnostic(
+                GetSpan(argument),
+                $"Resource '{variable.Name}' has been moved and can no longer be closed here. Ownership was transferred when it was passed to a function or stored in a data structure.",
+                DiagnosticCodes.UseAfterMove);
+        }
+        else if (releaseKind != ResourceReleaseKind.None)
+        {
+            ReportDiagnostic(
+                GetSpan(argument),
+                $"Resource '{variable.Name}' has already been closed. Closing a resource twice is not allowed.",
+                DiagnosticCodes.DoubleDrop);
+        }
+    }
+
+    // Passing a named resource to a known function that closes it on every path is a close.
+    private void SettleArgumentOfClosingParameter(Expr rootExpr, List<Expr> arguments, int argumentIndex)
+    {
+        if (PassesResourceToClosingParameter(rootExpr, arguments, argumentIndex))
+        {
+            CheckSecondClose(arguments[argumentIndex], acceptsUnprovenMove: true);
+            NoteCertainRelease(((Expr.Var)arguments[argumentIndex]).Name, ResourceReleaseKind.Moved);
+        }
+    }
+
+    private bool PassesResourceToClosingParameter(Expr rootExpr, List<Expr> arguments, int argumentIndex)
+    {
+        if (!CertainSecondCloseEnabled
+            || _collectInferredTraitElaboration
+            || rootExpr is not Expr.Var
+            || arguments[argumentIndex] is not Expr.Var
+            || GetOwnershipSummaryForCallRoot(rootExpr) is not { } summary
+            || arguments.Count < summary.Parameters.Count
+            || argumentIndex >= summary.Parameters.Count)
+        {
+            return false;
+        }
+
+        if (!_closingParameters.TryGetValue((summary, argumentIndex), out bool closes))
+        {
+            _closingParameters[(summary, argumentIndex)] = false;
+            closes = AnalyzedFunction(summary) is { } function
+                && function.Params.Count == summary.Parameters.Count
+                && ClosesOnEveryPath(function.Body, new ClosedParameter(function.Params[argumentIndex], FreeVars(function.Body, [.. function.Params])), 0);
+            _closingParameters[(summary, argumentIndex)] = closes;
+        }
+
+        return closes;
+    }
+
+    private (List<string> Params, Expr Body)? AnalyzedFunction(FunctionOwnershipSummary summary)
+    {
+        _functionKeysBySummary ??= _ownershipSummaries.ToDictionary(
+            entry => entry.Value, entry => entry.Key, ReferenceEqualityComparer.Instance as IEqualityComparer<FunctionOwnershipSummary>);
+        return _functionKeysBySummary.TryGetValue(summary, out FuncKey key)
+            && _maFuncs.TryGetValue(key, out (List<string> Params, Expr Body) function)
+                ? function
+                : null;
+    }
+
+    // A parameter whose function is tested, and the names the function takes from outside: only a
+    // callee among those is the function of that name at the call.
+    private sealed record ClosedParameter(string Name, HashSet<string> OuterNames);
+
+    // True when evaluating the expression closes the parameter whichever way it goes. A node that is
+    // not listed answers false.
+    private bool ClosesOnEveryPath(Expr expression, ClosedParameter parameter, int depth)
+    {
+        if (depth > 256)
+        {
+            return false;
+        }
+
+        string name = parameter.Name;
+        bool Closes(Expr part) => ClosesOnEveryPath(part, parameter, depth + 1);
+        bool ClosesUnder(string binder, Expr part) => !string.Equals(binder, name, StringComparison.Ordinal) && Closes(part);
+        return expression switch
+        {
+            Expr.Call call => CallCloses(call, parameter, depth),
+            Expr.If conditional => Closes(conditional.Cond) || (Closes(conditional.Then) && Closes(conditional.Else)),
+            Expr.Let let => Closes(let.Value) || ClosesUnder(let.Name, let.Body),
+            Expr.LetRecursive let => ClosesUnder(let.Name, let.Body),
+            Expr.LetResult let => Closes(let.Value),
+            Expr.Match match => Closes(match.Value)
+                || match.Cases.All(matchCase => !PatternBinds(matchCase.Pattern, name) && Closes(matchCase.Body)),
+            Expr.TupleLit tuple => tuple.Elements.Any(Closes),
+            Expr.ListLit list => list.Elements.Any(Closes),
+            Expr.Cons cons => Closes(cons.Head) || Closes(cons.Tail),
+            Expr.Await awaited => Closes(awaited.Task),
+            _ => false,
+        };
+    }
+
+    private bool CallCloses(Expr.Call call, ClosedParameter parameter, int depth)
+    {
+        string name = parameter.Name;
+        if (IsAsyncIntrinsicCall(call) || call.Func is Expr.QualifiedVar { Name: "task" })
+        {
+            return false;
+        }
+
+        var arguments = new List<Expr>();
+        Expr root = CollectCallArgs(call, arguments);
+        bool closingOperation = root is Expr.QualifiedVar operation
+            && $"{ResolveModuleAlias(operation.Module)}.{operation.Name}" is "Ashes.IO.File.close" or "Ashes.Net.Tcp.close" or "Ashes.Net.Tls.close"
+            && arguments is [Expr.Var closed]
+            && string.Equals(closed.Name, name, StringComparison.Ordinal);
+        bool passedToClosingParameter = root is Expr.Var callee
+            && parameter.OuterNames.Contains(callee.Name)
+            && Enumerable.Range(0, arguments.Count).Any(index =>
+                arguments[index] is Expr.Var passed
+                && string.Equals(passed.Name, name, StringComparison.Ordinal)
+                && PassesResourceToClosingParameter(root, arguments, index));
+        return closingOperation || passedToClosingParameter || arguments.Exists(argument => ClosesOnEveryPath(argument, parameter, depth + 1));
+    }
+}

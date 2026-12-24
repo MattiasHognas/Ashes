@@ -1273,13 +1273,13 @@ public sealed partial class Lowering
         _tcoCtx = HasTailSelfCalls(GetInnermostBody(dispatchLambda), dispatchName, paramCount)
             ? CreateDispatchTcoContext(group, dispatchLambda, dispatchName, paramCount)
             : null;
-        var (dispatchTemp, dispatchType) = LowerLambdaCore(
+        var (dispatchTemp, dispatchType) = LowerMutualRecursionDispatch(dispatchLambda, layout.SlotTypes, () => LowerLambdaCore(
             dispatchLambda,
             dispatchName,
             dispatchRecursiveType,
             stackAllocateClosure: false,
             forcedLabel: dispatchName,
-            originSeed: CreateMutualRecursionDispatchOriginSeed(group, bindings, layout.SlotCount));
+            originSeed: CreateMutualRecursionDispatchOriginSeed(group, bindings, layout.SlotCount)));
         _tcoCtx = savedTcoCtx;
         Unify(dispatchRecursiveType, dispatchType);
         Emit(new IrInst.StoreLocal(dispatchSlot, dispatchTemp));

@@ -107,16 +107,24 @@ public sealed partial class Lowering
     // back edge, which the accumulator still held, and overwritten by the next round's. It is kept
     // for the return as a replaced cell's field is. A value with a keep of its own type is left to
     // that one (GRC_NO_ALIASOWNERKEPT).
-    private bool KeepsAliasOwnerOfEveryRound(string aliasName, TypeRef ownerType)
+    private bool KeepsAliasOwnerOfEveryRound(string aliasName, TypeRef ownerType, TypeRef? callResultType)
         => Environment.GetEnvironmentVariable("GRC_NO_ALIASOWNERKEPT") is null
             && ReplacedCellRetainedFieldEnabled
             && _tcoCtx is { TmcShapePresent: false }
             && !_inCoroutineBody
             && LookupOwnedValue(aliasName)?.Type is { } aliasType
-            && (RequestsClosureHolderResult(aliasType) || KeepsOwnerBehindPartOfHolder(aliasType))
+            && (RequestsClosureHolderResult(aliasType) || KeepsOwnerBehindPartOfHolder(aliasType) || CallAnswersDeclinedClosure(callResultType))
             && !IsGeneralRcValueType(ownerType)
             && !RequestsClosureHolderResult(ownerType)
             && !ReachesNonRegularType(ownerType);
+
+    // The name is an argument of a call answering a closure that stays in the arena (`let o = Some(t) in
+    // go(n - 1)((Some(mkSome(o)), n) :: acc)`): the closure reads the cell for as long as the loop's
+    // state holds it, whatever the cell's type (GRC_NO_CALLCLOSUREALIASOWNERKEPT).
+    private bool CallAnswersDeclinedClosure(TypeRef? callResultType)
+        => callResultType is not null
+            && Environment.GetEnvironmentVariable("GRC_NO_CALLCLOSUREALIASOWNERKEPT") is null
+            && DeclinedClosedFunctionType(callResultType) is not null;
 
     // The name is the closure a pattern bound out of such a cell (`match ls(i) with | s :: js -> let a =
     // (let x = Ls(js, given (k) -> s) in match x with | Ls(_, g) -> Ls([], g) | o -> o) in loop(i +

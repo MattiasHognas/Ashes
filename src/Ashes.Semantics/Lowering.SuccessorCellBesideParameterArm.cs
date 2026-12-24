@@ -52,7 +52,7 @@ public sealed partial class Lowering
         }
 
         HashSet<int> read = [];
-        if (!TryCollectSuccessorCells(successorTemp, parameterSlots, out cells, read)
+        if (!TryCollectSuccessorCells(successorTemp, parameterSlots, out cells, read, countedCallResults: true)
             || read.Count == 0
             || !read.All(noted.OldValues.ContainsKey))
         {
@@ -61,6 +61,26 @@ public sealed partial class Lowering
 
         parameterValues = [.. read.Select(slot => noted.OldValues[slot])];
         return true;
+    }
+
+    // An arm that hands on what a call returned counted (`match mk(i) with | Ls(js, _) -> (match st with
+    // | Ls(_, g) -> Ls(js, g) | o -> o) | o -> o`, the last arm over mk's value). A counted successor is
+    // retained and not copied, so nothing is released as its children: only the cells beside the arm
+    // are. Taken for a cell another function built, it left the reference each of them took to a
+    // child, `g` here, to nobody (GRC_NO_SUCCESSORCELLBESIDECALLARM).
+    private bool IsCountedCallResultArm(int temp)
+        => IsNotedFunctionTemp(_countedCallResults, temp);
+
+    // The results of calls known to return a counted value, read again when the function's back edges
+    // are written.
+    private readonly Dictionary<object, HashSet<int>> _countedCallResults = NewFunctionTempNotes();
+
+    private void NoteCountedCallResult(int resultTemp, bool counted)
+    {
+        if (counted && Environment.GetEnvironmentVariable("GRC_NO_SUCCESSORCELLBESIDECALLARM") is null)
+        {
+            NoteFunctionTemp(_countedCallResults, resultTemp);
+        }
     }
 
     // An arm that hands on a value a pattern bound (`match st with | Ls(_, g) -> Ls(js, g) | o ->
