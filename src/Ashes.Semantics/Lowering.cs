@@ -6130,7 +6130,7 @@ public sealed partial class Lowering
                 CollectArenaElementClosures(child, closures);
             }
         }
-        else if (ClosureOwnsEscapingCaptures(element) || CapturesCountedClosureOwner(element) || CapturesViewOfCountedOwners(element))
+        else if (ClosureOwnsEscapingCaptures(element) || CapturesCountedClosureOwner(element))
         {
             CollectTerminalLambdas(element, closures);
         }
@@ -8776,7 +8776,9 @@ public sealed partial class Lowering
         EnterElementSpecializationFunction(label);
         LambdaFunctionPlacementFrame placementFrame =
             LowerLambdaCoreEnterFunctionPlacement(lam, label, originSeed);
+        HashSet<string> capturesWithoutOwner = CapturesWithoutOwner(captures);
         LowerLambdaCoreFrame savedFrame = LowerLambdaCoreSaveFrame(label, captures);
+        _capturesWithoutOwner.AddOrUpdate(_inst, capturesWithoutOwner);
         _enclosingScopesByLabel[label] = savedFrame.Scopes;
         (string? twinSelfName, bool twinExcluded) = ArenaTwinSelfReference(lam, selfName, selfAliases, recursiveGroup is not null);
         RecordArenaClosureTwinSource(label, lam, twinSelfName, twinExcluded, captures, knownCaptureLabels, savedFrame);
@@ -9985,6 +9987,7 @@ public sealed partial class Lowering
         LowerLambdaCoreRefreshRuntimeManagedTcoParams(tco);
         RecordKeptOwnerExitResult(tco, bodyTemp);
         FinalizePerceusPatternBindingOwners(tco);
+        RaiseTaskJoinFlagsOfRetains();
         SettleLateCopiedHeadTupleDuplicates(tco);
         FinalizeTcoParameterAggregateRetains(tco);
         FinalizeAccessorResultRetains(tco);

@@ -46,14 +46,23 @@ public sealed partial class Lowering
     // The taker certainly closes it when it is an aggregate or a close, and may not when it is a call.
     private void HandOverChosenResource(Expr value, bool certainly = true)
     {
+        if (certainly && value is Expr.Var)
+        {
+            _readsHandedToNewOwner.TryAdd(value, null);
+        }
+
         if (ResourcesChosenBy(value) is not { } choice)
         {
             return;
         }
 
-        if (certainly && SecondStoreEnabled && choice.Reached is not null && choice.Owners.Find(owner => CertainReleaseOf(owner) is not null) is { } released)
+        // A call that answers one resource and no other takes that one.
+        bool takesOne = certainly
+            && SecondStoreEnabled
+            && choice is { Reached: { Made: false, Unnamed: false, OuterNames.Count: 1 }, Owners.Count: 1 };
+        if (takesOne && CertainReleaseOf(choice.Owners[0]) is { } released)
         {
-            ReportReleasedResource(GetSpan(value), choice.Reached.OuterNames.Order(StringComparer.Ordinal).FirstOrDefault("the result"), released.ReleaseKind);
+            ReportReleasedResource(GetSpan(value), choice.Reached!.OuterNames.First(), released);
         }
 
         if (choice.TakesThem)
@@ -66,9 +75,10 @@ public sealed partial class Lowering
         foreach (OwnershipInfo owner in choice.Owners)
         {
             owner.ReleaseKind = owner.IsDropped ? owner.ReleaseKind : ResourceReleaseKind.Moved;
-            if (certainly && SecondStoreEnabled)
+            if (takesOne)
             {
                 owner.CertainlyReleasedIn = TempNoteScopeKey;
+                owner.ReleasedPerhaps = false;
             }
         }
     }

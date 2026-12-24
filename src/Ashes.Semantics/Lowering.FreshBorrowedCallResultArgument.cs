@@ -44,6 +44,7 @@ public sealed partial class Lowering
 
         ReleaseFreshBorrowedLiteralArgument(argument, argumentTemps.Original, argumentType, placement, consumedRuntimeArguments);
         ReleaseFreshBorrowedCallResultArgument(rootExpr, argument, argumentTemps.Original, argumentType, placement, consumedRuntimeArguments);
+        KeepFreshBorrowedArgumentInOwnedSlot(argument, argumentTemps, argumentType, placement, consumedRuntimeArguments);
         return OwnCurryStageCallResultArgument(argument, argumentTemps, argumentType, placement.FreshBorrowed, consumedRuntimeArguments);
     }
 

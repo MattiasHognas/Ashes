@@ -1097,6 +1097,17 @@ public sealed partial class Lowering
         public object? CertainlyReleasedIn { get; set; }
 
         /// <summary>
+        /// True when that release may have been of another resource, being the one of a binding chosen
+        /// between several, or did not happen on every path.
+        /// </summary>
+        public bool ReleasedPerhaps { get; set; }
+
+        /// <summary>
+        /// True when a branch gave the resource to a call that is not proven to close or keep it.
+        /// </summary>
+        public bool ReleasedUnproven { get; set; }
+
+        /// <summary>
         /// The name of the keeper bound beside a resource that a function literal captures: a
         /// reference-counted cell whose last release closes the resource.
         /// </summary>

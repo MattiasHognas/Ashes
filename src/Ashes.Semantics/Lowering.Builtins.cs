@@ -364,20 +364,26 @@ public sealed partial class Lowering
         using var diagnosticSpan = PushDiagnosticSpan(handleArg);
         CheckSecondClose(handleArg, acceptsUnprovenMove: true);
         HandOverChosenResource(handleArg);
+        _readsHandedToNewOwner.Remove(handleArg);
         var (handleTemp, handleType) = LowerExpr(handleArg);
         Unify(Prune(handleType), _resolvedTypes["FileHandle"]);
 
         // Mark the resource as dropped (explicitly closed) so it is not auto-dropped again at
         // scope exit and a later use is reported as use-after-close.
+        List<OwnershipInfo> released = ReleasedOwnersBehindChoice(handleArg);
         if (handleArg is Expr.Var varExpr)
         {
             TryMarkDropped(varExpr.Name);
         }
 
         MarkResourceFieldMoved(handleArg);
-        var target = NewTemp();
-        Emit(new IrInst.FileClose(target, handleTemp));
-        return (target, CreateStringResultType(_resolvedTypes["Unit"]));
+        int closedTemp = EmitCloseUnlessReleased(handleTemp, released, () =>
+        {
+            int target = NewTemp();
+            Emit(new IrInst.FileClose(target, handleTemp));
+            return target;
+        });
+        return (closedTemp, CreateStringResultType(_resolvedTypes["Unit"]));
     }
 
     // Ashes.Internal.deepCopy : forall a. a -> a  (produces an independent deep copy)
@@ -2474,7 +2480,7 @@ public sealed partial class Lowering
 
         // A path reaching the join through no recorded arm (a match's fallthrough) owns nothing.
         int clearedTemp = NewTemp();
-        _inst.InsertRange(0, [new IrInst.LoadConstInt(clearedTemp, 0), new IrInst.StoreLocal(flagSlot, clearedTemp)]);
+        InsertBehindRecorded(TaskJoinFlagClearingIndex(), [new IrInst.LoadConstInt(clearedTemp, 0), new IrInst.StoreLocal(flagSlot, clearedTemp)]);
         foreach (JoinArm arm in arms)
         {
             if (arm.Store is not { } store)
@@ -2492,7 +2498,8 @@ public sealed partial class Lowering
             IrInst flagValue = _resultJoinOwnedFlagSlots.TryGetValue(store.Source, out int innerFlagSlot)
                 ? new IrInst.LoadLocal(flagTemp, innerFlagSlot)
                 : new IrInst.LoadConstInt(flagTemp, !IsOwnershipNeutralArm(arm) && IsReferenceCountedJoinArm(arm) && IsOwnedJoinArm(arm) && IsOwnedScopeResultArm(arm) ? 1 : 0);
-            _inst.InsertRange(index, [flagValue, new IrInst.StoreLocal(flagSlot, flagTemp)]);
+            InsertBehindRecorded(index - 1, [flagValue, new IrInst.StoreLocal(flagSlot, flagTemp)]);
+            NoteTaskJoinFlagOfMarker(flagTemp, store.Source);
         }
 
         _resultJoinOwnedFlagSlots[resultTemp] = flagSlot;
