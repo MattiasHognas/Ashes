@@ -14,6 +14,7 @@ namespace Ashes.Backend.Llvm;
 // number alone (GRC_NO_FILENUMBERCOUNT does so for all of them).
 internal static partial class LlvmCodegen
 {
+    // A count begins again at zero behind this one, so a handle is never negative.
     private const ulong FileNumberCountMask = 0x7FFFFFFF;
 
     // What Linux allows a process at most unless told otherwise. Windows charges the whole table.
@@ -28,17 +29,37 @@ internal static partial class LlvmCodegen
     {
         LlvmBuilderHandle builder = state.Target.Builder;
         LlvmBasicBlockHandle mapBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "file_counts_map");
+        LlvmBasicBlockHandle offerBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "file_counts_offer");
+        LlvmBasicBlockHandle unmapBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "file_counts_unmap");
         LlvmBasicBlockHandle mappedBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "file_counts_mapped");
+        LlvmValueHandle tableBytes = LlvmApi.ConstInt(state.I64, CountedFileNumbers(state) * 8, 0);
         LlvmValueHandle zero = LlvmApi.ConstInt(state.I64, 0, 0);
         LlvmValueHandle current = LlvmApi.BuildLoad2(builder, state.I64, FileNumberCountsGlobal(state), "file_counts_current");
         LlvmApi.BuildCondBr(builder, LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq, current, zero, "file_counts_missing"), mapBlock, mappedBlock);
 
         LlvmApi.PositionBuilderAtEnd(builder, mapBlock);
-        LlvmValueHandle table = EmitAllocateOsMemory(state, LlvmApi.ConstInt(state.I64, CountedFileNumbers(state) * 8, 0), "file_counts");
+        LlvmValueHandle table = EmitAllocateOsMemory(state, tableBytes, "file_counts");
 
         // Linux answers a small negative number for a mapping it refused, Windows zero.
         LlvmValueHandle isTable = LlvmApi.BuildICmp(builder, LlvmIntPredicate.Sgt, table, zero, "file_counts_got");
-        LlvmApi.BuildStore(builder, LlvmApi.BuildSelect(builder, isTable, table, zero, "file_counts_kept"), FileNumberCountsGlobal(state));
+        LlvmApi.BuildCondBr(builder, isTable, offerBlock, mappedBlock);
+
+        // Two threads that open their first files together each map a table; the later one gives its back.
+        LlvmApi.PositionBuilderAtEnd(builder, offerBlock);
+        LlvmValueHandle word = LlvmApi.BuildPtrToInt(builder, FileNumberCountsGlobal(state), state.I64, "file_counts_word");
+        LlvmValueHandle before = EmitAtomicCompareExchange(state, word, zero, table, "file_counts_offer");
+        LlvmApi.BuildCondBr(builder, LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq, before, zero, "file_counts_taken"), mappedBlock, unmapBlock);
+
+        LlvmApi.PositionBuilderAtEnd(builder, unmapBlock);
+        if (IsLinuxFlavor(state.Flavor))
+        {
+            EmitLinuxSyscall(state, SyscallMunmap, table, tableBytes, zero, "file_counts_munmap");
+        }
+        else
+        {
+            EmitWindowsVirtualFree(state, table, zero, WindowsMemRelease, "file_counts");
+        }
+
         LlvmApi.BuildBr(builder, mappedBlock);
 
         LlvmApi.PositionBuilderAtEnd(builder, mappedBlock);
@@ -81,11 +102,7 @@ internal static partial class LlvmCodegen
     {
         LlvmBuilderHandle builder = state.Target.Builder;
         (LlvmValueHandle address, LlvmValueHandle isCounted) = EmitFileNumberCountAddress(state, number);
-        LlvmValueHandle closes = LlvmApi.BuildAnd(
-            builder,
-            LlvmApi.BuildLoad2(builder, state.I64, LlvmApi.BuildIntToPtr(builder, address, state.I64Ptr, "file_number_count_ptr"), "file_number_closes"),
-            LlvmApi.ConstInt(state.I64, FileNumberCountMask, 0),
-            "file_number_closes_kept");
+        LlvmValueHandle closes = LlvmApi.BuildLoad2(builder, state.I64, LlvmApi.BuildIntToPtr(builder, address, state.I64Ptr, "file_number_count_ptr"), "file_number_closes");
         return LlvmApi.BuildSelect(builder, isCounted, closes, LlvmApi.ConstInt(state.I64, 0, 0), "file_number_count");
     }
 
@@ -135,22 +152,48 @@ internal static partial class LlvmCodegen
         }
 
         LlvmBuilderHandle builder = state.Target.Builder;
+        LlvmValueHandle claimed = EmitClaimFileNumber(state, handle, number);
         LlvmBasicBlockHandle closeBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "file_close_open");
         LlvmBasicBlockHandle doneBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "file_close_done");
-        LlvmValueHandle isOpen = LlvmApi.BuildICmp(builder, LlvmIntPredicate.Sge, number, LlvmApi.ConstInt(state.I64, 0, 0), "file_close_is_open");
+        LlvmValueHandle isOpen = LlvmApi.BuildICmp(builder, LlvmIntPredicate.Sge, claimed, LlvmApi.ConstInt(state.I64, 0, 0), "file_close_is_open");
         LlvmApi.BuildCondBr(builder, isOpen, closeBlock, doneBlock);
 
         LlvmApi.PositionBuilderAtEnd(builder, closeBlock);
-        (LlvmValueHandle address, LlvmValueHandle isCounted) = EmitFileNumberCountAddress(state, number);
-        _ = EmitAtomicFetchAdd(
-            state,
-            address,
-            LlvmApi.BuildZExt(builder, isCounted, state.I64, "file_close_counts"),
-            "file_close_count");
-        EmitFileNumberClose(state, number);
+        EmitFileNumberClose(state, claimed);
         LlvmApi.BuildBr(builder, doneBlock);
 
         LlvmApi.PositionBuilderAtEnd(builder, doneBlock);
-        return number;
+        return claimed;
+    }
+
+    // Moves the count of the number of an open file on from the one its handle carries, in one step: of
+    // two threads that close the file only one does, and the other is answered -1. A number without a
+    // count, -1 among them, is answered as it is; the exchange then leaves the word with the table's
+    // address as it was.
+    private static LlvmValueHandle EmitClaimFileNumber(LlvmCodegenState state, LlvmValueHandle handle, LlvmValueHandle number)
+    {
+        LlvmBuilderHandle builder = state.Target.Builder;
+        LlvmValueHandle one = LlvmApi.ConstInt(state.I64, 1, 0);
+        (LlvmValueHandle address, LlvmValueHandle isCounted) = EmitFileNumberCountAddress(state, number);
+        LlvmValueHandle table = LlvmApi.BuildLoad2(builder, state.I64, FileNumberCountsGlobal(state), "file_claim_table");
+        LlvmValueHandle countWhenOpened = LlvmApi.BuildLShr(builder, handle, LlvmApi.ConstInt(state.I64, 32, 0), "file_claim_opened_count");
+        LlvmValueHandle nextCount = LlvmApi.BuildAnd(
+            builder,
+            LlvmApi.BuildAdd(builder, countWhenOpened, one, "file_claim_more"),
+            LlvmApi.ConstInt(state.I64, FileNumberCountMask, 0),
+            "file_claim_next_count");
+        LlvmValueHandle expected = LlvmApi.BuildSelect(builder, isCounted, countWhenOpened, table, "file_claim_expected");
+        LlvmValueHandle found = EmitAtomicCompareExchange(
+            state,
+            address,
+            expected,
+            LlvmApi.BuildSelect(builder, isCounted, nextCount, table, "file_claim_new"),
+            "file_claim");
+        LlvmValueHandle isLost = LlvmApi.BuildAnd(
+            builder,
+            isCounted,
+            LlvmApi.BuildICmp(builder, LlvmIntPredicate.Ne, found, expected, "file_claim_differs"),
+            "file_claim_is_lost");
+        return LlvmApi.BuildSelect(builder, isLost, LlvmApi.ConstInt(state.I64, ulong.MaxValue, 1), number, "file_claimed_number");
     }
 }
