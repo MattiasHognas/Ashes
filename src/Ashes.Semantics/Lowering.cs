@@ -14660,7 +14660,7 @@ public sealed partial class Lowering
         HashSet<Expr> savedCallLiterals = _tcoArgumentCallLiterals;
         _tcoArgumentDestination = index < tco.ParamSlots.Count ? (tco, tco.ParamSlots[index]) : null;
         _tcoArgumentCallLiterals = TcoArgumentCallLiterals(argument);
-        (HashSet<Expr>, Dictionary<Expr, SuccessorPlace>) outerPlaces = EnterSuccessorPlaces(argument);
+        (Dictionary<Expr, SuccessorPlace>, Dictionary<Expr, SuccessorPlace>) outerPlaces = EnterSuccessorPlaces(argument);
         Expr? savedArgumentExpression = _tcoArgumentExpression;
         _tcoArgumentExpression = argument;
         Expr? outerSuccessorJoin = _arenaSuccessorJoin;
@@ -19781,7 +19781,7 @@ public sealed partial class Lowering
         for (int i = list.Elements.Count - 1; i >= 0; i--)
         {
             LoweredValue head = LowerLoopResultLiteralElement(list, i, savedTailPos, request, () => LowerElementReadingEvidence(list.Elements[i], () => LowerRuntimeManagedListElement(list.Elements[i], elementRequest, elemType), list, i, arenaCell: true));
-            if (IsBackEdgeCopiedCell(list) || IsSuccessorArenaLiteral(list, request, countedParameter: true))
+            if (IsBackEdgeCopiedCell(list) || IsSuccessorArenaLiteral(list, head.Type, request, countedParameter: true))
             {
                 KeepCopiedCellFreshHeadOwned(list.Elements[i], head);
             }
