@@ -9624,7 +9624,11 @@ public sealed partial class Lowering
         => Environment.GetEnvironmentVariable("GRC_NO_ARENAREQUESTMASK") is null;
 
     // The result types EmitDeepCopy clones completely into the arena: strings and bytes, tuples
-    // and lists over such values or copy types, and the ADTs with an arena deep copy.
+    // and lists over such values or copy types, and the ADTs with an arena deep copy. A list of lists
+    // counts whatever the inner list's elements are, as long as those have such a copy: left out, a
+    // function answering `List(List(Str))` ignored a request for the arena form, and a task body
+    // without an await, which owns no counted value, never released what it was handed
+    // (GRC_NO_NESTEDLISTARENARESULT leaves it to inner lists of inline elements).
     private bool CanNormalizeRuntimeManagedResultIntoArena(TypeRef resultType)
         => Prune(resultType) switch
         {
@@ -9634,7 +9638,10 @@ public sealed partial class Lowering
             TypeRef.TList list => Prune(list.Element) switch
             {
                 TypeRef.TStr => true,
-                TypeRef.TList inner => CanArenaReset(Prune(inner.Element)),
+                TypeRef.TList inner => CanArenaReset(Prune(inner.Element))
+                    || (Environment.GetEnvironmentVariable("GRC_NO_NESTEDLISTARENARESULT") is null
+                        && IsDeepCopyOutSafeType(inner)
+                        && EmitDeepCopyIsComplete(list)),
                 TypeRef element => CanArenaReset(element) || IsDeepCopyOutSafeType(element),
             },
             TypeRef.TNamedType named => !BuiltinRegistry.IsResourceTypeName(named.Symbol.Name)
