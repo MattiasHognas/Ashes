@@ -66,7 +66,9 @@ public sealed partial class Lowering
     {
         if (ArenaTupleLiteralSuccessor(sourceTemp, tuple, sourceExpression) is { } literal)
         {
-            return EmitRuntimeManagedTcoTupleSuccessorCopy(sourceTemp, tuple, literal);
+            int literalCopyTemp = EmitRuntimeManagedTcoTupleSuccessorCopy(sourceTemp, tuple, literal);
+            NameCellsBorrowingInTupleSuccessor(sourceTemp, tuple, literal);
+            return literalCopyTemp;
         }
 
         int copiedTemp = EmitRuntimeManagedTcoDeepCopy(sourceTemp, tuple);
@@ -78,6 +80,7 @@ public sealed partial class Lowering
             }
 
             ReleaseCellsInAnsweredTuple(sourceTemp, tuple);
+            NameCellsBorrowingInTupleSuccessor(sourceTemp, tuple, literal: null);
         }
 
         return copiedTemp;
