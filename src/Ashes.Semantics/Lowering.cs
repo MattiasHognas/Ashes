@@ -20925,6 +20925,7 @@ public sealed partial class Lowering
         }
 
         int ownedSlot = NewLocal();
+        KeepOverwrittenCellTail(ownedSlot, Prune(tailType));
         Emit(new IrInst.StoreLocal(ownedSlot, retainedTemp));
         NotePendingCellTailOwner(RegisterGeneralRcOwnedSlot(ownedSlot, Prune(tailType)));
         if (!retain.RuntimeManaged)
