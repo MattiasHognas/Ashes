@@ -1778,7 +1778,7 @@ public sealed partial class Lowering
 
             if (IsParkedArenaCellRetainOwner(owned))
             {
-                EmitParkedArenaCellRetainReleases(info, owned, successorsNormalized);
+                EmitWithBackEdgeCellOwner(info, owned, () => EmitParkedArenaCellRetainReleases(info, owned, successorsNormalized));
                 continue;
             }
 
@@ -2817,7 +2817,8 @@ public sealed partial class Lowering
                 if (!TryEmitArenaTupleChildRelease(sourceTemp, constructor, index, childTemp, childType, fieldExpressions is null)
                     && !TryEmitArenaListChildRelease(sourceTemp, constructor, index, childTemp, childType, fieldExpressions is null))
                 {
-                    EmitRuntimeManagedTcoSourceChildRelease(childTemp, childType, fieldExpressions?[index], ConstructionFieldSource(sourceTemp, index));
+                    EmitSuccessorChildRelease(sourceTemp, index, () =>
+                        EmitRuntimeManagedTcoSourceChildRelease(childTemp, childType, fieldExpressions?[index], ConstructionFieldSource(sourceTemp, index)));
                 }
             }
 
@@ -6129,7 +6130,7 @@ public sealed partial class Lowering
                 CollectArenaElementClosures(child, closures);
             }
         }
-        else if (ClosureOwnsEscapingCaptures(element) || CapturesCountedClosureOwner(element))
+        else if (ClosureOwnsEscapingCaptures(element) || CapturesCountedClosureOwner(element) || CapturesViewOfCountedOwners(element))
         {
             CollectTerminalLambdas(element, closures);
         }
@@ -14209,7 +14210,7 @@ public sealed partial class Lowering
             lowered.Temp = CopySuccessorIntoArenaSlot(tco, index, argument, CountSuccessorStageClosureResult(argument, lowered.Temp, lowered.Type), lowered.Type);
             lowered.Temp = DuplicatePatternOwnerForSuccessor(tco, index, argument, lowered.Temp);
             int borrowedTemp = lowered.Temp;
-            lowered.Temp = DuplicateRuntimeManagedOwnedValueForTransfer(argument, lowered.Temp, lowered.Type);
+            lowered.Temp = CopySuccessorViewOfRoundOwner(tco, DuplicateRuntimeManagedOwnedValueForTransfer(argument, lowered.Temp, lowered.Type), lowered.Type);
             RecordTransferRetainedSuccessor(borrowedTemp, lowered.Temp);
             return lowered;
         }

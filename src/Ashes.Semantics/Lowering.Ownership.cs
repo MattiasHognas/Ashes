@@ -416,6 +416,9 @@ public sealed partial class Lowering
             case Expr.Var or Expr.QualifiedVar:
                 CollectBorrowedRuntimeOwnersOfRead(expression, ref owners);
                 break;
+            case Expr.Call when ThroughTextReadAsBytes(expression) is Expr.Var text:
+                CollectBorrowedRuntimeOwnersOfRead(text, ref owners);
+                break;
             default:
                 if (TryDescribeConstructorExpression(expression, out _, out List<Expr>? arguments, out _)
                     && arguments is not null)
@@ -2739,6 +2742,7 @@ public sealed partial class Lowering
                 continue;
             }
 
+            NoteCellRetainsReleasedAtScopeEnd(info);
             EmitOwnedValueDrop(info);
             info.ReleaseKind = ResourceReleaseKind.AutoDropped;
         }

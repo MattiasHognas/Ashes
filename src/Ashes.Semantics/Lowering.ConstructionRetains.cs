@@ -579,6 +579,7 @@ public sealed partial class Lowering
 
     private void WithdrawBorrowedScrutineeRetains(TcoContext? tco)
     {
+        WithdrawNormalizedElementCellRetains(tco);
         for (int index = _borrowedScrutinees.Count - 1; index >= 0; index--)
         {
             BorrowedScrutinee scrutinee = _borrowedScrutinees[index];

@@ -135,7 +135,8 @@ public sealed partial class Lowering
             bool bringsReference = onlySlot
                 && SuccessorBringsItsOwnClosureReference(SuccessorBeforeItsCopyOverReplacedParameter(info.ArgTemps[parameters[index].Ordinal]))
                 && !SuccessorMayBeClosureOfReplacedParameter(info.ArgTemps[parameters[index].Ordinal]);
-            EmitTakeSuccessorClosureReference(info.ArgTemps[parameters[index].Ordinal], sources, takenSlots[index], zeroTemp, bringsReference, onlySlot);
+            int handedBackSlot = bringsReference ? EmitCallHandedClosureBack(info, parameters[index], placed) : -1;
+            EmitTakeSuccessorClosureReference(info.ArgTemps[parameters[index].Ordinal], sources, takenSlots[index], zeroTemp, bringsReference, onlySlot, handedBackSlot);
         }
 
         int safeSlot = NewLocal();
@@ -192,7 +193,7 @@ public sealed partial class Lowering
         => info.RuntimeManagedClosureActiveSlots[index] >= 0
             && info.ParamPlacements[index]?.Representation == TcoPlacementRepresentation.RuntimeRc;
 
-    private void EmitTakeSuccessorClosureReference(int successorTemp, List<int> sources, int takenSlot, int zeroTemp, bool bringsReference, bool onlySlot)
+    private void EmitTakeSuccessorClosureReference(int successorTemp, List<int> sources, int takenSlot, int zeroTemp, bool bringsReference, bool onlySlot, int handedBackSlot)
     {
         Emit(new IrInst.StoreLocal(takenSlot, zeroTemp));
         string doneLabel = NewLabel("owned_closure_parameter_taken");
@@ -225,6 +226,10 @@ public sealed partial class Lowering
 
             retainedTemp = NewTemp();
             Emit(new IrInst.RcDup(retainedTemp, successorTemp, RuntimeManaged: true));
+        }
+        else if (handedBackSlot >= 0)
+        {
+            EmitRetainOfClosureHandedBack(successorTemp, handedBackSlot);
         }
 
         Emit(new IrInst.StoreLocal(takenSlot, retainedTemp));

@@ -28,7 +28,7 @@ public sealed partial class Lowering
         TypeRef pruned = ResolveJoinPhantomLayout(Prune(resultType));
         List<JoinArm> reaching = arms.Where(arm => !IsOwnershipNeutralArm(arm)).ToList();
         if (!GeneralRcEnabled
-            || (reaching.Count < 2 && !IsSoleConsBesideTailCalls(arms, reaching, pruned))
+            || (reaching.Count < 2 && !IsSoleConsBesideTailCalls(arms, reaching, pruned) && !JoinsOnlyBorrowedParameters(arms))
             || !reaching.Any(arm => IsReferenceCountedJoinArm(arm) || ConsesOntoOwnedSelfResult(arm, pruned))
             || reaching.All(IsReferenceCountedJoinArm) && !OwnedArmBesideBorrowedParameter(reaching) && !JoinsOnlyBorrowedParameters(arms)
             || reaching.Any(arm => arm.Store is null)
@@ -1411,6 +1411,9 @@ public sealed partial class Lowering
                 int normalizedTemp = EmitRuntimeManagedTcoDeepCopy(elements[i].Temp, Prune(elements[i].Type));
                 _sharedNormalizerEnv = savedSharedEnv;
                 ReleaseNormalizedPatternOwnerDuplicate(elements[i].Temp, elements[i].Type);
+                NoteNormalizedElementCells(elements[i].Temp);
+                NoteCopiedClosureEnvironments(elements[i].Temp, Prune(elements[i].Type), _tcoCtx);
+                ReleaseOwnedJoinsBehindElementCopy(elements[i].Temp);
                 MarkRuntimeManagedTemp(normalizedTemp);
                 elements[i] = CreateLoweredValue(normalizedTemp, elements[i].Type);
                 normalized[i] = NormalizedElementOwnsItsReference;

@@ -1092,7 +1092,8 @@ public sealed partial class Lowering
         {
             if (!MutualRecursionTcoTryAssignPositionSlots(position, paramTypes, arities, slotTypes, slotOf))
             {
-                return false;
+                layout = AlignedMutualRecursionSlots(paramTypes, arities);
+                return layout is not null;
             }
         }
 

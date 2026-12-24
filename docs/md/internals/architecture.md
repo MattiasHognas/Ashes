@@ -2293,7 +2293,10 @@ into the arena first. A scope whose result is itself the viewing builtin's call 
 (`let s = trim(text) in Ashes.Byte.fromText(s)`, and the anonymous binding of a text produced in
 place: `Ashes.Byte.fromText(build(n))` as a function result, a field, or the value of a `let`
 behind another one) is such a scope (`GRC_NO_VIEWINGCALLRESULT`); before, the view left the scope
-naming the text the scope had just released. When the result is a join that owns its reference
+naming the text the scope had just released. `Ashes.Byte.fromText(s)` is the cell of `s` itself, so
+a branch, a cell or a loop's next state holding it takes a reference to `s` as one holding `s` does
+(`GRC_NO_TEXTREADASBYTES`), and a view of a value the round releases is copied into a counted text
+before it becomes the next round's parameter (`GRC_NO_SUCCESSORVIEWOFROUNDOWNER`). When the result is a join that owns its reference
 (normalized, or every arm handing over one of its own: nil, a value it just produced, a retain it
 took, or another such join), the join is released behind the copy (`GRC_NO_VIEWCOPYRELEASE`);
 before, a path function returning its parts this way leaked the tuple, its strings and the parts
@@ -3035,9 +3038,11 @@ both arms; a value an earlier iteration left there is released at that arm's own
 loop's exit. A join takes its ownership from the arms that reach it: when every one of them hands
 over a value it just produced (a loop exit building its result while the other arms jump back), the
 join's value is fresh and the function's return takes it over rather than retaining it again, and a
-`let` passing a join's value on keeps that fact. An arena value a loop answers whose cells borrow a
-part of a counted parameter is copied before the exit releases that parameter
-(`GRC_NO_EXITCELLSOVERMATCHEDPARTS`).
+`let` passing a join's value on keeps that fact. An arena value a loop answers whose cells store a
+counted parameter or a part of one, with or without a reference of their own, is copied before the
+exit releases that parameter, and the references the cells held are withdrawn or released behind the
+copy (`GRC_NO_EXITCELLSOVERMATCHEDPARTS`, `GRC_NO_EXITCELLSREACHEDTHROUGHLET`,
+`GRC_NO_OWNEDJOINBEHINDEXITCELL`).
 A value the iteration itself stored is released at a back edge whose successors may hold a part of
 it by type when none of them names anything bound from it. A loop matching `Some((definition,
 through))` that conses a value built from `definition` onto one accumulator and, behind `if
