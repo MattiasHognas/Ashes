@@ -635,7 +635,9 @@ internal static partial class LlvmCodegen
             : LlvmApi.BuildSExt(builder, EmitWindowsReadFile(state, fileHandle, byteSlot,
                 LlvmApi.ConstInt(state.I32, 1, 0), bytesReadSlot, prefix + "_read_call"), state.I64, prefix + "_read_i64");
 
-        LlvmValueHandle hasByte = LlvmApi.BuildICmp(builder, LlvmIntPredicate.Ne, bytesRead, LlvmApi.ConstInt(state.I64, 0, 0), prefix + "_has_byte");
+        // Linux answers a count, negative for an error; Windows a flag, -1 for success.
+        LlvmIntPredicate readSomething = IsLinuxFlavor(state.Flavor) ? LlvmIntPredicate.Sgt : LlvmIntPredicate.Ne;
+        LlvmValueHandle hasByte = LlvmApi.BuildICmp(builder, readSomething, bytesRead, LlvmApi.ConstInt(state.I64, 0, 0), prefix + "_has_byte");
         LlvmApi.BuildCondBr(builder, hasByte, inspectBlock, eofBlock);
 
         LlvmApi.PositionBuilderAtEnd(builder, inspectBlock);
