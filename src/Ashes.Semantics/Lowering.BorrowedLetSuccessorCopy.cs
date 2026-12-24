@@ -69,6 +69,55 @@ public sealed partial class Lowering
         }
     }
 
+    // The cell is itself bound by a `let` and handed on by name (`let t = tx(i) in let r = Hold(t)(given
+    // (j) -> t + tx(j)) in loop(i - 1)(r)`): the copy knows of each child whether it released it
+    // (NamedSuccessorBorrowsChild). Where it released none of those the cell reads out of a slot, no
+    // store of a binding into the cell needs a reference. A cell some of whose bindings were released
+    // keeps the retains of all (GRC_NO_BORROWEDLETNAMEDSUCCESSORCOPY).
+    private void NoteBorrowedLetNamedSuccessorCopy(int sourceTemp, TypeRef.TNamedType named, Expr? sourceExpression)
+    {
+        if (!BorrowedLetSuccessorCopyEnabled
+            || Environment.GetEnvironmentVariable("GRC_NO_BORROWEDLETNAMEDSUCCESSORCOPY") is not null
+            || (sourceExpression is not null && TryDescribeConstructorExpression(sourceExpression, out _, out _, out _))
+            || _successorCopyParameterSlots is not { } parameterSlots
+            || !TryCollectSuccessorCells(sourceTemp, parameterSlots, out List<int> cells, countedCallResults: true))
+        {
+            return;
+        }
+
+        foreach (int cell in cells)
+        {
+            if (DefinitionOf(cell) is not IrInst.AllocAdt { RuntimeManaged: false, Tag: var tag }
+                || named.Symbol.Constructors.FirstOrDefault(candidate => GetConstructorTag(candidate) == tag) is not { } constructor)
+            {
+                continue;
+            }
+
+            List<OrdinaryHeapLayoutChild> bindings =
+            [
+                .. GetOwnedOrdinaryHeapChildren(named, constructor)
+                    .Where(child => ConstructionFieldSource(cell, child.Index) is int stored && IsReadOfSlot(stored)),
+            ];
+            if (bindings.Count > 0 && bindings.TrueForAll(child => LeftToItsBinding(sourceTemp, constructor, child)))
+            {
+                NameCellCopiedWithoutRelease(cell);
+            }
+        }
+    }
+
+    // The releases are noted by the field alone, and each constructor of the type has its own.
+    private bool LeftToItsBinding(int sourceTemp, ConstructorSymbol constructor, OrdinaryHeapLayoutChild child)
+        => !_childrenReleasedBySuccessorCopy.Contains((TempNoteScopeKey, sourceTemp, child.Index))
+            || NamedSuccessorBorrowsChild(sourceTemp, constructor, child.Index, child.Type);
+
+    private bool IsReadOfSlot(int temp)
+        => DefinitionOf(temp) switch
+        {
+            IrInst.LoadLocal => true,
+            IrInst.Borrow borrow => IsReadOfSlot(borrow.SourceTemp),
+            _ => false,
+        };
+
     // Called once an arena constructor is copied as the head of a counted list cell, before the
     // retains its construction took are released: a cell that stored borrowed bindings, and no
     // retained value or cell of its own beside them, has none.
