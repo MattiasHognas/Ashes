@@ -16248,8 +16248,20 @@ public sealed partial class Lowering
             && runtimeManagedResultFlagTemp >= 0
             && callResultCopyKind == CopyOutKind.Shallow
             && !CanArenaReset(callResultType);
-        return shallowCopySevers ? runtimeManagedResultFlagTemp : -1;
+        return shallowCopySevers || ScalarListCopySevers(callResultType, callResultCopyKind, resultSkipsCopy)
+            ? runtimeManagedResultFlagTemp
+            : -1;
     }
+
+    // A list of scalars copied out cell by cell shares nothing with an argument, as one whose heads
+    // are copied: a list of `(Int, List(Int))` handed to a function that answers a `List(Int)` is
+    // released with its pairs, although the result's type could be a pair's own list.
+    private bool ScalarListCopySevers(TypeRef callResultType, CopyOutKind callResultCopyKind, bool resultSkipsCopy)
+        => Environment.GetEnvironmentVariable("GRC_NO_SCALARLISTCOPYPARTS") is null
+            && !resultSkipsCopy
+            && callResultCopyKind == CopyOutKind.List
+            && Prune(callResultType) is TypeRef.TList list
+            && CanArenaReset(Prune(list.Element));
 
     // A result normalized into an owned value on both of its branches holds a handed-over argument
     // only as itself, so it severs every other reference, and the release is guarded by the result.
