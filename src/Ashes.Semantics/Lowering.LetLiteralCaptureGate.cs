@@ -205,24 +205,29 @@ public sealed partial class Lowering
     private bool IsSoundLetLiteral(LetLiteralKey definition)
         => IsSoundLetLiteral(definition, []);
 
-    // A let reached again while its soundness is being decided is taken as unsound.
-    private bool IsSoundLetLiteral(LetLiteralKey definition, HashSet<LetLiteralKey> deciding)
+    // Each let is decided once: a chain of functions, each calling the two before it, reaches its
+    // first one along more paths than anyone can walk. A let reached again while its soundness is
+    // being decided is taken as unsound, and it is: it captures itself, whichever let was asked first.
+    private bool IsSoundLetLiteral(LetLiteralKey definition, Dictionary<LetLiteralKey, bool> decided)
     {
-        if (_letLiteralUnknownLets.Contains(definition)
-            || !_letLiteralClosureLabels.TryGetValue(definition, out HashSet<string>? labels)
-            || labels.Count == 0
-            || !deciding.Add(definition))
+        if (!decided.TryAdd(definition, false))
         {
-            return false;
+            return decided[definition];
         }
 
-        bool sound = labels.All(label => IsSelfContainedClosureLabel(label, deciding)
-            && (!_arenaClosureTwinLabels.TryGetValue(label, out string? twin) || twin is null || IsSelfContainedClosureLabel(twin, deciding)));
-        deciding.Remove(definition);
-        return sound;
+        if (!_letLiteralUnknownLets.Contains(definition)
+            && _letLiteralClosureLabels.TryGetValue(definition, out HashSet<string>? labels)
+            && labels.Count > 0
+            && labels.All(label => IsSelfContainedClosureLabel(label, decided)
+                && (!_arenaClosureTwinLabels.TryGetValue(label, out string? twin) || twin is null || IsSelfContainedClosureLabel(twin, decided))))
+        {
+            decided[definition] = true;
+        }
+
+        return decided[definition];
     }
 
-    private bool IsSelfContainedClosureLabel(string label, HashSet<LetLiteralKey> deciding)
+    private bool IsSelfContainedClosureLabel(string label, Dictionary<LetLiteralKey, bool> decided)
     {
         if (!_closureLayoutsByLabel.TryGetValue(label, out (IReadOnlyList<string> Captures, int Records) layout) || layout.Records != 0)
         {
@@ -234,11 +239,14 @@ public sealed partial class Lowering
                 && _closureLabelCapturesNoClosure.GetValueOrDefault(label)
                 && !AppliedResultMayBorrowEnvironment(label)
                 && (!_closureLabelCapturedLetLiterals.TryGetValue(label, out HashSet<LetLiteralKey>? captured)
-                    || captured.All(let => IsSoundLetLiteral(let, deciding))));
+                    || captured.All(let => IsSoundLetLiteral(let, decided))));
     }
 
     private HashSet<LetLiteralKey> SoundLetLiterals()
-        => [.. _letLiteralClosureLabels.Keys.Where(IsSoundLetLiteral)];
+    {
+        Dictionary<LetLiteralKey, bool> decided = [];
+        return [.. _letLiteralClosureLabels.Keys.Where(definition => IsSoundLetLiteral(definition, decided))];
+    }
 
     // Whether a capture this lowering asked about is bound to a let it found sound: only then can a
     // second lowering rely on a let, and with no function type to admit either, it would lower the
