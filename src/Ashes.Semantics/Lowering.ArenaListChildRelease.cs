@@ -27,12 +27,6 @@ public sealed partial class Lowering
         => Environment.GetEnvironmentVariable("GRC_NO_ARENALISTSLOTOWNEDHEAD") is null
             && IsFreshHeadOwnedBySlot(head);
 
-    // The walk is emitted while the function's deferred back edges are spliced in, under a fresh
-    // temp table, so a body that noted such a head keeps its key for the splice to read the note.
-    private bool BodyNotedSlotOwnedHeads(object bodyKey)
-        => Environment.GetEnvironmentVariable("GRC_NO_ARENALISTSLOTOWNEDHEAD") is null
-            && _freshHeadsOwnedBySlot.ContainsKey(bodyKey);
-
     // A retain whose value is a loop parameter or data read out of one.
     private bool IsOwnedRetainOfParameterData(int stored, HashSet<int> parameterSlots)
     {
