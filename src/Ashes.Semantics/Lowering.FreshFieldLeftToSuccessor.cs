@@ -14,11 +14,22 @@ namespace Ashes.Semantics;
 /// </summary>
 public sealed partial class Lowering
 {
+    // The body of a task has no list to keep the value on, unless it is the loop of an async
+    // `let recursive` helper under the contract (`match await sleep(0) with | Ok(_) -> let r =
+    // Rec(tx(i))([]) in go(i - 1)(r)(given (j) -> j + size(r))`): the list is an owned slot of the
+    // coroutine, saved across the await as a word of its frame, released behind the loop's result
+    // or by the frame's dropper (GRC_NO_SUSPENDINGLOOPFIELDKEPT).
+    private bool TaskBodyKeepsNoOwnerList
+        => _inCoroutineBody
+            && !(_asyncBodyContract
+                && _tcoCtx is { CoroutineLoopFollowsContract: true }
+                && Environment.GetEnvironmentVariable("GRC_NO_SUSPENDINGLOOPFIELDKEPT") is null);
+
     private void KeepFreshFieldLeftToSuccessor(int ownedSlot, int predecessorSlot, TypeRef fieldType, int valueTemp)
     {
         if (Environment.GetEnvironmentVariable("GRC_NO_FRESHFIELDLEFTTOSUCCESSOR") is not null
             || !GeneralRcEnabled
-            || _inCoroutineBody
+            || TaskBodyKeepsNoOwnerList
             || predecessorSlot >= 0
             || (_tcoCtx ?? _generalRcBackEdgeLoop) is null
             || fieldType is TypeRef.TFun
