@@ -16791,7 +16791,7 @@ public sealed partial class Lowering
         EndCallArgumentRetains(previousRetainCollection);
         TakeLetBoundLiteralHeldRetains(rootExpr, collectedArgs[i], argTemp);
         NoteUnreachedArgumentCellRetains(rootExpr, SummaryParameterIndex(collectedArgs, i), argTemp, argumentRequest.TransfersRuntimeManagedChildren);
-        if (argumentRequest.TransfersRuntimeManagedChildren)
+        if (argumentRequest.TransfersRuntimeManagedChildren || UnknownCalleeAnswersDeclinedClosure(rootExpr, funType, collectedArgs.Count - i))
         {
             // The reference an arena alias passed to the call takes of each owner it borrows is
             // kept for the call, or in an owned slot released once nothing the function keeps
