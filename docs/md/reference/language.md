@@ -2632,7 +2632,8 @@ all may be read, and each is closed by its own binding. Closing `chosen`, or han
 for `first` and `second` as it does for the file behind `let chosen = first`; the one that was not
 chosen is still closed by its own binding. Closing or storing `chosen` behind a close or a store of one of
 them is accepted, as it may be the other one; `Ashes.IO.File.close(chosen)` closes nothing and answers
-`Error` when it is the one that was closed or stored. It is refused when every resource `chosen` may be was
+`Error` when it is the one that was closed or stored, and an aggregate storing it then, or a function
+closing it, gets a closed file. It is refused when every resource `chosen` may be was
 closed or stored.
 
 The same holds for a call of a function that answers a resource from outside itself (`let pick n = first`,

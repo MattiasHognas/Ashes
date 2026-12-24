@@ -72,7 +72,8 @@ public sealed partial class Lowering
                     _released[info] = release;
                 }
 
-                if (info.ReleasedPerhaps)
+                info.ReleasedUnproven |= info.CertainlyReleasedIn is null;
+                if (info.ReleasedPerhaps || info.ReleasedUnproven)
                 {
                     _releasedPerhaps.Add(info);
                 }

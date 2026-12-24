@@ -80,6 +80,11 @@ public sealed partial class Lowering
             MarkResourceArgMoved(read);
         }
 
+        if (_readsHandedToNewOwner.Remove(read))
+        {
+            return (HandleUnlessReleased(read, name, lowered.Item1, lowered.Item2), lowered.Item2);
+        }
+
         return lowered;
     }
 }

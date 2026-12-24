@@ -141,15 +141,7 @@ public sealed partial class Lowering
         int resultSlot = NewLocal();
         string closedLabel = NewLabel("resource_closed_already");
         string doneLabel = NewLabel("resource_close_done");
-        foreach (OwnershipInfo owner in released)
-        {
-            int ownerTemp = NewTemp();
-            Emit(new IrInst.LoadLocal(ownerTemp, owner.Slot));
-            int otherTemp = NewTemp();
-            Emit(new IrInst.CmpIntNe(otherTemp, handleTemp, ownerTemp));
-            Emit(new IrInst.JumpIfFalse(otherTemp, closedLabel));
-        }
-
+        EmitJumpWhenReleased(handleTemp, released, closedLabel);
         Emit(new IrInst.StoreLocal(resultSlot, close()));
         Emit(new IrInst.Jump(doneLabel));
         Emit(new IrInst.Label(closedLabel));

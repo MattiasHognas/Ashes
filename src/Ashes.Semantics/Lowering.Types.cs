@@ -1103,6 +1103,11 @@ public sealed partial class Lowering
         public bool ReleasedPerhaps { get; set; }
 
         /// <summary>
+        /// True when a branch gave the resource to a call that is not proven to close or keep it.
+        /// </summary>
+        public bool ReleasedUnproven { get; set; }
+
+        /// <summary>
         /// The name of the keeper bound beside a resource that a function literal captures: a
         /// reference-counted cell whose last release closes the resource.
         /// </summary>

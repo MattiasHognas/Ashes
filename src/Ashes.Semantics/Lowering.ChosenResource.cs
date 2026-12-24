@@ -46,6 +46,11 @@ public sealed partial class Lowering
     // The taker certainly closes it when it is an aggregate or a close, and may not when it is a call.
     private void HandOverChosenResource(Expr value, bool certainly = true)
     {
+        if (certainly && value is Expr.Var)
+        {
+            _readsHandedToNewOwner.Add(value);
+        }
+
         if (ResourcesChosenBy(value) is not { } choice)
         {
             return;
