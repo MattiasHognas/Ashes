@@ -52,6 +52,7 @@ public sealed partial class Lowering
         }
 
         int elementSlot = -1;
+        int parkedSlot = -1;
         foreach (GeneralRcOwnedSlot owned in _generalRcOwnedSlots.Where(owned => !owned.Predecessor
             && owned.Binders is not { Count: > 0 }
             && results.TryGetValue(owned.Slot, out int resultTemp)
@@ -61,9 +62,10 @@ public sealed partial class Lowering
             {
                 elementSlot = NewLocal();
                 Emit(new IrInst.StoreLocal(elementSlot, element.Temp));
+                parkedSlot = NewParkedClosureSlot();
             }
 
-            EmitSettledClosureHandOver(owned.Slot, elementSlot, element.Temp, function);
+            EmitSettledClosureHandOver(owned.Slot, elementSlot, element.Temp, function, parkedSlot);
         }
 
         if (elementSlot < 0)
@@ -73,6 +75,7 @@ public sealed partial class Lowering
 
         int settledTemp = NewTemp();
         Emit(new IrInst.LoadLocal(settledTemp, elementSlot));
+        NoteParkedClosureSlot(settledTemp, parkedSlot);
         return CreateLoweredValue(settledTemp, element.Type);
     }
 
@@ -95,7 +98,7 @@ public sealed partial class Lowering
         }
     }
 
-    private void EmitSettledClosureHandOver(int ownedSlot, int elementSlot, int elementTemp, TypeRef.TFun function)
+    private void EmitSettledClosureHandOver(int ownedSlot, int elementSlot, int elementTemp, TypeRef.TFun function, int parkedSlot)
     {
         string otherLabel = NewLabel("inline_closure_not_handed_over");
         int keptTemp = NewTemp();
@@ -103,7 +106,7 @@ public sealed partial class Lowering
         int sameTemp = NewTemp();
         Emit(new IrInst.CmpIntEq(sameTemp, keptTemp, elementTemp));
         Emit(new IrInst.JumpIfFalse(sameTemp, otherLabel));
-        Emit(new IrInst.StoreLocal(elementSlot, EmitFreshClosureArenaCopy(elementTemp, function)));
+        Emit(new IrInst.StoreLocal(elementSlot, EmitFreshClosureArenaCopy(elementTemp, function, parkedSlot: parkedSlot)));
         int zeroTemp = NewTemp();
         Emit(new IrInst.LoadConstInt(zeroTemp, 0));
         Emit(new IrInst.StoreLocal(ownedSlot, zeroTemp));
