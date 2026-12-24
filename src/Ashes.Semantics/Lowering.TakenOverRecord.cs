@@ -471,29 +471,41 @@ public sealed partial class Lowering
             && FuncKeyOfLoweringLabel(settle.EnclosingLabels[0]) is null
             && !(_maFuncs.TryGetValue(enclosing, out var info) && EvaluatesInItsOwnBody(info.Body, settle.Call));
 
-    // Whether the body evaluates the expression itself rather than a function literal in it.
-    private static bool EvaluatesInItsOwnBody(Expr body, Expr sought)
+    // The calls each function's body evaluates itself, by the body, those of the function literals in
+    // it left out.
+    private readonly Dictionary<Expr, HashSet<Expr>> _callsOfOwnBody = new(ReferenceEqualityComparer.Instance);
+
+    // Whether the body evaluates the call itself rather than a function literal in it: also in a let's
+    // value, an arm, or an argument (GRC_NO_SETTLEBEHINDBINDINGFORMS looks through operators and
+    // aggregates only, and took every let of a function with two parameters for one of a nested function).
+    private bool EvaluatesInItsOwnBody(Expr body, Expr.Call sought)
     {
-        Stack<Expr> pending = new([body]);
-        while (pending.TryPop(out Expr? expression))
+        if (!_callsOfOwnBody.TryGetValue(body, out HashSet<Expr>? calls))
         {
-            if (ReferenceEquals(expression, sought))
+            calls = new HashSet<Expr>(ReferenceEqualityComparer.Instance);
+            _callsOfOwnBody[body] = calls;
+            bool throughBindingForms = Environment.GetEnvironmentVariable("GRC_NO_SETTLEBEHINDBINDINGFORMS") is null;
+            Stack<Expr> pending = new([body]);
+            while (pending.TryPop(out Expr? expression))
             {
-                return true;
-            }
+                if (expression is Expr.Call)
+                {
+                    _ = calls.Add(expression);
+                }
 
-            if (expression is Expr.Lambda)
-            {
-                continue;
-            }
+                if (expression is Expr.Lambda)
+                {
+                    continue;
+                }
 
-            foreach (Expr child in EnumerateChildren(expression))
-            {
-                pending.Push(child);
+                foreach (Expr child in throughBindingForms ? BinderScanChildren(expression) : EnumerateChildren(expression))
+                {
+                    pending.Push(child);
+                }
             }
         }
 
-        return false;
+        return calls.Contains(sought);
     }
 
     // Settlements are kept out of the instruction stream, anchored to the instruction they follow, so the
@@ -580,7 +592,7 @@ public sealed partial class Lowering
             return;
         }
 
-        if (LetSettleRunsAtAnchor(settle))
+        if (LetSettleRunsAtAnchor(settle) || LetHolderClosureMissesLet(pendingId, settle))
         {
             EmitTakenOverWalk(arenaTemp, tuple, demotesIntoArena: false);
         }

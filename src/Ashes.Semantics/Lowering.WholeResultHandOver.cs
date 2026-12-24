@@ -592,7 +592,7 @@ public sealed partial class Lowering
 
         int maskTemp = EmitHandOverMaskLoad(request.MaskCellTemp);
         int ownedSlot = NewLocal();
-        int predecessorSlot = SaveGeneralRcOwnedPredecessor(ownedSlot, RequestsClosureHolderResult(resultType) ? resultType : null);
+        int predecessorSlot = SaveGeneralRcOwnedPredecessor(ownedSlot, RequestsClosureHolderResult(resultType) ? resultType : null, movesClosureResult: Prune(resultType) is TypeRef.TFun);
         int zeroTemp = NewTemp();
         Emit(new IrInst.LoadConstInt(zeroTemp, 0));
         Emit(new IrInst.StoreLocal(ownedSlot, zeroTemp));
@@ -628,7 +628,7 @@ public sealed partial class Lowering
         NoteKeptCallResultSlot(owned);
         NoteWrappedOwnFieldSlotRequest(owned, resultTemp, request);
         NoteKeptClosureHolderResult(owned, resultTemp, resultType);
-        RegisterGeneralRcOwnedPredecessor(predecessorSlot, Prune(resultType), owned.Binders, ownedSlot);
+        RegisterClosureResultPredecessor(predecessorSlot, owned);
         KeepClosureTuplePartsHandedOver(resultTemp, resultType, request);
         return resultTemp;
     }

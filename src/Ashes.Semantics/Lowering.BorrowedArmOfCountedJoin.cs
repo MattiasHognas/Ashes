@@ -14,8 +14,16 @@ public sealed partial class Lowering
     private static bool BorrowedArmOfCountedJoinEnabled =>
         Environment.GetEnvironmentVariable("GRC_NO_BORROWEDARMOFCOUNTEDJOIN") is null;
 
-    private bool RetainBorrowedArmsOfCountedJoin(IReadOnlyList<JoinArm> reaching, TypeRef resultType)
+    // An arm that only calls the loop again, behind lets (`if i == 0 then st else let q = Bx(mk(i)) in
+    // go(..)(q)`), never reaches the join, though its value is read back through the lets as an owned
+    // one. The exit beside it is the join's only value and stays the parameter's own: the reference
+    // taken for it was released by nobody, since the function's answer took one more, behind a join
+    // with an exit of another branch (GRC_NO_LOOPINGARMBESIDEBORROWEDARM).
+    private bool RetainBorrowedArmsOfCountedJoin(IReadOnlyList<JoinArm> arms, TypeRef resultType)
     {
+        List<JoinArm> reaching = Environment.GetEnvironmentVariable("GRC_NO_LOOPINGARMBESIDEBORROWEDARM") is null
+            ? [.. arms.Where(ReachesJoin)]
+            : [.. arms];
         if (!BorrowedArmOfCountedJoinEnabled
             || reaching.Count < 2
             || reaching.Any(arm => arm.Store is null)

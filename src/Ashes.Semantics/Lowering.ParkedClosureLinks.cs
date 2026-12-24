@@ -52,6 +52,7 @@ public sealed partial class Lowering
     private void SettleParkedClosureLinksAtReturn(int resultTemp, TypeRef resultType)
     {
         TypeRef pruned = Prune(resultType);
+        DecideClosureResultLinks(pruned);
         bool holdsClosure = TypeMayHoldClosure(pruned);
         if (holdsClosure && pruned is not TypeRef.TFun && !(pruned is TypeRef.TList && OwnsItsClosuresWhenCounted(pruned)))
         {

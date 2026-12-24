@@ -105,6 +105,7 @@ public sealed partial class Lowering
         {
             _generalRcOwnedSlots[^1] = _generalRcOwnedSlots[^1] with { KeptOf = owned.Slot, HandedOwnersOf = -1 };
             _parkedOwnersTiedToTheirSlot.Add(owned);
+            _ = _parkedBorrowLists.Add((_inst, _generalRcOwnedSlots[^1].Slot));
         }
         else if (!insideAnotherValue)
         {
@@ -114,6 +115,17 @@ public sealed partial class Lowering
         Emit(new IrInst.Label(doneLabel));
         return true;
     }
+
+    private readonly HashSet<(List<IrInst> Body, int Slot)> _parkedBorrowLists = [];
+
+    // A loop returning the closure itself (`last(i - 1)(wrapped(given (u) -> joined("")(xs)))`, `joined`
+    // a local function with a trait requirement) kept the list its closure reads, and handed the
+    // caller that asked its other owners only: the last rounds' lists were left behind on every call.
+    // The list holds the references the self calls parked and nothing else, so it goes with them
+    // (GRC_NO_PARKEDBORROWBEHINDCLOSURERESULT).
+    private bool IsParkedBorrowList(GeneralRcOwnedSlot owned)
+        => Environment.GetEnvironmentVariable("GRC_NO_PARKEDBORROWBEHINDCLOSURERESULT") is null
+            && _parkedBorrowLists.Contains((_inst, owned.Slot));
 
     private void TieParkedOwnerToParameters(int ownerTemp, TypeRef type, List<int> parameterSlots)
     {
