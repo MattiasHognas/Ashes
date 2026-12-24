@@ -7635,11 +7635,11 @@ public sealed partial class Lowering
         int abstractElementTmcDeclinesBefore = _abstractElementTmcDeclines, unroutedTypeCopyCallsBefore = _unroutedAbstractTypeCopyCalls;
         int abstractAccumulatorBackEdgesBefore = AbstractAccumulatorBackEdgeCount, abstractCallResultArgumentsBefore = AbstractCallResultArgumentCount;
         PushTraitConstraintScope();
-        (int valTemp, TypeRef valType) valueAndType = LowerLetRecursiveValue(
+        (int valTemp, TypeRef valType) valueAndType = LowerSeeingEveryCall(letRecursive, () => LowerLetRecursiveValue(
             runtimeBinding,
             innerLambda,
             recursiveType,
-            request.WithoutExpectedType(), usesTraitDictionary ? signature : null);
+            request.WithoutExpectedType(), usesTraitDictionary ? signature : null));
         IReadOnlyList<TraitConstraint> inferredRequirements = PopTraitConstraintScope(
             out bool needsLateTraitTypeHint);
         (inferredRequirements, needsLateTraitTypeHint) = NormalizeRecursiveTraitRequirements(
@@ -15731,7 +15731,7 @@ public sealed partial class Lowering
                 return earlyResult;
             }
             tailPosition.Restore();
-            result = WithFinishingCall(call, () => LowerCallFinish(
+            result = OwnAnswerOfCapturedValue(rootExpr, WithFinishingCall(call, () => LowerCallFinish(
                 rootExpr,
                 collectedArgs,
                 request,
@@ -15741,7 +15741,7 @@ public sealed partial class Lowering
                 currentType,
                 consumedRuntimeArguments,
                 runtimeManagedResultFlagTemp,
-                _discardedResultCalls.Contains(call), WithRefreshLetNoted(call, ArenaSuccessorParametersNamingCallResult(call))));
+                _discardedResultCalls.Contains(call), WithRefreshLetNoted(call, ArenaSuccessorParametersNamingCallResult(call)))));
             FinishCallStageClosures(rootExpr, stageClosures, (collectedArgs.Count, rootType), ReceiveKeptOwners(result.Value));
             return CopyResultAheadOfTaskBodyKeptOwners(result.Value, CalleeCompiledResultVerifiedRuntimeManaged(rootExpr, collectedArgs.Count), consumedRuntimeArguments);
         }
