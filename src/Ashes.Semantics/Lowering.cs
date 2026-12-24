@@ -5907,9 +5907,9 @@ public sealed partial class Lowering
     {
         ForgetParameterArenaCopy(lambda, capture);
         ParkArenaCellRetainsForClosureCapture(LookupOwnedValue(capture));
-        if (LookupOwnedValue(capture) is { Type: { } outerType } outerOwner && RetainsOuterFrameCapture(outerOwner, request))
+        if (TryStoreOuterFrameCapture(capture, captureTemp, request, out int outerTemp))
         {
-            return RetainOuterFrameCapture(captureTemp, outerType);
+            return outerTemp;
         }
 
         if (TakesOverMovedCapture(capture, request) && LookupOwnedValue(capture) is { } movedOwner)
@@ -12767,8 +12767,7 @@ public sealed partial class Lowering
             }
             else if (runtimeManagedClosure && owned is { RuntimeManaged: true, Type: not null })
             {
-                TakeOverOrRetainOwnedCapture(owned, ci * 8, request);
-                runtimeManagedCaptures.Add((ci * 8, owned.Type));
+                ClassifyCountedOwnerCapture(captures[ci], owned, ci * 8, request, runtimeManagedCaptures);
             }
             else if (SuccessorClosureParameterCaptureType(captures[ci], request) is { } parameterClosureType)
             {

@@ -11,6 +11,9 @@ public sealed partial class Lowering
     // complete counted copy of an arena one) and its dropper releases it, while the enclosing
     // function keeps releasing its owner (GRC_NO_OUTERFRAMECAPTURERETAIN).
     private bool RetainsOuterFrameCapture(OwnershipInfo? owned, LoweredValueRequest request)
+        => RetainsOuterFrameCapture(owned, partType: null, request);
+
+    private bool RetainsOuterFrameCapture(OwnershipInfo? owned, TypeRef? partType, LoweredValueRequest request)
         => Environment.GetEnvironmentVariable("GRC_NO_OUTERFRAMECAPTURERETAIN") is null
             && request.EmitsRuntime(LoweredValueRuntimeRepresentation.Closure)
             && CanTestRepresentation
@@ -23,9 +26,11 @@ public sealed partial class Lowering
                 Type: { } type,
             }
             && owned.FrameDepth < _lambdaDepth
-            && (Prune(type) is TypeRef.TFun function
-                ? RetainsOuterFrameClosure(function)
-                : !CanArenaReset(Prune(type)) && DeepCopyIsComplete(type));
+            && (partType is not null
+                ? RetainsOuterFramePart(partType)
+                : Prune(type) is TypeRef.TFun function
+                    ? RetainsOuterFrameClosure(function)
+                    : !CanArenaReset(Prune(type)) && DeepCopyIsComplete(type));
 
     // A counted closure an enclosing function owns (`let p = mk(5)`, read by a function whose stage
     // closure captures it) is retained the same way. Taken over instead, the stage's dropper released
@@ -59,7 +64,9 @@ public sealed partial class Lowering
 
         return EmitReferenceOrCopy(
             captureTemp,
-            () => EmitRuntimeManagedTcoDeepCopyByCopy(captureTemp, Prune(type), releaseAdtSourceChildren: false, sourceExpression: null));
+            () => IsRetainedByReferenceOnly(Prune(type))
+                ? captureTemp
+                : EmitRuntimeManagedTcoDeepCopyByCopy(captureTemp, Prune(type), releaseAdtSourceChildren: false, sourceExpression: null));
     }
 }
 
@@ -94,7 +101,8 @@ public sealed partial class Lowering
                 continue;
             }
 
-            bool retained = RetainsOuterFrameCapture(owned, request);
+            TypeRef? partType = OuterFramePartType(capture, owned);
+            bool retained = RetainsOuterFrameCapture(owned, partType, request) || (partType is not null && CanArenaReset(partType));
             retainsOrCopiesEveryCapture &= retained;
             ownsEveryCapture &= retained;
             if (retained)
