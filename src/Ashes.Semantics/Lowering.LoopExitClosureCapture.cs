@@ -306,6 +306,7 @@ public sealed partial class Lowering
         }
 
         AddDemotedClosureCaptures(independentTemps);
+        AddTextsClosuresAnswered(independentTemps);
 
         // A counted parameter holds references of its own: what an earlier iteration built its value
         // from is no part of the result.
@@ -337,6 +338,24 @@ public sealed partial class Lowering
     private bool IsTextCallResultOwned(int resultTemp)
         => Environment.GetEnvironmentVariable("GRC_NO_LOOPEXITTEXTCALLRESULT") is null
             && _inst.Exists(instruction => instruction is IrInst.CopyOutArena { RuntimeManaged: true, StaticSizeBytes: -1, DeferredElementType: null } copy && copy.SrcTemp == resultTemp);
+
+    // Such a text handed to a call whose result the exit answers (`cl(st(Unit))`) leads that call's
+    // result to the text alone, not to the closure that answered it (GRC_NO_LOOPEXITTEXTBEHINDCALL).
+    private void AddTextsClosuresAnswered(HashSet<int> independentTemps)
+    {
+        if (Environment.GetEnvironmentVariable("GRC_NO_LOOPEXITTEXTBEHINDCALL") is not null)
+        {
+            return;
+        }
+
+        foreach (IrInst instruction in _inst)
+        {
+            if (instruction is IrInst.CallClosure call && IsTextCallResultOwned(call.Target))
+            {
+                independentTemps.Add(call.Target);
+            }
+        }
+    }
 
     // A counted closure parameter an arena closure captures (`go(i - 1)(next)(given (u) -> a(u) + w(u))`
     // beside a declining thunk) is stored as its arena copy, or with a reference of its own when its
