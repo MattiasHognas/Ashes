@@ -24,7 +24,7 @@ public sealed partial class Lowering
     private void AddKeptResultSuccessorPositions(GeneralRcOwnedSlot kept, int ownedSlot, int[] parameterSlots, HashSet<int> positions)
     {
         if (!KeptResultSuccessorPositionsEnabled
-            || !(RequestsClosureHolderResult(kept.Type) || IsKeptClosureTuple(kept.Type) || (KeptClosureSuccessorPositionsEnabled && Prune(kept.Type) is TypeRef.TFun)))
+            || !(IsKeptBesideItsValue(kept.Type) || (KeptClosureSuccessorPositionsEnabled && Prune(kept.Type) is TypeRef.TFun)))
         {
             return;
         }
@@ -56,6 +56,17 @@ public sealed partial class Lowering
         }
     }
 
+    // The types whose result goes to its slot beside the value the loop uses. One of them is a type
+    // with a part still open where the call is made, kept as a cell of a constructor it can release
+    // (`keep(i - 1)(failed(i) :: acc)`, `failed` a local function answering `Error(..)` of a
+    // `Result(Err, a)`): the next round but one freed the cells the list of the loop held, and the
+    // list read as empty (GRC_NO_KEPTWRAPPEDRESULTSUCCESSORPOSITIONS).
+    private bool IsKeptBesideItsValue(TypeRef type)
+        => RequestsClosureHolderResult(type)
+            || IsKeptClosureTuple(type)
+            || (Environment.GetEnvironmentVariable("GRC_NO_KEPTWRAPPEDRESULTSUCCESSORPOSITIONS") is null
+                && TakesWrappedOwnFieldResult(type));
+
     // `collect(i + 1)(n)(keepArg(own(i))(k) :: acc)`, `keepArg r n = r`: a call's result of a type
     // with a function field goes to its owned slot only when the callee says it handed it over.
     // Otherwise it is an arena value that may be the argument itself, so the slot does not prove
@@ -70,7 +81,7 @@ public sealed partial class Lowering
         }
 
         HashSet<int> slots = [.. loopSlots
-            .Where(owned => !owned.Predecessor && (RequestsClosureHolderResult(owned.Type) || IsKeptClosureTuple(owned.Type)))
+            .Where(owned => !owned.Predecessor && IsKeptBesideItsValue(owned.Type))
             .Select(owned => owned.Slot)];
         return slots.Count == 0
             ? []
@@ -104,7 +115,7 @@ public sealed partial class Lowering
     // naming the parameter, and the back edge released the value while the tuple built from that
     // name still held it (<c>GRC_NO_HOLDINGPARAMETERPARTS</c>).
     private HashSet<string> WithPartsOfHoldingParameters(GeneralRcOwnedSlot predecessor, HashSet<string> named, Expr body, List<string> parameters, FlowCallPolicy policy)
-        => HoldingParameterPartsEnabled && (RequestsClosureHolderResult(predecessor.Type) || IsKeptClosureTuple(predecessor.Type))
+        => HoldingParameterPartsEnabled && IsKeptBesideItsValue(predecessor.Type)
             ? CollectDerivedNames(body, named, parameters, policy)
             : named;
 

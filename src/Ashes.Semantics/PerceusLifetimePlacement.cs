@@ -188,8 +188,11 @@ internal static partial class PerceusLifetimePlacement
         // retains one for it exactly as a runtime-managed cell's store does.
         ArenaCellRetain retain = ClassifyArenaCells(instructions, blocks, region, ownerSlot, ownerAliases, borrowedArgumentCalls, out int escapeLoad);
         HashSet<int> borrowingArenaCells = retain == ArenaCellRetain.Borrow ? arenaAdtCells : SuccessorCellsCopiedWithoutRelease(instructions, borrowedArgumentCalls);
-        HashSet<int> liveAliases = borrowingArenaCells.Count > 0
-            ? WithBorrowingCellFieldReads(instructions, blocks, region, ownerAliases, borrowingArenaCells)
+        HashSet<int> readBackCells = retain == ArenaCellRetain.Borrow
+            ? arenaAdtCells
+            : WithCellsReachingTheOwner(instructions, blocks, region, ownerSlot, ownerAliases, arenaAdtCells, borrowingArenaCells);
+        HashSet<int> liveAliases = readBackCells.Count > 0
+            ? WithBorrowingCellFieldReads(instructions, blocks, region, ownerAliases, readBackCells)
             : ownerAliases;
         foreach (int blockIndex in region)
         {
