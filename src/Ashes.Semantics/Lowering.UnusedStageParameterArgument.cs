@@ -63,7 +63,39 @@ public sealed partial class Lowering
 
         string parameter = parameters[argumentIndex];
         return parameters.Count(name => string.Equals(name, parameter, StringComparison.Ordinal)) == 1
-            && !FreeVars(GetInnermostBody(lambda), []).Contains(parameter);
+            && !FreeVars(GetInnermostBody(lambda), []).Contains(parameter)
+            && !(FieldReadNamesParameterEnabled && ReadsFieldOf(GetInnermostBody(lambda), parameter));
+    }
+
+    // A field read off a parameter (`x.name`) names it. The free-variable walk takes the record of a
+    // field read for a variable only where a scope binds it, which holds inside the callee and not at
+    // the call asking here: a function that answered with `Run(name = x.name, go = x.go, jobs = [])`
+    // passed for one that never reads `x`, and the caller released the fields the result holds
+    // (GRC_NO_FIELDREADNAMESPARAMETER).
+    private static bool FieldReadNamesParameterEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_FIELDREADNAMESPARAMETER") is null;
+
+    private static bool ReadsFieldOf(Expr root, string name)
+    {
+        Stack<Expr> pending = new();
+        pending.Push(root);
+        while (pending.Count > 0)
+        {
+            Expr expression = pending.Pop();
+            if (expression is Expr.QualifiedVar read
+                && (string.Equals(read.Module, name, StringComparison.Ordinal)
+                    || read.Module.StartsWith(name + ".", StringComparison.Ordinal)))
+            {
+                return true;
+            }
+
+            foreach (Expr child in BinderScanChildren(expression))
+            {
+                pending.Push(child);
+            }
+        }
+
+        return false;
     }
 
     // The function a call routed to a copy compiled for its element types was written to call, by the
