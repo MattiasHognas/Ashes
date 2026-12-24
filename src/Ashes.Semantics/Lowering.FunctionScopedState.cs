@@ -23,7 +23,8 @@ public sealed partial class Lowering
         bool ElementEvidenceArenaCell,
         int BackEdgeArgumentSlot,
         (TcoContext Loop, int Slot)? TcoArgumentDestination,
-        (string Name, int Slot, int ResvStart, int ResvEnd)? AffineAppendContext);
+        (string Name, int Slot, int ResvStart, int ResvEnd)? AffineAppendContext,
+        ExpressionPosition Position);
 
     // The accumulator a self call's argument appends to is known by its name and its slot in the
     // function making the call. A type copy lowered inside that argument (`total(i - 1)(acc +
@@ -57,7 +58,8 @@ public sealed partial class Lowering
             _elementEvidenceArenaCell,
             _loweringTcoBackEdgeArgumentSlot,
             _tcoArgumentDestination,
-            _affineAppendCtx);
+            _affineAppendCtx,
+            EnterNestedBodyPosition());
         _tcoArgumentDestination = NestedBodyDestinationCleared ? null : _tcoArgumentDestination;
         _affineAppendCtx = FunctionScopedAppendEnabled ? null : _affineAppendCtx;
         _reuseTokenFieldBindings = [];
@@ -86,6 +88,7 @@ public sealed partial class Lowering
         _loweringTcoBackEdgeArgumentSlot = saved.BackEdgeArgumentSlot;
         _tcoArgumentDestination = saved.TcoArgumentDestination;
         _affineAppendCtx = saved.AffineAppendContext;
+        SetExpressionPosition(saved.Position);
     }
 
     // Sets the instruction list and the temp ownership table aside for a body emitted in isolation.

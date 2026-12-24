@@ -16,4 +16,33 @@ public sealed partial class Lowering
             && _backEdgeArgumentPosition is null
             && _tcoArgumentDestination is null
             && _callArgumentRetainFrame is null;
+
+    // The same in a tuple the loop answers (`match (mk(n), b) with | (f, g) -> if n <= 0 then (f, g)
+    // else ..`): the other parts become arena copies once their owner is placed, and a closure of a
+    // type the closure data gate declines has no such copy. Its duplicate goes to an owned slot
+    // (GRC_NO_LOOPRESULTTUPLEMATCHEDCLOSURE).
+    private void KeepMatchedClosuresOfLoopResultTuple(
+        List<(int Temp, TypeRef Type)> duplicates,
+        bool runtimeManaged,
+        bool tailPosition,
+        bool copiedSuccessor)
+    {
+        if (runtimeManaged
+            || copiedSuccessor
+            || !BuildsLoopResultAggregate(tailPosition)
+            || Environment.GetEnvironmentVariable("GRC_NO_LOOPRESULTTUPLEMATCHEDCLOSURE") is not null)
+        {
+            return;
+        }
+
+        foreach ((int temp, TypeRef type) in duplicates)
+        {
+            if (DeclinedClosedFunctionType(type) is { } function
+                && IsArenaCellPatternOwnerMarker(temp)
+                && !_handedOverMarkerSlots.Exists(marker => marker.MarkerTemp == temp && ReferenceEquals(marker.Body, _inst)))
+            {
+                HandArenaCellMarkerToOwnedSlot(temp, function);
+            }
+        }
+    }
 }
