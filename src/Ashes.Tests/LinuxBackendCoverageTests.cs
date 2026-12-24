@@ -2908,6 +2908,28 @@ public sealed class LinuxBackendCoverageTests
     }
 
     [Test]
+    public async Task Linux_backend_loop_rebinding_its_closure_parameters_name_in_one_arm_memory_should_stay_below_ceiling()
+    {
+        if (!OperatingSystem.IsLinux())
+        {
+            return;
+        }
+
+        // One arm matches a new closure under the parameter's name and hands that on, the other hands
+        // the parameter on. Both were taken for the parameter, so no back edge cut what the rounds
+        // parked: 64 MB at 80,000 rounds.
+        int[] roundCounts = [20_000, 40_000, 80_000];
+        List<MemoryExecutionResult> samples = new(roundCounts.Length);
+        foreach (int rounds in roundCounts)
+        {
+            IrProgram ir = LowerProgram(BuildLoopRebindingItsClosureParameterProgram(rounds));
+            samples.Add(await CompileRunWithLinuxLlvmPeakRssAsync(ir).ConfigureAwait(false));
+        }
+
+        AssertMemorySamplesBelowCeiling("loop rebinding its closure parameter's name", samples, maxRssKb: 24_000);
+    }
+
+    [Test]
     public async Task Linux_backend_records_of_one_text_and_a_closure_over_it_memory_should_plateau()
     {
         if (!OperatingSystem.IsLinux())
@@ -15096,6 +15118,45 @@ public sealed class LinuxBackendCoverageTests
                         | _ -> loop(i + 1)(n)(st)(acc)
 
             Ashes.IO.print(Ashes.Text.fromInt(Ashes.Text.byteLength(showAll(loop(0)({{rounds}})(mk(900))([])))))
+            """;
+
+    private static string BuildLoopRebindingItsClosureParameterProgram(int rounds)
+        => $$"""
+            let tx i = "t" + Ashes.Text.fromInt(i)
+
+            let cl s = given (u: Unit) -> s
+
+            let mk i =
+                if i % 4 == 3
+                then []
+                else [cl(tx(i)), cl(tx(i + 9))]
+
+            let recursive size (v: List(Unit -> Str)) =
+                match v with
+                    | [] -> 0
+                    | f :: rest -> Ashes.Text.byteLength(f(Unit)) + size(rest)
+
+            let mks i =
+                if i % 4 == 3
+                then []
+                else [mk(i), mk(i + 100), mk(i + 200)]
+
+            let part (x: List(Unit -> Str)) =
+                match x with
+                    | f :: _ -> [given (u: Unit) -> f(Unit) + "."]
+                    | [] -> []
+
+            let recursive loop i n (k: Unit -> Str) st sum =
+                if i == n
+                then sum + size(st) + Ashes.Text.byteLength(k(Unit))
+                else
+                    let s = sum + size(st) + Ashes.Text.byteLength(k(Unit))
+                    in
+                        match mks(i) with
+                            | (k :: _) :: x :: _ -> loop(i + 1)(n)(k)(part(x))(s)
+                            | _ -> loop(i + 1)(n)(k)([k])(s)
+
+            Ashes.IO.print(Ashes.Text.fromInt(loop(0)({{rounds}})(cl(tx(5)))(mk(900))(0)))
             """;
 
     private static string BuildRecordsOfOneTextProgram(int records)

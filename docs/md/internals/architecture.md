@@ -1779,7 +1779,9 @@ operation gives no bound and the list is kept. A parameter a back edge hands on
 by its own name holds what it held: that is no flow, and such an edge is not
 counted, so the bound is in back edges that hand no holding parameter on and the
 lists are cut at those (`GRC_NO_HANDEDONPARAMETERSTAYS=1` takes it for a flow
-again). A parameter every back edge hands on as it is holds the value the loop
+again). The scope of the self-call decides whether the name is the parameter: a new
+value a match or a let bound to the same name replaces it, and the edge is
+counted (`GRC_NO_REBOUNDPARAMETERNAMEISNEW=1`). A parameter every back edge hands on as it is holds the value the loop
 was entered with and nothing a round made, so it is no holder at all
 (`GRC_NO_UNCHANGEDPARAMETERHOLDSNOROUNDSVALUE=1`). A parameter placed
 reference-counted whose type is admitted whole owns every value it points to,
@@ -1800,6 +1802,10 @@ may name a part of a value the round itself owns: the round's reference to the
 value is then released at that back edge, where every successor able to hold a
 part of it is found at run time to own its captures
 (`GRC_NO_SUCCESSORCLOSUREOVERROUNDVALUE=1`).
+(`GRC_NO_SUCCESSORCLOSUREBESIDEREPLACEDPARAMETER=1`). A closure whose copy would
+not own its environment stays in the arena, and the old value it reads is kept by
+a reference on a list of the kind described above
+(`GRC_NO_REPLACEDPARAMETERBEHINDARENACLOSURE=1`).
 
 One body stays with the older rules: one that completes without suspending. It
 is lowered inside the function creating the task, keeps every value in the

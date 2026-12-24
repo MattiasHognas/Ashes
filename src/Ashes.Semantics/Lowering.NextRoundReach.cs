@@ -152,9 +152,7 @@ public sealed partial class Lowering
 
             HashSet<string> carried = NamesCarrying(tco.ParamNames[from], nodes);
             flows[from].AddRange(Enumerable.Range(0, parameters)
-                .Where(to => holds[to] && edges.Exists(edge =>
-                    !(to == from && HandedOnParameterStaysEnabled && HandsOn(edge, to))
-                    && MentionsAnyName(edge.ArgExpressions[to], carried))));
+                .Where(to => holds[to] && edges.Exists(edge => FlowsAt(edge, from, to, carried, nodes))));
         }
 
         bool[] owns = ParametersOwningWhatTheyHold(tco, edges, holds, flows);
@@ -254,13 +252,52 @@ public sealed partial class Lowering
         => Environment.GetEnvironmentVariable("GRC_NO_UNCHANGEDPARAMETERHOLDSNOROUNDSVALUE") is null
             && edges.TrueForAll(edge => ordinal < edge.PassThrough.Length && edge.PassThrough[ordinal]);
 
-    // Whether the back edge's successor for the parameter is the parameter's own name. A new value
-    // bound to that name (a pattern or a let shadowing the parameter) counts as handed on as
-    // well: the flows into the parameter from what the value was bound from stay, the parameter
-    // keeps its rank, and the edge only skips the cut.
+    // Whether the back edge's successor for the parameter is the parameter itself, by its name.
     private static bool HandsOn(PendingTcoReset edge, int ordinal)
-        => edge.ArgExpressions[ordinal] is Expr.Var handed
-            && string.Equals(handed.Name, edge.Tco.ParamNames[ordinal], StringComparison.Ordinal);
+        => NamesParameter(edge.ArgExpressions[ordinal], edge.Tco, ordinal) && !IsRebound(edge, ordinal);
+
+    private static bool NamesParameter(Expr successor, TcoContext tco, int ordinal)
+        => ordinal < tco.ParamNames.Count
+            && successor is Expr.Var handed
+            && string.Equals(handed.Name, tco.ParamNames[ordinal], StringComparison.Ordinal);
+
+    private static bool IsRebound(PendingTcoReset edge, int ordinal)
+        => ordinal < edge.ReboundParameterName.Length && edge.ReboundParameterName[ordinal];
+
+    // Whether the successor for the parameter is a new value a match or a let bound to the
+    // parameter's name (`match mks(i) with | (k :: _) :: x :: _ -> loop(i + 1)(n)(k)(part(x))`).
+    // Asked in the scope of the self-call. Such an edge replaces the parameter, so it is counted;
+    // taken for one that hands it on, it cut nothing, and where every other edge does hand it on
+    // the loop kept every list whole (<c>GRC_NO_REBOUNDPARAMETERNAMEISNEW</c>).
+    private bool IsReboundParameterName(TcoContext tco, Expr successor, int ordinal)
+        => Environment.GetEnvironmentVariable("GRC_NO_REBOUNDPARAMETERNAMEISNEW") is null
+            && NamesParameter(successor, tco, ordinal)
+            && !(ordinal < tco.ParamSlots.Count
+                && Lookup(((Expr.Var)successor).Name) is Binding.Local local
+                && local.Slot == tco.ParamSlots[ordinal]);
+
+    // Whether the back edge gives the parameter `to` a value that may hold what `from` holds;
+    // `carried` are the names carrying the value of `from`. The parameter's own name bound to a new
+    // value holds the old one only where some binding of that name is made from a carrying one.
+    private static bool FlowsAt(PendingTcoReset edge, int from, int to, HashSet<string> carried, List<Expr> nodes)
+    {
+        if (from == to && NamesParameter(edge.ArgExpressions[to], edge.Tco, to))
+        {
+            return IsRebound(edge, to)
+                ? BindingsOfNameMayCarry(edge.Tco.ParamNames[to], carried, nodes)
+                : !HandedOnParameterStaysEnabled;
+        }
+
+        return MentionsAnyName(edge.ArgExpressions[to], carried);
+    }
+
+    // Whether a let or a match in the loop's body binds the name to a value naming one of `carried`,
+    // or none of them binds it at all, in which case what did is not known.
+    private static bool BindingsOfNameMayCarry(string name, HashSet<string> carried, List<Expr> nodes)
+    {
+        List<Expr> binding = [.. nodes.Where(node => NamesBoundBy(node).Contains(name))];
+        return binding.Count == 0 || binding.Exists(node => BindsCarriedValue(node, carried));
+    }
 
     // Whether a value of the parameter's type can point to a value of `valueType`: it can when a
     // part of it is of a type not known or a function, which holds what it captured whatever its

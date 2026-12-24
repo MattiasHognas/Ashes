@@ -1434,6 +1434,13 @@ public sealed partial class Lowering
         // a reference-counted one took the predecessor over as its last cell's tail.
         public bool[] ConsChainOverParameter { get; init; } = [];
 
+        // Successors named like the parameter they replace that are another value: a match or a let
+        // of the iteration bound the name again.
+        public bool[] ReboundParameterName { get; init; } = [];
+
+        // The lists for old values of replaced parameters an arena closure successor may name.
+        public ReplacedParameterKeep[] ReplacedParameterKeeps { get; init; } = [];
+
         // Successors that are let-bound loop exit cells, whose tail took a reference of its own.
         public bool[] TailOwnedByExitCell { get; init; } = [];
 
@@ -1552,6 +1559,7 @@ public sealed partial class Lowering
     {
         info = TcoBackEdgeRefreshRuntimeManagedParams(info);
         info = CopySuccessorClosuresOverReplacedParameters(info);
+        KeepReplacedParametersBehindArenaClosures(info);
         EmitOwnedClosureParameterBackEdge(info);
         EmitKeptOwnerSlotBackEdge(info);
         ReleaseParkedBeyondReach(info);
@@ -14993,6 +15001,7 @@ public sealed partial class Lowering
                 .Select((argument, index) => ConsChainsGrowAccumulators && index < tco.ParamSlots.Count
                     && tco.ParamFacts[tco.ParamSlots[index]].AffineConsList && IsConsChainOverParameter(tco, argument, index))
                 .ToArray(),
+            ReboundParameterName = collectedArgs.Select((argument, index) => IsReboundParameterName(tco, argument, index)).ToArray(),
             TailOwnedByExitCell = LetBoundExitCellArguments(collectedArgs),
             TransferredRootDrops = [.. _transferredRootDrops],
             LateCopiedHeadTupleDuplicates = TakeLateCopiedHeadTupleDuplicates(tco),
@@ -15010,14 +15019,11 @@ public sealed partial class Lowering
         // more parameters to runtime RC, and an earlier emit would freeze an incomplete ownership set across its reset.
         _transferredRootDrops.Clear();
         int pendingId = _nextTcoResetId++;
-        _pendingTcoResets[pendingId] = resetInfo = resetInfo with { OwnersKeptForSuccessorClosures = TakeOwnersKeptForSuccessorClosures(), SuccessorClosureCellOwners = SuccessorClosureCellOwnersAtBackEdge(resetInfo, tco), FreshCallResultArgs = ParkFreshCallResultSuccessors(tco, newArgTemps, newArgTypes), OwnedCopyOfCallResultArgs = newArgTemps.Select(IsOwnedCopyOfCallResult).ToArray() };
+        _pendingTcoResets[pendingId] = resetInfo = resetInfo with { OwnersKeptForSuccessorClosures = TakeOwnersKeptForSuccessorClosures(), SuccessorClosureCellOwners = SuccessorClosureCellOwnersAtBackEdge(resetInfo, tco), FreshCallResultArgs = ParkFreshCallResultSuccessors(tco, newArgTemps, newArgTypes), OwnedCopyOfCallResultArgs = newArgTemps.Select(IsOwnedCopyOfCallResult).ToArray(), ReplacedParameterKeeps = PlaceReplacedParameterKeeps(tco, newArgTemps, newArgTypes) };
         RecordGeneralRcBackEdgeSlots(pendingId, tco, collectedArgs, newArgTemps, newArgTypes);
         PlaceOwnedClosureLoopParameters(tco, newArgTypes);
         KeepNamedSuccessors(tco, collectedArgs, newArgTemps, newArgTypes);
-        Emit(new IrInst.TcoResetPending(
-            pendingId,
-            PendingTcoResetUsedTemps(resetInfo),
-            PendingTcoResetReadLocalSlots(resetInfo)));
+        Emit(new IrInst.TcoResetPending(pendingId, PendingTcoResetUsedTemps(resetInfo), PendingTcoResetReadLocalSlots(resetInfo)));
     }
 
     private static int[] AffineReservationSlots(TcoContext tco, int count, bool start)
