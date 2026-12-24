@@ -18240,7 +18240,7 @@ public sealed partial class Lowering
     private void KeepHandedOverArgumentInOwnedSlot(int temp, TypeRef valueType, int adoptionFlagTemp, bool handedOverParts = false)
     {
         int ownedSlot = NewLocal();
-        int predecessorSlot = HandedOverClosurePredecessorSlot(ownedSlot, valueType);
+        int predecessorSlot = HandedOverArgumentPredecessorSlot(ownedSlot, valueType);
         Emit(new IrInst.StoreLocal(ownedSlot, temp));
         string keptLabel = NewLabel("rc_handed_over_kept");
         Emit(new IrInst.JumpIfFalse(adoptionFlagTemp, keptLabel));
@@ -18254,7 +18254,7 @@ public sealed partial class Lowering
             _generalRcOwnedSlots[_generalRcOwnedSlots.IndexOf(owned)] = owned with { HandedOverParts = true };
         }
 
-        RegisterHandedOverClosurePredecessor(predecessorSlot, valueType, owned);
+        RegisterHandedOverArgumentPredecessor(predecessorSlot, valueType, owned);
     }
 
     // A reference handed over for the callee's result to keep, where the result's type has no place
@@ -18834,6 +18834,7 @@ public sealed partial class Lowering
 
         int resultTemp = NewTemp();
         Emit(new IrInst.LoadLocal(resultTemp, resultSlot));
+        NoteOwnedTextLoad(callCopyOutKind, callCopySize);
         return resultTemp;
     }
 
@@ -19200,6 +19201,8 @@ public sealed partial class Lowering
 
             CarryTakenOverAnchors(raw, renames);
         }
+
+        SwitchKeepGuardsOn();
     }
 
     // A deferred copy-out is resolved after its consumers were lowered for a value of unknown type,

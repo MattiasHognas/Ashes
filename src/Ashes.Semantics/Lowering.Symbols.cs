@@ -1497,7 +1497,7 @@ public sealed partial class Lowering
             return;
         }
 
-        if (_inSpecialization)
+        if (FreshCellsBelongInPersistentRegion)
         {
             // Fresh nullary cell inside a reuse specialization belongs in persistent to-space.
             Emit(new IrInst.AllocAdtToSpace(ptrTemp, tag, 0));
@@ -2077,9 +2077,11 @@ public sealed partial class Lowering
             }
             else if (shared)
             {
-                int duplicatedTemp = NewTemp();
-                Emit(new IrInst.RcDup(duplicatedTemp, argumentTemps[i], RuntimeManaged: true));
-                argumentTemps[i] = duplicatedTemp;
+                // An empty list has no cell to count the second reference in
+                // (`let w = ls(i) in loop(i + 1)(n)(Jobs(w))(w)`, GRC_NO_SHAREDCHILDEMPTYLIST).
+                bool mayBeEmpty = Environment.GetEnvironmentVariable("GRC_NO_SHAREDCHILDEMPTYLIST") is null
+                    && (info.Type is not { } childType || MayUseEmptyListRepresentation(Prune(childType)));
+                argumentTemps[i] = EmitRuntimeManagedConstructorFieldRetain(argumentTemps[i], mayBeEmpty);
                 info.RuntimeDeepUnique = false;
             }
             else
@@ -2667,7 +2669,7 @@ public sealed partial class Lowering
             return;
         }
 
-        if (_inSpecialization)
+        if (FreshCellsBelongInPersistentRegion)
         {
             // New cells in a reuse specialization belong in persistent to-space.
             Emit(new IrInst.AllocAdtToSpace(ptrTemp, tag, ctor.Arity, IsTaglessConstructor(ctor)));

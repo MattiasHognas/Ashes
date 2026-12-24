@@ -21,7 +21,25 @@ public sealed partial class Lowering
         Dictionary<int, TypeRef> ElementEvidenceClosureResults,
         Dictionary<int, TypeRef> UnaskedEvidenceThunkElements,
         bool ElementEvidenceArenaCell,
-        int BackEdgeArgumentSlot);
+        int BackEdgeArgumentSlot,
+        (TcoContext Loop, int Slot)? TcoArgumentDestination,
+        (string Name, int Slot, int ResvStart, int ResvEnd)? AffineAppendContext);
+
+    // The accumulator a self call's argument appends to is known by its name and its slot in the
+    // function making the call. A type copy lowered inside that argument (`total(i - 1)(acc +
+    // byteLength(said(w)(xs)("")))`, `said` appending to an `acc` of its own in the same slot) took it
+    // for its own: the append consumed the reference its back edge released as well, and kept its
+    // reservation in two slots of the other function (GRC_NO_FUNCTIONSCOPEDAPPEND).
+    private static bool FunctionScopedAppendEnabled
+        => Environment.GetEnvironmentVariable("GRC_NO_FUNCTIONSCOPEDAPPEND") is null;
+
+    // The parameter a tail self call's argument becomes, likewise: a trait's method lowered at its first
+    // use (`go(n - 1)(acc + length(say([..])))`) or a function literal in the argument builds nothing
+    // the back edge copies. With the destination left standing, a list literal in its body
+    // (`join("")(["q", names(xs)("")])`) left its fresh text to that copy, and nobody released it
+    // (GRC_NO_NESTEDBODYDESTINATION).
+    private static bool NestedBodyDestinationCleared
+        => Environment.GetEnvironmentVariable("GRC_NO_NESTEDBODYDESTINATION") is null;
 
     private FunctionScopedState? EnterFunctionScopedState()
     {
@@ -37,7 +55,11 @@ public sealed partial class Lowering
             _elementEvidenceClosureResults,
             _unaskedEvidenceThunkElements,
             _elementEvidenceArenaCell,
-            _loweringTcoBackEdgeArgumentSlot);
+            _loweringTcoBackEdgeArgumentSlot,
+            _tcoArgumentDestination,
+            _affineAppendCtx);
+        _tcoArgumentDestination = NestedBodyDestinationCleared ? null : _tcoArgumentDestination;
+        _affineAppendCtx = FunctionScopedAppendEnabled ? null : _affineAppendCtx;
         _reuseTokenFieldBindings = [];
         _reuseBindingSeenBySlot = [];
         _reuseTrackedSlotNames = [];
@@ -62,6 +84,8 @@ public sealed partial class Lowering
         _unaskedEvidenceThunkElements = saved.UnaskedEvidenceThunkElements;
         _elementEvidenceArenaCell = saved.ElementEvidenceArenaCell;
         _loweringTcoBackEdgeArgumentSlot = saved.BackEdgeArgumentSlot;
+        _tcoArgumentDestination = saved.TcoArgumentDestination;
+        _affineAppendCtx = saved.AffineAppendContext;
     }
 
     // Sets the instruction list and the temp ownership table aside for a body emitted in isolation.
