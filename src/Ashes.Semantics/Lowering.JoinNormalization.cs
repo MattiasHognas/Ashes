@@ -70,6 +70,7 @@ public sealed partial class Lowering
                 ReleaseRetainsBehindArmCopy(storeIndex, cellRetains);
                 RecordJoinCopiedArenaCell(store.Source);
                 NoteJoinCopiedCellsReachedThroughLet(store.Source);
+                NoteClosureEnvironmentsOfJoinArm(store.Source, pruned);
                 EmitSuccessorLetCellExitReleases(storeIndex, arm.Body);
             }
             else if (IsOwnedJoinArm(arm))
