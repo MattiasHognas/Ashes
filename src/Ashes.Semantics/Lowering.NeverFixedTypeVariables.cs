@@ -100,6 +100,13 @@ public sealed partial class Lowering
         }
 
         _valueStandIns.UnionWith(discovery._valueStandIns);
+        foreach (int variable in discovery._dispatchSlotUses)
+        {
+            if (discovery._neverFixedStandIns.TryGetValue(variable, out TypeRef? standIn))
+            {
+                _ = _dispatchSlotStandIns.Add(standIn);
+            }
+        }
     }
 
     // The type as a reader of the program sees it (a hover, the interactive prompt): every stand-in

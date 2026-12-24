@@ -176,13 +176,22 @@ public sealed partial class Lowering
     // (GRC_NO_PARAMETERSTANDINSTAYS).
     private void KeepParameterStandIns(TypeRef parameter)
     {
-        if (_valueStandIns.Count > 0 && Environment.GetEnvironmentVariable("GRC_NO_PARAMETERSTANDINSTAYS") is null)
+        if (_dispatchSlotStandIns.Count > 0 && Environment.GetEnvironmentVariable("GRC_NO_PARAMETERSTANDINSTAYS") is null)
         {
             _ = HoldsStandIn(PruneConstraintType(parameter), standIn =>
             {
-                _ = _valueStandIns.Remove(standIn);
+                if (_dispatchSlotStandIns.Contains(standIn))
+                {
+                    _ = _valueStandIns.Remove(standIn);
+                }
+
                 return false;
             });
         }
     }
+
+    // The stand-ins of the dispatch loops' slots (Lowering.DispatchSlotUses.cs), by reference. Any
+    // other function's stand-in is opened by its binding as before: a local loop of one function is
+    // compiled at its one instance by a rule of its own.
+    private readonly HashSet<TypeRef> _dispatchSlotStandIns = new(ReferenceEqualityComparer.Instance);
 }

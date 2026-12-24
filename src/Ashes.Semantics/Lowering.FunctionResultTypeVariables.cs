@@ -176,6 +176,11 @@ public sealed partial class Lowering
             _ = _valueStandIns.Add(translated);
         }
 
+        if (_dispatchSlotStandIns.Contains(standIn))
+        {
+            _ = _dispatchSlotStandIns.Add(translated);
+        }
+
         return translated;
     }
 
