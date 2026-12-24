@@ -3216,7 +3216,7 @@ of an unknown callee does (`Lowering.CallBeforeHolderFunction.cs`, `GRC_NO_CALLB
 Such a literal has an owner in its caller only when its function type is admitted to counted data. The
 curry stage of a reader it calls, which captures the resource itself, does not count against the type
 when it is proven to be only called (`Lowering.ResourceStageLabels.cs`, `GRC_NO_CALLEEHELDBYVALUE`),
-and the name of its own function or group is a captured closure like any other
+nor do the stages of a curried function the literal names (`GRC_NO_CALLEEHELDSTAGE`), and the name of its own function or group is a captured closure like any other
 (`Lowering.KeeperBesideOwnName.cs`, `GRC_NO_KEEPERBESIDEOWNNAME`).
 
 Across a call the same borrow needs a fact about the callee (`Lowering.ResourceReadingParameter.cs`,
