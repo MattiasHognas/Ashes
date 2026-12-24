@@ -602,6 +602,7 @@ public sealed partial class Lowering
         bool isParameter = false,
         bool isDefinition = true)
     {
+        name = SourceNameOfRenamedLet(name);
         // A compiler-generated binding (trait evidence, a derived implementation, a recursive-group
         // wrapper) borrows the span of the source it was generated from; it is never a hover target.
         if (_collectInferredTraitElaboration || _suppressHoverRecording || !IsValidSpan(span)

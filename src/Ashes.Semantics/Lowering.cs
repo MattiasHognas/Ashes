@@ -8912,6 +8912,7 @@ public sealed partial class Lowering
         PatchAdoptionRecordReads(loweredFunction, label, captures.Count);
         RecordClosureLabelType(label, funTy);
         int recordCount = EmitAdoptionRecordStores(label, envPtrTemp, captureAllocIndex, captures.Count);
+        DropEmptiedCountedEnvironment(captureAllocIndex, captures.Count + recordCount);
         RecordClosureLayout(label, captures, recordCount);
         RecordClosureCaptureBindings(label, captures);
         if (sharedTraitMethodKey is not null)
@@ -13052,7 +13053,7 @@ public sealed partial class Lowering
             return builtinResult;
         }
 
-        return TryLowerAppliedClosureAsLet(call, rootExpr, collectedArgs, request) ?? LowerCallGeneral(call, rootExpr, collectedArgs, request);
+        return TryLowerAppliedClosureAsLet(call, rootExpr, collectedArgs, request) ?? TryLowerAppliedLetClosure(call, rootExpr, collectedArgs, request) ?? LowerCallGeneral(call, rootExpr, collectedArgs, request);
     }
 
     // A known function's reference-counted closure result applied where it is made (`make(n)("a")`)
@@ -16256,11 +16257,12 @@ public sealed partial class Lowering
             if (rootExpr is Expr.Lambda applied)
             {
                 NoteAppliedLambdaPartialCallee(applied, arguments);
+                (int Temp, TypeRef Type) closure = LowerLambda(applied, stackAllocateClosure: true);
+                RecordExprHoverType(applied, closure.Type);
+                return closure;
             }
 
-            return rootExpr is Expr.Lambda lambda
-                ? LowerLambda(lambda, stackAllocateClosure: true)
-                : hasExplicitTraitEvidence
+            return hasExplicitTraitEvidence
                     ? WithEvidenceApplicationRoot(rootExpr, () => LowerExpr(rootExpr).AsPair())
                     : LowerExpr(rootExpr).AsPair();
         }

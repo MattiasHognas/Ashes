@@ -75,7 +75,8 @@ public sealed partial class Lowering
                 case IrInst.MakeClosure { RuntimeManaged: true } or IrInst.CopyOutClosure { RuntimeManaged: true } when IsStoredOnlyInOneSlot(store.Source):
                     arms.Add(store);
                     break;
-                case IrInst.LoadLocal or IrInst.Borrow:
+                // One kept beside the join already (KeepOwnedArms) is stored into its slot as well.
+                case IrInst.LoadLocal or IrInst.Borrow when IsStoredOnlyInOneSlot(store.Source):
                     CollectArmsBringingClosure(store.Source, ownedElsewhere, arms, depth + 1);
                     break;
             }
