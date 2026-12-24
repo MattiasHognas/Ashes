@@ -1779,9 +1779,16 @@ operation gives no bound and the list is kept. A parameter a back edge hands on
 by its own name holds what it held: that is no flow, and such an edge is not
 counted, so the bound is in back edges that hand no holding parameter on and the
 lists are cut at those (`GRC_NO_HANDEDONPARAMETERSTAYS=1` takes it for a flow
-again). With a bound, a counted closure an
+again). A parameter every back edge hands on as it is holds the value the loop
+was entered with and nothing a round made, so it is no holder at all
+(`GRC_NO_UNCHANGEDPARAMETERHOLDSNOROUNDSVALUE=1`). With a bound, a counted closure an
 arena closure of the round captures is kept by a reference on such a list
 instead of copied to the arena (`GRC_NO_BOUNDEDOWNEROVERARENACOPY=1`).
+
+An arena closure handed to the next round that may name a part of a counted
+parameter the same back edge replaces is copied onto the counted heap before the
+old value is released, so its environment owns what it captured
+(`GRC_NO_SUCCESSORCLOSUREBESIDEREPLACEDPARAMETER=1`).
 
 One body stays with the older rules: one that completes without suspending. It
 is lowered inside the function creating the task, keeps every value in the
@@ -2213,7 +2220,9 @@ capture as a call result of the type is normalized, and a dropper that releases 
 type's general dropper (`GRC_NO_CONTRACTCLOSURECAPTURE`). A function result of an admitted closure
 type, or data holding only admitted closures, that reaches an owned value of the function is copied
 onto the reference-counted heap wherever the closure was made, the owned values are released behind
-the copy, and the caller owns it (`GRC_NO_ADMITTEDCLOSURERESULTCOPY`).
+the copy, and the caller owns it (`GRC_NO_ADMITTEDCLOSURERESULTCOPY`). A record of the function's
+string parameter beside a closure over it holds the parameter in both places, and the copy takes a
+reference for each instead of a text for each (`GRC_NO_STRINGSHAREDBYRECORDANDCLOSURE`).
 Such a closure applied where it is made (`make(n)("a")`) is lowered as the `let` it stands for
 (`let f = make(n) in f("a")`), whose release follows the use (`GRC_NO_APPLIEDCLOSURELET`). A
 closure hands a capture to its result without a reference (`given (x) -> (x, text)` builds an arena
@@ -2447,7 +2456,12 @@ in tail position) left a variant with no fixed copy-out, a `Maybe(Str)`, in the 
 window, where nothing released the reference-counted value the callee turned out to return. Such
 a call now reads the returns bit for any ADT the runtime can copy into an owned value: it takes a
 reference-counted result over and copies an arena one, so it owns the result on both paths
-(`GRC_NO_LOOPSELFADTRESULT`).
+(`GRC_NO_LOOPSELFADTRESULT`). A closure result the callee says at run time it handed over (`let
+prev = deep(n - 1)` inside `deep`) owns all it captured when its type is admitted to
+reference-counted data, so the call's window is given back on that path; without it every level's
+captures stayed in the arena beside the closure's own. Only for a call whose arguments are scalars
+computed without a call, so nothing the caller made in the window is read later
+(`GRC_NO_HANDEDOVERCLOSUREWINDOW`).
 
 A curried call applies every argument but the last to the closure the previous one returned. When
 the callee is a local `let recursive` whose environment holds a reference-counted capture (`find`
@@ -3163,8 +3177,20 @@ its function has no owner for, a parameter, gives the resources it takes out no 
 belongs to the caller (`GRC_NO_UNOWNEDRESOURCEVALUEARM`). And when the walk cannot tell what the
 arms do and the binding is named more than once in its scope, the binders get no owner and the
 binding is marked moved, so the resource stays open instead of being closed by one match and read by
-the next (`GRC_NO_REUSEDRESOURCEVALUEARM`). In both, a binder a function of the arm captures keeps
-its owner, because the keeper is what closes it. A binding named once keeps the hand-over to the arm.
+the next (`GRC_NO_REUSEDRESOURCEVALUEARM`). A binder a function of the arm captures keeps its owner,
+because the keeper is what closes it; over a parameter only when the call census proves that every
+call of the function hands over, as its last argument, a value just opened or a `let` of one named
+nowhere else, since two calls with one value would bind two keepers of one resource
+(`Lowering.HandedOverResourceValue.cs`, `GRC_NO_HANDEDOVERRESOURCEVALUE`). For such a match the
+discovery pass also hands over the scrutinee's type, which is given to the parameter before the arms
+are lowered. A binding named once keeps the hand-over to the arm.
+
+A function literal that captures a keeper has to be a counted closure, which is decided from the
+types of its captures before its body is lowered. A parameter captured beside the resource whose
+type only that body settles takes the type the discovery pass found for it when the arm binds the
+keeper (`Lowering.ResourceHolderCaptureTypes.cs`, `GRC_NO_RESOURCEHOLDERCAPTURETYPES`). A member of a
+recursive group that calls such a function before it is lowered asks for the closure the way a call
+of an unknown callee does (`Lowering.CallBeforeHolderFunction.cs`, `GRC_NO_CALLBEFOREHOLDERFUNCTION`).
 
 Across a call the same borrow needs a fact about the callee (`Lowering.ResourceReadingParameter.cs`,
 `GRC_NO_RESOURCEREADINGPARAMETER`). The ownership summaries are computed before types are known, so

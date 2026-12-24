@@ -156,7 +156,6 @@ let recursive valued i n last sum =
 
 let state x = (12, churn(6)([]))
 
-let show n =
-    Ashes.Text.fromInt(bytes(dropped(0)(n)(state(0))(["q"]))(0)) + ";" + Ashes.Text.fromInt(bytes(putBack(0)(n)(state(0))(["q"]))(0)) + ";" + Ashes.Text.fromInt(bytes(collected(0)(n)(state(0))(["q"]))(0)) + ";" + Ashes.Text.fromInt(bytes(returned(0)(n)(state(0))(["q"]))(0)) + ";" + Ashes.Text.fromInt(bytes(turned(0)(n)(state(0))(["q"]))(0)) + ";" + Ashes.Text.fromInt(bytes(three(0)(n)(state(0))(["q"]))(0)) + ";" + Ashes.Text.fromInt(bytes(inner(0)(n)(state(0))(["q"]))(0)) + ";" + Ashes.Text.fromInt(bytes(beside(0)(n)(state(0))(["q"]))(0)) + ";" + Ashes.Text.fromInt(bytes(valued(0)(n)(("s", churn(6)([])))(["q"]))(0)) + ";" + text(0)(n)(state(0))("q")
+let show n = Ashes.Text.fromInt(bytes(dropped(0)(n)(state(0))(["q"]))(0)) + ";" + Ashes.Text.fromInt(bytes(putBack(0)(n)(state(0))(["q"]))(0)) + ";" + Ashes.Text.fromInt(bytes(collected(0)(n)(state(0))(["q"]))(0)) + ";" + Ashes.Text.fromInt(bytes(returned(0)(n)(state(0))(["q"]))(0)) + ";" + Ashes.Text.fromInt(bytes(turned(0)(n)(state(0))(["q"]))(0)) + ";" + Ashes.Text.fromInt(bytes(three(0)(n)(state(0))(["q"]))(0)) + ";" + Ashes.Text.fromInt(bytes(inner(0)(n)(state(0))(["q"]))(0)) + ";" + Ashes.Text.fromInt(bytes(beside(0)(n)(state(0))(["q"]))(0)) + ";" + Ashes.Text.fromInt(bytes(valued(0)(n)(("s", churn(6)([])))(["q"]))(0)) + ";" + text(0)(n)(state(0))("q")
 
 Ashes.IO.print(show(0) + " " + show(1) + " " + show(2) + " " + show(6))

@@ -121,6 +121,7 @@ public sealed partial class Lowering
             }
 
             if (source is not (IdentityClosureSource or MatchedClosureSource)
+                && !IsCountedLiteralPositionHandedOn(reset.Tco, source)
                 && (visiting.Contains(source) ? !IdentityClosureCycleEnabled : !IsClosureLoopPositionAccepted(reset.Tco, source, [.. visiting, source])))
             {
                 return false;
@@ -131,6 +132,17 @@ public sealed partial class Lowering
 
         return sawOther || IdentitySelfHandOver(reset, ordinal);
     }
+
+    // A position handed the parameter of a position that is rebuilt as a counted closure literal
+    // (`go(i - 1)(given (k) -> own(k) + t)(f)`, `f` being the literal's parameter): the literal's
+    // slot owns the closure the parameter names, as an accepted position's does. The read of `f` is
+    // not known to be counted while the body is lowered (IsEarlyPlacedClosureParameter), so the
+    // position it goes to stayed in the arena beside the literal's counted one: no back edge reset
+    // the arena, and a loop returning the parameter crashed
+    // (GRC_NO_COUNTEDLITERALPOSITIONHANDEDON).
+    private bool IsCountedLiteralPositionHandedOn(TcoContext tco, int ordinal)
+        => Environment.GetEnvironmentVariable("GRC_NO_COUNTEDLITERALPOSITIONHANDEDON") is null
+            && IsCountedClosureLiteralPosition(tco, ordinal);
 
     // A back edge handing a position its own parameter through an identity (`let o = same(a)` as
     // `a`'s successor) adds nothing to it: it is skipped when the position is decided, and its

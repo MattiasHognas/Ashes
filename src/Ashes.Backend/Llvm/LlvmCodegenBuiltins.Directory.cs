@@ -138,7 +138,7 @@ internal static partial class LlvmCodegen
         LlvmValueHandle source = EmitStringToCString(state, sourceRef, "fs_replace_source");
         LlvmValueHandle destination = EmitStringToCString(state, destinationRef, "fs_replace_destination");
         LlvmTypeHandle openType = LlvmApi.FunctionType(state.I32, [state.I8Ptr, state.I32]);
-        LlvmValueHandle directory = EmitLinuxImportedCall(state, "open", openType, [source, LlvmApi.ConstInt(state.I32, 0x230000, 0)], "fs_replace_source_directory_probe");
+        LlvmValueHandle directory = EmitLinuxImportedCall(state, "open", openType, [source, LinuxLibcOpenFlagsArgument(state, LinuxOpenFlags.PathOnly | LinuxOpenDirectoryFlags(state.Flavor))], "fs_replace_source_directory_probe");
         LlvmValueHandle resultSlot = LlvmApi.BuildAlloca(builder, state.I64, "fs_replace_result_slot");
         LlvmBasicBlockHandle rejectBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "fs_replace_reject_directory");
         LlvmBasicBlockHandle renameBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "fs_replace_rename");
@@ -232,7 +232,7 @@ internal static partial class LlvmCodegen
         LlvmTypeHandle mkdirType = LlvmApi.FunctionType(state.I32, [state.I8Ptr, state.I32]);
         LlvmValueHandle mkdirStatus = EmitLinuxImportedCall(state, "mkdir", mkdirType, [path, LlvmApi.ConstInt(state.I32, 0x1ff, 0)], prefix + "_mkdir");
         LlvmTypeHandle openType = LlvmApi.FunctionType(state.I32, [state.I8Ptr, state.I32]);
-        LlvmValueHandle openStatus = EmitLinuxImportedCall(state, "open", openType, [path, LlvmApi.ConstInt(state.I32, 0xB0000, 0)], prefix + "_open");
+        LlvmValueHandle openStatus = EmitLinuxImportedCall(state, "open", openType, [path, LinuxLibcOpenFlagsArgument(state, LinuxOpenFlags.CloseOnExec | LinuxOpenDirectoryFlags(state.Flavor))], prefix + "_open");
         LlvmValueHandle opened = LlvmApi.BuildICmp(builder, LlvmIntPredicate.Sge, openStatus, LlvmApi.ConstInt(state.I32, 0, 0), prefix + "_opened");
         LlvmBasicBlockHandle closeBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, prefix + "_close");
         LlvmBasicBlockHandle continueBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, prefix + "_continue");

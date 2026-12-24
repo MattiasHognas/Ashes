@@ -3270,14 +3270,10 @@ internal static partial class LlvmCodegen
         return stringRef;
     }
 
-    // The address of the bytes of a string this code allocated itself, which is never a view.
-    private static LlvmValueHandle GetStringBytesAddress(LlvmCodegenState state, LlvmValueHandle stringRef, string name)
-    {
-        return LlvmApi.BuildAdd(state.Target.Builder, stringRef, LlvmApi.ConstInt(state.I64, 8, 0), name);
-    }
-
-    // The address of the bytes of a text the program passed in, which may be a view of another
-    // text's bytes (the tail `Ashes.Text.uncons` returns): a view's bytes are behind its pointer.
+    // The address of a Str's or Bytes' bytes as a word (GetStringBytesPointer gives the pointer). A
+    // value the program passed in may be a view of another text's bytes (the tail
+    // `Ashes.Text.uncons` returns), and a view's bytes are behind its pointer, so no reader adds the
+    // header size itself.
     private static LlvmValueHandle GetTextBytesAddress(LlvmCodegenState state, LlvmValueHandle textRef, string name)
     {
         return LlvmApi.BuildPtrToInt(state.Target.Builder, GetStringBytesPointer(state, textRef, name + "_ptr"), state.I64, name);

@@ -119,6 +119,14 @@ public sealed partial class Lowering
         }
     }
 
+    // A counted closure literal written as the successor (`go(i - 1)(given (k) -> own(k) + t)(f)`)
+    // is made with one reference, which the slot takes. A retain beside it was released by no one,
+    // one closure with what it captured a round (GRC_NO_CLOSURESLOTLITERALREFERENCE).
+    private bool IsCountedLiteralOnlyTheSuccessorHolds(int successorTemp)
+        => Environment.GetEnvironmentVariable("GRC_NO_CLOSURESLOTLITERALREFERENCE") is null
+            && DefinitionOf(successorTemp) is IrInst.MakeClosure { RuntimeManaged: true }
+            && !StoredIntoOwnedSlot(successorTemp);
+
     // A slot holding whether the successor of `index` owns a reference. A counted successor not
     // lowered with a retain takes the reference of a stored slot holding the same closure, whose
     // flag is cleared so that it is not released as an old one, or a retain of its own.
@@ -126,7 +134,7 @@ public sealed partial class Lowering
     {
         int ownsSlot = NewLocal();
         int successorTemp = info.ArgTemps[index];
-        if (DefinitionOf(successorTemp) is IrInst.RcDup { RuntimeManaged: true })
+        if (DefinitionOf(successorTemp) is IrInst.RcDup { RuntimeManaged: true } || IsCountedLiteralOnlyTheSuccessorHolds(successorTemp))
         {
             Emit(new IrInst.StoreLocal(ownsSlot, oneTemp));
             return ownsSlot;
