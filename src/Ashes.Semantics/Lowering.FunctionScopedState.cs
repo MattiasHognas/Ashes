@@ -83,28 +83,10 @@ public sealed partial class Lowering
         return copied;
     }
 
-    // The function made of the body has a list of its own. What is left of the body is only the
-    // identity many notes are kept by, for as long as the lowering lives, so its contents go.
-    private void EmptyFinishedBody(List<IrInst> enclosingInstructions, Dictionary<int, LoweredTempOwnershipFact> enclosingTempFacts)
-    {
-        if (!ReferenceEquals(_inst, enclosingInstructions))
-        {
-            _inst.Clear();
-            _inst.TrimExcess();
-        }
-
-        if (!ReferenceEquals(_tempOwnershipFacts, enclosingTempFacts))
-        {
-            _tempOwnershipFacts.Clear();
-            _tempOwnershipFacts.TrimExcess();
-        }
-    }
-
     private void PutBackEnclosingBody(List<IrInst> instructions, Dictionary<int, LoweredTempOwnershipFact> tempFacts)
     {
         if (FunctionScopedStateEnabled)
         {
-            EmptyFinishedBody(instructions, tempFacts);
             _inst = instructions;
             _tempOwnershipFacts = tempFacts;
             return;
