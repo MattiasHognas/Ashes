@@ -133,7 +133,8 @@ public sealed partial class Lowering
             // where it has one.
             bool onlySlot = !BackEdgeHasCountedClosureSlot(info, parameters[index].Ordinal);
             bool bringsReference = onlySlot
-                && SuccessorBringsItsOwnClosureReference(SuccessorBeforeItsCopyOverReplacedParameter(info.ArgTemps[parameters[index].Ordinal]));
+                && SuccessorBringsItsOwnClosureReference(SuccessorBeforeItsCopyOverReplacedParameter(info.ArgTemps[parameters[index].Ordinal]))
+                && !SuccessorMayBeClosureOfReplacedParameter(info.ArgTemps[parameters[index].Ordinal]);
             EmitTakeSuccessorClosureReference(info.ArgTemps[parameters[index].Ordinal], sources, takenSlots[index], zeroTemp, bringsReference, onlySlot);
         }
 

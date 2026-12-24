@@ -115,6 +115,17 @@ public sealed partial class Lowering
         Emit(new IrInst.Label(notMadeLabel));
     }
 
+    // A call answering a closure it read out of its argument (`moved(i + 1)(n)(mk(i))(headOf(st))`)
+    // hands on the counted closure the replaced parameter holds, without a reference for its caller:
+    // the owned slot took that closure for one the call returned with a reference, and both released
+    // it. The slot retains it. A call whose result is known to be counted for its caller brings one
+    // (GRC_NO_CLOSUREOFREPLACEDPARAMETERRETAINED).
+    private bool SuccessorMayBeClosureOfReplacedParameter(int successorTemp)
+        => Environment.GetEnvironmentVariable("GRC_NO_CLOSUREOFREPLACEDPARAMETERRETAINED") is null
+            && _successorClosuresOverReplacedParameters.TryGetValue(successorTemp, out (int MadeSlot, int OriginalTemp) copy)
+            && DefinitionOf(copy.OriginalTemp) is IrInst.CallKnown or IrInst.CallClosure
+            && !IsRuntimeManagedResultTemp(copy.OriginalTemp);
+
     private int SuccessorBeforeItsCopyOverReplacedParameter(int successorTemp)
         => _successorClosuresOverReplacedParameters.TryGetValue(successorTemp, out (int MadeSlot, int OriginalTemp) copy) ? copy.OriginalTemp : successorTemp;
 }
