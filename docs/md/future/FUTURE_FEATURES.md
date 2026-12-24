@@ -158,12 +158,8 @@ analysis is not repeated.
   representation, so its values and a loop state reaching one stay in the arena. What such an arena
   result borrows is released on the caller's side: the callee hands the owners it keeps to a caller
   that names it (`GRC_NO_KEPTOWNERHANDOVER`), and a loop over such a value keeps its accumulator's
-  successor cells in the arena (`GRC_NO_NONREGULARLOOPARENACELL`). Three shapes stay open
-  (reproducers in the `r41-s0-loose` worktree, `work/nr3`): a loop called through a closure nobody
-  names, or whose result a returned closure captures (`c1.ash` 14 cells, `g1.ash` 17: the kept lists
-  are not handed over); accumulator heads that are call results (`entry(v)(s) :: acc`, `a2_*.ash`, 3
-  cells per iteration); and a successor bound by a let before the self call (`a3_*.ash`, 8). The
-  root-cause remedy is a counted representation: droppers, normalizers and deep copiers synthesized
+  successor cells in the arena (`GRC_NO_NONREGULARLOOPARENACELL`). The
+  remedy is a counted representation: droppers, normalizers and deep copiers synthesized
   once per declaration that take the element routine as a runtime argument (or a depth counter for a
   single growing self-flow), instead of one per printed instantiation. About 60 walks decline on
   non-regular types, so no step short of all of them changes a program.
@@ -244,18 +240,18 @@ analysis is not repeated.
   These resources stay open until the program ends, without a warning, a leaked cell or a second close,
   because the compiler cannot follow who holds them: one a function answers after handing it to another
   function (`let pick c = same(f)`); a captured parameter of a function whose caller moved the resource
-  into it; the argument of `applyOpen(raw)` in a program where some literal answers a captured resource; one
-  a function literal captures and stores in a tuple; and one that a `match` guard releases before it fails,
-  on the paths that did not run the release. A file, the pipes of a process, a socket and a TLS session
-  are never closed twice: the handle knows whether its file or socket is still open (architecture.md, "File
-  handles"). A resource of a type with a declared destructor is closed twice in the rare case: a value holding
-  one that is perhaps stored twice (`let k = if c then r else s in let t = (k, 1) in let u = (r, 1)`, `r` a
-  `Result`); a parameter closed behind a branch that closed a choice it was one of; and one stored or closed
-  behind a call that is not proven to close it but did (accepted by the language reference §16.3.1). A
-  declared resource is a pointer of the library's own, which leaves
-  no room for one, and a table of live handles could not tell an address the library hands out again. The
-  value stored twice needs a copy with the resource left out, made where the flag tells that it was given
-  away. The unproven call is
+  into it; the argument of `applyOpen(raw)` in a program where some literal answers a captured resource;
+  one a function literal captures and stores in a tuple; and one that a `match` guard releases before it
+  fails, on the paths that did not run the release. A file, the pipes of a process, a socket and a TLS
+  session are never closed twice: the handle knows whether its file or socket is still open
+  (architecture.md, "File handles"). A resource of a type with a declared destructor is closed twice in
+  the rare case: a value holding one that is perhaps stored twice (`let k = if c then r else s in let t
+  = (k, 1) in let u = (r, 1)`, `r` a `Result`); a parameter closed behind a branch that closed a choice
+  it was one of; and one stored or closed behind a call that is not proven to close it but did (accepted
+  by the language reference §16.3.1). A declared resource is a pointer of the library's own, which
+  leaves no room for one, and a table of live handles could not tell an address the library hands out
+  again. The value stored twice needs a copy with the resource left out, made where the flag tells that
+  it was given away. The unproven call is
 
   ```ash
   let maybe h close = if close then shut(h) else "open"
@@ -288,15 +284,14 @@ analysis is not repeated.
   `let f n = given (acc) -> ...` is generalized, so the closure it returns is recorded at its open
   type (`a -> a`) with a capture of an abstract type, which no normalizer can copy. That label
   declines every function type it could be an instance of, `Int -> Int` included, for the whole
-  program. Closures of a declined type that capture another closure and are stored in a list are
-  then not released: a map over such a function keeps 6 to 11 cells per element. A local function
+  program. Such closures stay in the arena. A local function
   whose every read settles on one closed type is lowered at that type instead
   (`GRC_NO_SINGLEINSTANCELOCALFUNCTION`) and declines nothing. What remains is a local function read
   at two types or handed on uninstantiated, and every generic top-level function that returns a
   closure, the standard library's included (the stages of `Ashes.Task.Parallel`'s list helpers
   decline `List<Int> -> List<Int>` in any program that uses them). The remedy for those is one
-  label per instance, as element specialization makes for top-level functions; until then the
-  decline is sound and costs the cells above.
+  label per instance, as element specialization makes for top-level functions; until then the decline is
+  sound and costs that memory.
 - **A counted closure applied in a loop is kept until the loop's function returns where a
   successor left in the arena holds a part of what it answered.** A closure's result may point at
   a capture without a reference of its own, so the closure a `let` owns outlives the let when the
@@ -333,15 +328,6 @@ analysis is not repeated.
 - **The open type of an empty-list arm at a join.** When one arm is `[]` and the other's type is not yet
   unified with it, the join reads the element type as one no value has and would copy a list as
   scalars; no program is known where the copied list is not empty.
-- **A loop exit tuple of closures the caller cannot take over.** A loop returning a tuple of its
-  counted closure parameters hands each closure's reference to the caller that copies the tuple
-  (`GRC_NO_CLOSURETUPLEEXITPARTS`), but only when every exit tuple stores each closure parameter once
-  and the caller asks for the parts. An exit tuple that also holds a closure built at the exit or a
-  scalar beside the parameters (`(a, emitAdd("x")(..))`, `(a, n + 5, b)`) is declined and leaks per
-  iteration of the loop that swaps the closures (133,332 cells at 100,000 iterations); a loop applied
-  through an unknown function (`apply3(pick)(3)(..)`) is never asked and keeps eight cells. Needs the
-  tuple-parts request extended to a fresh closure part and to mixed tuples, and asked through a
-  forwarding application.
 - **Successor loops demoted to the arena.** A loop whose successor is declined as counted keeps every
   iteration's value until the loop ends: memory is linear in the iteration count. A loop handing a
   curry stage closure to the next iteration where its function type is declined (a declining thunk
@@ -399,11 +385,12 @@ analysis is not repeated.
   same remedy as the entry above: the wrapper counted, so it owns the closure and the back edge
   releases the wrapper it replaces.
 - **An argument cell built inside such a round is not released.** Beside an arena wrapper
-  successor the back edge keeps every owned slot a closure might reach, and a cell or call result
-  passed as an argument inside the iteration (`let next = mk(Ashes.Text.fromInt(i) :: xs)`,
-  `both(g)(mk(xs))`) sits in a slot whose predecessor slot is then overwritten: two cells a round
-  are left to nobody. Needs the back edge to know that a wrapper holding only counted closures with
-  references of their own borrows none of the iteration's slots.
+  successor the back edge keeps every owned slot a closure might reach. A closure a call made over a
+  cell of the iteration and passed on to a second call
+  (`let next = both(g)(mk(Ashes.Text.fromInt(i) :: xs)) in go(i - 1)(xs)(given (k) -> next(k) + ".")(g)`,
+  beside a stored declining thunk) sits in a slot whose predecessor slot is then overwritten: six
+  cells a round are left to nobody. Needs the back edge to know that a wrapper holding only counted
+  closures with references of their own borrows none of the iteration's slots.
 - **Relowering for the closure data gate.** A function type is admitted to the counted heap only by
   the label facts of a whole lowering, so a program whose first lowering asks the gate about a
   function type is lowered a second time with those facts. A let whose literal captures a let the
@@ -518,8 +505,8 @@ analysis is not repeated.
     arena results (`GRC_NO_OLDERRULEBODYARENARESULT`), one copy of each call result, where a body
     under the contract would take the counted result as it is;
   - a text a call builds for a runtime operation whose task is created, never started, and bound to
-    a name used otherwise than as the operand of an `await` of the same body (one of two tasks an
-    `if` chooses between, a task handed to a function that drops it): one cell a task, and the same
+    a name used otherwise than as the operand of an `await` of the same body, or as a branch of that
+    operand (a task handed to a function that drops it): one cell a task, and the same
     for a named text such a task took a reference to (`GRC_NO_OPERATIONTASKRETAINSTEXT`). A task that
     runs owns its text and releases it at its teardown (`GRC_NO_TASKOWNEDTEXT`); one bound and
     awaited in place or not used at all is torn down by its binding (`GRC_NO_UNSTARTEDTASKSLOT`).
@@ -532,18 +519,9 @@ analysis is not repeated.
     of the tasks it abandons (`GRC_NO_ABANDONEDFRAMETEARDOWN`).
 
   A chain of successor closures in worker code stays in the arena
-  (`GRC_NO_WORKERSUCCESSORCHAINARENA`) and leaks four cells per link, the closure a call returned into
-  it. Two rules that bring worker loops other than chains to zero are written but not applied, waiting
-  for one design for all of these contexts: the local branch `wip/worker-leak-rules` (713be12a9).
+  (`GRC_NO_WORKERSUCCESSORCHAINARENA`): it leaks nothing, and its memory grows with the links.
 - **Successors over a list the loop builds.** `go(i - 1)(i :: xs)(given (x) -> .. total(xs)(0))`
   copies `xs` on every iteration, in and outside worker code, so its time is quadratic.
-- **Accumulated values sharing a kept list.** A loop putting a counted value onto its arena
-  accumulator, inside a cell of a type with a function field, copies the value into the arena and
-  releases it, but only when the value alone owns its cells (`GRC_NO_SOLEOWNERCOPY`): copying one
-  new cell over a list the loop keeps (`Jobs(push("q")(big)) :: acc`) would copy that list every
-  iteration. Such a value is not released, two cells per iteration. Needs its owner kept on a list
-  beside the loop and handed to the caller with the accumulator; keeping it there today settles only
-  when the loop's result does not hold it, and a caller that takes the accumulator takes no owners.
 - **Fresh parts of an arena tuple kept over several turns.** A loop handing on a tuple with a part
   whose type it never learns keeps the tuple in the arena; a fresh list of cells with a function
   field in it is owned for one turn (`GRC_NO_REPLACEDTUPLEELEMENT`). Handed on for more turns (the
@@ -575,8 +553,7 @@ analysis is not repeated.
   type) puts each call's owners on a list released at the loop's return, though the result is used up
   in the same iteration: nothing is left at exit, but memory grows with the loop (143 MB at 200,000
   iterations, 8 MB with the call in a function of its own). A back edge could release the owners of a
-  call none of its successors reaches. A list literal passed as an argument
-  (`keep(n)([two(1)(1)])`) still leaves such an element, 8 cells, to nobody.
+  call none of its successors reaches.
 - **A call's new value for a loop parameter kept in the arena, held for the whole loop.** A list
   parameter an arena constructor stores (`loop(i + 1)(churn(2)([]))(Cell(prev))`, `Cell` of a type
   holding a declined closure) stays in the arena, and the call result handed to it each round is
@@ -619,22 +596,6 @@ analysis is not repeated.
   result (`let a = part(x) in loop(i + 1)(n)(if c then a else st)(given (j) -> show(st))`,
   `GRC_NO_HANDEDOVERARGUMENTPREDECESSOR`): linear in the rounds as before, but up to 64 % more
   memory a round than the released compiler, which lost the values without a list cell.
-- **An owned string behind a returned arena constructor.** A generic constructor returned with a
-  let's owned value beside a tuple (`let tag = tagOf(n) in Held(tag)((v, 1))`) takes a reference to
-  the value (`GRC_NO_ESCAPINGCELLCHILDREN`). The let copies the cell onto the reference-counted heap
-  on its way out and releases the reference the arena cell took (`GRC_NO_COPIEDARENACELLRETAINS`).
-  That release finds the cell only when the let's result is the one constructor: with the
-  constructor in one arm of a conditional and a constructor without fields in the other
-  (`if n % 2 == 0 then Empty else Held(tag)((v, 1))`) the result is a join of two values, the copy
-  takes its own reference, and the arm's cell keeps the first: one cell for each call that builds
-  the constructor. The release belongs in the arm, where the cell is known, once the arm's value is
-  what the let copies.
-- **Owners kept behind escaping arena closures.** A let an arena closure borrows is kept when the
-  function's result may hold that closure (`GRC_NO_ARENACLOSUREOWNERKEPT`; turning it off crashes),
-  and released behind the function's admitted result copy (`GRC_NO_KEPTOWNERBEHINDRESULTCOPY`),
-  which is declined inside a loop, in coroutines and in async or parallel workers. A result chosen
-  on one branch (`if n % 2 == 0 then viaField(n) else Name(..)`, `r41-s0-shapes` worktree
-  `work/s12/t1.ash`) still keeps the owner: 3 cells at the top level, 628,567 in a loop of 100,000.
 - **Release of long constructor chains.** The dropper of a recursive type (`__rcdrop_general_N`)
   calls itself for a field of its own type, one stack frame per level: `Link(Str, Chain)` and a tree
   that is deep on its left, both of 1,000,000 levels, overflow the default 8 MB stack at their
@@ -667,7 +628,8 @@ analysis is not repeated.
   that a call copies onto the counted heap is lowered as the tuple literal of its two applications,
   which owns both results (`GRC_NO_SEQUENTIALBOTHCLOSURELIST`); with the list on the left, the right
   thunk no longer runs on a worker either. Such a `both` runs sequentially: the cost is the lost
-  parallelism. Needs the forked path to own the left application's result.
+  parallelism. The same holds for a left result without an arena copy, such as a list of lists of texts.
+  Needs the forked path to own the left application's result.
 - **Arena copies of a requested result part.** An arena closure or arena cell built from a part of a
   call result held under a hand-over request stores an arena deep copy of the part
   (`GRC_NO_ARENAHOLDERREQUESTEDPARTCOPY`), so the request stands and the result is released. The
@@ -689,40 +651,12 @@ analysis is not repeated.
   and handed to the caller with the chain (`GRC_NO_SUCCESSORCLOSURECELLOWNERS`): one more counted
   cell per iteration, 138 MB at 400,000 iterations where the leaking build took 123 MB. A caller
   that applies a function value asks for the list only when a function handing one on was lowered
-  before it, and otherwise the references stay unreleased. A chain built and dropped in every iteration of a caller's loop is released when that loop returns.
+  before it, and otherwise the references stay unreleased. A chain built and dropped in every iteration
+  of a caller's loop is released when that loop returns.
 - **Cost of the arena copy of a closure in a returned or consed pair.** A counted closure a call
   returned into a pair that a function returns or a loop conses onto its accumulator is copied into
   the arena and released (`GRC_NO_TRANSFERREDTUPLEFRESHCLOSURECOPY`): at 400,000 pairs about 0.2 s
   where the leaking build took 0.06 s (0.04 s against 0.02 s consed), with less memory.
-- **`both(xs)(xs)` with a later read.** A let owner passed twice to a two-argument stage of a
-  declined closure type (`let g = both(xs)(xs)`, a local function, not `Parallel.both`) and read
-  again after the stage call keeps the list: 300,010 cells at 100,000 calls (`r41-s0-accreuse`
-  worktree, `work/t22/c4.ash`). The escaping-let argument copy
-  (`GRC_NO_ESCAPINGLETCLOSUREARGUMENTARENACOPY`) does not reach it.
-- **A stage bound first, then applied.** `let h = apply(clear)` followed by `h(Box(19))`, with `clear`
-  constrained, keeps 3 cells per call (`r41-s0-oldred` worktree, `work/ad25/e2.ash`; 6 in
-  `e3.ash`): the dictionary entry keeps the counted evidence closure in an owned slot and returns
-  the generic stage as an arena closure capturing it. Asking for the whole stage does not help: the
-  stage's capture `f : a -> b` has no environment normalizer, so its counted copy shares its
-  captures and is declined. Needs a normalizer for a generic stage's capture of an open function
-  type.
-- **A generic `both` over a parameter thunk.** `viaParam t = both(t)(t)` and `both(t)(namedThunk)`,
-  where the thunk's result type is still a type variable at lowering, keep 18 cells
-  (`r41-s0-testleaks` worktree, `work/q5/pe2.ash`, `pd4.ash`): the pair is arena, or the left
-  application asks for an arena result. Whether it leaks depends on single-use specialization: the
-  same functions in a larger program can keep none.
-- **Derived names of a handed-over result consed in a loop.** The arena copy of a consed hand-over
-  (`GRC_NO_CONSEDHANDOVERARENACOPY`) is declined when the loop aliases the let (`let y = x`) or
-  matches it, and those loops leak as before: 103 cells (`r41-s0-shapes` worktree,
-  `work/s16/adv/f_derived.ash`).
-- **A constrained value captured raw by a returned lambda.** A lambda capturing a constrained tuple
-  value raw keeps the let owner its dictionary-taking closure captured (1 cell, `r41-s0-testleaks`
-  worktree `work/p/adv/t3c.ash`). The keep is the conservative answer for a raw read
-  (`GRC_NO_DICTIONARYTHUNKCAPTUREBORROW` releases the owner only when no capturer is read raw).
-- **A join of a stage closure and a closure literal.** A let joining a stage's closure in one arm
-  and a closure literal in the other, handed to the next iteration, is copied as a stage closure
-  before the back edge, so the let-cell rule never sees the literal and the cell's retain is lost:
-  5 cells per iteration (`r41-s0-labelgate` worktree, `work/t2/mix.ash`).
 - **Cost of the lists kept by a loop returning declined closures.** A loop whose result holds only
   its latest closure (`latest(n - 1)([stage(["a"])])`) keeps every earlier iteration's owner on a
   list until its caller releases them: 90 / 172 MB at 100,000 / 200,000 iterations against 41 / 70 MB
@@ -743,11 +677,8 @@ analysis is not repeated.
   may be the parameter itself (`if c then f else adder(..)`, two parameters swapping, the closure
   consed onto an accumulator) every list is kept until the loop returns, with one list cell each:
   29 / 53 / 102 MB, more than the leak it replaces. Releasing there needs to know at run time
-  which closure the successor is. The growth that remains in the proven case is not counted memory
-  and was not traced. Two neighbours still leak: the same loop with the list bound by a let first
-  (`let xs = churn(2)([]) in go(i + 1)(n)(if c then adder(xs)(i) else f)`, 2 cells a round), and
-  two parameters swapping in a program that also has a loop capturing its closure parameter in
-  the next one (7 cells a round).
+  which closure the successor is. The growth that remains in the proven case is not counted
+  memory and was not traced.
 - **Cost of handing on a closure a captured pair keeps.** A closure capturing a pair of closures over
   a long shared list (`cap((mk(xs), mk(xs)))`) no longer leaks the closures the pair stores uncopied:
   each goes onto a list handed to the caller with the capturing closure. A loop keeping 400,000
@@ -815,3 +746,86 @@ analysis is not repeated.
   object with code in another, such as `.text.unlikely`, where LLVM puts a function marked `cold`.
   Mapping every `.text.*` section means merging them before symbols and relocations are resolved,
   which are looked up by the one section's index. It would let rare paths be marked `cold`.
+- **A closure parameter of a declined type, counted in a loop.** A function type is declined when one
+  closure of it has no complete counted copy (`thunk f x = given (_) -> f(x)` stored in data). A loop's
+  parameter of such a type stays in the arena, and so does every closure literal handed on to it: 40
+  bytes a round that the back edge cannot give back, because the parameter of the next round lies among
+  them. The rules that put it there (`GRC_NO_UNADMITTEDCLOSUREPOSITIONARENA`,
+  `GRC_NO_DECLINEDSUCCESSORSLOT`, `GRC_NO_EXITKEPTCLOSUREPOSITION`) each closed a crash: a counted holder
+  over a closure whose captures nobody owns. The coroutine of an async loop keeps every closure
+  parameter in the arena whatever its type, and can lose the counted closure a round made: a loop
+  handing on a closure of its own leaves 43 cells in one test program. The remedy decides by the value
+  when the program runs, not by the type: the slot beside the parameter that holds a reference today
+  takes a counted copy of the literal where every capture of it can be owned (bit 58 of a captured
+  closure, tested at run time), and the back edge resets the arena when no parameter of the round is
+  an arena value made in the loop. The first form is a loop whose other parameters are scalars or
+  handed on as they are, outside a coroutine and a handler. The reset is the dangerous half: one slot
+  that still points into the round's arena is a crash. A coroutine needs the slot in its frame and a
+  case for closures in the frame's dropper. A closure built over the one before it grows either way,
+  since that chain is the value.
+- **Plain data that shares a part is copied once per path.** The counted copy of a value of a type
+  without a closure copies a part as often as it is reached. In `let next = Pair(t, t)`, repeated 20
+  times, the value has 21 cells and its copy a million: ten such values peak at 115 MB returned from a
+  function, 328 MB as a loop's state and 1.07 GB in a list or captured by a closure; at 15 levels at 8,
+  16 and 41 MB. A closure's copy keeps a table of the environments it has copied
+  (`GRC_NO_SHAREDCLOSURECOPIES`), and the table already reaches the copying helpers of named types.
+  Left to do: a lookup and an entry in each helper that copies a deep field, with the kind of the cell
+  beside the entry so that it can be released; a start of the table in the outermost copy of a type
+  with two or more deep fields; and the same for the copies written inline, which call no helper. An
+  entry for every cell would more than double the cost of data that shares nothing (about 100
+  instructions beside 50 to 80 for the cell). `Lowering.SharedNormalizer.cs` enters a cell only when
+  eight were copied beneath it since the last entry, which bounds what is copied again; that rule with
+  one table for each outermost copy is the smaller change.
+- **Functions that read nothing are copied with the closures over them.** The counted copy of a
+  closure copies the closure of a top-level function it captured, though that closure is a constant.
+  Storing the pointer instead was built and dropped: beside the table of the entry above it saves no
+  memory (8.2 MB either way) and half a millisecond for 1,000 closures 20 levels deep, and it admits
+  more closure types to counted data, `Int -> Int` as a whole among them, on which path a list of pairs
+  of closures leaked 8 cells a round. Before it is tried again, that leak has to be found, and it has
+  to be shown that no worker, task frame, reuse or destructor writes into the constant, on every target.
+- **The table of a closure copy.** Copying each environment once costs a closure with two captured
+  closures 29 % more instructions a copy, since the table holds a reference to every copy in it. The
+  references are needed only when a copier can release a closure while the copy runs. A cheaper form
+  leaves them out where the compiler proves that none can: no copying helper contains a release of a
+  closure, of a type that can hold one, or a call of a dropper that reaches one. A release of a plain
+  cell counts too when that cell can hold the copy.
+- **Loops that keep owners to their return grow more steeply.** Where a value was lost each round, a
+  list beside the loop now holds it until the function returns, one cell more a round. Memory is
+  linear in the rounds as before, with a larger factor: at 400,000 rounds, 209 MB against 123 MB for a
+  loop replacing a cell that holds a wrapped closure and a list of texts, and 381 MB against 205 MB
+  with closures in the list. The remedy is the bound on the rounds that may still reach a value
+  (`GRC_NO_NEXTROUNDREACH`) for the loops it declines today, or a value counted in its parameter.
+- **Code size of functions defined inside functions.** A program made of functions nested in functions
+  compiles to about 2.5 times the instructions it had before these functions followed the ownership
+  rules, and to about three times the bytes. The added code is releases, hand-overs and copies on the
+  paths a caller may ask for. The remedy is fewer rules with one form of the answer (the first entry of
+  this section), so that a function whose callers are all known contains only what they ask for.
+
+---
+
+## Runtime and Language Follow-Ups
+
+- **Timers run late on a busy server.** A waiting reactor takes only the whole milliseconds it waited
+  off its sleeping tasks, not the time other tasks ran: `Ashes.Task.sleep(500)` took 800 ms beside 50
+  busy connections. The remedy is a deadline in the task in place of the time that is left.
+- **A full file table ends a server.** When the process or the system has no descriptor left (`EMFILE`,
+  `ENFILE`), `accept` answers an error, the accept loop ends, and with it the server and its open
+  connections. Waiting for a free number needs a timer beside the listener: the listener stays
+  readable, so waiting for it alone would spin.
+- **Started processes inherit sockets.** Sockets are made without close-on-exec on Linux, and Windows
+  starts a process with every inheritable handle. A program started by `Ashes.IO.Process` holds the
+  connections open at that moment, and their peers see no end while it runs. The remedy is
+  `SOCK_CLOEXEC` where a socket is made or accepted, and on Windows a list of the handles to inherit;
+  the listener of `serve`, which its workers inherit by design, stays out of it.
+- **Reading lines from two files by turns.** `Ashes.IO.File.readLine` has one buffer for all handles.
+  Reading from a second file drops what was read ahead of the first, so lines are lost without an
+  error. The remedy is a buffer for each open file, or an `Error` in place of the silent loss.
+- **An implementation for a type with a function that takes `Unit`.** `implement Adv(Unit -> Str)` is
+  accepted, but no use finds it: the function at the call has an effect row (`Unit -> Str needs {..}`)
+  that the declared type does not have. The use is refused with `ASH036`, or with `ASH010` for a row
+  still open. The remedy is a rule for the row when an instance is looked up, stated in the language
+  reference first.
+- **Two functions with trait requirements in one value.** A record or constructor that stores two
+  functions which each need a trait (`Pair(first = given (y) -> y + y, second = given (z) -> z + z)`) is
+  refused with `ASH010`; a tuple or list of them is accepted. The requirements of the fields are to be
+  supplied one by one, as those of a tuple's elements are.
