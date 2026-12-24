@@ -16254,11 +16254,12 @@ public sealed partial class Lowering
             if (rootExpr is Expr.Lambda applied)
             {
                 NoteAppliedLambdaPartialCallee(applied, arguments);
+                (int Temp, TypeRef Type) closure = LowerLambda(applied, stackAllocateClosure: true);
+                RecordExprHoverType(applied, closure.Type);
+                return closure;
             }
 
-            return rootExpr is Expr.Lambda lambda
-                ? LowerLambda(lambda, stackAllocateClosure: true)
-                : hasExplicitTraitEvidence
+            return hasExplicitTraitEvidence
                     ? WithEvidenceApplicationRoot(rootExpr, () => LowerExpr(rootExpr).AsPair())
                     : LowerExpr(rootExpr).AsPair();
         }

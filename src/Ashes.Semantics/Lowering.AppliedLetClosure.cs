@@ -23,8 +23,24 @@ public sealed partial class Lowering
         bool applies = AppliedLetClosureRuleEnabled
             && (rootExpr is Expr.Let binding ? EndsInOwnLambda(binding) : ReturnsItsNextStage(rootExpr, collectedArgs));
         return applies
-            ? LowerExpr(ApplyInsideLets(rootExpr, collectedArgs, GetSpan(call), 0), request).AsPair()
+            ? LowerExpr(ApplyInsideLets(rootExpr, call, collectedArgs, 0), request).AsPair()
             : null;
+    }
+
+    // The source's names of the `let`s given another one: a hover shows the name that is written.
+    private readonly Dictionary<string, string> _sourceNamesOfRenamedLets = new(StringComparer.Ordinal);
+
+    // The name as the source writes it, for a variable or for a field read of one (`r.name`).
+    private string? SourceNameOfRenamedLet(string? name)
+    {
+        if (name is null || _sourceNamesOfRenamedLets.Count == 0)
+        {
+            return name;
+        }
+
+        int dot = name.IndexOf('.', StringComparison.Ordinal);
+        string variable = dot < 0 ? name : name[..dot];
+        return _sourceNamesOfRenamedLets.TryGetValue(variable, out string? written) ? written + name[variable.Length..] : name;
     }
 
     // `(given (u) -> given (v) -> s + u + v)(x)(y)`: the first application answers a closure that owns
@@ -47,8 +63,9 @@ public sealed partial class Lowering
         return body is Expr.Lambda || (body is Expr.Var named && lambdaByName.GetValueOrDefault(named.Name));
     }
 
-    private static Expr ApplyInsideLets(Expr callee, List<Expr> arguments, TextSpan span, int depth)
+    private Expr ApplyInsideLets(Expr callee, Expr.Call call, List<Expr> arguments, int depth)
     {
+        TextSpan span = GetSpan(call);
         if (callee is Expr.Let binding)
         {
             string name = binding.Name;
@@ -57,32 +74,29 @@ public sealed partial class Lowering
             {
                 name = $"__applied_{binding.Name}_{span.Start}_{depth}";
                 body = RenameVariable(body, binding.Name, name);
+                _sourceNamesOfRenamedLets[name] = binding.Name;
             }
 
-            return CopyLetSpans(binding, binding with { Name = name, Body = ApplyInsideLets(body, arguments, span, depth + 1) });
+            return CopyLetSpans(binding, binding with { Name = name, Body = ApplyInsideLets(body, call, arguments, depth + 1) });
         }
 
-        Expr applied = callee;
-        string stageName = $"__applied_lambda_{span.Start}";
-        if (ReturnsItsNextStage(callee, arguments))
+        if (!ReturnsItsNextStage(callee, arguments))
         {
-            applied = new Expr.Var(stageName);
-            AstSpans.Set(applied, span);
+            return ApplyAsWritten(callee, call);
         }
 
-        bool named = !ReferenceEquals(applied, callee);
-        foreach (Expr argument in arguments)
-        {
-            applied = new Expr.Call(applied, argument);
-            AstSpans.Set(applied, span);
-        }
+        Expr stage = new Expr.Var($"__applied_lambda_{span.Start}");
+        AstSpans.Set(stage, GetSpan(callee));
+        Expr named = new Expr.Let(((Expr.Var)stage).Name, callee, ApplyAsWritten(stage, call));
+        AstSpans.Set(named, span);
+        return named;
+    }
 
-        if (named)
-        {
-            applied = new Expr.Let(stageName, callee, applied);
-            AstSpans.Set(applied, span);
-        }
-
+    // The call with another callee, each application where the source has it.
+    private static Expr.Call ApplyAsWritten(Expr callee, Expr.Call call)
+    {
+        Expr.Call applied = call with { Func = call.Func is Expr.Call inner ? ApplyAsWritten(callee, inner) : callee };
+        AstSpans.Set(applied, AstSpans.GetOrDefault(call));
         return applied;
     }
 
