@@ -40,6 +40,13 @@ public sealed partial class Lowering
         });
     }
 
+    // A task (`step(i)(mk(i))` with `step i st = async(..)`) lives in the arena whatever it answers, and
+    // its frame holds the arguments its body reads: the type names no closure, the frame does. A fresh
+    // closure of a declined type handed to such a call had no owner (GRC_NO_CLOSUREARGUMENTOFTASKCALL).
+    private bool IsTaskOverItsArguments(TypeRef resultType)
+        => Environment.GetEnvironmentVariable("GRC_NO_CLOSUREARGUMENTOFTASKCALL") is null
+            && Prune(resultType) is TypeRef.TNamedType { Symbol.Name: "Task" };
+
     private bool TryCopyClosureArgumentOfArenaAggregateCall(Expr argument, int argumentTemp, TypeRef argumentType, (TypeRef Type, bool PartialApplication) result, out int copyTemp)
     {
         TypeRef finalResultType = result.Type;
@@ -52,8 +59,9 @@ public sealed partial class Lowering
             || _collectInferredTraitElaboration
             || _closureLabelFacts is null
             || Prune(finalResultType) is TypeRef.TFun && (argument is Expr.Var || result.PartialApplication || MayBeLoopClosureSuccessor(finalResultType))
-            || !ResultIsKnownToHoldClosure(finalResultType)
-            || CountedResultOwnsItsClosures(finalResultType, new HashSet<string>(StringComparer.Ordinal)))
+            || (!(argument is not Expr.Var && IsTaskOverItsArguments(finalResultType))
+                && (!ResultIsKnownToHoldClosure(finalResultType)
+                    || CountedResultOwnsItsClosures(finalResultType, new HashSet<string>(StringComparer.Ordinal)))))
         {
             return false;
         }
