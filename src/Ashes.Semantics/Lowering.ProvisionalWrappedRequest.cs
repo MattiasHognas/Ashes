@@ -19,7 +19,7 @@ public sealed partial class Lowering
     private static readonly int[] ProvisionalWrappedOwnFieldParts = new int[0];
 #pragma warning restore MA0005, CA1825
 
-    private sealed record ProvisionalWrappedKeep(int Slot, int ResultTemp, TypeRef ResultType, TupleResultPartsRequest Request);
+    private sealed record ProvisionalWrappedKeep(int Slot, int ResultTemp, TypeRef ResultType, TupleResultPartsRequest Request, int BitTemp, int WholeTemp);
 
     private readonly Dictionary<List<IrInst>, List<ProvisionalWrappedKeep>> _provisionalWrappedKeeps = new(ReferenceEqualityComparer.Instance);
 
@@ -89,7 +89,7 @@ public sealed partial class Lowering
             _provisionalWrappedKeeps[_inst] = keeps;
         }
 
-        keeps.Add(new ProvisionalWrappedKeep(ownedSlot, resultTemp, resultType, request));
+        keeps.Add(new ProvisionalWrappedKeep(ownedSlot, resultTemp, resultType, request, bitTemp, wholeTemp));
         return resultTemp;
     }
 
@@ -130,11 +130,16 @@ public sealed partial class Lowering
             TypeRef resultType = Prune(keep.ResultType);
             if (ContainsUnresolvedLayoutType(resultType, [])
                 || ContainsUnresolvedLayoutType(Prune(functionResultType), [])
-                || !TakesWrappedOwnFieldResult(resultType)
-                || !IsWrappedOwnFieldType(resultType))
+                || !((TakesWrappedOwnFieldResult(resultType) && IsWrappedOwnFieldType(resultType)) || TakesClosureListOfOpenCall(resultType)))
             {
+                bool kept = KeepsCountedResultOfOpenCall(keep, resultType, functionResultType);
                 RetireProvisionalRequest(keep.Request.MaskCellTemp);
-                RemoveRetiredKeepStore(keep);
+                if (!kept)
+                {
+                    _ = _unownedOpenCallResults.Add((_inst, keep.ResultTemp));
+                    RemoveRetiredKeepStore(keep);
+                }
+
                 continue;
             }
 
@@ -150,6 +155,54 @@ public sealed partial class Lowering
         }
 
         return functionResultType;
+    }
+
+    private static bool CountedResultOfOpenCallEnabled =>
+        Environment.GetEnvironmentVariable("GRC_NO_COUNTEDRESULTOFOPENCALL") is null;
+
+    // A list of closures is asked for as a call that knows its type asks for it
+    // (UnknownCalleeClosureListRequest): only a list the callee says it handed over is kept.
+    private bool TakesClosureListOfOpenCall(TypeRef resultType)
+        => CountedResultOfOpenCallEnabled && UnknownCalleeClosureListRequest(resultType) is not null;
+
+    // Any other type a call takes over as it is asks for nothing: a call that knows it reads from
+    // the closure whether its body answers a counted value, which is the caller's then. A call
+    // lowered while its result was still a variable (`let row run = let a = run(0)(3)(Hollow) in
+    // show(a)`) read nothing, and the counted value was left to nobody. Its keep now goes by the
+    // closure's word instead of the mask, read in place of a store into the retired mask cell: ahead
+    // of the call, while the closure is certain to be there (GRC_NO_COUNTEDRESULTOFOPENCALL).
+    private bool KeepsCountedResultOfOpenCall(ProvisionalWrappedKeep keep, TypeRef resultType, TypeRef functionResultType)
+    {
+        if (!CountedResultOfOpenCallEnabled
+            || resultType is not TypeRef.TNamedType
+            || ContainsUnresolvedLayoutType(resultType, [])
+            || ContainsUnresolvedLayoutType(Prune(functionResultType), [])
+            || !(CanNormalizeIntoOwnedRuntimeValue(resultType) || IsDeepCopiedOnlyCallResultAdt(resultType)))
+        {
+            return false;
+        }
+
+        int store = _inst.FindIndex(instruction => instruction is IrInst.StoreMemOffset cell && cell.BasePtr == keep.Request.MaskCellTemp);
+        int call = _inst.FindIndex(Math.Max(store, 0), instruction => instruction is IrInst.CallClosure made && made.Target == keep.ResultTemp);
+        if (store < 0 || call < 0)
+        {
+            return false;
+        }
+
+        int bit = _inst.FindIndex(call, instruction => instruction is IrInst.LoadConstInt constant && constant.Target == keep.BitTemp);
+        int test = _inst.FindIndex(call, instruction => instruction is IrInst.AndInt and && and.Target == keep.WholeTemp);
+        int closureTemp = ((IrInst.CallClosure)_inst[call]).ClosureTemp;
+        if (bit < 0 || test < 0 || _inst.FindIndex(0, store, instruction => DefinesTemp(instruction, closureTemp)) < 0)
+        {
+            return false;
+        }
+
+        int closureWordTemp = NewTemp();
+        _inst[store] = new IrInst.LoadMemOffset(closureWordTemp, closureTemp, 16) { Location = _inst[store].Location };
+        _inst[bit] = new IrInst.LoadConstInt(keep.BitTemp, 63) { Location = _inst[bit].Location };
+        _inst[test] = new IrInst.ShrInt(keep.WholeTemp, closureWordTemp, keep.BitTemp) { Location = _inst[test].Location };
+        RegisterGeneralRcOwnedSlot(keep.Slot, resultType);
+        return true;
     }
 
     // A request left off costs nothing at run time: its mask cell is never allocated, written or
