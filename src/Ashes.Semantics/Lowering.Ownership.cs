@@ -3236,7 +3236,7 @@ public sealed partial class Lowering
         return pruned switch
         {
             TypeRef.TStr or TypeRef.TBytes or TypeRef.TBigInt => true,
-            TypeRef.TList list => CanEmitRuntimeManagedListElementDeepCopy(list.Element),
+            TypeRef.TList list => CanEmitRuntimeManagedListElementDeepCopy(list.Element) || IsCopiedClosureListElement(list.Element),
             TypeRef.TTuple tuple => tuple.Elements.All(CanEmitRuntimeManagedListElementDeepCopy),
             TypeRef.TNamedType named => CanCopyOutAdt(named, out _) || CanRuntimeManageTcoAdt(named),
             _ => false,
