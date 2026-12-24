@@ -76,6 +76,23 @@ public sealed partial class Lowering
         return types;
     }
 
+    // The emitting pass may know the function by its parameters alone: a stand-in the discovery pass
+    // proved closes what its result left open (`let recursive answered i n st = if i == n then (match st
+    // with | (s, _) -> (s, [])) else ..`). Its calls then ask for what the discovery pass proved of the
+    // parameters, which stood under the key with the result's type only: the call kept the generic
+    // body, whose state nobody releases. A call is recorded both ways
+    // (GRC_NO_OPENRESULTPARAMETERTYPES).
+    private void RecordParameterTypesOfOpenResultCall(ElementSpecializationCandidate candidate, Expr rootExpression, List<TypeRef> settlingTypes)
+    {
+        if (candidate.ResultTyped
+            && _collectInferredTraitElaboration
+            && settlingTypes.Count == CopySettlingTypeCount(candidate)
+            && Environment.GetEnvironmentVariable("GRC_NO_OPENRESULTPARAMETERTYPES") is null)
+        {
+            RecordOrPinSpecializationTypes(rootExpression, [.. settlingTypes.Take(candidate.ChainArity)]);
+        }
+    }
+
     private static int CopySettlingTypeCount(ElementSpecializationCandidate candidate)
         => candidate.ChainArity + (candidate.ResultTyped ? 1 : 0);
 
@@ -91,6 +108,35 @@ public sealed partial class Lowering
         TypeRef copyType = NewTypeVar();
         SeedTypeCopySelfType(candidate, copyType, settlingTypes);
         return default(LoweredValueRequest).WithExpectedType(copyType);
+    }
+
+    // A recursive copy's body meets that type too, not only its self call, which in tail position answers
+    // nothing: `if n == want then Error(Deep(xs)("w")) else find(rest)(want)` was still open at the
+    // return, so the loop answered an arena value over the list it had retained, and nobody released
+    // that reference. The innermost function of the parameters' chain takes the type down
+    // (GRC_NO_RECURSIVEOPENRESULTREQUEST).
+    private Expr.Lambda? _openResultCopyChain;
+
+    private LoweredValueRequest RecursiveOpenResultCopyRequest(ElementSpecializationCandidate candidate, TypeRef recursiveType)
+    {
+        if (!candidate.ResultTyped || Environment.GetEnvironmentVariable("GRC_NO_RECURSIVEOPENRESULTREQUEST") is not null)
+        {
+            return default;
+        }
+
+        _openResultCopyChain = candidate.Lambda;
+        return default(LoweredValueRequest).WithExpectedType(recursiveType);
+    }
+
+    private bool TakesOpenResultCopyType(Expr.Lambda lambda)
+    {
+        if (!ReferenceEquals(lambda, _openResultCopyChain))
+        {
+            return false;
+        }
+
+        _openResultCopyChain = lambda.Body as Expr.Lambda;
+        return true;
     }
 
     // Such a copy is made once, wherever it is first asked for, and which call that is differs between
