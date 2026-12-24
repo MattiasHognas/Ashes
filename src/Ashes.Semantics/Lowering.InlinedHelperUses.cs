@@ -50,6 +50,62 @@ public sealed partial class Lowering
         return onlyCalled;
     }
 
+    // The bodies whose nested functions read each helper.
+    private readonly Dictionary<Expr, Dictionary<string, bool>> _helpersReadInNestedFunctions = new(ReferenceEqualityComparer.Instance);
+
+    // A function literal of the body, or an arm of its handler, is a function of its own and stands
+    // neither in the argument the body is inlined into nor in the reuse arm: calls in it are ordinary
+    // ones, and a helper that is in no scope there is not found (`let line n = let f s = ofList([s])
+    // in f(n)` in a loop's argument). Inside a specialization every helper call is inlined, those of
+    // nested functions as well (GRC_NO_INLINEDHELPERNESTEDUSE).
+    private bool LeavesNestedUseOf(string helper, Expr body)
+    {
+        if (_inSpecialization || Environment.GetEnvironmentVariable("GRC_NO_INLINEDHELPERNESTEDUSE") is not null)
+        {
+            return false;
+        }
+
+        if (!_helpersReadInNestedFunctions.TryGetValue(body, out Dictionary<string, bool>? known))
+        {
+            known = new Dictionary<string, bool>(StringComparer.Ordinal);
+            _helpersReadInNestedFunctions[body] = known;
+        }
+
+        if (!known.TryGetValue(helper, out bool read))
+        {
+            // A node the walk does not know may hold such a read, as above.
+            try
+            {
+                read = ReadsInNestedFunction(body, helper, nested: false);
+            }
+            catch (NotSupportedException)
+            {
+                read = true;
+            }
+
+            known[helper] = read;
+        }
+
+        return read;
+    }
+
+    private static bool ReadsInNestedFunction(Expr expression, string name, bool nested)
+    {
+        if (expression is Expr.Var variable)
+        {
+            return nested && string.Equals(variable.Name, name, StringComparison.Ordinal);
+        }
+
+        bool inside = nested || expression is Expr.Lambda or Expr.Handle;
+        bool read = false;
+        _ = MapChildExpressions(expression, child =>
+        {
+            read = read || ReadsInNestedFunction(child, name, inside);
+            return child;
+        });
+        return read;
+    }
+
     // A name bound again inside the expression counts as a use, which only keeps the body in place.
     private static bool IsOnlyCalled(Expr expression, string name, int parameterCount)
     {
