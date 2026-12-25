@@ -15213,10 +15213,7 @@ public sealed partial class Lowering
         (int taskTemp, TypeRef taskType) = LowerCallGeneral(
             call, helper, arguments, LoweredValueRequest.None, physicalHelper: helper);
         _usesAsync = true;
-        int resultTemp = NewTemp();
-        Emit(_inCoroutineBody
-            ? new IrInst.AwaitTask(resultTemp, taskTemp)
-            : new IrInst.RunTask(resultTemp, taskTemp));
+        int resultTemp = EmitAwaitOfHelperTask(taskTemp);
         TypeRef successType = Prune(taskType) is TypeRef.TNamedType { TypeArgs.Count: 2 } task
             ? task.TypeArgs[1]
             : NewTypeVar();
