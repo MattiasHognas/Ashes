@@ -263,6 +263,11 @@ public sealed partial class Lowering
             return;
         }
 
+        NoteResultHoldsItsReference();
+    }
+
+    private void NoteResultHoldsItsReference()
+    {
         int movedSlot = _closureParameterMovedToResultSlots.GetValue(_inst, _ => new StrongBox<int>(NewLocal())).Value;
         int oneTemp = NewTemp();
         Emit(new IrInst.LoadConstInt(oneTemp, 1));

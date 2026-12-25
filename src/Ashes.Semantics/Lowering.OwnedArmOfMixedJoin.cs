@@ -72,7 +72,7 @@ public sealed partial class Lowering
 
         List<JoinArm> reaching = arms.Where(arm => !IsOwnershipNeutralArm(arm)).ToList();
         List<IrInst.StoreLocal> retainedPatternStores = [.. reaching.Where(IsRetainedPatternArmReadByJoinOnly).Select(arm => arm.Store!)];
-        List<IrInst.StoreLocal> ownedStores = reaching.Select(arm => arm.Store).OfType<IrInst.StoreLocal>().Where(store => IsOwnedArmReadByJoinOnly(store) || IsBuiltTupleArmReadByJoinOnly(store, resultType) || retainedPatternStores.Contains(store)).ToList();
+        List<IrInst.StoreLocal> ownedStores = reaching.Select(arm => arm.Store).OfType<IrInst.StoreLocal>().Where(store => IsOwnedArmReadByJoinOnly(store) || IsAdmittedCopyArmReadByJoinOnly(store, resultType) || IsBuiltTupleArmReadByJoinOnly(store, resultType) || retainedPatternStores.Contains(store)).ToList();
         if (ownedStores.Count == 0 || ownedStores.Count == reaching.Count)
         {
             return;
@@ -160,6 +160,19 @@ public sealed partial class Lowering
             && _inst.Count(instruction => instruction is not IrInst.CallResultCopyOutPending
                 && !(instruction is IrInst.StoreMemOffset field && field.BasePtr == temp && field.Source != temp)
                 && StateMachineTransform.GetUsedTemps(instruction).Contains(temp)) == 1;
+
+    // An arm ending in a let whose end took a reference of its own to its closure, by a retain or a copy
+    // (`if c then st else (let w = ls(i) in match w with | s :: _ -> (given (u) -> s) | [] -> st)`, the
+    // list released with its let): the reference is the join's, on whichever way the let was left.
+    // Beside an arm that owns nothing the join promised no owner, and the next round or the reader
+    // left the closure behind with all it holds. A let's end taking over the closure one of its branches
+    // made counts only where no mixed join of the body keeps one (GRC_NO_ADMITTEDCOPYARMOFMIXEDJOIN).
+    private bool IsAdmittedCopyArmReadByJoinOnly(IrInst.StoreLocal store, TypeRef resultType)
+        => Environment.GetEnvironmentVariable("GRC_NO_ADMITTEDCOPYARMOFMIXEDJOIN") is null
+            && Prune(resultType) is TypeRef.TFun
+            && UseCountOfTemp(store.Source) == 1
+            && OwnsReferenceOnEveryWay(store)
+            && _inst.Exists(instruction => ReferenceEquals(instruction, store));
 
     // The value read back from the result of a further `let` around the closure's own (`else (let x =
     // f(i) in let s = f(x) in given (u) -> s)`), each result written once and read once: the closure
