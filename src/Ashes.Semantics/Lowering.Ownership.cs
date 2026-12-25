@@ -1405,10 +1405,7 @@ public sealed partial class Lowering
 
         if (info.PerceusPatternOwner)
         {
-            string typeName = info.Type is null
-                ? info.TypeName
-                : GetOwnedTypeName(Prune(info.Type)) ?? info.TypeName;
-            Emit(new IrInst.RcDrop(loadTemp, typeName, info.Slot));
+            EmitPerceusOwnerDrop(info, loadTemp);
             return;
         }
 
@@ -1453,6 +1450,17 @@ public sealed partial class Lowering
         }
 
         ClearSlotOfReleasedTurnGraph(info);
+    }
+
+    // A Perceus-pattern owner releases its slot beside the cell it was placed in: one placeable
+    // RcDrop, which the pattern-owner promotion enriches with the type's structural dropper label
+    // when the release reaches past the cell's own allocation.
+    private void EmitPerceusOwnerDrop(OwnershipInfo info, int loadTemp)
+    {
+        string typeName = info.Type is null
+            ? info.TypeName
+            : GetOwnedTypeName(Prune(info.Type)) ?? info.TypeName;
+        Emit(new IrInst.RcDrop(loadTemp, typeName, info.Slot));
     }
 
     private void EmitOwnedConstructorDrop(OwnershipInfo info, int valueTemp, TypeRef.TNamedType type, ConstructorSymbol constructor)
