@@ -1814,6 +1814,7 @@ internal static class RuleSwitches
     internal static readonly bool UNREACHEDGENERICLOOPRC = IsOnWhenEmpty("GRC_NO_UNREACHEDGENERICLOOPRC");
     internal static readonly bool UNREACHEDRESULTINPLACE = IsOn("GRC_NO_UNREACHEDRESULTINPLACE");
     internal static readonly bool UNREACHEDSLOTNOTDEMOTED = IsOn("GRC_NO_UNREACHEDSLOTNOTDEMOTED");
+    internal static readonly bool UNREADASYNCLOOPPARAM = IsOn("GRC_NO_UNREADASYNCLOOPPARAM");
     internal static readonly bool UNREADBRANCHLITERALRETAINS = IsOn("GRC_NO_UNREADBRANCHLITERALRETAINS");
     internal static readonly bool UNREADCAPTUREDVALUE = IsOn("GRC_NO_UNREADCAPTUREDVALUE");
     internal static readonly bool UNREADPARAMINACTIVE = IsOn("GRC_NO_UNREADPARAMINACTIVE");

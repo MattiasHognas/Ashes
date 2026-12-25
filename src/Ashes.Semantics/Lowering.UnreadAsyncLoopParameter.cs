@@ -12,5 +12,5 @@ public sealed partial class Lowering
     private static bool IsUnreadAsyncLoopParameter(TcoContext tco, int slot)
         => tco.CoroutineLoopFollowsContract
             && tco.UnreadParamSlots.Contains(slot)
-            && Environment.GetEnvironmentVariable("GRC_NO_UNREADASYNCLOOPPARAM") is null;
+            && RuleSwitches.UNREADASYNCLOOPPARAM;
 }
