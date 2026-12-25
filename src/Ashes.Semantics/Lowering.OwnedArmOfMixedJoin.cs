@@ -72,7 +72,7 @@ public sealed partial class Lowering
 
         List<JoinArm> reaching = arms.Where(arm => !IsOwnershipNeutralArm(arm)).ToList();
         List<IrInst.StoreLocal> retainedPatternStores = [.. reaching.Where(IsRetainedPatternArmReadByJoinOnly).Select(arm => arm.Store!)];
-        List<IrInst.StoreLocal> ownedStores = reaching.Select(arm => arm.Store).OfType<IrInst.StoreLocal>().Where(store => IsOwnedArmReadByJoinOnly(store) || IsAdmittedCopyArmReadByJoinOnly(store, resultType) ||IsBuiltTupleArmReadByJoinOnly(store, resultType) || retainedPatternStores.Contains(store)).ToList();
+        List<IrInst.StoreLocal> ownedStores = reaching.Select(arm => arm.Store).OfType<IrInst.StoreLocal>().Where(store => IsOwnedArmReadByJoinOnly(store) || IsAdmittedCopyArmReadByJoinOnly(store, resultType) || IsBuiltTupleArmReadByJoinOnly(store, resultType) || retainedPatternStores.Contains(store)).ToList();
         if (ownedStores.Count == 0 || ownedStores.Count == reaching.Count)
         {
             return;
