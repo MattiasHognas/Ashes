@@ -21,7 +21,8 @@ public sealed partial class Lowering
         LifetimePlacementResult placed = PerceusLifetimePlacement.Place(
             _inst, _nextTempSlot, coroutineLabel, _borrowedArgumentCalls, resultIndependentCalls: _resultIndependentArgumentCalls);
         _nextTempSlot = placed.TempCount;
-        return WithReleasedOwnerSlotsCleared(placed.Instructions);
+        TypeOwnedTextTempsByTheirReleases(placed.Instructions);
+        return WithDeadOwnedSlotsClearedAtAwaits(WithReleasedOwnerSlotsCleared(placed.Instructions));
     }
 
     private List<IrInst> WithReleasedOwnerSlotsCleared(List<IrInst> placed)
@@ -41,6 +42,7 @@ public sealed partial class Lowering
             for (int index = 0; index < placed.Count; index++)
             {
                 cleared.Add(placed[index]);
+                NoteOwnersClearedByBackEdge(placed[index], index, labels);
                 if (placed[index] is IrInst.RcDrop { RuntimeManaged: true, OwnerSlot: >= 0 and int slot } drop
                     && !IsSlotReadAfter(index, slot, labels))
                 {
@@ -114,7 +116,33 @@ public sealed partial class Lowering
         Emit(new IrInst.CmpIntNe(presentTemp, valueTemp, zeroTemp));
         Emit(new IrInst.JumpIfFalse(presentTemp, clearedLabel));
         EmitOwnedValueDrop(info);
+        if (_ownersClearedByBackEdge.Contains(info))
+        {
+            Emit(new IrInst.StoreLocal(info.Slot, zeroTemp));
+        }
+
         Emit(new IrInst.Label(clearedLabel));
+    }
+
+    // The owners a back edge releases whose slot nothing reads behind it: the slot is cleared there,
+    // as it is behind a release at a last use, since the frame saves it at the next turn's await.
+    private readonly HashSet<OwnershipInfo> _ownersClearedByBackEdge = new(ReferenceEqualityComparer.Instance);
+
+    private void NoteOwnersClearedByBackEdge(IrInst instruction, int index, Dictionary<string, int> labels)
+    {
+        if (instruction is not IrInst.TcoResetPending edge || !_pendingTcoResets.TryGetValue(edge.Id, out PendingTcoReset? reset))
+        {
+            return;
+        }
+
+        foreach (OwnershipInfo owned in reset.IterationOwnedDrops)
+        {
+            if (owned.RuntimeManaged && !IsSlotReadAfter(index, owned.Slot, labels))
+            {
+                _ = _ownersClearedBehindRelease.Add(owned);
+                _ = _ownersClearedByBackEdge.Add(owned);
+            }
+        }
     }
 
     // Whether control can run from behind the instruction to a read of the slot without storing it. A

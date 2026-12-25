@@ -65,6 +65,7 @@ public static class StateMachineTransform
 
         // Compute live temps across each await point
         var liveAcross = ComputeLiveTempsAcrossAwaits(instructions, awaitPositions);
+        StateMachineOwnedTemps.RemoveDeadAtAwaits(instructions, awaitPositions, liveAcross);
 
         // Compute local slots that are written before and read after each await point. With a
         // backward jump in the body (an async tail-recursive loop's restart edge), positional

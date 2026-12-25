@@ -317,7 +317,10 @@ internal static partial class PerceusLifetimePlacement
             if (block.HasUse && !block.LiveOut)
             {
                 int lastUse = block.OwnerUses[^1];
-                AddInsertion(insertions, LifetimeInsertionIndex(instructions, lastUse), placedDrop);
+                if (!IsReleasedByPendingBackEdge(instructions[lastUse], ownerSlot))
+                {
+                    AddInsertion(insertions, LifetimeInsertionIndex(instructions, lastUse), placedDrop);
+                }
             }
             else if (!block.LiveIn && blockIndex == definitionBlock)
             {
@@ -876,6 +879,7 @@ internal static partial class PerceusLifetimePlacement
 
         HashSet<int> collected = [];
         IrOptimizer.CollectUsedTemps(instruction, collected);
+        CollectPendingBackEdgeReads(instruction, collected);
         usedTemps = [.. collected];
         usedTempsByInstruction[instruction] = usedTemps;
         return usedTemps;
