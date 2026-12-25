@@ -625,7 +625,7 @@ public sealed partial class Lowering
         => DefinitionOf(resultTemp) is { } definition
             && _stageClosureResultsAnsweredFor.Contains(definition)
             && BorrowedClosureResultAnswerEnabled
-            && Environment.GetEnvironmentVariable("GRC_NO_OWNEDCLOSURESLOTMOVEDTORESULT") is null;
+            && RuleSwitches.OWNEDCLOSURESLOTMOVEDTORESULT;
 
     private bool IsViewFreeStageClosureCopy(TypeRef resultType, int resultTemp)
         => BorrowedStageClosureReadEnabled

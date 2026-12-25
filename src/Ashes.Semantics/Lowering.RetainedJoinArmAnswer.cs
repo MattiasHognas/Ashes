@@ -70,7 +70,7 @@ public sealed partial class Lowering
         }
 
         List<int> slots = [.. _mixedJoinOwnedClosureSlots.Where(kept => ReferenceEquals(kept.Body, _inst)).Select(kept => kept.Slot)];
-        bool oneReference = Environment.GetEnvironmentVariable("GRC_NO_ONEKEPTSLOTFORLOOPRESULT") is null;
+        bool oneReference = RuleSwitches.ONEKEPTSLOTFORLOOPRESULT;
         if (slots.Count == 0 || (oneReference && IsStageClosureResultAnsweredFor(resultTemp)))
         {
             return;

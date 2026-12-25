@@ -168,7 +168,7 @@ public sealed partial class Lowering
     // left the closure behind with all it holds. A let's end taking over the closure one of its branches
     // made counts only where no mixed join of the body keeps one (GRC_NO_ADMITTEDCOPYARMOFMIXEDJOIN).
     private bool IsAdmittedCopyArmReadByJoinOnly(IrInst.StoreLocal store, TypeRef resultType)
-        => Environment.GetEnvironmentVariable("GRC_NO_ADMITTEDCOPYARMOFMIXEDJOIN") is null
+        => RuleSwitches.ADMITTEDCOPYARMOFMIXEDJOIN
             && Prune(resultType) is TypeRef.TFun
             && UseCountOfTemp(store.Source) == 1
             && OwnsReferenceOnEveryWay(store)
