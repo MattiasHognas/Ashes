@@ -154,9 +154,12 @@ analysis is not repeated.
   round allocated lie in one arena, and the loop gives none of it back once it forked, also when each
   child is joined in its round: about 0.9 KB a fork, 90 MB after 100,000. A private arena per child, freed
   when it was joined, would keep it flat; it needs the copy-out of the entry above.
-- **One task spawned twice.** `spawn` copies the frame, and a reference the frame was given when the task
-  was made is released by each copy. The frame made first would have to keep it, and its scope to
-  release it.
+- **One task spawned twice out of sight of its name.** `spawn` copies the frame, and a reference the frame
+  was given when the task was made goes with the copy. Where a `let` names the task and its body only
+  spawns, forks and awaits it, the copies take references of their own. A task spawned twice through a
+  function's parameter, taken out of a list, run by `all` or `race` as well, or part of a scope, `all` or
+  `race` that is spawned twice still has each copy release the same reference. The frame would have to say
+  whether it was copied, and whoever drops the task to release what it kept.
 - **Values a detached task cannot take along.** A TLS session holds its own address, so one the spawning
   code opened stays in that code's memory; the handler of `serveTls` opens its own. A value whose type is
   still open where the task is made is not copied either. A program that captures one of them keeps the

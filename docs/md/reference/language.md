@@ -3086,7 +3086,9 @@ cooperatively whenever any `Ashes.Task.run` drive is blocked waiting (on a socke
 its result is dropped when it completes. Ownership of any resources the task references (for
 example an accepted socket) moves into the detached task — the spawning scope no longer closes
 them, so the task must release its own resources. Every other value the task was given stays valid for
-as long as the task runs, whatever becomes of the scope that spawned it. Detached tasks still in flight when the driving
+as long as the task runs, whatever becomes of the scope that spawned it. A detached run is apart from the
+task it was started from: a task spawned twice runs twice, and one that was spawned can still be awaited
+or forked, which runs it once more. Spawning a task that was awaited or forked before starts nothing. Detached tasks still in flight when the driving
 `run` completes (and the program exits) are abandoned. This is the concurrency primitive behind
 `Ashes.Net.Tcp.Server.serve`'s concurrent connection handling.
 
@@ -3100,7 +3102,7 @@ diagnostic. Because the compiler supplies the active group, user code cannot pas
 A `let recursive` loop inside an `async` body that awaits is a part of that body and no activation: a
 child it forks belongs to the `async` that calls the loop and may outlive the loop. A function inside an
 `async` body is not a part of it: it can neither `fork` nor call a loop that does. What a child was
-given stays valid until its group ends. A task runs once: forking the same one twice gives two handles
+given stays valid until its group ends. A task runs once in its group: forking the same one twice gives two handles
 of one child, and each answers its result.
 
 `Task.scope(task)` optionally introduces a shorter nested boundary inside an enclosing async task.

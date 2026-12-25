@@ -1766,6 +1766,7 @@ public sealed partial class Lowering
     {
         BeginArenaCellRetains(runtimeManagedCandidate, arguments);
         RetainRuntimeManagedTcoConstructorArguments(arguments, argumentTypes, argumentTemps, runtimeManagedCandidate, cellType);
+        _matchedCellArgument = null;
         if (!runtimeManagedCandidate)
         {
             CopyFreshFieldsIntoArenaCell(argumentTemps, argumentTypes);
@@ -1834,6 +1835,7 @@ public sealed partial class Lowering
                 continue;
             }
 
+            _matchedCellArgument = arguments[index];
             if (!IsRuntimeManagedTcoParamSlot(local))
             {
                 int pendingSourceTemp = argumentTemps[index];
@@ -1847,6 +1849,7 @@ public sealed partial class Lowering
             }
             else if (!runtimeManagedCandidate
                 && !(KeepsCallCellParameterRetain(argumentTypes[index], cellType) && !EmitDeepCopyIsComplete(argumentTypes[index]))
+                && !IsMatchedCellArgument(argumentTypes[index])
                 && TryGetArenaSuccessorDestination(out int destinationSlot))
             {
                 argumentTemps[index] = EmitRetainOrArenaCopyForDestination(argumentTemps[index], argumentTypes[index], destinationSlot);
@@ -1949,9 +1952,9 @@ public sealed partial class Lowering
         {
             KeepLoopParameterClosureForTheRound(retainedTemp, keptClosure);
         }
-        else if (arenaCell is { } stored)
+        else if (arenaCell is { } stored && !KeepCallCellParameterRetain(retainedTemp, stored.Field, stored.Cell))
         {
-            _ = KeepCallCellParameterRetain(retainedTemp, stored.Field, stored.Cell);
+            DeferArenaCopyOfMatchedCellArgument(stored.Field, sourceTemp, retainedTemp);
         }
 
         Emit(new IrInst.Label(doneLabel));

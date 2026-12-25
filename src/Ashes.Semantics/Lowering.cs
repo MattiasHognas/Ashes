@@ -4495,6 +4495,7 @@ public sealed partial class Lowering
         LeaveSuccessorLetCells();
         EndLetValueParkingHeads(let);
         NoteGeneralRcOwnedSlotBinders(valueTemp, [let.Name]);
+        NoteMatchedCellBinders(let.Value, [let.Name]);
         NoteHandedOverClosureBinding(valueTemp, let.Name);
         int slot = NewLocal();
         Emit(new IrInst.StoreLocal(slot, valueTemp));
@@ -4502,6 +4503,7 @@ public sealed partial class Lowering
         RecordLocalDebugInfo(slot, let.Name, valueType);
         NoteUnresolvedLayoutLet(valueType);
         NoteSuccessorOwnedLetSlot(let, slot, valueType);
+        KeepSpawnedTask(let, slot, valueTemp, valueType);
         return slot;
     }
 
@@ -15218,10 +15220,7 @@ public sealed partial class Lowering
         (int taskTemp, TypeRef taskType) = LowerCallGeneral(
             call, helper, arguments, LoweredValueRequest.None, physicalHelper: helper);
         _usesAsync = true;
-        int resultTemp = NewTemp();
-        Emit(_inCoroutineBody
-            ? new IrInst.AwaitTask(resultTemp, taskTemp)
-            : new IrInst.RunTask(resultTemp, taskTemp));
+        int resultTemp = EmitAwaitOfHelperTask(taskTemp);
         TypeRef successType = Prune(taskType) is TypeRef.TNamedType { TypeArgs.Count: 2 } task
             ? task.TypeArgs[1]
             : NewTypeVar();
@@ -21813,6 +21812,7 @@ public sealed partial class Lowering
 
     private (int, TypeRef) LowerAwait(Expr.Await awaitExpr)
     {
+        NoteCompletedTaskCell(awaitExpr.Task);
         var (taskTemp, taskType) = LowerExpr(awaitExpr.Task);
 
         // Verify the operand is a Task(E, A), then run it to a Result(E, A).

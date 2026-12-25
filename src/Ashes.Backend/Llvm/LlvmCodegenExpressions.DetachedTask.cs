@@ -26,6 +26,57 @@ internal static partial class LlvmCodegen
         (TaskStructLayout.StateTlsServerHandshake, [TaskStructLayout.IoArg1, TaskStructLayout.WaitData1]),
     ];
 
+    // A task the spawning code uses again. One that was started already is not started here: the words of
+    // its frame belong to the run.
+    private static LlvmValueHandle EmitSpawnKeptTask(LlvmCodegenState state, LlvmValueHandle task)
+    {
+        LlvmBuilderHandle builder = state.Target.Builder;
+        LlvmBasicBlockHandle startBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "spawn_kept_start");
+        LlvmBasicBlockHandle doneBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "spawn_kept_done");
+        LlvmValueHandle isOther = LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq,
+            LoadMemory(state, task, TaskStructLayout.CoroutineFn, "spawn_kept_coroutine_fn"), LlvmApi.ConstInt(state.I64, 0, 0), "spawn_kept_is_other");
+        LlvmApi.BuildCondBr(builder, LlvmApi.BuildOr(builder, isOther, EmitIsUnstartedCoroutine(state, task, "spawn_kept"), "spawn_kept_starts"), startBlock, doneBlock);
+
+        LlvmApi.PositionBuilderAtEnd(builder, startBlock);
+        LlvmValueHandle unit = EmitSpawnTask(state, task, keepsTask: true);
+        LlvmApi.BuildBr(builder, doneBlock);
+
+        LlvmApi.PositionBuilderAtEnd(builder, doneBlock);
+        return unit;
+    }
+
+    private static bool EmitReleaseUnstartedTask(LlvmCodegenState state, LlvmValueHandle task)
+    {
+        EmitUnstartedCoroutineRequest(state, task, Lowering.ReturnCapturesRequest, "unstarted_release");
+        return false;
+    }
+
+    // A forked task counts as started: its group runs it or tears it down.
+    private static LlvmValueHandle EmitIsUnstartedCoroutine(LlvmCodegenState state, LlvmValueHandle task, string prefix)
+    {
+        LlvmBuilderHandle builder = state.Target.Builder;
+        LlvmValueHandle zero = LlvmApi.ConstInt(state.I64, 0, 0);
+        LlvmValueHandle isCoroutine = LlvmApi.BuildICmp(builder, LlvmIntPredicate.Ne,
+            LoadMemory(state, task, TaskStructLayout.CoroutineFn, prefix + "_coroutine"), zero, prefix + "_is_coroutine");
+        LlvmValueHandle forked = LlvmApi.BuildAnd(builder, LoadMemory(state, task, TaskStructLayout.LoopResetOk, prefix + "_flags"),
+            LlvmApi.ConstInt(state.I64, (ulong)TaskStructLayout.SchedulerFlagForked, 0), prefix + "_forked");
+        LlvmValueHandle started = LlvmApi.BuildOr(builder, LoadMemory(state, task, TaskStructLayout.StateIndex, prefix + "_state"), forked, prefix + "_started");
+        return LlvmApi.BuildAnd(builder, isCoroutine, LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq, started, zero, prefix + "_is_unstarted"), prefix + "_is_unstarted_coroutine");
+    }
+
+    // The dropper of an operation task knows no requests, so only a coroutine's is asked.
+    private static void EmitUnstartedCoroutineRequest(LlvmCodegenState state, LlvmValueHandle task, long request, string prefix)
+    {
+        LlvmBuilderHandle builder = state.Target.Builder;
+        LlvmBasicBlockHandle askBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, prefix + "_ask");
+        LlvmBasicBlockHandle doneBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, prefix + "_done");
+        LlvmApi.BuildCondBr(builder, EmitIsUnstartedCoroutine(state, task, prefix), askBlock, doneBlock);
+        LlvmApi.PositionBuilderAtEnd(builder, askBlock);
+        EmitTaskFrameDropperCall(state, task, LlvmApi.ConstInt(state.I64, (ulong)request, 0), prefix);
+        LlvmApi.BuildBr(builder, doneBlock);
+        LlvmApi.PositionBuilderAtEnd(builder, doneBlock);
+    }
+
     // The task lies in its private region, whose cursor and end are in its header.
     private static void EmitDetachSpawnedTask(LlvmCodegenState state, LlvmValueHandle task)
     {

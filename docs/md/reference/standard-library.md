@@ -861,7 +861,8 @@ Asynchronous tasks: the `Task(E, A)` values consumed with `await` inside `async(
 - `all(tasks)` returning `Task(E, List(A))` — run all tasks, collect results in order
 - `race(tasks)` returning `Task(E, A)` — first task to complete wins
 - `spawn(task)` returning `Unit` — fire-and-forget a task on the scheduler (used by the
-  socket servers to run one handler per connection)
+  socket servers to run one handler per connection); each `spawn` of a task that was not started is a
+  run of its own
 - `scope(task)` returning `Task(E, A)` — optionally introduce a structured lifetime shorter than the
   enclosing async task
 - `fork(task)` returning `Task(E, JoinHandle(E, A))` — register a child in the nearest active scope

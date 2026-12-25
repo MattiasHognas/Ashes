@@ -4281,6 +4281,7 @@ public sealed partial class Lowering
     {
         using var diagnosticSpan = PushDiagnosticSpan(taskArg);
 
+        NoteCompletedTaskCell(taskArg);
         var (taskTemp, taskType) = LowerExpr(taskArg);
 
         if (!_typeSymbols.TryGetValue("Task", out var taskSymbol))
@@ -4315,7 +4316,7 @@ public sealed partial class Lowering
         }
 
         int unitTemp = NewTemp();
-        Emit(new IrInst.SpawnTask(unitTemp, taskTemp));
+        Emit(new IrInst.SpawnTask(unitTemp, taskTemp, KeepsTask: KeepsTaskPastSpawn(taskArg)));
         return LowerSideEffectUnitResult();
     }
 
@@ -4450,6 +4451,7 @@ public sealed partial class Lowering
     {
         using var diagnosticSpan = PushDiagnosticSpan(taskArg);
         _usesAsync = true;
+        NoteCompletedTaskCell(taskArg);
         var (taskTemp, taskType) = LowerExpr(taskArg);
         if (!_typeSymbols.TryGetValue("Task", out var taskSymbol)
             || !_typeSymbols.TryGetValue("JoinHandle", out var handleSymbol))

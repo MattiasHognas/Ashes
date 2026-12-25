@@ -277,7 +277,7 @@ public sealed partial class Lowering
         LoweredTempOwnershipFact? resolved = null;
         foreach (IrInst instruction in bodyInstructions)
         {
-            if (instruction is not IrInst.StoreLocal store || store.Slot != localSlot || _releasedOwnerClears.Contains(store.Source))
+            if (instruction is not IrInst.StoreLocal store || store.Slot != localSlot || _releasedOwnerClears.Contains(store.Source) || IsNotedFunctionTemp(_turnGraphClears, store.Source))
             {
                 continue;
             }
@@ -412,7 +412,7 @@ public sealed partial class Lowering
 
         string label = $"{coroutineLabel}_frame_drop";
         SynthesizedBodyState saved = BeginSynthesizedBody();
-        EmitCoroutineFrameDropperBody(owned, detachedCaptures);
+        EmitCoroutineFrameDropperBody(owned, detachedCaptures, GivenCaptures(slots));
         AddFunction(
             new IrFunction(
                 Label: label,
@@ -434,7 +434,10 @@ public sealed partial class Lowering
         return label;
     }
 
-    private void EmitCoroutineFrameDropperBody(IReadOnlyList<CoroutineFrameSlot> owned, IReadOnlyList<DetachedCapture> detachedCaptures)
+    private void EmitCoroutineFrameDropperBody(
+        IReadOnlyList<CoroutineFrameSlot> owned,
+        IReadOnlyList<DetachedCapture> detachedCaptures,
+        List<CoroutineFrameSlot> given)
     {
         int taskSlot = NewLocal(); // slot 0: the task pointer, in the coroutine's own parameter position
         int closingSocketSlot = NewLocal();
@@ -449,6 +452,7 @@ public sealed partial class Lowering
             invalidSocket = NewTemp();
             Emit(new IrInst.LoadConstInt(invalidSocket, -1));
         }
+        EmitGivenCaptureRequests(given, taskTemp, closingSocketSlot, zeroTemp);
         EmitDetachCaptures(detachedCaptures, taskTemp, closingSocketSlot, zeroTemp);
         EmitCoroutineSocketHandoff(owned, taskTemp, closingSocketSlot, zeroTemp, invalidSocket);
 

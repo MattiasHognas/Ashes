@@ -1311,6 +1311,7 @@ public static class StateMachineTransform
             IrInst.RunTask rt => [rt.TaskTemp],
             IrInst.SpawnTask st => [st.TaskTemp],
             IrInst.DetachTask dt => [dt.TaskTemp],
+            IrInst.ReleaseUnstartedTask rt => [rt.TaskTemp],
             IrInst.AllocReusing a => [a.TokenTemp],
             IrInst.AsyncSleep sl => [sl.MillisecondsTemp],
             IrInst.CreateTcpConnectTask t => [t.HostTemp, t.PortTemp],

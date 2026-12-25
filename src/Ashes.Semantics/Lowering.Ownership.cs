@@ -1357,8 +1357,9 @@ public sealed partial class Lowering
 
                 // A coroutine loop's turn owners are released by their scope-end releases, which
                 // lifetime placement moves in front of the back edge. The release of a value the
-                // scope's result may view is not placed, so only that one is the back edge's.
-                if (tco.CoroutineLoopFollowsContract && !info.ResultMayViewValue)
+                // scope's result may view is not placed, nor is one that walks the value's parts:
+                // those are the back edge's.
+                if (tco.CoroutineLoopFollowsContract && IsReleasedAtScopeEndOfTurn(info))
                 {
                     continue;
                 }
@@ -1413,6 +1414,7 @@ public sealed partial class Lowering
 
         if (TryEmitRuntimeManagedTupleDrop(info, loadTemp))
         {
+            ClearSlotOfReleasedTurnGraph(info);
             return;
         }
 
@@ -1449,6 +1451,8 @@ public sealed partial class Lowering
         {
             EmitSimpleOwnedValueDrop(info, loadTemp);
         }
+
+        ClearSlotOfReleasedTurnGraph(info);
     }
 
     private void EmitOwnedConstructorDrop(OwnershipInfo info, int valueTemp, TypeRef.TNamedType type, ConstructorSymbol constructor)

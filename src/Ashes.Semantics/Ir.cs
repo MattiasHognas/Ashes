@@ -1794,9 +1794,16 @@ public abstract record IrInst
     /// The task frame is copied into a fresh private arena chunk and appended to the runtime's
     /// detached-task list; the scheduler steps detached tasks (with their private arena installed)
     /// whenever a driver blocks waiting for a pending leaf, and frees the private arena when the
-    /// task completes. The result value is dropped. Target receives Unit.
+    /// task completes. The result value is dropped. Target receives Unit. With <paramref name="KeepsTask"/>
+    /// the task is used again: the copy takes references of its own, and one that was started is not copied.
     /// </summary>
-    public sealed record SpawnTask(int Target, int TaskTemp) : IrInst;
+    public sealed record SpawnTask(int Target, int TaskTemp, bool KeepsTask = false) : IrInst;
+
+    /// <summary>
+    /// Releases the references the frame of a coroutine was given for its captures, unless the task was
+    /// started or forked: its own teardown releases them then.
+    /// </summary>
+    public sealed record ReleaseUnstartedTask(int TaskTemp) : IrInst;
 
     /// <summary>
     /// Copies a task that has not started, with the tasks it runs and the values it captured, into the

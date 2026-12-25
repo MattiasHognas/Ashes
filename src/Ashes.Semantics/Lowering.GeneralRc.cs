@@ -155,8 +155,9 @@ public sealed partial class Lowering
     // them was stored in. HandedOwnersOf, on the owners a callee handed over for its arena result,
     // is that result, and BehindHolderTuple tells a tuple holding closure cells from a value of a
     // non-regular type. UnstartedTask marks the slot keeping an operation task nothing may have
-    // started, whose release is the task's teardown (Lowering.UnstartedOperationTask.cs).
-    private sealed record GeneralRcOwnedSlot(int Slot, TypeRef Type, TcoContext? Loop, int FreshSlot = -1, bool Predecessor = false, GeneralRcBranch[]? Branches = null, HashSet<string>? Binders = null, int Origin = -1, bool HandedOverParts = false, bool PartDuplicate = false, int AliasTemp = -1, int KeptOf = -1, int HandedOwnersOf = -1, bool BehindHolderTuple = false, bool UnstartedTask = false, IterationClosureSlots? AppliedClosure = null);
+    // started, whose release is the task's teardown (Lowering.UnstartedOperationTask.cs), and
+    // SpawnedTask one that keeps any task a name uses after its spawn (Lowering.SpawnedTaskKept.cs).
+    private sealed record GeneralRcOwnedSlot(int Slot, TypeRef Type, TcoContext? Loop, int FreshSlot = -1, bool Predecessor = false, GeneralRcBranch[]? Branches = null, HashSet<string>? Binders = null, int Origin = -1, bool HandedOverParts = false, bool PartDuplicate = false, int AliasTemp = -1, int KeptOf = -1, int HandedOwnersOf = -1, bool BehindHolderTuple = false, bool UnstartedTask = false, IterationClosureSlots? AppliedClosure = null, bool SpawnedTask = false);
 
     // Of a slot keeping a closure for one iteration of a loop: the local the closure is read out of
     // besides, and the slot of the list keeping the closures a successor borrows from. It sits on
@@ -297,6 +298,7 @@ public sealed partial class Lowering
     // value reads.
     private void NoteMatchScrutineeBinders(Expr.Match match, int valueTemp)
     {
+        NoteMatchedCellBinders(match);
         if (ResolvedMatchBindersRuleEnabled)
         {
             return;
