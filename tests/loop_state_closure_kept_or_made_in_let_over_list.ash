@@ -15,8 +15,9 @@ let ls i =
     else churn(3)(i)([])
 
 let mk i =
-    let s = tx(i)
-    in given (u: Unit) -> s
+    (let s = tx(i)
+    in
+        given (u: Unit) -> s)
 
 let show v = v(Unit)
 
@@ -31,10 +32,12 @@ let recursive chosen i n st =
             in
                 match w with
                     | s :: _ ->
-                        let x = given (u: Unit) -> s
+                        let x =
+                            given (u: Unit) -> s
                         in
                             let y = x(Unit)
-                            in given (u: Unit) -> y
+                            in
+                                given (u: Unit) -> y
                     | [] -> st)
 
 let recursive paired i n st k =
@@ -49,14 +52,17 @@ let recursive paired i n st k =
                 in
                     match w with
                         | _ :: s :: _ ->
-                            let x = given (u: Unit) -> s
+                            let x =
+                                given (u: Unit) -> s
                             in
                                 let y = x(Unit)
-                                in given (u: Unit) -> y
+                                in
+                                    given (u: Unit) -> y
                         | _ -> st
             | 1 -> st
             | _ -> mk(i))((let s = st(Unit)
-        in given (u: Unit) -> s, given (j: Int) -> show(st)))
+        in
+            given (u: Unit) -> s, given (j: Int) -> show(st)))
 
 let recursive gathered i n st acc =
     if i == n
@@ -70,10 +76,12 @@ let recursive gathered i n st acc =
                 in
                     match w with
                         | s :: _ ->
-                            let x = given (u: Unit) -> s
+                            let x =
+                                given (u: Unit) -> s
                             in
                                 let y = x(Unit)
-                                in given (u: Unit) -> y
+                                in
+                                    given (u: Unit) -> y
                         | [] -> st
         in gathered(i + 1)(n)(g)(g :: acc)
 
@@ -87,12 +95,17 @@ let recursive left i n st =
             in
                 match w with
                     | s :: _ ->
-                        let x = given (u: Unit) -> s
+                        let x =
+                            given (u: Unit) -> s
                         in
                             let y = x(Unit)
-                            in given (u: Unit) -> y
+                            in
+                                given (u: Unit) -> y
                     | [] -> st
-    else left(i + 1)(n)(mk(i + 50))
+    else
+        i + 50
+        |> mk
+        |> left(i + 1)(n)
 
 let pick i st =
     if i == 1
@@ -102,14 +115,16 @@ let pick i st =
         in
             match w with
                 | s :: _ ->
-                    let x = given (u: Unit) -> s
+                    let x =
+                        given (u: Unit) -> s
                     in
                         let y = x(Unit)
-                        in given (u: Unit) -> y
+                        in
+                            given (u: Unit) -> y
                 | [] -> st
 
 let read i st =
-    let g =
+    (let g =
         if i == 1
         then st
         else
@@ -117,14 +132,17 @@ let read i st =
             in
                 match w with
                     | s :: _ ->
-                        let x = given (u: Unit) -> s
+                        let x =
+                            given (u: Unit) -> s
                         in
                             let y = x(Unit)
-                            in given (u: Unit) -> y
+                            in
+                                given (u: Unit) -> y
                     | [] -> st
-    in show(g) + show(g)
+    in show(g) + show(g))
 
-let pair n = paired(0)(n)(mk(900))((mk(902), given (j: Int) -> "k0"))
+let pair n =
+    paired(0)(n)(mk(900))((mk(902), given (j: Int) -> "k0"))
 
 let words fs =
     fs
@@ -133,6 +151,22 @@ let words fs =
 
 let held = mk(700)
 
-[chosen(0)(1)(mk(900)), chosen(0)(11)(held), pair(0), pair(1), pair(2), pair(3), pair(11), words(gathered(0)(6)(held)([])), show(left(0)(1)(held)), show(left(0)(2)(held)), show(left(0)(4)(held)), show(pick(1)(held)), show(pick(2)(held)), show(pick(4)(held)), read(1)(held), read(2)(held), read(4)(held), show(held)]
+[900
+|> mk
+|> chosen(0)(1), chosen(0)(11)(held), pair(0), pair(1), pair(2), pair(3), pair(11), []
+|> gathered(0)(6)(held)
+|> words, held
+|> left(0)(1)
+|> show, held
+|> left(0)(2)
+|> show, held
+|> left(0)(4)
+|> show, held
+|> pick(1)
+|> show, held
+|> pick(2)
+|> show, held
+|> pick(4)
+|> show, read(1)(held), read(2)(held), read(4)(held), show(held)]
 |> Ashes.Text.join(";")
 |> Ashes.IO.print
