@@ -404,6 +404,19 @@ internal static partial class LlvmCodegen
     private static LlvmValueHandle EmitRuntimeRcDup(LlvmCodegenState state, LlvmValueHandle valuePtr)
     {
         LlvmBuilderHandle builder = state.Target.Builder;
+        // A value outside the reference-counted region — a scalar word, an arena cell — carries no
+        // header to increment: the dup passes the value through unchanged. The release side keeps
+        // the same contract (see EmitRuntimeRcDrop), so a duplicate of any value balances.
+        LlvmValueHandle isCounted = LlvmApi.BuildICmp(builder, LlvmIntPredicate.Ne,
+            EmitIsReferenceCounted(state, valuePtr, "rc_dup_in_region"),
+            LlvmApi.ConstInt(state.I64, 0, 0), "rc_dup_counted");
+        LlvmBasicBlockHandle headerBlock = LlvmApi.AppendBasicBlockInContext(
+            state.Target.Context, state.Function, "rc_dup_header");
+        LlvmBasicBlockHandle mergeBlock = LlvmApi.AppendBasicBlockInContext(
+            state.Target.Context, state.Function, "rc_dup_merge");
+        LlvmApi.BuildCondBr(builder, isCounted, headerBlock, mergeBlock);
+
+        LlvmApi.PositionBuilderAtEnd(builder, headerBlock);
         LlvmValueHandle allocationBase = LlvmApi.BuildSub(builder, valuePtr,
             LlvmApi.ConstInt(state.I64, (ulong)HeapLayouts.RcHeader.SizeBytes, 0), "rc_dup_base");
         LlvmValueHandle count = EmitLoadOwnedReferenceCount(state, allocationBase, "rc_dup_count");
@@ -413,8 +426,6 @@ internal static partial class LlvmCodegen
             LlvmApi.ConstInt(state.I64, RuntimeRcImmortalSentinel, 0), "rc_dup_immortal");
         LlvmBasicBlockHandle incBlock = LlvmApi.AppendBasicBlockInContext(
             state.Target.Context, state.Function, "rc_dup_inc");
-        LlvmBasicBlockHandle mergeBlock = LlvmApi.AppendBasicBlockInContext(
-            state.Target.Context, state.Function, "rc_dup_merge");
         LlvmApi.BuildCondBr(builder, isImmortal, mergeBlock, incBlock);
 
         LlvmApi.PositionBuilderAtEnd(builder, incBlock);
@@ -451,6 +462,18 @@ internal static partial class LlvmCodegen
     private static bool EmitRuntimeRcDrop(LlvmCodegenState state, LlvmValueHandle valuePtr)
     {
         LlvmBuilderHandle builder = state.Target.Builder;
+        // A value outside the reference-counted region has no header to decrement and nothing to
+        // release: the drop is a no-op, mirroring the dup's pass-through (see EmitRuntimeRcDup).
+        LlvmValueHandle isCounted = LlvmApi.BuildICmp(builder, LlvmIntPredicate.Ne,
+            EmitIsReferenceCounted(state, valuePtr, "rc_drop_in_region"),
+            LlvmApi.ConstInt(state.I64, 0, 0), "rc_drop_counted");
+        LlvmBasicBlockHandle headerBlock = LlvmApi.AppendBasicBlockInContext(
+            state.Target.Context, state.Function, "rc_drop_header");
+        LlvmBasicBlockHandle continueBlock = LlvmApi.AppendBasicBlockInContext(
+            state.Target.Context, state.Function, "rc_drop_continue");
+        LlvmApi.BuildCondBr(builder, isCounted, headerBlock, continueBlock);
+
+        LlvmApi.PositionBuilderAtEnd(builder, headerBlock);
         LlvmValueHandle allocationBase = LlvmApi.BuildSub(builder, valuePtr,
             LlvmApi.ConstInt(state.I64, (ulong)HeapLayouts.RcHeader.SizeBytes, 0), "rc_drop_base");
         LlvmValueHandle count = EmitLoadOwnedReferenceCount(state, allocationBase, "rc_drop_count");
@@ -464,8 +487,6 @@ internal static partial class LlvmCodegen
             state.Target.Context, state.Function, "rc_drop_release");
         LlvmBasicBlockHandle retainBlock = LlvmApi.AppendBasicBlockInContext(
             state.Target.Context, state.Function, "rc_drop_retain");
-        LlvmBasicBlockHandle continueBlock = LlvmApi.AppendBasicBlockInContext(
-            state.Target.Context, state.Function, "rc_drop_continue");
         LlvmApi.BuildCondBr(builder, isImmortal, continueBlock, checkLastBlock);
 
         LlvmApi.PositionBuilderAtEnd(builder, checkLastBlock);
@@ -1316,7 +1337,20 @@ internal static partial class LlvmCodegen
         }
         else
         {
-            return state;
+            // arm64 has no spare thread register, so its allocator state lives in plain module
+            // globals (marked thread-local at creation for the TLS arena): re-point the slots a
+            // bare runtime state leaves unset at them, so the function's allocations and releases
+            // name real storage instead of a default handle.
+            return state with
+            {
+                ToSpaceCursorSlot = LlvmApi.GetNamedGlobal(state.Target.Module, "__ashes_tospace_cursor"),
+                ToSpaceEndSlot = LlvmApi.GetNamedGlobal(state.Target.Module, "__ashes_tospace_end"),
+                BlobCursorSlot = LlvmApi.GetNamedGlobal(state.Target.Module, "__ashes_blob_cursor"),
+                BlobEndSlot = LlvmApi.GetNamedGlobal(state.Target.Module, "__ashes_blob_end"),
+                RcFreeListSlot = LlvmApi.GetNamedGlobal(state.Target.Module, "__ashes_rc_free_list"),
+                RcArenaCursorSlot = LlvmApi.GetNamedGlobal(state.Target.Module, "__ashes_rc_arena_cursor"),
+                RcArenaEndSlot = LlvmApi.GetNamedGlobal(state.Target.Module, "__ashes_rc_arena_end"),
+            };
         }
 
         (LlvmValueHandle cursor, LlvmValueHandle end) = BuildLinuxArenaSlots(state, tcbBase);
@@ -1848,6 +1882,13 @@ internal static partial class LlvmCodegen
             return EmitCopyOutBigIntValue(state, srcPtr, runtimeManaged);
         }
 
+        // Task-state struct: the total size is the one the source struct stores in its own header
+        // word, guarded like the fixed-size objects below.
+        if (staticSizeBytes == IrInst.CopyOutArena.TaskStateSize)
+        {
+            return EmitCopyOutTaskStateValue(state, srcPtr, runtimeManaged);
+        }
+
         // Fixed-size objects (e.g. cons cells) may have a nil source pointer —
         // for example, an empty list tail in a TCO iteration. Guard against
         // copying from address 0 by branching around the alloc+memcpy.
@@ -1886,6 +1927,58 @@ internal static partial class LlvmCodegen
         // heap-allocated {length, bytes} structs; the type system has no nullable
         // string representation, so every TStr value is a valid non-zero pointer.
         return EmitCopyOutStringValue(state, srcPtr, runtimeManaged);
+    }
+
+    /// <summary>
+    /// Copies a task handle's whole task-state struct — header, coroutine function, captures and
+    /// frame slots — into a fresh cell of the size the source struct stores in its own header word
+    /// (<see cref="TaskStructLayout.FrameSizeBytes"/>). A nil source (an absent task slot) passes
+    /// through as zero. The copy keeps every field the scheduler reads, so a handle carried across
+    /// an arena reset still names a live task — and the struct words point into the iteration's
+    /// arena, so the copy is detached right away: what its words name (the captured values among
+    /// them) moves onto the counted heap while the arena still holds them, instead of at the fork
+    /// that registers the copy a round later, when the reset has already reclaimed them. The copy's
+    /// flag word records the detach, so every later detach of it is a no-op and its captured values
+    /// gain no second reference.
+    /// </summary>
+    private static LlvmValueHandle EmitCopyOutTaskStateValue(LlvmCodegenState state, LlvmValueHandle srcPtr, bool runtimeManaged)
+    {
+        LlvmBuilderHandle builder = state.Target.Builder;
+
+        LlvmValueHandle isNil = LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq,
+            srcPtr, LlvmApi.ConstInt(state.I64, 0, 0), "task_state_nil_check");
+
+        // Alloca to hold the result across both paths — no phi node binding
+        // available; mem2reg promotes this to a phi automatically.
+        LlvmValueHandle resultSlot = EmitEntryScratchSlot(state, state.I64, "task_state_result_slot");
+        LlvmApi.BuildStore(builder, LlvmApi.ConstInt(state.I64, 0, 0), resultSlot);
+
+        var copyBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "task_state_do");
+        var mergeBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "task_state_merge");
+        LlvmApi.BuildCondBr(builder, isNil, mergeBlock, copyBlock);
+
+        // Non-nil path: allocate the struct's own size and copy.
+        LlvmApi.PositionBuilderAtEnd(builder, copyBlock);
+        LlvmValueHandle sizeBytes = LoadMemory(state, srcPtr, TaskStructLayout.FrameSizeBytes, "task_state_size");
+        LlvmValueHandle destPtr = runtimeManaged
+            ? EmitRuntimeRcAllocDynamic(state, sizeBytes, "task_state_rc")
+            : EmitAllocDynamic(state, sizeBytes);
+        LlvmValueHandle srcPtrBytes = LlvmApi.BuildIntToPtr(builder, srcPtr, state.I8Ptr, "task_state_src_ptr");
+        LlvmValueHandle destPtrBytes = LlvmApi.BuildIntToPtr(builder, destPtr, state.I8Ptr, "task_state_dest_ptr");
+        EmitMoveBytes(state, destPtrBytes, srcPtrBytes, sizeBytes, "task_state_copy");
+        EmitDetachTaskContents(state, destPtr);
+        StoreMemory(state, destPtr, TaskStructLayout.LoopResetOk,
+            LlvmApi.BuildOr(builder,
+                LoadMemory(state, destPtr, TaskStructLayout.LoopResetOk, "task_state_detached_flags"),
+                LlvmApi.ConstInt(state.I64, (ulong)TaskStructLayout.SchedulerFlagContentsDetached, 0),
+                "task_state_detached_mark"),
+            "task_state_detached_store");
+        LlvmApi.BuildStore(builder, destPtr, resultSlot);
+        LlvmApi.BuildBr(builder, mergeBlock);
+
+        // Merge: load result (0 for the nil path, destPtr for the copy path).
+        LlvmApi.PositionBuilderAtEnd(builder, mergeBlock);
+        return LlvmApi.BuildLoad2(builder, state.I64, resultSlot, "task_state_result");
     }
 
     /// <summary>

@@ -103,7 +103,54 @@ public sealed partial class Lowering
 
     private bool IsHeldByOwnedSlot(int storedTemp, TcoContext loop)
         => SlotHeldSuccessorChildRuleEnabled
-            && (_slotHeldFieldValues.Contains((loop, storedTemp)) || IsStoredIntoOwnedSlotOf(loop, storedTemp));
+            && (_slotHeldFieldValues.Contains((loop, storedTemp))
+                || IsStoredIntoOwnedSlotOf(loop, storedTemp)
+                || IsRetainOfSlotHeldRead(loop, storedTemp));
+
+    // The cell's field stores a retain the construction took of a recorded slot-held read (`let t =
+    // tx(i) in let r = Hold(t)(f) in go(i - 1)(r)`): tracing the retain back through its dup and
+    // borrow reaches the read, so the child is held by the owned slot and the copy leaves it to that
+    // machinery. Gated with the coroutine back-edge reset rule this refines (GRC_NO_ASYNCCOROUTINEBACKEDGERESET).
+    private bool IsRetainOfSlotHeldRead(TcoContext loop, int storedTemp)
+    {
+        if (!RuleSwitches.ASYNCCOROUTINEBACKEDGERESET)
+        {
+            return false;
+        }
+
+        var visited = new HashSet<int>();
+        var pending = new Stack<int>();
+        pending.Push(storedTemp);
+        while (pending.Count > 0)
+        {
+            int temp = pending.Pop();
+            if (!visited.Add(temp))
+            {
+                continue;
+            }
+
+            if (_slotHeldFieldValues.Contains((loop, temp)))
+            {
+                return true;
+            }
+
+            int index = FindLastInstruction(instruction =>
+                instruction is IrInst.RcDup { Target: var dupTarget } && dupTarget == temp
+                || instruction is IrInst.Borrow { Target: var borrowTarget } && borrowTarget == temp);
+            if (index < 0)
+            {
+                continue;
+            }
+
+            pending.Push(_inst[index] switch
+            {
+                IrInst.RcDup dup => dup.SourceTemp,
+                _ => ((IrInst.Borrow)_inst[index]).SourceTemp,
+            });
+        }
+
+        return false;
+    }
 
     // Whatever put the value there: a fresh field, a call's result, or the reference taken for a name
     // a pattern bound out of the parameter (`| Jobs(h :: t) -> let w = Name(h) in loop(i + 1)(w)`,

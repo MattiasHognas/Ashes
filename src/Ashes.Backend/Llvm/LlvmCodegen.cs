@@ -2240,6 +2240,15 @@ internal static partial class LlvmCodegen
             return false;
         }
 
+        // A task handle's release tears its frame down first: the words the struct holds — a captured
+        // value among them — are cells of their own that the blob's release does not reach. The
+        // dropper clears every word it releases, so a task the scheduler already completed runs this
+        // again without double-releasing.
+        if (string.Equals(instruction.TypeName, "Task", StringComparison.Ordinal))
+        {
+            EmitTaskFrameTeardown(state, value, "rc_drop_task_teardown");
+        }
+
         return string.Equals(instruction.TypeName, "Function", StringComparison.Ordinal)
             ? EmitRuntimeRcClosureDrop(state, value)
             : EmitRuntimeRcDrop(state, value);

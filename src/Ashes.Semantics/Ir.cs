@@ -1537,6 +1537,13 @@ public abstract record IrInst
         /// <summary>Sentinel <see cref="StaticSizeBytes"/> selecting the BigInt copy mode (size from
         /// the header limb count). Distinct from -1 (string, size from the length word).</summary>
         public const int BigIntSize = -2;
+
+        /// <summary>Sentinel <see cref="StaticSizeBytes"/> selecting the task-state copy mode: the
+        /// source is a task handle naming a task struct whose total size it stores in its own header
+        /// word (<see cref="TaskStructLayout.FrameSizeBytes"/>), so the whole struct is copied into
+        /// the fresh cell and the value survives a per-round arena reset. Distinct from -1 (string,
+        /// size from the length word).</summary>
+        public const int TaskStateSize = -3;
     }
 
     /// <summary>
@@ -2224,6 +2231,12 @@ public static class TaskStructLayout
     /// (through `join`) only becomes its waiter; it is not queued a second time.
     /// </summary>
     public const long SchedulerFlagForked = 4;
+    /// <summary>
+    /// Flag bit: the task's contents have already run their detach — a counted copy of a task handle
+    /// normalizes what its words point at while the iteration's arena still holds them. A later
+    /// detach of a flagged task is a no-op, so the captured values gain no second reference.
+    /// </summary>
+    public const long SchedulerFlagContentsDetached = 8;
     /// <summary>
     /// Offset of the coroutine's frame-teardown function, or 0 when the frame owns nothing (i64).
     /// </summary>

@@ -148,9 +148,10 @@ public sealed partial class Lowering
             EmitSuccessorMayBorrowCheck(info, index, parameters, safeSlot, zeroTemp);
         }
 
+        bool coroutineParks = RuleSwitches.COROUTINELOOPPARKREPLACEDCLOSURE && _usesAsync;
         foreach (OwnedClosureParameter parameter in placed)
         {
-            EmitReleaseOrParkOldClosureParameter(parameter, safeSlot);
+            EmitReleaseOrParkOldClosureParameter(parameter, safeSlot, coroutineParks);
         }
 
         _ownedClosureBackEdgeSafeSlot = safeSlot;
@@ -296,15 +297,27 @@ public sealed partial class Lowering
         Emit(new IrInst.Label(safeLabel));
     }
 
-    // The reference to the parameter's old value, unless a successor took it: released when no
-    // successor can borrow the value, kept on the parameter's list otherwise.
-    private void EmitReleaseOrParkOldClosureParameter(OwnedClosureParameter parameter, int safeSlot)
+    // The reference to the parameter's old value, unless a successor took it. A coroutine loop keeps
+    // it on the park list rather than releasing it: the round's bindings (a match arm's extracted
+    // value) still name the cell after this point, and a release would free it under their cleanup
+    // reads; the bounded-round machinery gives a parked reference back when no round can reach it
+    // any more (GRC_NO_COROUTINELOOPPARKREPLACEDCLOSURE). Otherwise the reference is released when
+    // no successor can borrow the value and parked when one can.
+    private void EmitReleaseOrParkOldClosureParameter(OwnedClosureParameter parameter, int safeSlot, bool coroutineParks)
     {
         string doneLabel = NewLabel("owned_closure_parameter_old_done");
         int oldTemp = NewTemp();
         Emit(new IrInst.LoadLocal(oldTemp, parameter.OwnedSlot));
         EmitSkipUnlessPresent(oldTemp, doneLabel);
-        EmitReleaseOrParkClosureReference(oldTemp, parameter.ParkSlot, safeSlot);
+        if (coroutineParks)
+        {
+            EmitParkClosureReference(oldTemp, parameter.ParkSlot);
+        }
+        else
+        {
+            EmitReleaseOrParkClosureReference(oldTemp, parameter.ParkSlot, safeSlot);
+        }
+
         Emit(new IrInst.Label(doneLabel));
     }
 

@@ -1600,18 +1600,29 @@ public sealed partial class Lowering
         int resetCursorSlot = useFixedWatermark ? info.FixedCursorSlot : info.ArenaCursorSlot;
         int resetEndSlot = useFixedWatermark ? info.FixedEndSlot : info.ArenaEndSlot;
 
-        if (!allCopyable) { CopyTransferRetainedSuccessorsIntoArena(info); CopyTransferDuplicatedChildrenIntoArena(info); return; } // no arena reset for complex heap types
-        ReleaseParkedFreshCallResultsBeforeCopyingReset(info);
+        if (!allCopyable)
+        {
+            CopyTransferRetainedSuccessorsIntoArena(info);
+            CopyTransferDuplicatedChildrenIntoArena(info);
+            EmitCoroutineBackEdgeArenaResetIfAny(info, resetCursorSlot, resetEndSlot, tcoPreRestoreEndSlot);
+            return;
+        }
 
-        // Two-pass copy-out. Carrying TWO+ freshly heap-allocated args across the back-edge cannot
-        // be done with a single round of copy-outs to the watermark W: each copy-out compacts its
-        // arg *down* to W, but a copy whose destination block [W, …) reaches high enough overwrites
-        // a later arg's still-unread source bytes.
-        //
-        // Phase A (BEFORE the reset): copy every heap arg UP to a fresh alloc above the current
-        // cursor. Sources are all below the cursor, destinations above it → disjoint. Phase B
-        // (AFTER the reset): copy each up-copy DOWN to W.
-        // Skipped entirely while a one-shot capability post pushed this iteration is still pending.
+        EmitTcoBackEdgeTwoPassCopyOut(info, useFixedWatermark, resetCursorSlot, resetEndSlot, tcoPreRestoreEndSlot);
+    }
+
+    // Two-pass copy-out. Carrying TWO+ freshly heap-allocated args across the back-edge cannot
+    // be done with a single round of copy-outs to the watermark W: each copy-out compacts its
+    // arg *down* to W, but a copy whose destination block [W, …) reaches high enough overwrites
+    // a later arg's still-unread source bytes.
+    //
+    // Phase A (BEFORE the reset): copy every heap arg UP to a fresh alloc above the current
+    // cursor. Sources are all below the cursor, destinations above it → disjoint. Phase B
+    // (AFTER the reset): copy each up-copy DOWN to W.
+    // Skipped entirely while a one-shot capability post pushed this iteration is still pending.
+    private void EmitTcoBackEdgeTwoPassCopyOut(PendingTcoReset info, bool useFixedWatermark, int resetCursorSlot, int resetEndSlot, int tcoPreRestoreEndSlot)
+    {
+        ReleaseParkedFreshCallResultsBeforeCopyingReset(info);
         var tcoCopySkipLabel = BeginLivePostsGuard();
 
         bool letCellsReleased = TryEmitSuccessorLetCellReleasesBeforeReset(info, successorsCopied: false);
@@ -1632,6 +1643,102 @@ public sealed partial class Lowering
         }
 
         EndLivePostsGuard(tcoCopySkipLabel);
+    }
+
+    // A coroutine loop's back edge rebuilds its argument in the iteration's arena each round (a
+    // closure, a tuple holding a text). When the arguments cannot all be copied out, the replaced
+    // argument's arena cells are overwritten and never reclaimed, one live cell per round. Restore
+    // the loop-entry watermark and free the abandoned chunks so the replaced argument is reclaimed.
+    // Each argument is normalized onto the reference-counted heap first so the value the next round
+    // reads survives the reset, and the argument the position held is released once the new one is
+    // established. Gated by GRC_NO_ASYNCCOROUTINEBACKEDGERESET.
+    private void EmitCoroutineBackEdgeArenaResetIfAny(PendingTcoReset info, int resetCursorSlot, int resetEndSlot, int tcoPreRestoreEndSlot)
+    {
+        if (!info.CoroutineLoop || !RuleSwitches.ASYNCCOROUTINEBACKEDGERESET)
+        {
+            return;
+        }
+
+        Emit(new IrInst.RestoreArenaState(resetCursorSlot, resetEndSlot, tcoPreRestoreEndSlot) { CoroutineLoop = true });
+        for (int index = 0; index < info.ArgTypes.Length; index++)
+        {
+            TypeRef argType = DeepPruneTcoArgumentType(info.ArgTypes[index]);
+            if (info.PassThrough[index] || CanArenaReset(argType))
+            {
+                continue;
+            }
+            int normalized = TcoBackEdgeNormalizeRuntimeManagedArgByCopy(
+                info.ArgTemps[index],
+                argType,
+                info.RuntimeManagedArgResults[index],
+                info.RuntimeManagedPredecessorAliases[index],
+                info.ConsumedListTail[index],
+                info.ArgExpressions[index],
+                coroutineLoop: true);
+            Emit(new IrInst.StoreLocal(info.ParamSlots[index], normalized));
+        }
+        Emit(new IrInst.ReclaimArenaChunks(resetEndSlot, tcoPreRestoreEndSlot) { CoroutineLoop = true });
+        for (int index = 0; index < info.ArgTypes.Length; index++)
+        {
+            TypeRef argType = DeepPruneTcoArgumentType(info.ArgTypes[index]);
+            if (info.PassThrough[index] || CanArenaReset(argType))
+            {
+                continue;
+            }
+            EmitCoroutineReplacedArgumentRelease(info.OldRuntimeParamTemps[index], argType);
+        }
+    }
+
+    // Prunes an argument type at every level: the plain Prune resolves a top-level variable only,
+    // leaving an aggregate's element types unresolved, which the copy-out helpers read as fields.
+    private TypeRef DeepPruneTcoArgumentType(TypeRef type)
+    {
+        TypeRef pruned = Prune(type);
+        return pruned switch
+        {
+            TypeRef.TTuple tuple => new TypeRef.TTuple([.. tuple.Elements.Select(DeepPruneTcoArgumentType)]),
+            TypeRef.TList list => new TypeRef.TList(DeepPruneTcoArgumentType(list.Element)),
+            TypeRef.TFun fun => fun with { Arg = DeepPruneTcoArgumentType(fun.Arg), Ret = DeepPruneTcoArgumentType(fun.Ret) },
+            TypeRef.TNamedType named => named with { TypeArgs = [.. named.TypeArgs.Select(DeepPruneTcoArgumentType)] },
+            _ => pruned,
+        };
+    }
+
+    // Releases the reference-counted contents of the argument a coroutine loop's back edge
+    // replaces: a counted value is released with what it holds, while a scalar (no heap reference)
+    // or an empty slot has nothing to release. An aggregate is released field by field (a plain
+    // cell release would free the cell and leave its counted children behind).
+    private void EmitCoroutineReplacedArgumentRelease(int oldTemp, TypeRef argType)
+    {
+        if (CanArenaReset(argType))
+        {
+            return;
+        }
+        string doneLabel = NewLabel("coroutine_replaced_argument_released");
+        int zeroTemp = NewTemp();
+        Emit(new IrInst.LoadConstInt(zeroTemp, 0));
+        int presentTemp = NewTemp();
+        Emit(new IrInst.CmpIntNe(presentTemp, oldTemp, zeroTemp));
+        Emit(new IrInst.JumpIfFalse(presentTemp, doneLabel));
+        int countedTemp = NewTemp();
+        Emit(new IrInst.IsReferenceCounted(countedTemp, oldTemp));
+        Emit(new IrInst.JumpIfFalse(countedTemp, doneLabel));
+        switch (argType)
+        {
+            case TypeRef.TTuple tuple:
+                EmitRuntimeManagedTupleDrop(oldTemp, tuple);
+                break;
+            case TypeRef.TList list:
+                EmitRuntimeManagedListDrop(oldTemp, list.Element);
+                break;
+            case TypeRef.TNamedType named:
+                EmitRuntimeManagedAdtDrop(oldTemp, named);
+                break;
+            default:
+                Emit(new IrInst.RcDrop(oldTemp, TcoRuntimeManagedTypeName(argType), OwnerSlot: -1, RuntimeManaged: true));
+                break;
+        }
+        Emit(new IrInst.Label(doneLabel));
     }
 
     private PendingTcoReset TcoBackEdgeRefreshRuntimeManagedParams(PendingTcoReset info)
@@ -2090,19 +2197,20 @@ public sealed partial class Lowering
         bool alreadyRuntimeManaged,
         bool aliasesPredecessor,
         bool consumedListTail,
-        Expr? sourceExpression = null)
+        Expr? sourceExpression = null,
+        bool coroutineLoop = false)
     {
         bool copies = !alreadyRuntimeManaged && !(consumedListTail && argType is TypeRef.TList);
         if (!copies || !CanTestRepresentation || CanArenaReset(argType) || argType is TypeRef.TFun)
         {
             return TcoBackEdgeNormalizeRuntimeManagedArgByCopy(
-                sourceTemp, argType, alreadyRuntimeManaged, aliasesPredecessor, consumedListTail, sourceExpression);
+                sourceTemp, argType, alreadyRuntimeManaged, aliasesPredecessor, consumedListTail, sourceExpression, coroutineLoop);
         }
 
         return EmitReferenceOrCopy(
             sourceTemp,
             () => TcoBackEdgeNormalizeRuntimeManagedArgByCopy(
-                sourceTemp, argType, alreadyRuntimeManaged, aliasesPredecessor, consumedListTail, sourceExpression));
+                sourceTemp, argType, alreadyRuntimeManaged, aliasesPredecessor, consumedListTail, sourceExpression, coroutineLoop));
     }
 
     // The dying arena successor OWNS the references its construction dup-transferred in, so they are
@@ -2137,17 +2245,21 @@ public sealed partial class Lowering
             WithdrawParameterRetainsOfCopiedHeads(info, index);
         }
 
+        // A coroutine loop reclaims the round's arena at its back edge, so a successor aggregate's
+        // construction shares are released with it rather than borrowed.
+        bool coroutineReleases = info.CoroutineLoop && RuleSwitches.ASYNCCOROUTINEBACKEDGERESET;
+
         if (IsIdentityClosureSuccessorReference(info, index, argType))
         {
             return EmitReferenceOrCopy(info.ArgTemps[index], () => TcoBackEdgeNormalizeRuntimeManagedArgByCopy(
-                info.ArgTemps[index], argType, alreadyRuntimeManaged: false, info.RuntimeManagedPredecessorAliases[index], consumedListTail: false));
+                info.ArgTemps[index], argType, alreadyRuntimeManaged: false, info.RuntimeManagedPredecessorAliases[index], consumedListTail: false, coroutineLoop: coroutineReleases));
         }
 
         NoteEarlierSuccessorSources(info, index);
         _letCellsOfBackEdge = info.SuccessorLetCells;
         int normalizedTemp = TcoBackEdgeNormalizeRuntimeManagedArg(
             info.ArgTemps[index], argType, info.RuntimeManagedArgResults[index],
-            info.RuntimeManagedPredecessorAliases[index], info.ConsumedListTail[index], info.ArgExpressions[index]);
+            info.RuntimeManagedPredecessorAliases[index], info.ConsumedListTail[index], info.ArgExpressions[index], coroutineReleases);
         _earlierSuccessorSources = null;
         foreach ((int temp, TypeRef type) in heldPastCopy)
         {
@@ -2190,13 +2302,50 @@ public sealed partial class Lowering
             && info.ArgExpressions[index] is Expr.Cons
             && RuleSwitches.COPIEDCONSHEAD;
 
+    // The normalization of an opaque handle value. A resource handle (a fork's join node in the
+    // persistent to-space, an OS handle from an external) names storage that outlives the round, so
+    // the normalized value is the word itself — shared exactly as a CanArenaReset type is copied
+    // like an integer, with no cell created and therefore nothing owed a release; the region-tolerant
+    // dropper lets the shared word pass through untouched. A task handle points at its task struct,
+    // so the whole struct moves into the cell (the total size comes from the struct's own header
+    // word) and the value survives the per-round arena reset that reclaims where it was built.
+    private int EmitRuntimeManagedHandleNormalization(int sourceTemp, TypeRef.TNamedType named)
+    {
+        if (BuiltinRegistry.IsResourceTypeName(named.Symbol.Name))
+        {
+            MarkRuntimeManagedTemp(sourceTemp);
+            return sourceTemp;
+        }
+
+        int handleTemp = NewTemp();
+        EmitRcNormalizationCopy(handleTemp, sourceTemp, IrInst.CopyOutArena.TaskStateSize);
+        MarkRuntimeManagedTemp(handleTemp);
+        return handleTemp;
+    }
+
+    // The counted copy of a successor aggregate that cannot be copied out wholesale: constructor by
+    // constructor. A construction successor owns its children — the copy releases what it took over.
+    // In a coroutine loop an aggregate the runtime-managed gates decline (a record with a closure
+    // field, a task carrying its payload) also owns them: the round's arena is reclaimed behind the
+    // dying source, so nothing else would release the references its construction stored. A
+    // successor handed on by name leaves the release to the borrowing heuristic's skip and the
+    // iteration-owned slot machinery beside it.
+    private int EmitRuntimeManagedTcoAdtSuccessorCopy(int sourceTemp, TypeRef.TNamedType named, Expr? sourceExpression, bool coroutineLoop)
+    {
+        bool ownsSourceChildren =
+            SuccessorOwnsItsChildren(named, sourceExpression)
+            || (coroutineLoop && !CanRuntimeManageTcoAdt(named));
+        return EmitRuntimeManagedTcoDeepCopy(sourceTemp, named, releaseAdtSourceChildren: ownsSourceChildren, sourceExpression);
+    }
+
     private int TcoBackEdgeNormalizeRuntimeManagedArgByCopy(
         int sourceTemp,
         TypeRef argType,
         bool alreadyRuntimeManaged,
         bool aliasesPredecessor,
         bool consumedListTail,
-        Expr? sourceExpression = null)
+        Expr? sourceExpression = null,
+        bool coroutineLoop = false)
     {
         if (alreadyRuntimeManaged)
         {
@@ -2208,32 +2357,23 @@ public sealed partial class Lowering
             return EmitRuntimeManagedNullableDup(sourceTemp);
         }
 
+        // An opaque handle argument normalizes as the value behind it: a task handle names its task
+        // struct, which the per-round arena reset would reclaim while the position still holds it, so
+        // the struct itself moves into the counted cell. A resource handle is a scalar word.
+        if (argType is TypeRef.TNamedType handleArgument && handleArgument.Symbol.Constructors.Count == 0)
+        {
+            return EmitRuntimeManagedHandleNormalization(sourceTemp, handleArgument);
+        }
+
         int normalizedTemp = NewTemp();
         if (argType is TypeRef.TList list)
         {
-            if (TryGetRuntimeManagedListHeadCopy(list.Element, out IrInst.ListHeadCopyKind headCopy))
-            {
-                Emit(new IrInst.CopyOutList(
-                    normalizedTemp,
-                    sourceTemp,
-                    headCopy,
-                    RuntimeManaged: true,
-                    IrInst.CopyOutPurpose.RcNormalization));
-            }
-            else
-            {
-                int copiedTemp = EmitRuntimeManagedTcoListDeepCopy(sourceTemp, list.Element);
-                ReleaseNamedListSuccessorCells(sourceTemp, list, sourceExpression);
-                return copiedTemp;
-            }
+            return EmitRuntimeManagedListArgumentCopy(sourceTemp, list, sourceExpression);
         }
-        else if (argType is TypeRef.TFun)
+
+        if (argType is TypeRef.TFun)
         {
-            Emit(new IrInst.CopyOutClosure(
-                normalizedTemp,
-                sourceTemp,
-                RuntimeManaged: true,
-                IrInst.CopyOutPurpose.RcNormalization));
+            Emit(new IrInst.CopyOutClosure(normalizedTemp, sourceTemp, RuntimeManaged: true, IrInst.CopyOutPurpose.RcNormalization));
         }
         else if (argType is TypeRef.TTuple tuple
             && !tuple.Elements.All(element => CanArenaReset(Prune(element))))
@@ -2242,7 +2382,7 @@ public sealed partial class Lowering
         }
         else if (argType is TypeRef.TNamedType named && !CanCopyOutAdt(named, out _))
         {
-            return EmitRuntimeManagedTcoDeepCopy(sourceTemp, named, releaseAdtSourceChildren: SuccessorOwnsItsChildren(named, sourceExpression), sourceExpression);
+            return EmitRuntimeManagedTcoAdtSuccessorCopy(sourceTemp, named, sourceExpression, coroutineLoop);
         }
         else if (!TryEmitImmortalNullaryNormalization(normalizedTemp, argType))
         {
@@ -2256,6 +2396,28 @@ public sealed partial class Lowering
 
         MarkRuntimeManagedTemp(normalizedTemp);
         return normalizedTemp;
+    }
+
+    // The counted copy of a list argument: when the element type admits it, one head cell is copied
+    // out; otherwise the chain is deep-copied and the dying successor's named cells are released.
+    private int EmitRuntimeManagedListArgumentCopy(int sourceTemp, TypeRef.TList list, Expr? sourceExpression)
+    {
+        if (TryGetRuntimeManagedListHeadCopy(list.Element, out IrInst.ListHeadCopyKind headCopy))
+        {
+            int normalizedTemp = NewTemp();
+            Emit(new IrInst.CopyOutList(
+                normalizedTemp,
+                sourceTemp,
+                headCopy,
+                RuntimeManaged: true,
+                IrInst.CopyOutPurpose.RcNormalization));
+            MarkRuntimeManagedTemp(normalizedTemp);
+            return normalizedTemp;
+        }
+
+        int copiedTemp = EmitRuntimeManagedTcoListDeepCopy(sourceTemp, list.Element);
+        ReleaseNamedListSuccessorCells(sourceTemp, list, sourceExpression);
+        return copiedTemp;
     }
 
     /// <summary>
@@ -2468,8 +2630,13 @@ public sealed partial class Lowering
             return false;
         }
 
-        TypeRef type = Prune(info.ArgTypes[index]);
+        TypeRef type = DeepPruneTcoArgumentType(info.ArgTypes[index]);
         return IsRcEligibleScalarTupleOrAdtType(type)
+            // A coroutine loop's named parameter placed on the counted heap resets like any other:
+            // the back edge normalizes its rebuilt aggregate onto the counted heap and releases
+            // the value the position held, field by field. An ordinary loop — or the reset rule
+            // switched off — keeps its baseline treatment of a named-type argument.
+            || RuleSwitches.ASYNCCOROUTINEBACKEDGERESET && info.CoroutineLoop && type is TypeRef.TNamedType
             || type switch
             {
                 // A list of the general contract's elements normalizes whatever the successor is:
@@ -2480,7 +2647,11 @@ public sealed partial class Lowering
                         || info.FreshListRebuild[index]
                         || info.ConsumedListTail[index]
                         || info.MovesPredecessorIntoTail(index) && info.RuntimeManagedArgResults[index]),
-                TypeRef.TFun => info.RuntimeManagedArgResults[index]
+                // A coroutine loop's closure argument is normalized onto the counted heap and its
+                // predecessor released at the back edge, like any other reference-counted argument —
+                // while the reset rule is on; switched off, the baseline arms decide.
+                TypeRef.TFun => RuleSwitches.ASYNCCOROUTINEBACKEDGERESET && info.CoroutineLoop
+                    || info.RuntimeManagedArgResults[index]
                     || IdentityClosureSuccessorResets(info, index, type)
                     || BackEdgeCopiesArenaSuccessorClosure(info, index),
                 _ => false,
@@ -2507,7 +2678,7 @@ public sealed partial class Lowering
 
     private int EmitRuntimeManagedTcoDeepCopyByCopy(int sourceTemp, TypeRef type, bool releaseAdtSourceChildren, Expr? sourceExpression)
     {
-        TypeRef valueType = Prune(type);
+        TypeRef valueType = DeepPruneTcoArgumentType(type);
         if (CanArenaReset(valueType))
         {
             return sourceTemp;
@@ -2517,26 +2688,25 @@ public sealed partial class Lowering
         {
             return EmitResourceKeeperRetain(sourceTemp);
         }
+
+        return EmitRuntimeManagedTcoValueCopy(sourceTemp, valueType, releaseAdtSourceChildren, sourceExpression);
+    }
+
+    // The counted copy of one heap-typed value, by its resolved type: a string/bytes/BigInt cell, a
+    // list, a tuple, a named type, a closure, or an unresolved variable/type parameter copied out
+    // as a counted cell. Returns the temp holding the copy.
+    private int EmitRuntimeManagedTcoValueCopy(int sourceTemp, TypeRef valueType, bool releaseAdtSourceChildren, Expr? sourceExpression)
+    {
         int resultTemp = NewTemp();
         switch (valueType)
         {
             case TypeRef.TStr or TypeRef.TBytes or TypeRef.TBigInt:
-                Emit(new IrInst.CopyOutArena(
-                    resultTemp,
-                    sourceTemp,
-                    TcoRuntimeManagedCopySize(valueType),
-                    RuntimeManaged: true,
-                    IrInst.CopyOutPurpose.RcNormalization));
+                EmitRcNormalizationCopy(resultTemp, sourceTemp, TcoRuntimeManagedCopySize(valueType));
                 break;
             case TypeRef.TList list:
                 if (TryGetRuntimeManagedListHeadCopy(list.Element, out IrInst.ListHeadCopyKind headCopy))
                 {
-                    Emit(new IrInst.CopyOutList(
-                        resultTemp,
-                        sourceTemp,
-                        headCopy,
-                        RuntimeManaged: true,
-                        IrInst.CopyOutPurpose.RcNormalization));
+                    Emit(new IrInst.CopyOutList(resultTemp, sourceTemp, headCopy, RuntimeManaged: true, IrInst.CopyOutPurpose.RcNormalization));
                 }
                 else
                 {
@@ -2546,6 +2716,11 @@ public sealed partial class Lowering
             case TypeRef.TTuple tuple:
                 EmitRuntimeManagedTcoTupleDeepCopy(resultTemp, sourceTemp, tuple);
                 break;
+            case TypeRef.TNamedType revisited when _adtDeepCopyVisiting.Contains(revisited.Symbol.Name):
+                // A field of a type already on the static copy chain: its synthesized runtime
+                // normalizer copies it at any depth and calls back into itself for the same
+                // type, so a self-referential aggregate terminates instead of recursing forever.
+                return EmitRuntimeManagedAdtNormalizerCall(sourceTemp, valueType, releaseSourceChildren: false);
             case TypeRef.TNamedType named when CanCopyOutAdt(named, out int sizeBytes):
                 EmitAdtRcNormalizationCopy(resultTemp, sourceTemp, sizeBytes, named);
                 break;
@@ -2553,19 +2728,35 @@ public sealed partial class Lowering
                 return EmitRuntimeManagedTcoAdtDeepCopy(sourceTemp, named, releaseAdtSourceChildren, sourceExpression);
             case TypeRef.TFun:
                 // The environment normalizer copies each capture and attaches the new dropper.
-                Emit(new IrInst.CopyOutClosure(
-                    resultTemp,
-                    sourceTemp,
-                    RuntimeManaged: true,
-                    IrInst.CopyOutPurpose.RcNormalization));
+                Emit(new IrInst.CopyOutClosure(resultTemp, sourceTemp, RuntimeManaged: true, IrInst.CopyOutPurpose.RcNormalization));
                 break;
             default:
-                return EmitRuntimeManagedAdtNormalizerCall(sourceTemp, valueType, releaseAdtSourceChildren);
+                // An unresolved variable or type parameter: a heap object of a not-yet-resolved
+                // concrete type, copied out as a counted cell. A named type the switch does not
+                // name goes through its own normalizer; a copy that must also release the source's
+                // children is a move the normalizer does not perform, so it goes constructor by
+                // constructor instead.
+                if (valueType is TypeRef.TVar or TypeRef.TTypeParam)
+                {
+                    EmitRcNormalizationCopy(resultTemp, sourceTemp, -1);
+                }
+                else if (releaseAdtSourceChildren && valueType is TypeRef.TNamedType moving)
+                {
+                    return EmitRuntimeManagedTcoAdtDeepCopy(sourceTemp, moving, releaseSourceChildren: true, sourceExpression);
+                }
+                else
+                {
+                    return EmitRuntimeManagedAdtNormalizerCall(sourceTemp, valueType, releaseAdtSourceChildren);
+                }
+                break;
         }
 
         MarkRuntimeManagedTemp(resultTemp);
         return resultTemp;
     }
+
+    private void EmitRcNormalizationCopy(int resultTemp, int sourceTemp, int sizeBytes)
+        => Emit(new IrInst.CopyOutArena(resultTemp, sourceTemp, sizeBytes, RuntimeManaged: true, IrInst.CopyOutPurpose.RcNormalization));
 
     private void EmitRuntimeManagedTcoTupleDeepCopy(int resultTemp, int sourceTemp, TypeRef.TTuple tuple)
     {
@@ -2574,7 +2765,13 @@ public sealed partial class Lowering
         {
             int childTemp = NewTemp();
             Emit(new IrInst.LoadMemOffset(childTemp, sourceTemp, i * 8));
-            int copiedChild = EmitRuntimeManagedTcoDeepCopy(childTemp, tuple.Elements[i]);
+            TypeRef elementType = DeepPruneTcoArgumentType(tuple.Elements[i]);
+            // An unresolved element type: the field word is copied as it stands. A scalar value
+            // transfers directly; a counted cell's pointer transfers with the cell, the source
+            // tuple being reclaimed by the arena reset rather than released.
+            int copiedChild = elementType is TypeRef.TVar or TypeRef.TTypeParam
+                ? childTemp
+                : EmitRuntimeManagedTcoDeepCopy(childTemp, elementType);
             Emit(new IrInst.StoreMemOffset(resultTemp, i * 8, copiedChild));
         }
     }
@@ -2741,18 +2938,36 @@ public sealed partial class Lowering
 
     private int EmitRuntimeManagedTcoAdtDeepCopy(int sourceTemp, TypeRef.TNamedType named, bool releaseSourceChildren = false, Expr? sourceExpression = null)
     {
-        int copiedTemp = EmitRuntimeManagedTcoAdtDeepCopyOfEachConstructor(sourceTemp, named, releaseSourceChildren, sourceExpression);
-        if (releaseSourceChildren)
+        // The type is on the static copy chain while its constructors are copied: a field of this
+        // very type (or of one already on the chain) is answered by its runtime normalizer instead
+        // of re-entering the static walk, which would recurse forever on a self-referential type.
+        _adtDeepCopyVisiting.Add(named.Symbol.Name);
+        try
         {
-            NoteBorrowedLetSuccessorCopy(sourceTemp, named, sourceExpression);
-            NoteBorrowedLetNamedSuccessorCopy(sourceTemp, named, sourceExpression);
-        }
+            int copiedTemp = EmitRuntimeManagedTcoAdtDeepCopyOfEachConstructor(sourceTemp, named, releaseSourceChildren, sourceExpression);
+            if (releaseSourceChildren)
+            {
+                NoteBorrowedLetSuccessorCopy(sourceTemp, named, sourceExpression);
+                NoteBorrowedLetNamedSuccessorCopy(sourceTemp, named, sourceExpression);
+            }
 
-        return copiedTemp;
+            return copiedTemp;
+        }
+        finally
+        {
+            _adtDeepCopyVisiting.Remove(named.Symbol.Name);
+        }
     }
 
     private int EmitRuntimeManagedTcoAdtDeepCopyOfEachConstructor(int sourceTemp, TypeRef.TNamedType named, bool releaseSourceChildren, Expr? sourceExpression)
     {
+        // An opaque built-in handle type with no declared constructors (Task, JoinHandle) has no
+        // children to copy: it normalizes as the value behind the handle itself.
+        if (named.Symbol.Constructors.Count == 0)
+        {
+            return EmitRuntimeManagedHandleNormalization(sourceTemp, named);
+        }
+
         if (named.Symbol.Constructors.Count == 1)
         {
             return EmitRuntimeManagedTcoConstructorDeepCopy(
@@ -2832,6 +3047,8 @@ public sealed partial class Lowering
             string? sharedCellLabel = BeginSharedSuccessorCellGuard(sourceTemp, fieldExpressions is null);
             foreach ((int childTemp, TypeRef childType, int index) in originalChildren)
             {
+                // A child the construction only borrowed stays with what it borrows from: the copy
+                // carries its own reference and this release passes.
                 if (fieldExpressions is null && NamedSuccessorBorrowsChild(sourceTemp, constructor, index, childType))
                 {
                     continue;
@@ -8475,6 +8692,10 @@ public sealed partial class Lowering
         Emit(new IrInst.Label(doneLabel));
         int resultTemp = NewTemp();
         Emit(new IrInst.LoadLocal(resultTemp, resultSlot));
+        // Either branch yields an owned reference-counted value — the retain of a counted one or its
+        // copy — so the joined result carries the fact like any other retained branch answer; without
+        // it the join and the scope machinery read the transfer as borrowing the parameter.
+        MarkRuntimeManagedTemp(resultTemp, LoweredTempOwnershipReason.OwnershipTransfer);
         RecordDeferredPatternOwnerArmTemp(resultTemp, owner);
         return resultTemp;
     }

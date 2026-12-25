@@ -196,6 +196,7 @@ internal static class RuleSwitches
     internal static readonly bool ASYNCBODYCLOSURERULES = IsOn("GRC_NO_ASYNCBODYCLOSURERULES");
     internal static readonly bool ASYNCBODYCONTRACT = IsOn("GRC_NO_ASYNCBODYCONTRACT");
     internal static readonly bool ASYNCCALLEECONTRACT = IsOn("GRC_NO_ASYNCCALLEECONTRACT");
+    internal static readonly bool ASYNCCOROUTINEBACKEDGERESET = IsOn("GRC_NO_ASYNCCOROUTINEBACKEDGERESET");
     internal static readonly bool ASYNCLOOPCONTRACT = IsOn("GRC_NO_ASYNCLOOPCONTRACT");
     internal static readonly bool ASYNCLOOPPARAMETERTYPES = IsOn("GRC_NO_ASYNCLOOPPARAMETERTYPES");
     internal static readonly bool ASYNCLOOPTURNOWNERS = IsOn("GRC_NO_ASYNCLOOPTURNOWNERS");
@@ -497,6 +498,7 @@ internal static class RuleSwitches
     internal static readonly bool COPYBESIDEOPENCONSTRUCTOR = IsOn("GRC_NO_COPYBESIDEOPENCONSTRUCTOR");
     internal static readonly bool COPYOFCOUNTEDPARTS = IsOn("GRC_NO_COPYOFCOUNTEDPARTS");
     internal static readonly bool COROUTINEARENAHEADCOPY = IsOn("GRC_NO_COROUTINEARENAHEADCOPY");
+    internal static readonly bool COROUTINELOOPPARKREPLACEDCLOSURE = IsOn("GRC_NO_COROUTINELOOPPARKREPLACEDCLOSURE");
     internal static readonly bool COROUTINERESULTJOINDEMOTE = IsOn("GRC_NO_COROUTINERESULTJOINDEMOTE");
     internal static readonly bool COUNTEDAGGREGATERESULTOWNS = IsOn("GRC_NO_COUNTEDAGGREGATERESULTOWNS");
     internal static readonly bool COUNTEDARENASTRINGRESULTCOPY = IsOn("GRC_NO_COUNTEDARENASTRINGRESULTCOPY");

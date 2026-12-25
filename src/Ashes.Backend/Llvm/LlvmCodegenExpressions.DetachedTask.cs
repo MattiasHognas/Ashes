@@ -136,13 +136,39 @@ internal static partial class LlvmCodegen
     {
         LlvmBuilderHandle builder = state.Target.Builder;
         LlvmValueHandle task = LlvmApi.GetParam(state.Function, 0);
+        LlvmBasicBlockHandle bodyBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "detach_body");
+        LlvmBasicBlockHandle preDetachedBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "detach_pre_detached");
+        LlvmBasicBlockHandle doneBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "detach_done");
+
+        // A counted copy of a task handle normalizes its contents at creation and flags them as
+        // detached; a second detach would hand the captured values another reference nobody releases.
+        LlvmValueHandle contentsDetached = LlvmApi.BuildAnd(builder,
+            LoadMemory(state, task, TaskStructLayout.LoopResetOk, "detach_contents_flag"),
+            LlvmApi.ConstInt(state.I64, (ulong)TaskStructLayout.SchedulerFlagContentsDetached, 0),
+            "detach_contents_test");
+        LlvmApi.BuildCondBr(builder,
+            LlvmApi.BuildICmp(builder, LlvmIntPredicate.Ne, contentsDetached,
+                LlvmApi.ConstInt(state.I64, 0, 0), "detach_contents_yes"),
+            preDetachedBlock, bodyBlock);
+
+        LlvmApi.PositionBuilderAtEnd(builder, preDetachedBlock);
+        LlvmApi.BuildBr(builder, doneBlock);
+
+        LlvmApi.PositionBuilderAtEnd(builder, bodyBlock);
+        EmitDetachTaskContentsKind(state, task, doneBlock);
+    }
+
+    // What each kind of task detaches: a coroutine that has not started normalizes its captures, the
+    // composites and operation tasks keep what they run on.
+    private static void EmitDetachTaskContentsKind(LlvmCodegenState state, LlvmValueHandle task, LlvmBasicBlockHandle doneBlock)
+    {
+        LlvmBuilderHandle builder = state.Target.Builder;
         LlvmBasicBlockHandle Block(string name) => LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "detach_" + name);
         LlvmBasicBlockHandle coroutineBlock = Block("coroutine");
         LlvmBasicBlockHandle captureBlock = Block("captures");
         LlvmBasicBlockHandle otherBlock = Block("other");
         LlvmBasicBlockHandle scopeBlock = Block("scope");
         LlvmBasicBlockHandle listBlock = Block("list");
-        LlvmBasicBlockHandle doneBlock = Block("done");
         LlvmValueHandle coroutine = LoadMemory(state, task, TaskStructLayout.CoroutineFn, "detach_coroutine_fn");
         LlvmApi.BuildCondBr(builder,
             LlvmApi.BuildICmp(builder, LlvmIntPredicate.Ne, coroutine, LlvmApi.ConstInt(state.I64, 0, 0), "detach_is_coroutine"),

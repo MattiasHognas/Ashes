@@ -395,11 +395,11 @@ public sealed partial class Lowering
             return EvaluateTcoListRcEligibility(tco, facts, list);
         }
 
-        // A closure parameter of a coroutine loop stays the arena value it was: the rules that keep
-        // a counted closure across a back edge have no part for a loop that suspends.
-        if (parameterType is TypeRef.TFun && tco.CoroutineLoopFollowsContract)
+        // The coroutine loop's freshly rebuilt argument positions are placed on the reference-counted
+        // heap when the back-edge reset is on; the helper keeps the arena placement when it is off.
+        if (EvaluateTcoCoroutineResetPlacement(tco, parameterType) is { } coroutinePlacement)
         {
-            return ClosureParameterKeptInArena;
+            return coroutinePlacement;
         }
 
         if (parameterType is TypeRef.TFun)
@@ -412,6 +412,47 @@ public sealed partial class Lowering
             ResolvedLayoutEligible: false,
             TcoRuntimeManagedKind.None,
             TcoRcEligibilityReason.UnsupportedLayout);
+    }
+
+    // The placement of a coroutine loop's freshly rebuilt argument positions under the contract.
+    // With the back-edge reset on (GRC_NO_ASYNCCOROUTINEBACKEDGERESET switches it off), a closure
+    // parameter is placed as a counted closure and a named parameter whose constructors hold heap
+    // values — a record or variant with a text, list or closure field — as an ordinary counted
+    // aggregate: the counted back edge normalizes each successor onto the heap and releases the
+    // value the position held. With it off, a closure parameter stays the arena value it was and
+    // null lets the rest of the chain decide.
+    private TcoRcEligibility? EvaluateTcoCoroutineResetPlacement(TcoContext tco, TypeRef parameterType)
+    {
+        if (!tco.CoroutineLoopFollowsContract)
+        {
+            return null;
+        }
+
+        if (!RuleSwitches.ASYNCCOROUTINEBACKEDGERESET)
+        {
+            return parameterType is TypeRef.TFun ? ClosureParameterKeptInArena : null;
+        }
+
+        if (parameterType is TypeRef.TFun)
+        {
+            return new TcoRcEligibility(true, true, TcoRuntimeManagedKind.Closure, TcoRcEligibilityReason.FreshClosureRebuild);
+        }
+
+        if (parameterType is TypeRef.TNamedType adtParameter
+            && (adtParameter.Symbol.Constructors.Count == 0
+                    // An opaque handle parameter (a task) is placed as an ordinary counted aggregate
+                    // too: the back edge normalizes the struct behind the handle, which the arena
+                    // reset would otherwise reclaim while the position still names it. A resource
+                    // handle stays where the chain places it — a scalar word a reset never touches.
+                    ? !BuiltinRegistry.IsResourceTypeName(adtParameter.Symbol.Name)
+                    : adtParameter.Symbol.Constructors.Any(constructor =>
+                        Enumerable.Range(0, constructor.Arity).Any(index =>
+                            !CanArenaReset(Prune(InstantiateConstructorParameterType(constructor, index, adtParameter)))))))
+        {
+            return new TcoRcEligibility(true, true, TcoRuntimeManagedKind.Ordinary, TcoRcEligibilityReason.ScalarTupleOrAdtLayout);
+        }
+
+        return null;
     }
 
     private static TcoRcEligibility ClosureParameterKeptInArena

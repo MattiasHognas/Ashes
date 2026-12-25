@@ -1849,10 +1849,13 @@ public sealed partial class Lowering
             case TypeRef.TList list:
                 EmitRuntimeManagedListDrop(valueTemp, list.Element);
                 break;
-            case TypeRef.TNamedType { Symbol.Constructors.Count: 0 } when RuleSwitches.OPAQUECHILDDROP:
-                // An opaque handle (a file, a socket) is no counted cell. Whoever owns the resource
-                // closes it; releasing the cell around it (`Error(shut(file))` beside `Ok(file)`)
-                // leaves it alone.
+            case TypeRef.TNamedType { Symbol.Constructors.Count: 0 } opaque when RuleSwitches.OPAQUECHILDDROP:
+                // An opaque handle (a file, a socket) names no owned children: whoever owns the
+                // resource closes it. The field still takes the plain release the copy side owes —
+                // for a resource handle whose word is shared the region-tolerant drop passes
+                // through untouched, and a task handle copied whole as its struct releases the
+                // cell and what the struct's words name.
+                Emit(new IrInst.RcDrop(valueTemp, RuntimeManagedAdtTypeName(opaque), RuntimeManaged: true));
                 break;
             case TypeRef.TNamedType adt:
                 EmitRuntimeManagedAdtDrop(valueTemp, adt);
@@ -1927,6 +1930,14 @@ public sealed partial class Lowering
     /// </summary>
     private void EmitRuntimeManagedAdtDrop(int valueTemp, TypeRef.TNamedType named)
     {
+        // An opaque built-in handle type with no declared constructors releases as its plain counted
+        // cell: the handle word names no owned children.
+        if (named.Symbol.Constructors.Count == 0)
+        {
+            Emit(new IrInst.RcDrop(valueTemp, RuntimeManagedAdtTypeName(named), RuntimeManaged: true));
+            return;
+        }
+
         if (IsRuntimeManagedScalarResult(named))
         {
             EmitScalarResultErrorTextDrop(valueTemp, named);
@@ -4471,6 +4482,43 @@ public sealed partial class Lowering
             return ClosureNormalizerCapture.NormalizedForResultCopy;
         }
 
+        return ClassifyUnspecializedCapture(name, type, capturesSelf, capturesEvidence);
+    }
+
+    // The classification of a capture no closure-specific branch claimed. A word-level foreign
+    // value and a bare function value share their word with the environment; any other capture
+    // that can hold a heap pointer is deep-copied into the copy's own value; the standing rule
+    // then decides what is left — shared when the closure itself, trait evidence, or a kept
+    // resource holds it, refused (no normalizer synthesized) otherwise.
+    private ClosureNormalizerCapture ClassifyUnspecializedCapture(string name, TypeRef type, bool capturesSelf, bool capturesEvidence)
+    {
+        if (Prune(type) is TypeRef.TOpaque or TypeRef.TPtr or TypeRef.TRow or TypeRef.TCapability)
+        {
+            // A word-level foreign value — an external handle, a pointer, a row or a capability —
+            // names state this environment cannot own a copy of: the capture shares the word
+            // itself. A resource handle's close belongs to its declared destructor machinery, not
+            // to this environment.
+            return ClosureNormalizerCapture.Shared;
+        }
+
+        if (Prune(type) is TypeRef.TFun)
+        {
+            // A captured function value shares its word: the environment holds the pointer and
+            // the function's own machinery owns its lifetime, so a copy of the closure needs no
+            // second copy discipline for it — and the closure's other captures still normalize.
+            return ClosureNormalizerCapture.Shared;
+        }
+
+        if (!capturesSelf && !CanArenaReset(Prune(type)))
+        {
+            // A type that can hold a heap pointer is deep-copied into the copy's own value: a
+            // byte-copied environment would share the pointed-to cells with the source, which a
+            // per-round arena reset reclaims. Decided without the admission facts, so a record
+            // with a closure field or an unadmitted aggregate normalizes like any other heap
+            // capture.
+            return ClosureNormalizerCapture.Normalized;
+        }
+
         return capturesSelf || capturesEvidence && type is TypeRef.TVar || IsKeptResource(name)
             ? ClosureNormalizerCapture.Shared
             : ClosureNormalizerCapture.Rejected;
@@ -4552,8 +4600,12 @@ public sealed partial class Lowering
             TypeRef.TList list => CanArenaReset(Prune(list.Element))
                 || ListCaptureNormalizeEnabled && IsRuntimeTcoListElementLayout(list.Element, new HashSet<TypeSymbol>()),
             TypeRef.TTuple tuple => CanRuntimeManageOwnedTupleType(tuple),
+            // An ADT is normalizable as a capture when it can be runtime-managed, or when every field
+            // is admitted to the general reference-counted contract — the latter admits function-typed
+            // fields the older predicates decline, so such a capture is deep-copied into the copy's own
+            // value instead of shared with the source the arena reclaims.
             TypeRef.TNamedType named => !BuiltinRegistry.IsResourceTypeName(named.Symbol.Name)
-                && (CanRuntimeManageAdt(named) || CanRuntimeManageOwnedChildAdt(named)),
+                && (CanRuntimeManageAdt(named) || CanRuntimeManageOwnedChildAdt(named) || IsGeneralRcAdmissible(named)),
             _ => false,
         };
     }
@@ -4688,6 +4740,15 @@ public sealed partial class Lowering
         if (pruned is TypeRef.TResourceKeeper keeper)
         {
             EmitResourceKeeperDrop(capturedTemp, keeper);
+            return;
+        }
+
+        // A capture whose type inference never resolved: its copy is a counted cell of the value's
+        // own shape, released generically — a concrete value stored here would have unified the
+        // variable with its type, and an empty one is the null pointer, which the release passes.
+        if (pruned is TypeRef.TVar or TypeRef.TTypeParam)
+        {
+            Emit(new IrInst.RcDrop(capturedTemp, "String", RuntimeManaged: true));
             return;
         }
 

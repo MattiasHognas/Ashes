@@ -557,7 +557,10 @@ child's frame to take its captures as its own, as `spawn` does; the frame stays 
 it is, and a child forked before is only registered again. The result of a task that was
 complete before the fork is copied into the arena at the fork, where its type is known.
 A fork also makes the scope watermarks saved before it stale, like
-an await: child and join node are allocated above them.
+an await: child and join node are allocated above them. The join node is built
+in the persistent to-space beside the task structs, so it survives the round's
+arena reclaim even when the activation is abandoned mid-run — a race loser, a
+spawn never joined — and its scope-close walk never releases it.
 
 The restart back-edge also carries a **per-iteration region reset** (the same
 watermark and explicitly classified compaction machinery as region-managed synchronous TCO loops), so a long-lived loop —
@@ -565,8 +568,18 @@ an HTTP keep-alive connection serving thousands of requests — reclaims each
 iteration's allocations instead of growing its arena per request. Loop-invariant
 and scalar arguments take the plain reset (flat memory); fresh heap-typed
 arguments are copied out to the watermark (the loop retains only the live
-loop-carried state per iteration). The reset is gated twice for soundness: it is
-off for a loop that spawns when a coroutine of the program captures a value
+loop-carried state per iteration). Where the arguments cannot all be copied out
+as scalars — a closure parameter, a tuple or record holding text — the back edge
+normalizes each non-scalar argument onto the RC heap before the entry watermark
+is restored, reclaims the abandoned chunks, and releases the replaced
+argument's reference-counted contents (`GRC_NO_ASYNCCOROUTINEBACKEDGERESET=1`
+leaves only the transfer step, and the replaced argument leaks one cell a
+round). A replaced closure parameter's old reference is parked on a bounded
+list rather than released at once, since the round's bindings — a match arm's
+extracted value — still name the cell (`GRC_NO_COROUTINELOOPPARKREPLACEDCLOSURE`
+releases it by runtime shape instead, freeing the cell under their cleanup
+reads). The reset is gated twice for soundness: it is off for a loop that
+spawns when a coroutine of the program captures a value
 `spawn` cannot make the task's own (one of an unresolved type, a TLS session: it
 could reference iteration allocations), and at runtime it runs only while the
 task is not *interleaved* (see below), where siblings could allocate above a
@@ -2149,7 +2162,10 @@ The public value pointer still addresses the legacy payload, so field/tag
 offsets do not depend on whether a value is RC- or region-managed. New RC cells
 start at count 1. `RcDup` increments the count. `RcDrop` decrements a shared
 cell; on the last reference it first releases owned children through the
-type-directed drop path, then releases the cell. Known constructors use
+type-directed drop path, then releases the cell. Both operations are
+region-tolerant: a value outside the reserved range has no header to
+update, so `RcDup` passes it through unchanged and `RcDrop` does nothing.
+Known constructors use
 specialized drop paths that avoid unnecessary tag checks; each cell is still
 tested for another owner, since a copy may share part of its source (see the
 representation test below).

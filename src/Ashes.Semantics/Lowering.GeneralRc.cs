@@ -17,6 +17,11 @@ public sealed partial class Lowering
 {
     private readonly Dictionary<string, string> _runtimeManagedAdtNormalizerLabels = new(StringComparer.Ordinal);
 
+    // The named types on the static deep-copy chain currently being emitted: a field whose type
+    // is already on it is answered by the type's runtime normalizer instead of re-entering the
+    // static walk, so a self-referential aggregate terminates.
+    private readonly HashSet<string> _adtDeepCopyVisiting = new(StringComparer.Ordinal);
+
     private readonly Dictionary<TypeRef, bool> _generalRcAdmissibleByResolvedType =
         new(ConcreteTypeRefEqualityComparer.Instance);
 
@@ -2920,15 +2925,15 @@ public sealed partial class Lowering
     }
 
     /// <summary>
-    /// Emits a call to the normalization helper of <paramref name="valueType"/>, a named type only
-    /// that helper expresses, and returns its result, an owned reference-counted value. A copy that
-    /// must also release the source's children is a move the helper does not perform.
+    /// Emits a call to the normalization helper of <paramref name="valueType"/>: any named type is
+    /// expressible by the helper — one is synthesized per printed type and copies each constructor's
+    /// owned fields in turn, so an aggregate parameterized by type parameters or holding function-
+    /// typed fields normalizes like an ordinary ADT. A copy that must also release the source's
+    /// children is a move the helper does not perform.
     /// </summary>
     private int EmitRuntimeManagedAdtNormalizerCall(int sourceTemp, TypeRef valueType, bool releaseSourceChildren)
     {
-        if (releaseSourceChildren
-            || valueType is not TypeRef.TNamedType named
-            || !(NeedsRuntimeManagedAdtNormalizer(named) || IsInlineCopiedContractRecord(named)))
+        if (releaseSourceChildren || valueType is not TypeRef.TNamedType named)
         {
             throw new InvalidOperationException($"Unsupported runtime-managed TCO aggregate: {Pretty(valueType)}.");
         }
@@ -3001,6 +3006,14 @@ public sealed partial class Lowering
     private int EmitRuntimeManagedAdtCopy(int sourceTemp, TypeRef.TNamedType named)
     {
         TypeSymbol symbol = named.Symbol;
+        if (symbol.Constructors.Count == 0)
+        {
+            // An opaque handle type with no declared constructors has no children to copy: it
+            // normalizes as the value behind the handle itself, the way the static per-constructor
+            // copy does.
+            return EmitRuntimeManagedHandleNormalization(sourceTemp, named);
+        }
+
         if (symbol.Constructors.Count == 1)
         {
             if (IsImmortalNullaryNormalizationType(named))

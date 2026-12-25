@@ -664,6 +664,9 @@ public sealed partial class Lowering
                 || IsRuntimeTcoOwnedChildAdtLayout(child, path)
                 || IsRuntimePositionalAdtLayout(child, path),
             TypeRef.TFun => !ClosureFieldLayoutGateEnabled || IsClosureDataAdmissible(pruned),
+            // An unresolved field (an inference variable or a rigid parameter) is admitted: the
+            // aggregate is a heap value, so its element can be owned however the field resolves.
+            TypeRef.TVar or TypeRef.TTypeParam => true,
             _ => false,
         };
     }
