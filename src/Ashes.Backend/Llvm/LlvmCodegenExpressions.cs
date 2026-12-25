@@ -1011,8 +1011,13 @@ internal static partial class LlvmCodegen
     private static LlvmValueHandle EmitCreateTask(LlvmCodegenState state, LlvmValueHandle closurePtr,
         int stateStructSize, int captureCount, string? frameDropperLabel, bool loopResetEligible = false)
     {
-        // Allocate task/state struct
-        LlvmValueHandle taskPtr = EmitAlloc(state, stateStructSize);
+        // Allocate task/state struct. A coroutine loop's task is built in the persistent to-space: the
+        // loop reclaims its arena at every back edge while the handle outlives the round that built it
+        // (the fork scope still names it until activation close). Other tasks keep the arena value they
+        // were.
+        LlvmValueHandle taskPtr = loopResetEligible
+            ? EmitAlloc(state, stateStructSize, state.ToSpaceCursorSlot, state.ToSpaceEndSlot)
+            : EmitAlloc(state, stateStructSize);
         EmitCreateTaskInitHeader(state, taskPtr, closurePtr);
         EmitCreateTaskInitScheduler(state, taskPtr, stateStructSize, loopResetEligible);
         EmitCreateTaskInitFrame(state, taskPtr, stateStructSize, captureCount, frameDropperLabel);
@@ -2959,7 +2964,13 @@ internal static partial class LlvmCodegen
         LlvmApi.BuildStore(builder, childResult, layout.ResultSlot);
         LlvmApi.BuildBr(builder, layout.NextBlock);
         LlvmApi.PositionBuilderAtEnd(builder, layout.NextBlock);
-        LlvmApi.BuildStore(builder, LoadMemory(state, node, 16, prefix + "_next_node"), layout.CursorSlot);
+        // The scope close is the list's last walk: release the child the fork retained and the node
+        // itself, each once, after every field they have been read for. A value outside the counted
+        // region — an arena or to-space one — passes the release through untouched.
+        LlvmValueHandle nextNode = LoadMemory(state, node, 16, prefix + "_next_node");
+        _ = EmitRuntimeRcDrop(state, child);
+        _ = EmitRuntimeRcDrop(state, node);
+        LlvmApi.BuildStore(builder, nextNode, layout.CursorSlot);
         LlvmApi.BuildBr(builder, layout.LoopBlock);
     }
 
@@ -4631,11 +4642,21 @@ internal static partial class LlvmCodegen
         LlvmValueHandle zero = LlvmApi.ConstInt(state.I64, 0, 0);
         LlvmValueHandle composite = EmitForkScopeComposite(state, ownerTask);
         LlvmValueHandle scope = EmitSelectForkScope(state, composite);
-        LlvmValueHandle node = EmitAlloc(state, 24);
+        // The node outlives the round that forked it (the scope close walks the whole list), so it is
+        // built in the persistent to-space beside the task structs rather than arena garbage the next
+        // back edge reclaims. An activation abandoned mid-run — a race loser, a spawn never joined —
+        // never reaches its scope close, and a counted node would then wait for a release that never
+        // comes; a to-space cell needs no discipline of its own.
+        LlvmValueHandle node = EmitAlloc(state, 24, state.ToSpaceCursorSlot, state.ToSpaceEndSlot);
         StoreMemory(state, node, 0, childTask, "fork_child");
         StoreMemory(state, node, 8, zero, "fork_unjoined");
         StoreMemory(state, node, 16, zero, "fork_next");
         EmitAppendForkNode(state, scope, node);
+
+        // The node names the child until the scope closes: hold a count of its own, so a back edge
+        // that replaced the handle does not free a task the scheduler still runs or reaps. An arena
+        // value passes the retain through untouched, and the close releases the same way.
+        _ = EmitRuntimeRcDup(state, childTask);
 
         // A task runs once: a second fork of the same one only registers it again, so that each handle
         // answers its result.
