@@ -1064,6 +1064,7 @@ public sealed partial class Lowering
         TcoParamStaticFacts facts = tco.ParamFacts[slot];
         TypeRef type = Prune(candidate);
         return facts.HasVisibleBinding
+            && !IsUnreadAsyncLoopParameter(tco, slot)
             && type is not TypeRef.TFun
             && !CanArenaReset(type)
             && !IsResourceHandleType(type)
