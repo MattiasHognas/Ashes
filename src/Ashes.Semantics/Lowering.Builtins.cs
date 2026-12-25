@@ -1458,7 +1458,8 @@ public sealed partial class Lowering
             closureTemp,
             coroutine.StateStructSize,
             captureTemps.Count,
-            coroutine.FrameDropperLabel) { LoopResetEligible = loopResetEligible, LoopSpawns = loopSpawns });
+            coroutine.FrameDropperLabel)
+        { LoopResetEligible = loopResetEligible, LoopSpawns = loopSpawns });
         if (!(ownsTaskGroup ?? coroutine.HasStructuredFork))
         {
             return (taskTemp, taskType);
