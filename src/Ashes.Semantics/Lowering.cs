@@ -2325,16 +2325,13 @@ public sealed partial class Lowering
 
     // The counted copy of a successor aggregate that cannot be copied out wholesale: constructor by
     // constructor. A construction successor owns its children — the copy releases what it took over.
-    // In a coroutine loop an aggregate the runtime-managed gates decline (a record with a closure
-    // field, a task carrying its payload) also owns them: the round's arena is reclaimed behind the
-    // dying source, so nothing else would release the references its construction stored. A
-    // successor handed on by name leaves the release to the borrowing heuristic's skip and the
-    // iteration-owned slot machinery beside it.
+    // In a coroutine loop every successor aggregate also owns them: the round's arena is reclaimed
+    // behind the dying source, so nothing else would release the references its construction stored
+    // (a let-bound cell's construction retain included — the iteration-owned drop there is the cell
+    // itself). The releases stay guarded, so a borrowed or arena child passes through untouched.
     private int EmitRuntimeManagedTcoAdtSuccessorCopy(int sourceTemp, TypeRef.TNamedType named, Expr? sourceExpression, bool coroutineLoop)
     {
-        bool ownsSourceChildren =
-            SuccessorOwnsItsChildren(named, sourceExpression)
-            || (coroutineLoop && !CanRuntimeManageTcoAdt(named));
+        bool ownsSourceChildren = coroutineLoop || SuccessorOwnsItsChildren(named, sourceExpression);
         return EmitRuntimeManagedTcoDeepCopy(sourceTemp, named, releaseAdtSourceChildren: ownsSourceChildren, sourceExpression);
     }
 
