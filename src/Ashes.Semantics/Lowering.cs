@@ -8827,6 +8827,7 @@ public sealed partial class Lowering
         RecordLocalDebugInfo(argSlot, lam.ParamName, paramTy);
         BindAppliedLambdaPartialCallee(lam, label, argSlot);
         LowerLambdaCoreBuildScope(lam, label, paramTy, argSlot, free, captures, knownCaptureLabels, selfName, selfType, selfAliases, recursiveGroup, savedFrame.Scopes);
+        KeepSpawnedTaskParameter(lam, argSlot, paramTy);
         PushAdoptionStage(lam, label, paramTy, captures, selfName is not null || recursiveGroup is not null, placementFrame.Origin);
         return (placementFrame, savedFrame, argSlot);
     }

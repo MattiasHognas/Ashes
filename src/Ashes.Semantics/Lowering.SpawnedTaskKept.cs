@@ -28,18 +28,89 @@ public sealed partial class Lowering
 
     private void KeepSpawnedTask(Expr.Let let, int bindingSlot, int valueTemp, TypeRef valueType)
     {
-        if (!SpawnedTaskKeptEnabled
-            || !GeneralRcEnabled
-            || !_detachesTasks
-            || !DetachedCapturesEnabled
-            || Prune(valueType) is not TypeRef.TNamedType { Symbol.Name: "Task" }
-            || let.Value is Expr.Var
-            || !IsStartedInPlaceAfterSpawn(let.Body, let.Name))
+        // A bare alias (`let u = t`) leaves the frame to the task's own binding.
+        if (let.Value is Expr.Var)
+        {
+            return;
+        }
+
+        if (!ShouldKeepSpawnedTask(valueType, let.Body, let.Name))
         {
             return;
         }
 
         _ = _keptSpawnedTasks.Add((TempNoteScopeKey, bindingSlot));
+        GeneralRcOwnedSlot owned = CreateSpawnedTaskOwnedSlot(valueTemp);
+        _unstartedTaskSlots[let] = owned;
+    }
+
+    // A task that arrives as a function's parameter is kept like one a `let` names: each `spawn` of it
+    // takes references of its own, and the parameter's frame gives its captures back at the function's
+    // exit when it was only ever copied. Decided by the use the body makes of the parameter (a `spawn`,
+    // a `fork`, an `await`, or one the `all`/`race`/`scope` of runs), before the body is lowered so the
+    // first `spawn` of it reads the registration; the owned slot mirrors the parameter at the function's
+    // entry, leaving the body and any tail-call normalization of the parameter untouched.
+    private void KeepSpawnedTaskParameter(Expr.Lambda lam, int paramSlot, TypeRef paramType)
+    {
+        if (!ShouldKeepSpawnedTask(paramType, lam.Body, lam.ParamName))
+        {
+            return;
+        }
+
+        _ = _keptSpawnedTasks.Add((TempNoteScopeKey, paramSlot));
+        int taskTemp = NewTemp();
+        Emit(new IrInst.LoadLocal(taskTemp, paramSlot));
+        _ = CreateSpawnedTaskOwnedSlot(taskTemp);
+    }
+
+    // A task bound by a match pattern (out of a list, record or tuple) is kept like one a `let` names.
+    // The binding has no body of its own to check a use against, so the type decides: a pattern
+    // variable whose type is settled as a Task gets the owned slot that gives its frame's captures
+    // back at the binding's scope exit, and one still a type variable is only noted as a spawn could
+    // keep, since releasing a frame that turns out not to be one would read past it.
+    private void KeepSpawnedTaskPattern(string name, int slot, int valueTemp, TypeRef valueType)
+    {
+        if (!SpawnedTaskKeptEnabled
+            || !GeneralRcEnabled
+            || !_detachesTasks
+            || !DetachedCapturesEnabled)
+        {
+            return;
+        }
+
+        TypeRef pruned = Prune(valueType);
+        if (pruned is not TypeRef.TNamedType { Symbol.Name: "Task" }
+            && pruned is not TypeRef.TVar
+            && pruned is not TypeRef.TTypeParam)
+        {
+            return;
+        }
+
+        _ = _keptSpawnedTasks.Add((TempNoteScopeKey, slot));
+        if (pruned is TypeRef.TNamedType { Symbol.Name: "Task" })
+        {
+            _ = CreateSpawnedTaskOwnedSlot(valueTemp);
+        }
+    }
+
+    // The value is a task: named as one, or still a type variable a parameter's body has yet to pin
+    // down (a parameter is registered before its body is lowered, when `spawn` of it first reads the
+    // registration). The use check is what decides a parameter; the type only rules out a value that
+    // is resolved to something else.
+    private bool ShouldKeepSpawnedTask(TypeRef valueType, Expr? body, string name)
+        => SpawnedTaskKeptEnabled
+            && GeneralRcEnabled
+            && _detachesTasks
+            && DetachedCapturesEnabled
+            && (Prune(valueType) is TypeRef.TNamedType { Symbol.Name: "Task" }
+                || Prune(valueType) is TypeRef.TVar or TypeRef.TTypeParam)
+            && (body is null || IsStartedInPlaceAfterSpawn(body, name));
+
+    // The owned slot that keeps the frame of a task given to `spawn`: it holds the task pointer and is
+    // released by the scope's end, by a back edge leaving the scope and by the function's exit, giving
+    // the references of a frame that was only ever copied back to the captures they were given for.
+    private GeneralRcOwnedSlot CreateSpawnedTaskOwnedSlot(int valueTemp)
+    {
         int ownedSlot = NewLocal();
         Emit(new IrInst.StoreLocal(ownedSlot, valueTemp));
         var owned = new GeneralRcOwnedSlot(
@@ -50,7 +121,7 @@ public sealed partial class Lowering
             UnstartedTask: true,
             SpawnedTask: true);
         _generalRcOwnedSlots.Add(owned);
-        _unstartedTaskSlots[let] = owned;
+        return owned;
     }
 
     private bool KeepsTaskPastSpawn(Expr task)
@@ -97,6 +168,11 @@ public sealed partial class Lowering
                 case Expr.Call { Arg: Expr.Var operand } call when string.Equals(operand.Name, name, StringComparison.Ordinal) && IsForkReference(call.Func):
                     started++;
                     continue;
+                case Expr.Call { Func: var func } call when IsTaskRunnerReference(func):
+                    // `all`, `race` and `scope` run the task they are given, as an `await` does, whether
+                    // it lies bare or inside the list of tasks they collect.
+                    started += CountTaskRunnerUses(call.Arg, name);
+                    continue;
                 case Expr.Lambda or Expr.Handle or Expr.Perform:
                 case Expr.Call { Func: Expr.Var { Name: AsyncBindingName } }:
                     continue;
@@ -110,6 +186,49 @@ public sealed partial class Lowering
 
         return spawned > 0 && spawned + started > 1 && CountNameOccurrences(body, name) == spawned + started;
     }
+
+    // Whether `all`, `race` or `scope` runs the task: the name as the whole argument, or among the
+    // tasks of the list they collect, counts as a run of its own. A nested task or closure is its own
+    // body, scanned by the caller.
+    private static int CountTaskRunnerUses(Expr argument, string name)
+    {
+        int count = 0;
+        Stack<Expr> pending = new();
+        pending.Push(argument);
+        while (pending.Count > 0)
+        {
+            Expr expression = pending.Pop();
+            switch (expression)
+            {
+                case Expr.Var operand when string.Equals(operand.Name, name, StringComparison.Ordinal):
+                    count++;
+                    continue;
+                case Expr.Lambda or Expr.Handle or Expr.Perform:
+                case Expr.Call { Func: Expr.Var { Name: AsyncBindingName } }:
+                    continue;
+            }
+
+            foreach (Expr child in BinderScanChildren(expression))
+            {
+                pending.Push(child);
+            }
+        }
+
+        return count;
+    }
+
+    private bool IsTaskRunnerReference(Expr expression)
+        => IsAsyncTaskReference(expression, IntrinsicKind.AsyncAll, "all")
+            || IsAsyncTaskReference(expression, IntrinsicKind.AsyncRace, "race")
+            || IsAsyncTaskReference(expression, IntrinsicKind.AsyncScope, "scope");
+
+    private bool IsAsyncTaskReference(Expr expression, IntrinsicKind kind, string memberName) => expression switch
+    {
+        Expr.Var name => Lookup(name.Name) is Binding.Intrinsic { Kind: var bound } && bound == kind,
+        Expr.QualifiedVar member => string.Equals(member.Name, memberName, StringComparison.Ordinal)
+            && string.Equals(ResolveModuleAlias(member.Module), "Ashes.Task", StringComparison.Ordinal),
+        _ => false,
+    };
 
     private bool IsSpawnReference(Expr expression) => expression switch
     {

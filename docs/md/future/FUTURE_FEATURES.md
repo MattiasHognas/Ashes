@@ -155,11 +155,16 @@ analysis is not repeated.
   child is joined in its round: about 0.9 KB a fork, 90 MB after 100,000. A private arena per child, freed
   when it was joined, would keep it flat; it needs the copy-out of the entry above.
 - **One task spawned twice out of sight of its name.** `spawn` copies the frame, and a reference the frame
-  was given when the task was made goes with the copy. Where a `let` names the task and its body only
-  spawns, forks and awaits it, the copies take references of their own. A task spawned twice through a
-  function's parameter, taken out of a list, run by `all` or `race` as well, or part of a scope, `all` or
-  `race` that is spawned twice still has each copy release the same reference. The frame would have to say
-  whether it was copied, and whoever drops the task to release what it kept.
+  was given when the task was made goes with the copy. Where a binding names the task and its body spawns,
+  forks, awaits it or hands it to `all`, `race` or `scope` — a `let`, a function's parameter, or a name a
+  match takes out of a list, record or tuple — `SpawnTask` carries `KeepsTask`, so each copy takes
+  references of its own and the frame the binding holds gives them back at the binding's scope end through
+  the `UnstartedTask` owned slot. Two remedies stay open: a pattern-bound task's owned slot is released at
+  the function's exit rather than the match arm's, so under `ASHES_ARENA_POISON` the list it captured is
+  still live (two cells) where a `let`-bound task releases it at the arm; and a composite task (a `scope`,
+  `all` or `race`) spawned twice whose body captures a value bound inside the enclosing task still lets
+  each copy release that value's reference, because the share and return requests are asked only of a
+  coroutine frame and a composite has none of its own.
 - **Values a detached task cannot take along.** A TLS session holds its own address, so one the spawning
   code opened stays in that code's memory; the handler of `serveTls` opens its own. A value whose type is
   still open where the task is made is not copied either. A program that captures one of them keeps the

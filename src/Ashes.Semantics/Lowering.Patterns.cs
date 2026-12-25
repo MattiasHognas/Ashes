@@ -3031,6 +3031,11 @@ public sealed partial class Lowering
         {
             _tcoCtx?.RegisterPatternBindingSlot(binder, slot);
         }
+
+        // A task taken out of a list, record or tuple by the pattern is kept like one a `let` names:
+        // each `spawn` of it takes references of its own, and the frame the binding holds gives its
+        // captures back at the binding's scope exit when it was only ever copied.
+        KeepSpawnedTaskPattern(name, slot, valueTemp, bindingTypes[name]);
     }
 
     private void EmitConstructorPattern(
