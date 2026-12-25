@@ -297,6 +297,7 @@ public sealed partial class Lowering
     // value reads.
     private void NoteMatchScrutineeBinders(Expr.Match match, int valueTemp)
     {
+        NoteMatchedCellBinders(match);
         if (ResolvedMatchBindersRuleEnabled)
         {
             return;

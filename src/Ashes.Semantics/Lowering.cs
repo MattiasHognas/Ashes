@@ -4495,6 +4495,7 @@ public sealed partial class Lowering
         LeaveSuccessorLetCells();
         EndLetValueParkingHeads(let);
         NoteGeneralRcOwnedSlotBinders(valueTemp, [let.Name]);
+        NoteMatchedCellBinders(let.Value, [let.Name]);
         NoteHandedOverClosureBinding(valueTemp, let.Name);
         int slot = NewLocal();
         Emit(new IrInst.StoreLocal(slot, valueTemp));
@@ -21807,6 +21808,7 @@ public sealed partial class Lowering
 
     private (int, TypeRef) LowerAwait(Expr.Await awaitExpr)
     {
+        NoteCompletedTaskCell(awaitExpr.Task);
         var (taskTemp, taskType) = LowerExpr(awaitExpr.Task);
 
         // Verify the operand is a Task(E, A), then run it to a Result(E, A).

@@ -65,6 +65,7 @@ public sealed partial class Lowering
     {
         Expr.TupleLit? enclosingScrutineeTuple = _destructuredScrutineeTuple;
         _destructuredScrutineeTuple = DestructuredScrutineeTupleOf(match);
+        NoteMatchedCells(match.Value);
         (int Temp, TypeRef Type) lowered = ShouldStackAllocateImmediateMatchScrutinee(match)
             && TryLowerConstructorExpression(match.Value, stackAllocate: true, out (int, TypeRef) loweredMatchValue)
                 ? loweredMatchValue

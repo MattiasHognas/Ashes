@@ -1813,7 +1813,11 @@ value a scope of the turn owns is released by the scope's own release, which
 lifetime placement moves in front of the back edge; the release of a value the
 scope's result may view is not placed, so the back edge releases that one, as an
 ordinary loop's does (`GRC_NO_ASYNCLOOPTURNOWNERS=1`: a text split in place in
-a turn and read after an await stayed, one a turn). A
+a turn and read after an await stayed, one a turn). Neither is a release that
+walks a record's, tuple's or list's parts, nor that of the references an arena
+cell's binding took: the back edge releases those, and clears the slot of the
+first kind, which the frame would release again
+(`GRC_NO_SUSPENDINGLOOPTURNGRAPH=1`). A
 parameter the body never reads starts empty and inactive. A closure parameter
 is not placed: it stays the arena value it was, because the rules that keep a
 counted closure across a back edge have no part for a loop that suspends (one

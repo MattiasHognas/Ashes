@@ -65,7 +65,7 @@ public sealed partial class Lowering
     // Called where the retain has just been emitted, in the branch that takes it.
     private bool KeepCallCellParameterRetain(int retainedTemp, TypeRef type, TypeRef cellType)
     {
-        if (!KeepsCallCellParameterRetain(type, cellType))
+        if (!KeepsCallCellParameterRetain(type, cellType) && !IsMatchedCellArgument(type))
         {
             return false;
         }
@@ -75,6 +75,7 @@ public sealed partial class Lowering
         Emit(new IrInst.StoreLocal(ownedSlot, retainedTemp));
         GeneralRcOwnedSlot owned = RegisterGeneralRcOwnedSlot(ownedSlot, Prune(type));
         RegisterGeneralRcOwnedPredecessor(predecessorSlot, Prune(type), owned.Binders, ownedSlot);
+        NoteMatchedCellOwner(owned);
         return true;
     }
 
