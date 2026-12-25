@@ -4316,7 +4316,7 @@ public sealed partial class Lowering
         }
 
         int unitTemp = NewTemp();
-        Emit(new IrInst.SpawnTask(unitTemp, taskTemp));
+        Emit(new IrInst.SpawnTask(unitTemp, taskTemp, KeepsTask: KeepsTaskPastSpawn(taskArg)));
         return LowerSideEffectUnitResult();
     }
 

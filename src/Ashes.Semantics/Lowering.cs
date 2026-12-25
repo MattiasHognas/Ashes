@@ -4503,6 +4503,7 @@ public sealed partial class Lowering
         RecordLocalDebugInfo(slot, let.Name, valueType);
         NoteUnresolvedLayoutLet(valueType);
         NoteSuccessorOwnedLetSlot(let, slot, valueType);
+        KeepSpawnedTask(let, slot, valueTemp, valueType);
         return slot;
     }
 

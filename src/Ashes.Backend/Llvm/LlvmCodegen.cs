@@ -2348,7 +2348,7 @@ internal static partial class LlvmCodegen
                 state.UseRunQueueScheduler
                     ? EmitNetworkingRuntimeCall(state, "ashes_scheduler_run", [LoadTemp(state, runTask.TaskTemp)], "run_sched")
                     : EmitRunTask(state, LoadTemp(state, runTask.TaskTemp))),
-            IrInst.SpawnTask or IrInst.DetachTask or IrInst.CreateTaskScope or IrInst.CreateScopedTask or IrInst.ForkScopedTask or IrInst.JoinScopedTask
+            IrInst.SpawnTask or IrInst.DetachTask or IrInst.ReleaseUnstartedTask or IrInst.CreateTaskScope or IrInst.CreateScopedTask or IrInst.ForkScopedTask or IrInst.JoinScopedTask
                 => EmitStructuredTaskInstruction(state, instruction),
             // Structured parallelism (Ashes.Task.Parallel.both).
             IrInst.ParallelFork parallelFork => StoreTemp(state, parallelFork.DescTarget,
@@ -2378,7 +2378,10 @@ internal static partial class LlvmCodegen
     private static bool EmitStructuredTaskInstruction(LlvmCodegenState state, IrInst instruction) => instruction switch
     {
         IrInst.SpawnTask spawnTask => StoreTemp(state, spawnTask.Target,
-            EmitSpawnTask(state, LoadTemp(state, spawnTask.TaskTemp))),
+            spawnTask.KeepsTask
+                ? EmitSpawnKeptTask(state, LoadTemp(state, spawnTask.TaskTemp))
+                : EmitSpawnTask(state, LoadTemp(state, spawnTask.TaskTemp), keepsTask: false)),
+        IrInst.ReleaseUnstartedTask unstarted => EmitReleaseUnstartedTask(state, LoadTemp(state, unstarted.TaskTemp)),
         IrInst.DetachTask detachTask => StoreTemp(state, detachTask.Target,
             EmitDetachTask(state, LoadTemp(state, detachTask.TaskTemp))),
         IrInst.CreateTaskScope scope => StoreTemp(state, scope.Target, EmitCreateTaskScope(state, scope.IsExplicit)),

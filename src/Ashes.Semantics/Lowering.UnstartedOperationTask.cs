@@ -90,6 +90,12 @@ public sealed partial class Lowering
 
     private void EmitUnstartedTaskSlotDrop(GeneralRcOwnedSlot owned)
     {
+        if (owned.SpawnedTask)
+        {
+            EmitSpawnedTaskSlotDrop(owned);
+            return;
+        }
+
         int taskTemp = NewTemp();
         Emit(new IrInst.LoadLocal(taskTemp, owned.Slot));
         string doneLabel = NewLabel("unstarted_task_done");

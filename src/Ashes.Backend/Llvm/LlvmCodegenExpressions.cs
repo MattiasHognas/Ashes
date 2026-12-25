@@ -3795,7 +3795,7 @@ internal static partial class LlvmCodegen
         LlvmApi.BuildStore(builder, zero, parkedHeadGlobal);
     }
 
-    private static LlvmValueHandle EmitSpawnTask(LlvmCodegenState state, LlvmValueHandle taskPtr)
+    private static LlvmValueHandle EmitSpawnTask(LlvmCodegenState state, LlvmValueHandle taskPtr, bool keepsTask)
     {
         LlvmBuilderHandle builder = state.Target.Builder;
 
@@ -3825,6 +3825,11 @@ internal static partial class LlvmCodegen
             LlvmApi.BuildAdd(builder, copyPtr, alignedSize, "spawn_arena_cursor"), "spawn_arena_cursor_store");
         StoreMemory(state, copyPtr, TaskStructLayout.ArenaEnd,
             chunkEnd, "spawn_arena_end_store");
+        if (keepsTask)
+        {
+            EmitUnstartedCoroutineRequest(state, copyPtr, Lowering.ShareCapturesRequest, "spawn_share");
+        }
+
         EmitDetachSpawnedTask(state, copyPtr);
 
         if (state.UseRunQueueScheduler)
