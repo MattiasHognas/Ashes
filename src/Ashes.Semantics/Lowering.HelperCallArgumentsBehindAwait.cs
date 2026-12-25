@@ -15,7 +15,7 @@ public sealed partial class Lowering
             ? new IrInst.AwaitTask(resultTemp, taskTemp)
             : new IrInst.RunTask(resultTemp, taskTemp);
         int call = _inst.FindLastIndex(instruction => StateMachineTransform.GetDefinedTemps(instruction).Contains(taskTemp));
-        if (Environment.GetEnvironmentVariable("GRC_NO_HELPERCALLARGUMENTSBEHINDAWAIT") is not null
+        if (!RuleSwitches.HELPERCALLARGUMENTSBEHINDAWAIT
             || call < 0
             || _inst[call] is not (IrInst.CallClosure or IrInst.CallKnown)
             || !_inst.Skip(call + 1).Any(instruction => instruction is IrInst.RcDrop { RuntimeManaged: true } || IsStructuralDropCall(instruction)))

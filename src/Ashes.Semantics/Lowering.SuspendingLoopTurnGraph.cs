@@ -13,7 +13,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool SuspendingLoopTurnGraphEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_SUSPENDINGLOOPTURNGRAPH") is null;
+        => RuleSwitches.SUSPENDINGLOOPTURNGRAPH;
 
     // The zeros stored behind such a release, by function: no owner's value.
     private readonly Dictionary<object, HashSet<int>> _turnGraphClears = NewFunctionTempNotes();

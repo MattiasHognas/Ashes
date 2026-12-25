@@ -809,6 +809,7 @@ internal static class RuleSwitches
     internal static readonly bool HEAPFREERESULTBORROWSEARLIERARGUMENT = IsOn("GRC_NO_HEAPFREERESULTBORROWSEARLIERARGUMENT");
     internal static readonly bool HEAPLISTUNBLOCK = IsOn("GRC_NO_HEAPLISTUNBLOCK");
     internal static readonly bool HELDPARTREACH = IsOn("GRC_NO_HELDPARTREACH");
+    internal static readonly bool HELPERCALLARGUMENTSBEHINDAWAIT = IsOn("GRC_NO_HELPERCALLARGUMENTSBEHINDAWAIT");
     internal static readonly bool HELPERCOPIEDSUCCESSORCLOSUREHEAD = IsOn("GRC_NO_HELPERCOPIEDSUCCESSORCLOSUREHEAD");
     internal static readonly bool HELPERCOPIEDSUCCESSORHEAD = IsOn("GRC_NO_HELPERCOPIEDSUCCESSORHEAD");
     internal static readonly bool HOLDERCAPTURERESULT = IsOn("GRC_NO_HOLDERCAPTURERESULT");
@@ -1074,6 +1075,7 @@ internal static class RuleSwitches
     internal static readonly bool MATCHARMOWNERINOWNEDSLOT = IsOn("GRC_NO_MATCHARMOWNERINOWNEDSLOT");
     internal static readonly bool MATCHARMOWNEROFEXITARM = IsOn("GRC_NO_MATCHARMOWNEROFEXITARM");
     internal static readonly bool MATCHARMOWNEROFROUND = IsOn("GRC_NO_MATCHARMOWNEROFROUND");
+    internal static readonly bool MATCHEDCELLPARAMETEROWNER = IsOn("GRC_NO_MATCHEDCELLPARAMETEROWNER");
     internal static readonly bool MATCHEDCLOSUREBINDING = IsOn("GRC_NO_MATCHEDCLOSUREBINDING");
     internal static readonly bool MATCHEDCLOSURELOOPPARAM = IsOn("GRC_NO_MATCHEDCLOSURELOOPPARAM");
     internal static readonly bool MATCHEDCLOSUREPARTCLEANUP = IsOn("GRC_NO_MATCHEDCLOSUREPARTCLEANUP");
@@ -1559,6 +1561,7 @@ internal static class RuleSwitches
     internal static readonly bool SOLEOWNERCAPTURECOPY = IsOn("GRC_NO_SOLEOWNERCAPTURECOPY");
     internal static readonly bool SOLEOWNERCOPY = IsOn("GRC_NO_SOLEOWNERCOPY");
     internal static readonly bool SOURCECHILDTEST = IsOn("GRC_NO_SOURCECHILDTEST");
+    internal static readonly bool SPAWNEDTASKKEPT = IsOn("GRC_NO_SPAWNEDTASKKEPT");
     internal static readonly bool SPECIALIZABLEIDENTITY = IsOn("GRC_NO_SPECIALIZABLEIDENTITY");
     internal static readonly bool SPECIALIZABLEREFERENCEIDENTITY = IsOn("GRC_NO_SPECIALIZABLEREFERENCEIDENTITY");
     internal static readonly bool SPECIALIZATIONOWNERSHIPSCOPE = IsOn("GRC_NO_SPECIALIZATIONOWNERSHIPSCOPE");
@@ -1663,6 +1666,7 @@ internal static class RuleSwitches
     internal static readonly bool SUPERSEDEDOWNERDUP = IsOn("GRC_NO_SUPERSEDEDOWNERDUP");
     internal static readonly bool SUSPENDINGLOOPARENACLOSURE = IsOn("GRC_NO_SUSPENDINGLOOPARENACLOSURE");
     internal static readonly bool SUSPENDINGLOOPFIELDKEPT = IsOn("GRC_NO_SUSPENDINGLOOPFIELDKEPT");
+    internal static readonly bool SUSPENDINGLOOPTURNGRAPH = IsOn("GRC_NO_SUSPENDINGLOOPTURNGRAPH");
     internal static readonly bool SUSPENDINGTASKCLOSURERESULT = IsOn("GRC_NO_SUSPENDINGTASKCLOSURERESULT");
     internal static readonly bool TAGLESSRESOURCEFIELD = IsOn("GRC_NO_TAGLESSRESOURCEFIELD");
     internal static readonly bool TAILBRANCHKEEPSOWNER = IsOn("GRC_NO_TAILBRANCHKEEPSOWNER");

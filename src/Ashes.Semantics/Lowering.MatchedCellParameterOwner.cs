@@ -12,7 +12,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool MatchedCellParameterOwnerEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_MATCHEDCELLPARAMETEROWNER") is null;
+        => RuleSwitches.MATCHEDCELLPARAMETEROWNER;
 
     // The arguments of the constructors in the values being matched or awaited, told by identity.
     private readonly HashSet<Expr> _matchedCellArguments = new(ReferenceEqualityComparer.Instance);

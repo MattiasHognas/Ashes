@@ -21,7 +21,7 @@ public sealed partial class Lowering
     internal const long ReturnCapturesRequest = 3;
 
     private static bool SpawnedTaskKeptEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_SPAWNEDTASKKEPT") is null;
+        => RuleSwitches.SPAWNEDTASKKEPT;
 
     // The binding slots of the tasks named past their spawn.
     private readonly HashSet<(object Function, int Slot)> _keptSpawnedTasks = [];
