@@ -541,6 +541,7 @@ internal static class RuleSwitches
     internal static readonly bool CURRYSTAGECALLRESULTOWNER = IsOn("GRC_NO_CURRYSTAGECALLRESULTOWNER");
     internal static readonly bool CURRYSTAGEFRESHSLOT = IsOn("GRC_NO_CURRYSTAGEFRESHSLOT");
     internal static readonly bool CURRYSTAGESLOT = IsOn("GRC_NO_CURRYSTAGESLOT");
+    internal static readonly bool DEADFRAMEWORDCLEARED = IsOn("GRC_NO_DEADFRAMEWORDCLEARED");
     internal static readonly bool DECLINEDBRANCHBESIDECALL = IsOn("GRC_NO_DECLINEDBRANCHBESIDECALL");
     internal static readonly bool DECLINEDBRANCHCLOSUREARENACOPY = IsOn("GRC_NO_DECLINEDBRANCHCLOSUREARENACOPY");
     internal static readonly bool DECLINEDCLOSUREACCUMULATORHEAD = IsOn("GRC_NO_DECLINEDCLOSUREACCUMULATORHEAD");
@@ -700,6 +701,7 @@ internal static class RuleSwitches
     internal static readonly bool FINALRESULTTYPERESOLVED = IsOn("GRC_NO_FINALRESULTTYPERESOLVED");
     internal static readonly bool FIXEDCOPYRESULT = IsOn("GRC_NO_FIXEDCOPYRESULT");
     internal static readonly bool FLATCOPYCAPTUREREACH = IsOn("GRC_NO_FLATCOPYCAPTUREREACH");
+    internal static readonly bool FLOWLIVEOWNEDTEMPS = IsOn("GRC_NO_FLOWLIVEOWNEDTEMPS");
     internal static readonly bool FOLDSPECIALIZATION = IsOn("GRC_NO_FOLDSPECIALIZATION");
     internal static readonly bool FOREIGNSUCCESSORCHILDREN = IsOn("GRC_NO_FOREIGNSUCCESSORCHILDREN");
     internal static readonly bool FORGETARGRET = IsOn("GRC_NO_FORGETARGRET");
@@ -1239,6 +1241,7 @@ internal static class RuleSwitches
     internal static readonly bool OWNEDSPECACCUMULATOR = IsOn("GRC_NO_OWNEDSPECACCUMULATOR");
     internal static readonly bool OWNEDSTAGEOFEVERYARM = IsOn("GRC_NO_OWNEDSTAGEOFEVERYARM");
     internal static readonly bool OWNEDTAILSLOTEARLIERROUND = IsOn("GRC_NO_OWNEDTAILSLOTEARLIERROUND");
+    internal static readonly bool OWNEDTEXTFRAMEWORD = IsOn("GRC_NO_OWNEDTEXTFRAMEWORD");
     internal static readonly bool OWNEDTUPLEARMOFMIXEDJOIN = IsOn("GRC_NO_OWNEDTUPLEARMOFMIXEDJOIN");
     internal static readonly bool OWNEDTUPLERESULT = IsOn("GRC_NO_OWNEDTUPLERESULT");
     internal static readonly bool OWNEDUNIFORMJOINFRESH = IsOn("GRC_NO_OWNEDUNIFORMJOINFRESH");
@@ -1309,6 +1312,7 @@ internal static class RuleSwitches
     internal static readonly bool PASSTHROUGHSCALARJOIN = IsOn("GRC_NO_PASSTHROUGHSCALARJOIN");
     internal static readonly bool PATTERNTAILDUPOWNS = IsOn("GRC_NO_PATTERNTAILDUPOWNS");
     internal static readonly bool PATTERNTAILOWNED = IsOn("GRC_NO_PATTERNTAILOWNED");
+    internal static readonly bool PENDINGEDGEREADSOWNER = IsOn("GRC_NO_PENDINGEDGEREADSOWNER");
     internal static readonly bool PENDINGLOOPRESULTPARAMCOPY = IsOn("GRC_NO_PENDINGLOOPRESULTPARAMCOPY");
     internal static readonly bool PENDINGPOSTGUARD = IsOn("GRC_NO_PENDINGPOSTGUARD");
     internal static readonly bool PEREDGESETTLEDCELLCLOSURE = IsOn("GRC_NO_PEREDGESETTLEDCELLCLOSURE");

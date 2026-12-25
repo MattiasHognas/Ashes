@@ -12,7 +12,7 @@ internal static class StateMachineOwnedTemps
 {
     public static void RemoveDeadAtAwaits(List<IrInst> instructions, List<int> awaitPositions, List<HashSet<int>> liveAcross)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_FLOWLIVEOWNEDTEMPS") is not null)
+        if (!RuleSwitches.FLOWLIVEOWNEDTEMPS)
         {
             return;
         }

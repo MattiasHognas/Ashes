@@ -4,10 +4,10 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool DeadFrameWordClearedEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_DEADFRAMEWORDCLEARED") is null;
+        => RuleSwitches.DEADFRAMEWORDCLEARED;
 
     private static bool OwnedTextFrameWordEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_OWNEDTEXTFRAMEWORD") is null;
+        => RuleSwitches.OWNEDTEXTFRAMEWORD;
 
     // A loop saves every local across its await, another body those read further down in either arm of
     // a branch. A slot nothing reads behind the await before storing

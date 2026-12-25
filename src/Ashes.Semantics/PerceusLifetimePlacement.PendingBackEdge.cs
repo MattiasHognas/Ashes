@@ -8,7 +8,7 @@ namespace Ashes.Semantics;
 internal static partial class PerceusLifetimePlacement
 {
     private static bool PendingBackEdgeReadsEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_PENDINGEDGEREADSOWNER") is null;
+        => RuleSwitches.PENDINGEDGEREADSOWNER;
 
     private static void CollectPendingBackEdgeReads(IrInst instruction, HashSet<int> used)
     {
