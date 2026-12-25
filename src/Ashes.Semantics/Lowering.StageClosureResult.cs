@@ -602,6 +602,11 @@ public sealed partial class Lowering
         Emit(new IrInst.LoadLocal(resultTemp, resultSlot));
         MarkRuntimeManagedTemp(resultTemp, type: resultType);
         _stageClosureResultCopies.Add(_inst[^1]);
+        if (answersCaller)
+        {
+            _stageClosureResultsAnsweredFor.Add(_inst[^1]);
+        }
+
         NoteLetStageCopyMadeFlag(_inst[^1], madeSlot);
         return resultTemp;
     }
@@ -610,6 +615,16 @@ public sealed partial class Lowering
     // copied there by its environment normalizer, which copied every text capture, so it names no
     // bytes of an owner the scope releases.
     private readonly HashSet<IrInst> _stageClosureResultCopies = new(ReferenceEqualityComparer.Instance);
+
+    // Those made at a function's return: the result holds its one reference behind them, taken there or
+    // moved out of the first owned slot holding the closure (MoveParkedClosureSlotsHeldByResult).
+    private readonly HashSet<IrInst> _stageClosureResultsAnsweredFor = new(ReferenceEqualityComparer.Instance);
+
+    private bool IsStageClosureResultAnsweredFor(int resultTemp)
+        => DefinitionOf(resultTemp) is { } definition
+            && _stageClosureResultsAnsweredFor.Contains(definition)
+            && BorrowedClosureResultAnswerEnabled
+            && Environment.GetEnvironmentVariable("GRC_NO_OWNEDCLOSURESLOTMOVEDTORESULT") is null;
 
     private bool IsViewFreeStageClosureCopy(TypeRef resultType, int resultTemp)
         => BorrowedStageClosureReadEnabled

@@ -52,7 +52,12 @@ public sealed partial class Lowering
     // loop's result (`| [] -> match fs with | f :: _ -> f | [] -> d` with `d` a parameter of the
     // loop) the slot was released at the exit while the caller still called the closure. The slot
     // gives its value up to the result, and a caller that asks is told the closure is its own
-    // (GRC_NO_LOOPCLOSUREPATTERNARMLEFTTOEXIT).
+    // (GRC_NO_LOOPCLOSUREPATTERNARMLEFTTOEXIT). The result is one reference: a join inside an arm of
+    // another keeps the closure in a slot of its own with a reference of its own, and only the first
+    // slot holding the result gives it up. The others are released at the exit, and so is the loop's
+    // parameter when it is the same closure (`let w = ls(i) in match w with .. | [] -> st`, which the
+    // let retained). A return that copied or retained the result already gave it its reference
+    // (GRC_NO_ONEKEPTSLOTFORLOOPRESULT).
     private void GiveMixedJoinSlotsUpToLoopResult(string label, int resultTemp, TypeRef resultType, bool inLoop)
     {
         if (!inLoop
@@ -64,7 +69,15 @@ public sealed partial class Lowering
             return;
         }
 
-        foreach (int slot in _mixedJoinOwnedClosureSlots.Where(kept => ReferenceEquals(kept.Body, _inst)).Select(kept => kept.Slot).ToList())
+        List<int> slots = [.. _mixedJoinOwnedClosureSlots.Where(kept => ReferenceEquals(kept.Body, _inst)).Select(kept => kept.Slot)];
+        bool oneReference = Environment.GetEnvironmentVariable("GRC_NO_ONEKEPTSLOTFORLOOPRESULT") is null;
+        if (slots.Count == 0 || (oneReference && IsStageClosureResultAnsweredFor(resultTemp)))
+        {
+            return;
+        }
+
+        string? givenLabel = oneReference ? NewLabel("loop_result_kept_arm_given_up") : null;
+        foreach (int slot in slots)
         {
             string otherLabel = NewLabel("loop_result_other_than_kept_arm");
             int heldTemp = NewTemp();
@@ -74,11 +87,26 @@ public sealed partial class Lowering
             Emit(new IrInst.CmpIntEq(sameTemp, heldTemp, resultTemp));
             Emit(new IrInst.JumpIfFalse(sameTemp, otherLabel));
             EmitClearSlot(slot);
-            EmitJumpUnlessTuplePartsRequested(otherLabel);
+            if (oneReference)
+            {
+                NoteResultHoldsItsReference();
+            }
+
+            EmitJumpUnlessTuplePartsRequested(givenLabel ?? otherLabel);
             EmitResultHandOverMask(WholeResultHandedOverBit);
+            if (givenLabel is not null)
+            {
+                Emit(new IrInst.Jump(givenLabel));
+            }
+
             Emit(new IrInst.Label(otherLabel));
             _wholeResultHandOverLabels.Add(label);
             _tupleResultPartLabels.TryAdd(label, []);
+        }
+
+        if (givenLabel is not null)
+        {
+            Emit(new IrInst.Label(givenLabel));
         }
     }
 
