@@ -449,7 +449,7 @@ public sealed partial class Lowering
         int counterTemp = NewTemp();
         Emit(new IrInst.LoadCapabilityHandler(counterTemp, LivePostsIndex));
         int guardedTemp = counterTemp;
-        if (Environment.GetEnvironmentVariable("GRC_NO_PENDINGPOSTGUARD") is null)
+        if (RuleSwitches.PENDINGPOSTGUARD)
         {
             int pendingTemp = NewTemp();
             Emit(new IrInst.LoadCapabilityHandler(pendingTemp, PostRegisterIndex));
@@ -493,7 +493,7 @@ public sealed partial class Lowering
     }
 
     private static bool CallResultPostGuardEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_CALLRESULTPOSTGUARD") is null;
+        => RuleSwitches.CALLRESULTPOSTGUARD;
 
     /// <summary>Emits `counter := counter + delta` on the live-posts global.</summary>
     private void EmitLivePostsAdjust(long delta)
@@ -1066,7 +1066,7 @@ public sealed partial class Lowering
     }
 
     private static bool StaticProviderArenaResultEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_PROVIDERARENARESULT") is null;
+        => RuleSwitches.PROVIDERARENARESULT;
 
     private (int Temp, TypeRef Type, TypeRef? Expected) LowerProviderOperationImplementation(
         ProviderInfo provider,
@@ -1387,7 +1387,27 @@ public sealed partial class Lowering
         return Walk(signature);
     }
 
+    // Nothing in a `handle` is in tail position, whatever the handle's own place is: its frames are
+    // removed behind the body, and the return arm and the posts come after it. A self call of a loop
+    // that is a body (`handle go(i - 1)(acc) with .. | return(v) -> v + 1000`) jumped to the loop's
+    // start instead, with the handler installed and the arm left out (GRC_NO_HANDLEOUTSIDETAIL).
     private (int, TypeRef) LowerHandle(
+        Expr.Handle handle,
+        LoweredValueRequest request)
+    {
+        if (_tcoCtx is not { InTailPosition: true } tco
+            || !RuleSwitches.HANDLEOUTSIDETAIL)
+        {
+            return LowerHandleInPlace(handle, request);
+        }
+
+        tco.InTailPosition = false;
+        (int, TypeRef) lowered = LowerHandleInPlace(handle, request);
+        tco.InTailPosition = true;
+        return lowered;
+    }
+
+    private (int, TypeRef) LowerHandleInPlace(
         Expr.Handle handle,
         LoweredValueRequest request)
     {
@@ -1435,9 +1455,10 @@ public sealed partial class Lowering
         // 4. Build and install one handler frame per handled capability.
         var frameTemps = LowerHandleInstallFrames(handledCapabilities, armClosures, out int postsHeadPtrTemp);
 
-        // 5. Lower the body under a row that has the handled capabilities discharged.
+        // 5. Lower the body under a row that has the handled capabilities discharged. The type expected
+        // of the handle is that of its return arm, where it has one, and not of the body.
         var (bodyTemp, bodyType) = LowerHandleLowerBody(
-            handle, handledCapabilities, capabilityInstances, request);
+            handle, handledCapabilities, capabilityInstances, returnArm is null ? request : request.WithoutExpectedType());
 
         // 6. Uninstall: restore each handled capability's global from this frame's own snapshot slot.
         LowerHandleUninstallFrames(handledCapabilities, frameTemps);
@@ -1680,9 +1701,9 @@ public sealed partial class Lowering
         int bodySlot = NewLocal();
         Emit(new IrInst.StoreLocal(bodySlot, bodyTemp));
         var resultName = $"__handle_result_{_nextCapabilitySiteId++}";
-        _scopes.Push(System.Collections.Immutable.ImmutableSortedDictionary
-            .Create<string, Binding>(StringComparer.Ordinal)
-            .Add(resultName, new Binding.Local(bodySlot, bodyType)));
+        // The arm belongs to the function around the handle: it reads that function's names beside the
+        // body's value.
+        _scopes.Push(_scopes.Peek().SetItem(resultName, new Binding.Local(bodySlot, bodyType)));
         var scrutinee = new Expr.Var(resultName);
         AstSpans.Set(scrutinee, GetSpan(returnArm.Body));
         var returnMatch = new Expr.Match(scrutinee, [new MatchCase(returnArm.Parameters[0], returnArm.Body)], GetSpan(handle).Start);
@@ -1796,13 +1817,13 @@ public sealed partial class Lowering
     }
 
     private static bool PostFreeHandleSkipsFoldEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_POSTFREEHANDLEFOLD") is null;
+        RuleSwitches.POSTFREEHANDLEFOLD;
 
     // The ownership word of a post call whose fold slot holds an arena value: bit 1 asks the post
     // for its result in the arena, so a post that produces a reference-counted value copies it out
     // and releases the original instead of handing the fold a reference it never releases.
     private int PostArenaResultRequestWord()
-        => Environment.GetEnvironmentVariable("GRC_NO_POSTARENARESULT") is null
+        => RuleSwitches.POSTARENARESULT
             ? EmitArenaResultRequestWord(-1)
             : -1;
 
@@ -1939,7 +1960,7 @@ public sealed partial class Lowering
     // word), so a closure that produces a reference-counted result copies it out and releases the
     // original instead of handing the caller a reference nothing releases.
     private static bool ContinuationArenaResultEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_CONTINUATIONARENARESULT") is null;
+        RuleSwitches.CONTINUATIONARENARESULT;
 
     /// <summary>
     /// Builds the closure for an operation arm: parameters become lambda parameters (complex

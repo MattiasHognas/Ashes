@@ -8,33 +8,33 @@ Function: collect
     acc: consumed, move-safe yes
     result fresh: no
   perceus [lambda_2]
-    dup:                  15
-    drop:                 5
+    dup:                  20
+    drop:                 4
     uniqueness checks:    2
   perceus [lambda_2$env_normalize]
-    dup:                  1
+    dup:                  2
     drop:                 0
     uniqueness checks:    0
   perceus [lambda_1]
-    dup:                  0
-    drop:                 0
+    dup:                  2
+    drop:                 2
     uniqueness checks:    0
   perceus [lambda_0]
     dup:                  0
-    drop:                 0
+    drop:                 2
     uniqueness checks:    0
   representation [lambda_2]
-    conservative unknown: 8
+    conservative unknown: 7
     region:               10
-    runtime rc:           50
+    runtime rc:           59
     copy value:           9
   representation [lambda_1]
     conservative unknown: 2
-    region:               2
-    runtime rc:           3
+    runtime rc:           19
     copy value:           1
   representation [lambda_0]
-    region:               3
+    region:               1
+    runtime rc:           7
     copy value:           1
 
 Function: firstLabels
@@ -42,57 +42,53 @@ Function: firstLabels
     items: consumed, move-safe yes
     k: consumed, move-safe yes
     result fresh: yes
-  perceus [lambda_13]
+  perceus [lambda_12]
     dup:                  0
-    drop:                 2
+    drop:                 3
     uniqueness checks:    0
-  perceus [lambda_13$env_normalize]
+  perceus [lambda_12$env_normalize]
     dup:                  1
     drop:                 0
     uniqueness checks:    0
-  perceus [lambda_12]
-    dup:                  0
-    drop:                 0
+  perceus [lambda_11]
+    dup:                  6
+    drop:                 2
     uniqueness checks:    0
-  representation [lambda_13]
+  representation [lambda_12]
     conservative unknown: 9
     region:               2
     runtime rc:           6
     copy value:           6
-  representation [lambda_12]
-    conservative unknown: 1
-    region:               3
-    runtime rc:           3
+  representation [lambda_11]
+    conservative unknown: 2
+    region:               1
+    runtime rc:           23
 
 Function: reversed
   ownership
     items: consumed, move-safe yes
     acc: consumed, move-safe yes
     result fresh: no
+  perceus [lambda_17]
+    dup:                  17
+    drop:                 14
+    uniqueness checks:    6
+  perceus [lambda_17$env_normalize]
+    dup:                  5
+    drop:                 0
+    uniqueness checks:    0
   perceus [lambda_16]
-    dup:                  12
-    drop:                 13
-    uniqueness checks:    6
-  perceus [lambda_16$env_normalize]
-    dup:                  4
-    drop:                 0
+    dup:                  5
+    drop:                 2
     uniqueness checks:    0
-  perceus [lambda_15]
-    dup:                  0
-    drop:                 0
-    uniqueness checks:    0
-  perceus [lambda_16__scalarenv1]
-    dup:                  12
-    drop:                 13
-    uniqueness checks:    6
-  representation [lambda_16]
+  representation [lambda_17]
     conservative unknown: 6
     region:               2
-    runtime rc:           47
-  representation [lambda_15]
+    runtime rc:           63
+  representation [lambda_16]
     conservative unknown: 1
-    region:               3
-    runtime rc:           10
+    region:               1
+    runtime rc:           33
 
 Function: total
   ownership
@@ -100,42 +96,37 @@ Function: total
     sum: consumed, move-safe yes
     labels: consumed, move-safe yes
     result fresh: no
-  perceus [lambda_10]
-    dup:                  4
+  perceus [lambda_9]
+    dup:                  6
     drop:                 8
     uniqueness checks:    3
-  perceus [lambda_10$env_normalize]
-    dup:                  4
-    drop:                 0
-    uniqueness checks:    0
-  perceus [lambda_9]
-    dup:                  0
-    drop:                 0
-    uniqueness checks:    0
   perceus [lambda_9$env_normalize]
-    dup:                  4
+    dup:                  5
     drop:                 0
     uniqueness checks:    0
   perceus [lambda_8]
-    dup:                  0
+    dup:                  5
+    drop:                 2
+    uniqueness checks:    0
+  perceus [lambda_8$env_normalize]
+    dup:                  5
     drop:                 0
     uniqueness checks:    0
-  perceus [lambda_10__scalarenv0]
-    dup:                  4
-    drop:                 8
-    uniqueness checks:    3
-  representation [lambda_10]
-    conservative unknown: 1
-    region:               1
-    runtime rc:           18
-    copy value:           10
+  perceus [lambda_7]
+    dup:                  5
+    drop:                 2
+    uniqueness checks:    0
   representation [lambda_9]
     conservative unknown: 1
-    region:               2
-    runtime rc:           10
-    copy value:           1
+    region:               1
+    runtime rc:           24
+    copy value:           10
   representation [lambda_8]
     conservative unknown: 1
-    region:               3
-    runtime rc:           10
+    runtime rc:           33
+    copy value:           1
+  representation [lambda_7]
+    conservative unknown: 1
+    region:               1
+    runtime rc:           33
 

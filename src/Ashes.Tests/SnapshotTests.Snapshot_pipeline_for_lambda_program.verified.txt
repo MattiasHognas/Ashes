@@ -270,6 +270,14 @@
           AcrossSuspend: false
         },
         {
+          SourceTemp: 5,
+          TypeName: Function,
+          OwnerSlot: -1,
+          RuntimeManaged: true,
+          MayBeEmpty: false,
+          StructuralDropperLabel: __rc_stage_release_2
+        },
+        {
           Source: 7
         },
         {
@@ -287,7 +295,8 @@
         },
         {
           SourceTemp: 9,
-          TypeName: Function
+          TypeName: Function,
+          KeepsResources: false
         },
         {
           EndLocalSlot: 1,
@@ -337,7 +346,8 @@
           Name: program entry
         }
       },
-      LifetimesPlaced: true
+      LifetimesPlaced: true,
+      ReturnsScalar: false
     },
     Functions: [
       {
@@ -375,7 +385,8 @@
           ParentGeneratedLabel: lambda_0,
           StableDiscriminator: lambda:23:18:y
         },
-        LifetimesPlaced: true
+        LifetimesPlaced: true,
+        ReturnsScalar: true
       },
       {
         Label: lambda_1$env_normalize,
@@ -412,7 +423,8 @@
           ParentGeneratedLabel: lambda_1,
           StableDiscriminator: 0:Int
         },
-        LifetimesPlaced: true
+        LifetimesPlaced: true,
+        ReturnsScalar: false
       },
       {
         Label: lambda_0,
@@ -459,7 +471,53 @@
             DeclarationOffset: 4
           }
         },
-        LifetimesPlaced: true
+        LifetimesPlaced: true,
+        ReturnsScalar: false
+      },
+      {
+        Label: __rc_stage_release_2,
+        Instructions: [
+          {
+            Slot: 1
+          },
+          {
+            Target: 1,
+            AnyThread: false
+          },
+          {
+            CondTemp: 1,
+            Target: rc_stage_closure_arena_0
+          },
+          {
+            TypeName: Function,
+            OwnerSlot: -1,
+            RuntimeManaged: true,
+            MayBeEmpty: false
+          },
+          {
+            Name: rc_stage_closure_arena_0
+          },
+          {
+            Target: 2
+          },
+          {
+            Source: 2
+          }
+        ],
+        LocalCount: 2,
+        TempCount: 3,
+        HasEnvAndArgParams: true,
+        Origin: {
+          GeneratedLabel: __rc_stage_release_2,
+          Kind: StructuralOwnerDropper,
+          CompilerOwner: {
+            Kind: RuntimeLayout,
+            Name: stage-closure-owning
+          },
+          StableDiscriminator: stage-closure-owning
+        },
+        LifetimesPlaced: true,
+        ReturnsScalar: false
       }
     ],
     UsesPrintInt: true,
@@ -473,5 +531,5 @@
       lambda_1
     ]
   },
-  ElfSha256: 0D07CE264CBD3807319F3BE375F435906C0FD24783BE19F9A566042FE712E641
+  ElfSha256: A8D10B1E3909EA31A05C68A7824D8FF7AB33FBFD4B4B409F39612CF7C3F9C691
 }

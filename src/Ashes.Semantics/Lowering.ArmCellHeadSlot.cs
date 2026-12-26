@@ -26,9 +26,9 @@ public sealed partial class Lowering
     private sealed record PendingArmCellHeadWrite(List<IrInst> Body, IrInst.StoreLocal Store, int Duplicate, int Slot);
 
     private static bool ArmCellHeadSlotRuleEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_ARMCELLHEADSLOT") is null;
+        RuleSwitches.ARMCELLHEADSLOT;
 
-    private readonly Dictionary<int, ArmCellHeadSlot> _armCellHeadSlots = [];
+    private readonly Dictionary<(object Function, int CellTemp), ArmCellHeadSlot> _armCellHeadSlots = [];
 
     private readonly List<PendingArmCellHeadWrite> _pendingArmCellHeadWrites = [];
 
@@ -43,7 +43,7 @@ public sealed partial class Lowering
     }
 
     private static bool ArmCellHeadTupleMarkerSlotRuleEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_ARMCELLHEADTUPLEMARKERSLOT") is null;
+        RuleSwitches.ARMCELLHEADTUPLEMARKERSLOT;
 
     // The same loop result cell with a tuple head holding a binding matched out of the parameter
     // (`(key, value) :: tail`, the replacing arm of an upsert): the arena tuple took the pattern
@@ -54,11 +54,55 @@ public sealed partial class Lowering
         if (!ArmCellHeadTupleMarkerSlotRuleEnabled
             || !GeneralRcEnabled
             || _tcoCtx is not { InTailPosition: true }
-            || StripOrSelf(cons.Head) is not Expr.TupleLit
-            || !(StripOrSelf(cons.Tail) is Expr.Var || IsCallTailOfTupleHeadedResultCell(cons))
+            || !(StripOrSelf(cons.Tail) is Expr.Var || IsCallTailOfTupleHeadedResultCell(cons) || IsChainOverCallOrBinder(cons.Tail))
             || _backEdgeArgumentPosition is not null
             || _tcoArgumentDestination is not null
-            || _callArgumentRetainFrame is not null
+            || _callArgumentRetainFrame is not null)
+        {
+            return;
+        }
+
+        HandArenaCellHeadTupleDuplicates(cons, cellTemp, headTemp);
+        int tailOffset = HeapLayouts.List.PayloadWordOffsetBytes(HeapLayouts.ListTailIndex);
+        int headOffset = HeapLayouts.List.PayloadWordOffsetBytes(HeapLayouts.ListHeadIndex);
+        for (Expr tail = StripOrSelf(cons.Tail); tail is Expr.Cons inner && IsChainOverCallOrBinder(inner); tail = StripOrSelf(inner.Tail))
+        {
+            if (StoredWordOf(cellTemp, tailOffset) is not int innerCell)
+            {
+                return;
+            }
+
+            if (StoredWordOf(innerCell, headOffset) is int innerHead)
+            {
+                HandArenaCellHeadTupleDuplicates(inner, innerCell, innerHead);
+            }
+
+            cellTemp = innerCell;
+        }
+    }
+
+    private static bool ArmCellHeadTupleChainRuleEnabled =>
+        RuleSwitches.ARMCELLHEADTUPLECHAIN;
+
+    // A chain of cells over a call's result or a matched tail (`(name, name) :: (name, "z") ::
+    // keep(name)(self(rest))`, `(name, name) :: first :: (name, name) :: more`): every cell is the
+    // result's, copied by the same normalizing copy, so each tuple head's pattern-owner duplicates
+    // are left behind as the outer head's are.
+    private bool IsChainOverCallOrBinder(Expr expression)
+        => ArmCellHeadTupleChainRuleEnabled
+            && StripOrSelf(expression) is Expr.Cons inner
+            && (StripOrSelf(inner.Tail) is Expr.Call or Expr.Var || IsChainOverCallOrBinder(inner.Tail));
+
+    // The one word stored at the offset of a cell this body built.
+    private int? StoredWordOf(int cellTemp, int offset)
+    {
+        List<IrInst.StoreMemOffset> stores = [.. _inst.OfType<IrInst.StoreMemOffset>().Where(store => store.BasePtr == cellTemp && store.OffsetBytes == offset)];
+        return stores.Count == 1 ? stores[0].Source : null;
+    }
+
+    private void HandArenaCellHeadTupleDuplicates(Expr.Cons cons, int cellTemp, int headTemp)
+    {
+        if (StripOrSelf(cons.Head) is not Expr.TupleLit
             || IsBackEdgeCopiedCell(cons)
             || _backEdgeLateCopiedCells.Contains(cons)
             || _backEdgeRecordFieldCells.Contains(cons)
@@ -96,11 +140,11 @@ public sealed partial class Lowering
     // result exactly as over a tail matched out of the parameter
     // (`GRC_NO_ARMCELLHEADTUPLECALLTAIL`).
     private bool IsCallTailOfTupleHeadedResultCell(Expr.Cons cons)
-        => Environment.GetEnvironmentVariable("GRC_NO_ARMCELLHEADTUPLECALLTAIL") is null
+        => RuleSwitches.ARMCELLHEADTUPLECALLTAIL
             && StripOrSelf(cons.Tail) is Expr.Call;
 
     private static bool ArmCellTailMarkerSlotRuleEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_ARMCELLTAILMARKERSLOT") is null;
+        RuleSwitches.ARMCELLTAILMARKERSLOT;
 
     // A loop's result cell built in tail position over a tail matched out of a reference-counted loop
     // parameter (`(key, value) :: tail`): the cell takes the pattern owner's duplicate of the tail,
@@ -170,13 +214,17 @@ public sealed partial class Lowering
         Emit(new IrInst.LoadConstInt(zeroTemp, 0));
         Emit(new IrInst.StoreLocal(ownedSlot, zeroTemp));
         RegisterGeneralRcOwnedSlot(ownedSlot, Prune(headType));
-        _armCellHeadSlots[cellTemp] = new ArmCellHeadSlot(_inst, ownedSlot, duplicateTemp);
+        _armCellHeadSlots[(TempNoteScopeKey, cellTemp)] = new ArmCellHeadSlot(_inst, ownedSlot, duplicateTemp);
     }
 
     private static bool ArmCellFreshHeadSlotRuleEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_ARMCELLFRESHHEADSLOT") is null;
+        RuleSwitches.ARMCELLFRESHHEADSLOT;
 
-    private readonly HashSet<int> _freshHeadsOwnedBySlot = [];
+    private readonly Dictionary<object, HashSet<int>> _freshHeadsOwnedBySlot = NewFunctionTempNotes();
+
+    private void NoteFreshHeadOwnedBySlot(int headTemp) => NoteFunctionTemp(_freshHeadsOwnedBySlot, headTemp);
+
+    private bool IsFreshHeadOwnedBySlot(int headTemp) => IsNotedFunctionTemp(_freshHeadsOwnedBySlot, headTemp);
 
     // An arm's arena cell holding a value produced right there (`Ashes.Byte.allocate(1) :: pieces`)
     // is that value's only holder, and the join's copy of the cell takes a reference of its own to
@@ -190,9 +238,9 @@ public sealed partial class Lowering
             || !GeneralRcEnabled
             || cons.Head is Expr.Var or Expr.QualifiedVar
             || !IsNewlyProducedRcTemp(head.Temp)
-            || _freshHeadsOwnedBySlot.Contains(head.Temp)
+            || IsNotedFunctionTemp(_freshHeadsOwnedBySlot, head.Temp)
             || CollectsCallArgumentRetain(head.Temp)
-            || _armCellHeadSlots.ContainsKey(cellTemp)
+            || _armCellHeadSlots.ContainsKey((TempNoteScopeKey, cellTemp))
             || _backEdgeArgumentPosition is not null
             || _tcoArgumentDestination is not null
             || _callArgumentRetainFrame is not null
@@ -213,11 +261,16 @@ public sealed partial class Lowering
         Emit(new IrInst.LoadConstInt(zeroTemp, 0));
         Emit(new IrInst.StoreLocal(ownedSlot, zeroTemp));
         RegisterGeneralRcOwnedSlot(ownedSlot, Prune(head.Type));
-        _armCellHeadSlots[cellTemp] = new ArmCellHeadSlot(_inst, ownedSlot, head.Temp, Fresh: true);
+        _armCellHeadSlots[(TempNoteScopeKey, cellTemp)] = new ArmCellHeadSlot(_inst, ownedSlot, head.Temp, Fresh: true);
     }
 
     private static bool LoopResultLiteralParameterRetainRuleEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_LOOPRESULTLITERALPARAM") is null;
+        RuleSwitches.LOOPRESULTLITERALPARAM;
+
+    // A text parameter in such a literal (`if i <= 0 then [a] else go(a + "x")(i - 1)`) leaves its
+    // retain behind the same way.
+    private static bool LoopResultLiteralTextParameterEnabled =>
+        RuleSwitches.LOOPRESULTLITERALTEXTPARAM;
 
     // A loop's result literal holding its list parameters (`| 0 -> [xs, ys]`) stays in the arena,
     // and each cell retains the parameter it holds because the value leaves the loop, which
@@ -225,20 +278,19 @@ public sealed partial class Lowering
     // and an arena cell releases nothing, so the retain goes to an owned slot released behind that
     // copy. The write is settled once the loop's retains are final, so a retain a later rule
     // withdraws leaves the slot zero.
-    private void KeepLoopResultLiteralParameterRetainOwned(Expr element, LoweredValue head, bool inTailPosition)
+    private void KeepLoopResultLiteralParameterRetainOwned(Expr element, LoweredValue head, bool isLoopResult)
     {
         if (!LoopResultLiteralParameterRetainRuleEnabled
             || !GeneralRcEnabled
-            || !inTailPosition
+            || !isLoopResult
             || _tcoCtx is null
             || _tcoArgumentDestination is not null
             || _backEdgeArgumentPosition is not null
             || _callArgumentRetainFrame is not null
-            || _constructorFieldArgument is not null
             || element is not Expr.Var variable
             || Lookup(variable.Name) is not Binding.Local local
             || !_tcoCtx.ParamSlots.Contains(local.Slot)
-            || Prune(head.Type) is not TypeRef.TList
+            || !(Prune(head.Type) is TypeRef.TList || LoopResultLiteralTextParameterEnabled && IsFlatCountedType(head.Type))
             || DefinitionOf(head.Temp) is not IrInst.RcDup { RuntimeManaged: true }
             || ContainsUnresolvedLayoutType(Prune(head.Type), []))
         {
@@ -258,12 +310,12 @@ public sealed partial class Lowering
     // The record of the arm cell `cellTemp` of the function being lowered, taken by its join.
     private ArmCellHeadSlot? TakeArmCellHeadSlot(int cellTemp)
     {
-        if (!_armCellHeadSlots.TryGetValue(cellTemp, out ArmCellHeadSlot? record) || !ReferenceEquals(record.Body, _inst))
+        if (!_armCellHeadSlots.TryGetValue((TempNoteScopeKey, cellTemp), out ArmCellHeadSlot? record) || !ReferenceEquals(record.Body, _inst))
         {
             return null;
         }
 
-        _armCellHeadSlots.Remove(cellTemp);
+        _armCellHeadSlots.Remove((TempNoteScopeKey, cellTemp));
         return record;
     }
 
@@ -358,7 +410,7 @@ public sealed partial class Lowering
 public sealed partial class Lowering
 {
     private static bool TmcCloseArmCellHeadSlotRuleEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_TMCCLOSEARMCELLHEADSLOT") is null;
+        RuleSwitches.TMCCLOSEARMCELLHEADSLOT;
 
     /// <summary>
     /// A tail-modulo-cons loop's exit arm consing onto the function's own recursive call reaches no
@@ -378,7 +430,7 @@ public sealed partial class Lowering
             return;
         }
 
-        foreach ((int cellTemp, ArmCellHeadSlot record) in _armCellHeadSlots.ToList())
+        foreach (((object function, int cellTemp), ArmCellHeadSlot record) in _armCellHeadSlots.ToList())
         {
             if (!ReferenceEquals(record.Body, _inst))
             {
@@ -391,7 +443,7 @@ public sealed partial class Lowering
                 continue;
             }
 
-            _armCellHeadSlots.Remove(cellTemp);
+            _armCellHeadSlots.Remove((function, cellTemp));
             // The closing runs once the loop's retains are final, so a duplicate that is still a
             // real retain is written to its slot at once; any other retained nothing to release.
             if (DefinitionOf(record.Duplicate) is IrInst.RcDup { RuntimeManaged: true })

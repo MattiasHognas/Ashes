@@ -13,7 +13,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool BorrowedClosureArgumentArenaCopyEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_BORROWEDCLOSUREARGUMENTARENACOPY") is null;
+        => RuleSwitches.BORROWEDCLOSUREARGUMENTARENACOPY;
 
     // The arguments passed as arena copies, whose owners no closure the call returned reads.
     private readonly HashSet<Expr> _arenaCopiedClosureArguments = new(ReferenceEqualityComparer.Instance);
@@ -26,7 +26,7 @@ public sealed partial class Lowering
             && IsMarkerReleasedLetArgument(letArgument.Name, type)
             && ArgumentArenaCopySharesNothing(type))
         {
-            return EmitMarkerReleasedLetArgumentCopy(argument, argumentTemp, type);
+            return TryTakeReferenceBehindClosureCall(argument, argumentTemp, type) ? argumentTemp : EmitMarkerReleasedLetArgumentCopy(argument, argumentTemp, type);
         }
 
         if (!BorrowedClosureArgumentArenaCopyEnabled
@@ -42,6 +42,11 @@ public sealed partial class Lowering
                 ReleaseKind: ResourceReleaseKind.None,
             }
             || !ArgumentArenaCopySharesNothing(type))
+        {
+            return argumentTemp;
+        }
+
+        if (TryTakeReferenceBehindClosureCall(argument, argumentTemp, type))
         {
             return argumentTemp;
         }

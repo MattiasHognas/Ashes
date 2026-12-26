@@ -11,7 +11,7 @@ public sealed partial class Lowering
     // stays an arena value and reads arena copies that live as long as it does
     // (`GRC_NO_LETHOLDERCLOSUREDEMOTE`).
     private static bool LetHolderClosureDemoteEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_LETHOLDERCLOSUREDEMOTE") is null;
+        => RuleSwitches.LETHOLDERCLOSUREDEMOTE;
 
     // Each lowered lambda's captures as they resolved at its creation site, by label: the binding,
     // and for a function value the label of the known function it names.
@@ -79,8 +79,46 @@ public sealed partial class Lowering
             && capturesLet;
     }
 
+    // The returned closure literal captures neither the let nor anything made after it (`let expanded =
+    // expandCases(cases)(environment)([]) in given (prefix) -> prefix + render(cases)`): the
+    // function's result does not reach the let's value though its reach, a closure's, is unknown, and
+    // the references its cells took over are released at the let's end
+    // (GRC_NO_LETHOLDERCLOSUREWITHOUTLET).
+    private bool LetHolderClosureMissesLet(int pendingId, PendingTakenOverSettle settle)
+        => RuleSwitches.LETHOLDERCLOSUREWITHOUTLET
+            && !settle.BehindResultCopy
+            && settle.LetBinding is { } letBinding
+            && _letHolderClosureDemotes.TryGetValue(pendingId, out string? closureLabel)
+            && EveryCapturePredates(closureLabel, letBinding, new HashSet<string>(StringComparer.Ordinal));
+
+    private bool EveryCapturePredates(string closureLabel, Binding letBinding, HashSet<string> visiting)
+        => !visiting.Add(closureLabel)
+            || (_closureCaptureBindings.TryGetValue(closureLabel, out IReadOnlyList<(Binding? Binding, string? FunctionLabel)>? captures)
+                && _closureLayoutsByLabel.TryGetValue(closureLabel, out (IReadOnlyList<string> Captures, int Records) layout)
+                && layout.Records == 0
+                && layout.Captures.Count == captures.Count
+                && captures.All(capture => capture.Binding is { } binding
+                    && (binding is Binding.Env or Binding.EnvScheme
+                        || BoundBefore(binding, letBinding)
+                        || CanArenaReset(Prune(binding.Type))
+                        || (capture.FunctionLabel is { } functionLabel && EveryCapturePredates(functionLabel, letBinding, visiting)))));
+
+    // Slots are numbered in the order the names of a function's body are bound.
+    private static bool BoundBefore(Binding binding, Binding letBinding)
+        => SlotOfBinding(binding) is int slot
+            && SlotOfBinding(letBinding) is int letSlot
+            && slot < letSlot;
+
+    private static int? SlotOfBinding(Binding binding)
+        => binding switch
+        {
+            Binding.Local local => local.Slot,
+            Binding.Scheme scheme => scheme.Slot,
+            _ => null,
+        };
+
     // Every capture of the label's closure is the let itself, a value whose type cannot hold the
-    // record's type, or a known function whose own captures are, recursively, the same.
+    // record's type, a value that predates the let, or a known function whose own captures are, recursively, the same.
     private bool ClosureCapturesHoldNoRecord(string closureLabel, Binding letBinding, TypeRef recordType, ref bool capturesLet, HashSet<string> visiting)
     {
         if (!visiting.Add(closureLabel))
@@ -107,7 +145,7 @@ public sealed partial class Lowering
             {
                 capturesLet = true;
             }
-            else if (ContainsResolvedType(binding.Type, recordType, new HashSet<string>(StringComparer.Ordinal))
+            else if (!PredatesTheLet(binding) && ContainsResolvedType(binding.Type, recordType, new HashSet<string>(StringComparer.Ordinal))
                 && (functionLabel is null || !ClosureCapturesHoldNoRecord(functionLabel, letBinding, recordType, ref capturesLet, visiting)))
             {
                 return false;
@@ -116,6 +154,14 @@ public sealed partial class Lowering
 
         return true;
     }
+
+    // A value read from the function's environment was built before the let's: it can share a record
+    // with the let's cells, never point into them, and whoever keeps it holds the record without the
+    // reference those cells took (`rendererDirect cases` reading `cases` beside the list expanded
+    // from it) (GRC_NO_CAPTUREPREDATESTHELET).
+    private static bool PredatesTheLet(Binding binding)
+        => binding is Binding.Env
+            && RuleSwitches.CAPTUREPREDATESTHELET;
 
     // Whether the arena copy of a value copied whole (a capture, an argument) shares nothing with it,
     // by ArenaCopySharesNothing below: a list whose elements are

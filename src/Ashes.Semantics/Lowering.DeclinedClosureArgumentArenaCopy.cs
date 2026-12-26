@@ -20,17 +20,17 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool DeclinedClosureArgumentArenaCopyEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_DECLINEDCLOSUREARGUMENTARENACOPY") is null;
+        => RuleSwitches.DECLINEDCLOSUREARGUMENTARENACOPY;
 
     private static bool AdmittedClosureArgumentArenaCopyEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_ADMITTEDCLOSUREARGUMENTARENACOPY") is null;
+        => RuleSwitches.ADMITTEDCLOSUREARGUMENTARENACOPY;
 
     // A result that is itself such a closure (`renderer(makeCases(n))(env)` returning `given (p) ->
     // render(expanded)`) keeps the argument the same way: the caller holding the fresh argument in
     // an owned slot cannot release it behind a closure result whose reach it does not know. The
     // argument is copied as for a result holding the closure (GRC_NO_CLOSURERESULTARGUMENTARENACOPY).
     private static bool ClosureResultArgumentArenaCopyEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_CLOSURERESULTARGUMENTARENACOPY") is null;
+        => RuleSwitches.CLOSURERESULTARGUMENTARENACOPY;
 
     // A result that can hold no closure keeps the argument only as data, which the hand-over already
     // settles: closure-free values, and foreign handles, which are words no Ashes closure hides in
@@ -39,7 +39,7 @@ public sealed partial class Lowering
     // (GRC_NO_HANDLERESULTKEEPSNOARGUMENT).
     private bool ResultKeepsNoArgumentThroughClosure(TypeRef resultType)
         => ResultCopyHoldsNoClosure(resultType, new HashSet<string>(StringComparer.Ordinal))
-            || (Environment.GetEnvironmentVariable("GRC_NO_HANDLERESULTKEEPSNOARGUMENT") is null
+            || (RuleSwitches.HANDLERESULTKEEPSNOARGUMENT
                 && HoldsNoArenaClosure(resultType, new HashSet<string>(StringComparer.Ordinal)));
 
     // The copy costs the argument's whole size at every call, so it is made only for a result known
@@ -49,7 +49,7 @@ public sealed partial class Lowering
     // for a closure-free result. Copying the list still to walk and the loop state of such a group
     // at every step was quadratic in time and arena memory (GRC_NO_ARGUMENTCOPYNEEDSKNOWNCLOSURERESULT).
     private bool ResultIsKnownToHoldClosure(TypeRef finalResultType)
-        => Environment.GetEnvironmentVariable("GRC_NO_ARGUMENTCOPYNEEDSKNOWNCLOSURERESULT") is not null
+        => !RuleSwitches.ARGUMENTCOPYNEEDSKNOWNCLOSURERESULT
             || ResultTypeMayHoldClosure(finalResultType, new HashSet<string>(StringComparer.Ordinal));
 
     // A call that gives a known function fewer arguments than it declares runs no body: its closure
@@ -58,7 +58,7 @@ public sealed partial class Lowering
     // a call at every iteration; copying its arguments made each step cost the size of the context
     // and of the list still to walk (GRC_NO_PARTIALAPPLICATIONKEEPSARGUMENTS).
     private bool IsPartialApplicationOfKnownFunction(Expr rootExpr, int argumentCount)
-        => Environment.GetEnvironmentVariable("GRC_NO_PARTIALAPPLICATIONKEEPSARGUMENTS") is null
+        => RuleSwitches.PARTIALAPPLICATIONKEEPSARGUMENTS
             && TryResolveKnownFunctionLabel(rootExpr, out string label)
             && GetOwnershipSummaryForLabel(label) is { } summary
             && argumentCount < summary.Parameters.Count;
@@ -85,15 +85,39 @@ public sealed partial class Lowering
         int argumentTemp,
         TypeRef argumentType,
         TypeRef finalResultType,
-        bool partialApplication)
+        bool partialApplication,
+        Expr.Call call)
     {
         _arenaCopiedClosureArguments.Remove(argument);
+        if (PassesArgumentOfCopiedResultCall(call, argument))
+        {
+            return argumentTemp;
+        }
+
+        if (IsEscapingLetDeclinedClosureCall(call, argument, argumentTemp, argumentType, finalResultType))
+        {
+            return CopyEscapingLetArgument((Expr.Var)argument, argumentTemp, argumentType);
+        }
+
+        if (TryCopyFreshArgumentOfAggregateHeldClosure(call, argument, argumentTemp, argumentType, finalResultType, out int freshCopy)
+            || TryCopyEvidenceClosureArgument(argumentTemp, argumentType, finalResultType, out freshCopy))
+        {
+            return freshCopy;
+        }
+
         GeneralRcOwnedSlot? ownedSlot = OwnedSlotOfCallArgument(argument, argumentTemp);
         if (DeclinedClosureArgumentArenaCopyEnabled
             && (_appliedCallRequest is not { TransfersRuntimeManagedChildren: true } || (_tcoCtx is not null && ScalarBuiltLoopLetArgumentCopyEnabled))
             && TryCopyScalarBuiltLetArgument(argument, argumentTemp, argumentType, finalResultType, out int scalarBuiltCopy))
         {
             return scalarBuiltCopy;
+        }
+
+        if (TryCopyClosureOwnersOfTupleArgument(argument, argumentTemp, finalResultType, out int tupleCopy)
+            || TryCopyCountedTupleOfClosures(argument, argumentTemp, argumentType, finalResultType, out tupleCopy)
+            || TryCopyClosureArgumentOfArenaAggregateCall(argument, argumentTemp, argumentType, (finalResultType, partialApplication), out tupleCopy))
+        {
+            return tupleCopy;
         }
 
         if (!DeclinedClosureArgumentArenaCopyEnabled
@@ -170,7 +194,7 @@ public sealed partial class Lowering
     // (GRC_NO_FINALRESULTTYPERESOLVED).
     private TypeRef FinalCallResultType(TypeRef.TFun applied, int remainingArguments)
     {
-        bool resolve = Environment.GetEnvironmentVariable("GRC_NO_FINALRESULTTYPERESOLVED") is null;
+        bool resolve = RuleSwitches.FINALRESULTTYPERESOLVED;
         TypeRef result = resolve ? Prune(applied.Ret) : applied.Ret;
         for (int index = 0; index < remainingArguments && result is TypeRef.TFun next; index++)
         {
@@ -201,6 +225,12 @@ public sealed partial class Lowering
             || ArenaDeepCopyCoversValue(element) && (element is TypeRef.TStr || IsDeepCopyOutSafeType(element));
 
     private bool ContainsFunctionOrBigInt(TypeRef type, HashSet<string> visiting)
+        => visiting.Count == 0
+            ? RememberedTypeAnswer(TypeQuestion.ContainsFunctionOrBigInt, type, static (lowering, asked) =>
+                lowering.WalkContainsFunctionOrBigInt(asked, new HashSet<string>(StringComparer.Ordinal)))
+            : WalkContainsFunctionOrBigInt(type, visiting);
+
+    private bool WalkContainsFunctionOrBigInt(TypeRef type, HashSet<string> visiting)
         => Prune(type) switch
         {
             TypeRef.TFun or TypeRef.TBigInt or TypeRef.TVar or TypeRef.TTypeParam => true,

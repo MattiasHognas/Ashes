@@ -2,84 +2,98 @@ IR (lowered)
 ============
 
 function __deepcopy_list_2  [ListDeepCopier]
-  locals=2 temps=10
-    LoadLocal             Target=0 Slot=1   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
-    LoadEnv               Target=1 Index=0   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+  locals=4 temps=13
+    LoadConstInt          Target=0 Value=0   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+    StoreLocal            Slot=2 Source=0   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+    StoreLocal            Slot=3 Source=0   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+  __deepcopy_list_2_next:
+    LoadLocal             Target=1 Slot=1   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
     LoadConstInt          Target=2 Value=0   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
-    CmpIntEq              Target=3 Left=0 Right=2   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
-    JumpIfFalse           CondTemp=3 Target=__deepcopy_list_2_copy   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
-    LoadConstInt          Target=4 Value=0   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
-    Return                Source=4   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
-  __deepcopy_list_2_copy:
-    LoadMemOffset         Target=5 BasePtr=0 OffsetBytes=0   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
-    LoadMemOffset         Target=6 BasePtr=0 OffsetBytes=8   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
-    CopyOutArena          DestTemp=7 SrcTemp=5 Purpose=IndependentClone
-    CallClosure           Target=8 ClosureTemp=1 ArgTemp=6   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
-    Alloc                 Target=9 SizeBytes=16   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
-    StoreMemOffset        BasePtr=9 OffsetBytes=0 Source=7   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
-    StoreMemOffset        BasePtr=9 OffsetBytes=8 Source=8   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
-    Return                Source=9   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+    CmpIntNe              Target=3 Left=1 Right=2   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+    JumpIfFalse           CondTemp=3 Target=__deepcopy_list_2_done   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+    LoadMemOffset         Target=4 BasePtr=1 OffsetBytes=0   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+    CopyOutArena          DestTemp=5 SrcTemp=4 Purpose=IndependentClone
+    Alloc                 Target=6 SizeBytes=16   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+    StoreMemOffset        BasePtr=6 OffsetBytes=0 Source=5   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+    LoadConstInt          Target=7 Value=0   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+    StoreMemOffset        BasePtr=6 OffsetBytes=8 Source=7   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+    LoadLocal             Target=8 Slot=3   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+    LoadConstInt          Target=9 Value=0   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+    CmpIntNe              Target=10 Left=8 Right=9   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+    JumpIfFalse           CondTemp=10 Target=__deepcopy_list_2_first   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+    StoreMemOffset        BasePtr=8 OffsetBytes=8 Source=6   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+    Jump                  Target=__deepcopy_list_2_linked   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+  __deepcopy_list_2_first:
+    StoreLocal            Slot=2 Source=6   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+  __deepcopy_list_2_linked:
+    StoreLocal            Slot=3 Source=6   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+    LoadMemOffset         Target=11 BasePtr=1 OffsetBytes=8   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+    StoreLocal            Slot=1 Source=11   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+    Jump                  Target=__deepcopy_list_2_next   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+  __deepcopy_list_2_done:
+    LoadLocal             Target=12 Slot=2   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+    Return                Source=12   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
 
 function lambda_1  [ClosureHelper from textViews]
-  locals=27 temps=95
+  locals=27 temps=109
     LoadEnv               Target=0 Index=0   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
     StoreLocal            Slot=2 Source=0   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
     LoadLocal             Target=40 Slot=1   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
     LoadArgumentOwnership Target=41   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
     LoadConstInt          Target=42 Value=1   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
     AndInt                Target=43 Left=41 Right=42   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
-    JumpIfFalse           CondTemp=43 Target=rc_arg_normalize_copy_10   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+    JumpIfFalse           CondTemp=43 Target=rc_arg_normalize_copy_12   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
     StoreLocal            Slot=16 Source=40   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
-    Jump                  Target=rc_arg_normalize_done_11   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
-  rc_arg_normalize_copy_10:
+    Jump                  Target=rc_arg_normalize_done_13   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+  rc_arg_normalize_copy_12:
     IsReferenceCounted    Target=44 SourceTemp=40
-    JumpIfFalse           CondTemp=44 Target=rc_representation_copy_12   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+    JumpIfFalse           CondTemp=44 Target=rc_representation_copy_14   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
     RcDup                 Target=45 SourceTemp=40 RuntimeManaged=true
     StoreLocal            Slot=17 Source=45   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
-    Jump                  Target=rc_representation_done_13   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
-  rc_representation_copy_12:
+    Jump                  Target=rc_representation_done_15   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+  rc_representation_copy_14:
     LoadConstInt          Target=47 Value=0   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
     StoreLocal            Slot=18 Source=40   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
     StoreLocal            Slot=19 Source=47   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
     StoreLocal            Slot=20 Source=47   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
-  rc_normalize_list_14:
+  rc_normalize_list_16:
     LoadLocal             Target=48 Slot=18   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
     CmpIntNe              Target=49 Left=48 Right=47   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
-    JumpIfFalse           CondTemp=49 Target=rc_normalize_list_end_15   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+    JumpIfFalse           CondTemp=49 Target=rc_normalize_list_end_17   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
     LoadMemOffset         Target=50 BasePtr=48 OffsetBytes=0   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
     LoadMemOffset         Target=51 BasePtr=48 OffsetBytes=8   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
     IsReferenceCounted    Target=52 SourceTemp=50
-    JumpIfFalse           CondTemp=52 Target=rc_representation_copy_16   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+    JumpIfFalse           CondTemp=52 Target=rc_representation_copy_18   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
     RcDup                 Target=53 SourceTemp=50 RuntimeManaged=true
     StoreLocal            Slot=21 Source=53   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
-    Jump                  Target=rc_representation_done_17   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
-  rc_representation_copy_16:
+    Jump                  Target=rc_representation_done_19   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+  rc_representation_copy_18:
     CopyOutArena          DestTemp=54 SrcTemp=50 RuntimeManaged=true Purpose=RcNormalization
     StoreLocal            Slot=21 Source=54   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
-  rc_representation_done_17:
+  rc_representation_done_19:
     LoadLocal             Target=55 Slot=21   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
     Alloc                 Target=56 SizeBytes=16 RuntimeManaged=true   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
     StoreMemOffset        BasePtr=56 OffsetBytes=0 Source=55   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
     StoreMemOffset        BasePtr=56 OffsetBytes=8 Source=47   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
     LoadLocal             Target=57 Slot=19   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
     CmpIntNe              Target=58 Left=57 Right=47   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
-    JumpIfFalse           CondTemp=58 Target=rc_normalize_list_first_18   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+    JumpIfFalse           CondTemp=58 Target=rc_normalize_list_first_20   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
     LoadLocal             Target=59 Slot=20   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
     StoreMemOffset        BasePtr=59 OffsetBytes=8 Source=56   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
-    Jump                  Target=rc_normalize_list_linked_19   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
-  rc_normalize_list_first_18:
+    Jump                  Target=rc_normalize_list_linked_21   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+  rc_normalize_list_first_20:
     StoreLocal            Slot=19 Source=56   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
-  rc_normalize_list_linked_19:
+  rc_normalize_list_linked_21:
     StoreLocal            Slot=20 Source=56   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
     StoreLocal            Slot=18 Source=51   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
-    Jump                  Target=rc_normalize_list_14   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
-  rc_normalize_list_end_15:
+    Jump                  Target=rc_normalize_list_16   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+  rc_normalize_list_end_17:
     LoadLocal             Target=60 Slot=19   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
     StoreLocal            Slot=17 Source=60   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
-  rc_representation_done_13:
+  rc_representation_done_15:
     LoadLocal             Target=61 Slot=17   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
     StoreLocal            Slot=16 Source=61   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
-  rc_arg_normalize_done_11:
+  rc_arg_normalize_done_13:
     LoadLocal             Target=62 Slot=16   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
     StoreLocal            Slot=1 Source=62   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
     LoadConstInt          Target=63 Value=1   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
@@ -93,11 +107,11 @@ function lambda_1  [ClosureHelper from textViews]
     LoadLocal             Target=2 Slot=2   (tco_bytes_view_head_copied_into_counted_cell.ash:2:8)
     LoadConstInt          Target=3 Value=8   (tco_bytes_view_head_copied_into_counted_cell.ash:2:17)
     CmpIntGe              Target=4 Left=2 Right=3   (tco_bytes_view_head_copied_into_counted_cell.ash:2:8)
-    JumpIfFalse           CondTemp=4 Target=else_0   (tco_bytes_view_head_copied_into_counted_cell.ash:2:5)
+    JumpIfFalse           CondTemp=4 Target=else_2   (tco_bytes_view_head_copied_into_counted_cell.ash:2:5)
     LoadLocal             Target=5 Slot=1   (tco_bytes_view_head_copied_into_counted_cell.ash:3:10)
     StoreLocal            Slot=10 Source=5   (tco_bytes_view_head_copied_into_counted_cell.ash:2:5)
-    Jump                  Target=endif_1   (tco_bytes_view_head_copied_into_counted_cell.ash:2:5)
-  else_0:
+    Jump                  Target=endif_3   (tco_bytes_view_head_copied_into_counted_cell.ash:2:5)
+  else_2:
     LoadLocal             Target=6 Slot=2   (tco_bytes_view_head_copied_into_counted_cell.ash:4:20)
     LoadConstInt          Target=7 Value=1   (tco_bytes_view_head_copied_into_counted_cell.ash:4:28)
     AddInt                Target=8 Left=6 Right=7   (tco_bytes_view_head_copied_into_counted_cell.ash:4:20)
@@ -111,48 +125,48 @@ function lambda_1  [ClosureHelper from textViews]
     LoadConstInt          Target=15 Value=0   (tco_bytes_view_head_copied_into_counted_cell.ash:4:57)
     CmpIntEq              Target=16 Left=13 Right=15   (tco_bytes_view_head_copied_into_counted_cell.ash:4:57)
     OrInt                 Target=17 Left=14 Right=16   (tco_bytes_view_head_copied_into_counted_cell.ash:4:57)
-    JumpIfFalse           CondTemp=17 Target=rc_tail_copy_3   (tco_bytes_view_head_copied_into_counted_cell.ash:4:57)
-    Jump                  Target=rc_tail_done_2   (tco_bytes_view_head_copied_into_counted_cell.ash:4:57)
-  rc_tail_copy_3:
+    JumpIfFalse           CondTemp=17 Target=rc_tail_copy_5   (tco_bytes_view_head_copied_into_counted_cell.ash:4:57)
+    Jump                  Target=rc_tail_done_4   (tco_bytes_view_head_copied_into_counted_cell.ash:4:57)
+  rc_tail_copy_5:
     LoadConstInt          Target=19 Value=0   (tco_bytes_view_head_copied_into_counted_cell.ash:4:57)
     StoreLocal            Slot=12 Source=13   (tco_bytes_view_head_copied_into_counted_cell.ash:4:57)
     StoreLocal            Slot=13 Source=19   (tco_bytes_view_head_copied_into_counted_cell.ash:4:57)
     StoreLocal            Slot=14 Source=19   (tco_bytes_view_head_copied_into_counted_cell.ash:4:57)
-  rc_normalize_list_4:
+  rc_normalize_list_6:
     LoadLocal             Target=20 Slot=12   (tco_bytes_view_head_copied_into_counted_cell.ash:4:57)
     CmpIntNe              Target=21 Left=20 Right=19   (tco_bytes_view_head_copied_into_counted_cell.ash:4:57)
-    JumpIfFalse           CondTemp=21 Target=rc_normalize_list_end_5   (tco_bytes_view_head_copied_into_counted_cell.ash:4:57)
+    JumpIfFalse           CondTemp=21 Target=rc_normalize_list_end_7   (tco_bytes_view_head_copied_into_counted_cell.ash:4:57)
     LoadMemOffset         Target=22 BasePtr=20 OffsetBytes=0   (tco_bytes_view_head_copied_into_counted_cell.ash:4:57)
     LoadMemOffset         Target=23 BasePtr=20 OffsetBytes=8   (tco_bytes_view_head_copied_into_counted_cell.ash:4:57)
     IsReferenceCounted    Target=24 SourceTemp=22
-    JumpIfFalse           CondTemp=24 Target=rc_representation_copy_6   (tco_bytes_view_head_copied_into_counted_cell.ash:4:57)
+    JumpIfFalse           CondTemp=24 Target=rc_representation_copy_8   (tco_bytes_view_head_copied_into_counted_cell.ash:4:57)
     RcDup                 Target=25 SourceTemp=22 RuntimeManaged=true
     StoreLocal            Slot=15 Source=25   (tco_bytes_view_head_copied_into_counted_cell.ash:4:57)
-    Jump                  Target=rc_representation_done_7   (tco_bytes_view_head_copied_into_counted_cell.ash:4:57)
-  rc_representation_copy_6:
+    Jump                  Target=rc_representation_done_9   (tco_bytes_view_head_copied_into_counted_cell.ash:4:57)
+  rc_representation_copy_8:
     CopyOutArena          DestTemp=26 SrcTemp=22 RuntimeManaged=true Purpose=RcNormalization
     StoreLocal            Slot=15 Source=26   (tco_bytes_view_head_copied_into_counted_cell.ash:4:57)
-  rc_representation_done_7:
+  rc_representation_done_9:
     LoadLocal             Target=27 Slot=15   (tco_bytes_view_head_copied_into_counted_cell.ash:4:57)
     Alloc                 Target=28 SizeBytes=16 RuntimeManaged=true   (tco_bytes_view_head_copied_into_counted_cell.ash:4:57)
     StoreMemOffset        BasePtr=28 OffsetBytes=0 Source=27   (tco_bytes_view_head_copied_into_counted_cell.ash:4:57)
     StoreMemOffset        BasePtr=28 OffsetBytes=8 Source=19   (tco_bytes_view_head_copied_into_counted_cell.ash:4:57)
     LoadLocal             Target=29 Slot=13   (tco_bytes_view_head_copied_into_counted_cell.ash:4:57)
     CmpIntNe              Target=30 Left=29 Right=19   (tco_bytes_view_head_copied_into_counted_cell.ash:4:57)
-    JumpIfFalse           CondTemp=30 Target=rc_normalize_list_first_8   (tco_bytes_view_head_copied_into_counted_cell.ash:4:57)
+    JumpIfFalse           CondTemp=30 Target=rc_normalize_list_first_10   (tco_bytes_view_head_copied_into_counted_cell.ash:4:57)
     LoadLocal             Target=31 Slot=14   (tco_bytes_view_head_copied_into_counted_cell.ash:4:57)
     StoreMemOffset        BasePtr=31 OffsetBytes=8 Source=28   (tco_bytes_view_head_copied_into_counted_cell.ash:4:57)
-    Jump                  Target=rc_normalize_list_linked_9   (tco_bytes_view_head_copied_into_counted_cell.ash:4:57)
-  rc_normalize_list_first_8:
+    Jump                  Target=rc_normalize_list_linked_11   (tco_bytes_view_head_copied_into_counted_cell.ash:4:57)
+  rc_normalize_list_first_10:
     StoreLocal            Slot=13 Source=28   (tco_bytes_view_head_copied_into_counted_cell.ash:4:57)
-  rc_normalize_list_linked_9:
+  rc_normalize_list_linked_11:
     StoreLocal            Slot=14 Source=28   (tco_bytes_view_head_copied_into_counted_cell.ash:4:57)
     StoreLocal            Slot=12 Source=23   (tco_bytes_view_head_copied_into_counted_cell.ash:4:57)
-    Jump                  Target=rc_normalize_list_4   (tco_bytes_view_head_copied_into_counted_cell.ash:4:57)
-  rc_normalize_list_end_5:
+    Jump                  Target=rc_normalize_list_6   (tco_bytes_view_head_copied_into_counted_cell.ash:4:57)
+  rc_normalize_list_end_7:
     LoadLocal             Target=32 Slot=13   (tco_bytes_view_head_copied_into_counted_cell.ash:4:57)
     StoreLocal            Slot=11 Source=32   (tco_bytes_view_head_copied_into_counted_cell.ash:4:57)
-  rc_tail_done_2:
+  rc_tail_done_4:
     LoadLocal             Target=33 Slot=11   (tco_bytes_view_head_copied_into_counted_cell.ash:4:57)
     Alloc                 Target=34 SizeBytes=16 RuntimeManaged=true   (tco_bytes_view_head_copied_into_counted_cell.ash:4:57)
     StoreMemOffset        BasePtr=34 OffsetBytes=0 Source=12   (tco_bytes_view_head_copied_into_counted_cell.ash:4:57)
@@ -166,85 +180,102 @@ function lambda_1  [ClosureHelper from textViews]
     StoreLocal            Slot=1 Source=35   (tco_bytes_view_head_copied_into_counted_cell.ash:4:10)
     RestoreArenaState     CursorLocalSlot=3 EndLocalSlot=4 PreRestoreEndSlot=26
     StoreLocal            Slot=1 Source=35
-    LoadConstInt          Target=94 Value=1
-    StoreLocal            Slot=6 Source=94
+    LoadConstInt          Target=108 Value=1
+    StoreLocal            Slot=6 Source=108
     ReclaimArenaChunks    SavedEndSlot=4 PreRestoreEndSlot=26
     RestoreStackPointer   Slot=9   (tco_bytes_view_head_copied_into_counted_cell.ash:4:10)
     Jump                  Target=lambda_1_body   (tco_bytes_view_head_copied_into_counted_cell.ash:4:10)
     LoadConstInt          Target=38 Value=0   (tco_bytes_view_head_copied_into_counted_cell.ash:4:10)
     StoreLocal            Slot=10 Source=38   (tco_bytes_view_head_copied_into_counted_cell.ash:2:5)
-  endif_1:
+  endif_3:
     LoadLocal             Target=39 Slot=10   (tco_bytes_view_head_copied_into_counted_cell.ash:2:5)
-    LoadConstInt          Target=64 Value=0   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
-    StoreLocal            Slot=22 Source=64   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
-    LoadLocal             Target=65 Slot=1   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
-    LoadLocal             Target=66 Slot=6   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
-    CmpIntEq              Target=67 Left=65 Right=39   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
-    LoadLocal             Target=68 Slot=22   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
-    CmpIntEq              Target=69 Left=68 Right=64   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
-    AndInt                Target=70 Left=66 Right=67   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
-    AndInt                Target=71 Left=70 Right=69   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
-    JumpIfFalse           CondTemp=71 Target=rc_tco_exit_transfer_not_selected_20   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
-    LoadConstInt          Target=72 Value=1   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
-    StoreLocal            Slot=22 Source=72   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
-    Jump                  Target=rc_tco_exit_transfer_done_21   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
-  rc_tco_exit_transfer_not_selected_20:
-    LoadLocal             Target=73 Slot=6   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
-    JumpIfFalse           CondTemp=73 Target=rc_tco_exit_drop_inactive_22   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
-    StoreLocal            Slot=23 Source=65   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
-  rcdrop_list_23:
-    LoadLocal             Target=74 Slot=23   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
-    LoadConstInt          Target=75 Value=0   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
-    CmpIntNe              Target=76 Left=74 Right=75   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
-    JumpIfFalse           CondTemp=76 Target=rcdrop_list_end_25   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
-    RcIsUnique            Target=77 SourceTemp=74
-    JumpIfFalse           CondTemp=77 Target=rcdrop_list_shared_24   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
-    LoadMemOffset         Target=78 BasePtr=74 OffsetBytes=0   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
-    RcDrop                SourceTemp=78 TypeName=Bytes RuntimeManaged=true
-    LoadMemOffset         Target=79 BasePtr=74 OffsetBytes=8   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
-    RcDrop                SourceTemp=74 TypeName=List RuntimeManaged=true
-    StoreLocal            Slot=23 Source=79   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
-    Jump                  Target=rcdrop_list_23   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
-  rcdrop_list_shared_24:
-    RcDrop                SourceTemp=74 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_25   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
-  rcdrop_list_end_25:
-  rc_tco_exit_drop_inactive_22:
-  rc_tco_exit_transfer_done_21:
-    LoadArgumentOwnership Target=80   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+    LoadArgumentOwnership Target=64   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+    LoadConstInt          Target=65 Value=2   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+    ShrInt                Target=66 Left=64 Right=65   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+    LoadConstInt          Target=67 Value=1   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+    AndInt                Target=68 Left=66 Right=67   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+    JumpIfFalse           CondTemp=68 Target=closure_list_result_copy_not_requested_22   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+    LoadArgumentOwnership Target=69   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+    LoadConstInt          Target=70 Value=72057594037927928   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+    AndInt                Target=71 Left=69 Right=70   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+    LoadConstInt          Target=72 Value=4611686018427387904   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+    StoreMemOffset        BasePtr=71 OffsetBytes=0 Source=72   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+  closure_list_result_copy_not_requested_22:
+    LoadConstInt          Target=73 Value=0   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+    StoreLocal            Slot=22 Source=73   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+    LoadLocal             Target=74 Slot=1   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+    LoadLocal             Target=75 Slot=6   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+    CmpIntEq              Target=76 Left=74 Right=39   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+    LoadLocal             Target=77 Slot=22   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+    CmpIntEq              Target=78 Left=77 Right=73   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+    AndInt                Target=79 Left=75 Right=76   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+    AndInt                Target=80 Left=79 Right=78   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+    JumpIfFalse           CondTemp=80 Target=rc_tco_exit_transfer_not_selected_23   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
     LoadConstInt          Target=81 Value=1   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
-    ShrInt                Target=82 Left=80 Right=81   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
-    AndInt                Target=83 Left=82 Right=81   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
-    JumpIfFalse           CondTemp=83 Target=rc_result_owned_26   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
-    Alloc                 Target=84 SizeBytes=8   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
-    MakeClosure           Target=85 FuncLabel=__deepcopy_list_2 EnvPtrTemp=84 EnvSizeBytes=8   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
-    StoreMemOffset        BasePtr=84 OffsetBytes=0 Source=85   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
-    CallClosure           Target=86 ClosureTemp=85 ArgTemp=39   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+    StoreLocal            Slot=22 Source=81   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+    Jump                  Target=rc_tco_exit_transfer_done_24   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+  rc_tco_exit_transfer_not_selected_23:
+    LoadLocal             Target=82 Slot=6   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+    JumpIfFalse           CondTemp=82 Target=rc_tco_exit_drop_inactive_25   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+    StoreLocal            Slot=23 Source=74   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+  rcdrop_list_26:
+    LoadLocal             Target=83 Slot=23   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+    LoadConstInt          Target=84 Value=0   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+    CmpIntNe              Target=85 Left=83 Right=84   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+    JumpIfFalse           CondTemp=85 Target=rcdrop_list_end_28   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+    RcIsUnique            Target=86 SourceTemp=83
+    JumpIfFalse           CondTemp=86 Target=rcdrop_list_shared_27   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+    LoadMemOffset         Target=87 BasePtr=83 OffsetBytes=0   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+    RcDrop                SourceTemp=87 TypeName=Bytes RuntimeManaged=true
+    LoadMemOffset         Target=88 BasePtr=83 OffsetBytes=8   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+    RcDrop                SourceTemp=83 TypeName=List RuntimeManaged=true
+    StoreLocal            Slot=23 Source=88   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+    Jump                  Target=rcdrop_list_26   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+  rcdrop_list_shared_27:
+    RcDrop                SourceTemp=83 TypeName=List RuntimeManaged=true
+    Jump                  Target=rcdrop_list_end_28   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+  rcdrop_list_end_28:
+  rc_tco_exit_drop_inactive_25:
+  rc_tco_exit_transfer_done_24:
+    LoadArgumentOwnership Target=89   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+    LoadConstInt          Target=90 Value=1   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+    ShrInt                Target=91 Left=89 Right=90   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+    AndInt                Target=92 Left=91 Right=90   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+    LoadConstInt          Target=93 Value=4   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+    AndInt                Target=94 Left=89 Right=93   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+    LoadConstInt          Target=95 Value=0   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+    CmpIntEq              Target=96 Left=94 Right=95   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+    AndInt                Target=97 Left=92 Right=96   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+    JumpIfFalse           CondTemp=97 Target=rc_result_owned_29   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+    Alloc                 Target=98 SizeBytes=8   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+    MakeClosure           Target=99 FuncLabel=__deepcopy_list_2 EnvPtrTemp=98 EnvSizeBytes=8   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+    StoreMemOffset        BasePtr=98 OffsetBytes=0 Source=99   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+    CallClosure           Target=100 ClosureTemp=99 ArgTemp=39   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
     StoreLocal            Slot=25 Source=39   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
-  rcdrop_list_28:
-    LoadLocal             Target=87 Slot=25   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
-    LoadConstInt          Target=88 Value=0   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
-    CmpIntNe              Target=89 Left=87 Right=88   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
-    JumpIfFalse           CondTemp=89 Target=rcdrop_list_end_30   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
-    RcIsUnique            Target=90 SourceTemp=87
-    JumpIfFalse           CondTemp=90 Target=rcdrop_list_shared_29   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
-    LoadMemOffset         Target=91 BasePtr=87 OffsetBytes=0   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
-    RcDrop                SourceTemp=91 TypeName=Bytes RuntimeManaged=true
-    LoadMemOffset         Target=92 BasePtr=87 OffsetBytes=8   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
-    RcDrop                SourceTemp=87 TypeName=List RuntimeManaged=true
-    StoreLocal            Slot=25 Source=92   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
-    Jump                  Target=rcdrop_list_28   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
-  rcdrop_list_shared_29:
-    RcDrop                SourceTemp=87 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_30   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
-  rcdrop_list_end_30:
-    StoreLocal            Slot=24 Source=86   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
-    Jump                  Target=rc_result_done_27   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
-  rc_result_owned_26:
+  rcdrop_list_31:
+    LoadLocal             Target=101 Slot=25   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+    LoadConstInt          Target=102 Value=0   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+    CmpIntNe              Target=103 Left=101 Right=102   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+    JumpIfFalse           CondTemp=103 Target=rcdrop_list_end_33   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+    RcIsUnique            Target=104 SourceTemp=101
+    JumpIfFalse           CondTemp=104 Target=rcdrop_list_shared_32   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+    LoadMemOffset         Target=105 BasePtr=101 OffsetBytes=0   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+    RcDrop                SourceTemp=105 TypeName=Bytes RuntimeManaged=true
+    LoadMemOffset         Target=106 BasePtr=101 OffsetBytes=8   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+    RcDrop                SourceTemp=101 TypeName=List RuntimeManaged=true
+    StoreLocal            Slot=25 Source=106   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+    Jump                  Target=rcdrop_list_31   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+  rcdrop_list_shared_32:
+    RcDrop                SourceTemp=101 TypeName=List RuntimeManaged=true
+    Jump                  Target=rcdrop_list_end_33   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+  rcdrop_list_end_33:
+    StoreLocal            Slot=24 Source=100   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+    Jump                  Target=rc_result_done_30   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+  rc_result_owned_29:
     StoreLocal            Slot=24 Source=39   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
-  rc_result_done_27:
-    LoadLocal             Target=93 Slot=24   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
-    Return                Source=93   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+  rc_result_done_30:
+    LoadLocal             Target=107 Slot=24   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+    Return                Source=107   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
 
 function lambda_1$env_normalize  [ClosureEnvironmentNormalizer from textViews]
   locals=2 temps=4
@@ -256,111 +287,276 @@ function lambda_1$env_normalize  [ClosureEnvironmentNormalizer from textViews]
     Return                Source=3   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
 
 function lambda_0  [SourceFunction from textViews]
-  locals=2 temps=5
-    Alloc                 Target=0 SizeBytes=8   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+  locals=4 temps=28
+    Alloc                 Target=0 SizeBytes=8 RuntimeManaged=true   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
     LoadLocal             Target=1 Slot=1   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
     StoreMemOffset        BasePtr=0 OffsetBytes=0 Source=1   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
-    MakeClosure           Target=4 FuncLabel=lambda_1 EnvPtrTemp=0 EnvSizeBytes=8 ReturnsRuntimeManaged=true AcceptsRuntimeManagedArgument=true   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
-    Return                Source=4   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+    MakeClosure           Target=8 FuncLabel=lambda_1 EnvPtrTemp=0 EnvSizeBytes=8 RuntimeManaged=true ReturnsRuntimeManaged=true AcceptsRuntimeManagedArgument=true ReturnsGeneralRcOwned=true   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+    StoreLocal            Slot=3 Source=8   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+    LoadArgumentOwnership Target=9   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+    LoadConstInt          Target=10 Value=2   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+    ShrInt                Target=11 Left=9 Right=10   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+    LoadConstInt          Target=12 Value=1   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+    AndInt                Target=13 Left=11 Right=12   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+    JumpIfFalse           CondTemp=13 Target=fresh_closure_result_not_requested_34   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+    CopyOutClosure        DestTemp=14 SrcTemp=8 RuntimeManaged=true Purpose=RcNormalization   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+    LoadMemOffset         Target=15 BasePtr=14 OffsetBytes=24   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+    LoadConstInt          Target=16 Value=0   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+    CmpIntEq              Target=17 Left=15 Right=16   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+    JumpIfFalse           CondTemp=17 Target=closure_copy_owns_captures_35   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+    LoadMemOffset         Target=18 BasePtr=14 OffsetBytes=16   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+    LoadConstInt          Target=19 Value=288230376151711743   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+    AndInt                Target=20 Left=18 Right=19   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+    CmpIntEq              Target=21 Left=20 Right=16   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+    JumpIfFalse           CondTemp=21 Target=closure_copy_shares_captures_36   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+    Jump                  Target=closure_copy_owns_captures_35   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+  closure_copy_shares_captures_36:
+    RcDrop                SourceTemp=14 TypeName=Function RuntimeManaged=true
+    Jump                  Target=fresh_closure_result_not_requested_34   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+  closure_copy_owns_captures_35:
+    RcDrop                SourceTemp=8 TypeName=Function RuntimeManaged=true
+    StoreLocal            Slot=3 Source=14   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+    LoadArgumentOwnership Target=22   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+    LoadConstInt          Target=23 Value=72057594037927928   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+    AndInt                Target=24 Left=22 Right=23   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+    LoadConstInt          Target=25 Value=4611686018427387904   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+    StoreMemOffset        BasePtr=24 OffsetBytes=0 Source=25   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+  fresh_closure_result_not_requested_34:
+    LoadLocal             Target=26 Slot=3   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+    LoadConstInt          Target=27 Value=0   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+    Return                Source=26   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
 
 function _start_main  [ProgramEntry]
-  locals=18 temps=38
+  locals=34 temps=91
     LoadConstInt          Target=0 Value=0   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
-    MakeClosure           Target=1 FuncLabel=lambda_0 EnvPtrTemp=0 EnvSizeBytes=0   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
+    MakeClosure           Target=1 FuncLabel=lambda_0 EnvPtrTemp=0 EnvSizeBytes=0 ReturnsRuntimeManaged=true   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
     StoreLocal            Slot=0 Source=1   (tco_bytes_view_head_copied_into_counted_cell.ash:1:1)
     SaveArenaState        CursorLocalSlot=1 EndLocalSlot=2
+    SaveArenaState        CursorLocalSlot=3 EndLocalSlot=4
     LoadLocal             Target=2 Slot=0   (tco_bytes_view_head_copied_into_counted_cell.ash:6:7)
     LoadConstInt          Target=3 Value=0   (tco_bytes_view_head_copied_into_counted_cell.ash:6:17)
     CallClosure           Target=4 ClosureTemp=2 ArgTemp=3   (tco_bytes_view_head_copied_into_counted_cell.ash:6:7)
-    LoadConstInt          Target=5 Value=0   (tco_bytes_view_head_copied_into_counted_cell.ash:6:20)
-    CallClosure           Target=6 ClosureTemp=4 ArgTemp=5   (tco_bytes_view_head_copied_into_counted_cell.ash:6:7)
-    RestoreArenaState     CursorLocalSlot=1 EndLocalSlot=2 PreRestoreEndSlot=3
-    ReclaimArenaChunks    SavedEndSlot=2 PreRestoreEndSlot=3
-    SaveArenaState        CursorLocalSlot=5 EndLocalSlot=6
-    LoadConstInt          Target=7 Value=0   (tco_bytes_view_head_copied_into_counted_cell.ash:6:1)
-    CmpIntEq              Target=8 Left=6 Right=7   (tco_bytes_view_head_copied_into_counted_cell.ash:6:1)
-    JumpIfFalse           CondTemp=8 Target=match_arm_cleanup_34   (tco_bytes_view_head_copied_into_counted_cell.ash:6:1)
-    StoreLocal            Slot=7 Source=6   (tco_bytes_view_head_copied_into_counted_cell.ash:6:1)
-    LoadConstInt          Target=9 Value=0   (tco_bytes_view_head_copied_into_counted_cell.ash:7:28)
-    PrintInt              Source=9   (tco_bytes_view_head_copied_into_counted_cell.ash:7:13)
-    AllocAdt              Target=10 Tag=0 FieldCount=0   (tco_bytes_view_head_copied_into_counted_cell.ash:7:13)
-    StoreLocal            Slot=4 Source=10   (tco_bytes_view_head_copied_into_counted_cell.ash:6:1)
-    LoadLocal             Target=11 Slot=7   (tco_bytes_view_head_copied_into_counted_cell.ash:6:1)
-    StoreLocal            Slot=8 Source=11   (tco_bytes_view_head_copied_into_counted_cell.ash:6:1)
-  rcdrop_list_35:
-    LoadLocal             Target=12 Slot=8   (tco_bytes_view_head_copied_into_counted_cell.ash:6:1)
-    LoadConstInt          Target=13 Value=0   (tco_bytes_view_head_copied_into_counted_cell.ash:6:1)
-    CmpIntNe              Target=14 Left=12 Right=13   (tco_bytes_view_head_copied_into_counted_cell.ash:6:1)
-    JumpIfFalse           CondTemp=14 Target=rcdrop_list_end_37   (tco_bytes_view_head_copied_into_counted_cell.ash:6:1)
-    RcIsUnique            Target=15 SourceTemp=12
-    JumpIfFalse           CondTemp=15 Target=rcdrop_list_shared_36   (tco_bytes_view_head_copied_into_counted_cell.ash:6:1)
-    LoadMemOffset         Target=16 BasePtr=12 OffsetBytes=0   (tco_bytes_view_head_copied_into_counted_cell.ash:6:1)
-    RcDrop                SourceTemp=16 TypeName=Bytes RuntimeManaged=true
-    LoadMemOffset         Target=17 BasePtr=12 OffsetBytes=8   (tco_bytes_view_head_copied_into_counted_cell.ash:6:1)
-    RcDrop                SourceTemp=12 TypeName=List RuntimeManaged=true
-    StoreLocal            Slot=8 Source=17   (tco_bytes_view_head_copied_into_counted_cell.ash:6:1)
-    Jump                  Target=rcdrop_list_35   (tco_bytes_view_head_copied_into_counted_cell.ash:6:1)
-  rcdrop_list_shared_36:
-    RcDrop                SourceTemp=12 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_37   (tco_bytes_view_head_copied_into_counted_cell.ash:6:1)
-  rcdrop_list_end_37:
-    RestoreArenaState     CursorLocalSlot=5 EndLocalSlot=6 PreRestoreEndSlot=9
-    AllocAdt              Target=18 Tag=0 FieldCount=0 RuntimeManaged=true   (tco_bytes_view_head_copied_into_counted_cell.ash:6:1)
-    ReclaimArenaChunks    SavedEndSlot=6 PreRestoreEndSlot=9
-    StoreLocal            Slot=4 Source=18   (tco_bytes_view_head_copied_into_counted_cell.ash:6:1)
-    Jump                  Target=match_end_31   (tco_bytes_view_head_copied_into_counted_cell.ash:6:1)
-  match_arm_cleanup_34:
-    RestoreArenaState     CursorLocalSlot=5 EndLocalSlot=6 PreRestoreEndSlot=10
-    ReclaimArenaChunks    SavedEndSlot=6 PreRestoreEndSlot=10
-    Jump                  Target=match_next_33   (tco_bytes_view_head_copied_into_counted_cell.ash:6:1)
-  match_next_33:
-    SaveArenaState        CursorLocalSlot=11 EndLocalSlot=12
-    LoadConstInt          Target=19 Value=0   (tco_bytes_view_head_copied_into_counted_cell.ash:6:1)
-    CmpIntNe              Target=20 Left=6 Right=19   (tco_bytes_view_head_copied_into_counted_cell.ash:6:1)
-    JumpIfFalse           CondTemp=20 Target=match_arm_cleanup_38   (tco_bytes_view_head_copied_into_counted_cell.ash:6:1)
-    LoadMemOffset         Target=21 BasePtr=6 OffsetBytes=0   (tco_bytes_view_head_copied_into_counted_cell.ash:6:1)
-    LoadMemOffset         Target=22 BasePtr=6 OffsetBytes=8   (tco_bytes_view_head_copied_into_counted_cell.ash:6:1)
-    StoreLocal            Slot=13 Source=21   (tco_bytes_view_head_copied_into_counted_cell.ash:6:1)
-    StoreLocal            Slot=14 Source=6   (tco_bytes_view_head_copied_into_counted_cell.ash:6:1)
-    LoadLocal             Target=23 Slot=13   (tco_bytes_view_head_copied_into_counted_cell.ash:9:9)
-    Borrow                Target=24 SourceTemp=23
-    BytesLength           Target=25 BytesTemp=24   (tco_bytes_view_head_copied_into_counted_cell.ash:9:9)
-    RcDrop                SourceTemp=21 TypeName=Bytes OwnerSlot=13
-    PrintInt              Source=25   (tco_bytes_view_head_copied_into_counted_cell.ash:9:9)
-    AllocAdt              Target=26 Tag=0 FieldCount=0   (tco_bytes_view_head_copied_into_counted_cell.ash:9:9)
-    StoreLocal            Slot=4 Source=26   (tco_bytes_view_head_copied_into_counted_cell.ash:6:1)
-    LoadLocal             Target=28 Slot=14   (tco_bytes_view_head_copied_into_counted_cell.ash:6:1)
-    StoreLocal            Slot=15 Source=28   (tco_bytes_view_head_copied_into_counted_cell.ash:6:1)
-  rcdrop_list_39:
-    LoadLocal             Target=29 Slot=15   (tco_bytes_view_head_copied_into_counted_cell.ash:6:1)
-    LoadConstInt          Target=30 Value=0   (tco_bytes_view_head_copied_into_counted_cell.ash:6:1)
-    CmpIntNe              Target=31 Left=29 Right=30   (tco_bytes_view_head_copied_into_counted_cell.ash:6:1)
-    JumpIfFalse           CondTemp=31 Target=rcdrop_list_end_41   (tco_bytes_view_head_copied_into_counted_cell.ash:6:1)
-    RcIsUnique            Target=32 SourceTemp=29
-    JumpIfFalse           CondTemp=32 Target=rcdrop_list_shared_40   (tco_bytes_view_head_copied_into_counted_cell.ash:6:1)
-    LoadMemOffset         Target=33 BasePtr=29 OffsetBytes=0   (tco_bytes_view_head_copied_into_counted_cell.ash:6:1)
-    RcDrop                SourceTemp=33 TypeName=Bytes RuntimeManaged=true
-    LoadMemOffset         Target=34 BasePtr=29 OffsetBytes=8   (tco_bytes_view_head_copied_into_counted_cell.ash:6:1)
-    RcDrop                SourceTemp=29 TypeName=List RuntimeManaged=true
-    StoreLocal            Slot=15 Source=34   (tco_bytes_view_head_copied_into_counted_cell.ash:6:1)
-    Jump                  Target=rcdrop_list_39   (tco_bytes_view_head_copied_into_counted_cell.ash:6:1)
-  rcdrop_list_shared_40:
-    RcDrop                SourceTemp=29 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_41   (tco_bytes_view_head_copied_into_counted_cell.ash:6:1)
-  rcdrop_list_end_41:
-    RestoreArenaState     CursorLocalSlot=11 EndLocalSlot=12 PreRestoreEndSlot=16
-    AllocAdt              Target=35 Tag=0 FieldCount=0 RuntimeManaged=true   (tco_bytes_view_head_copied_into_counted_cell.ash:6:1)
-    ReclaimArenaChunks    SavedEndSlot=12 PreRestoreEndSlot=16
-    StoreLocal            Slot=4 Source=35   (tco_bytes_view_head_copied_into_counted_cell.ash:6:1)
-    Jump                  Target=match_end_31   (tco_bytes_view_head_copied_into_counted_cell.ash:6:1)
-  match_arm_cleanup_38:
-    RestoreArenaState     CursorLocalSlot=11 EndLocalSlot=12 PreRestoreEndSlot=17
-    ReclaimArenaChunks    SavedEndSlot=12 PreRestoreEndSlot=17
-    Jump                  Target=match_none_32   (tco_bytes_view_head_copied_into_counted_cell.ash:6:1)
-  match_none_32:
-    LoadConstInt          Target=36 Value=0   (tco_bytes_view_head_copied_into_counted_cell.ash:6:1)
-    StoreLocal            Slot=4 Source=36   (tco_bytes_view_head_copied_into_counted_cell.ash:6:1)
-  match_end_31:
-    LoadLocal             Target=37 Slot=4   (tco_bytes_view_head_copied_into_counted_cell.ash:6:1)
-    Return                Source=37
+    RestoreArenaState     CursorLocalSlot=3 EndLocalSlot=4 PreRestoreEndSlot=5
+    ReclaimArenaChunks    SavedEndSlot=4 PreRestoreEndSlot=5
+    StoreLocal            Slot=6 Source=4   (tco_bytes_view_head_copied_into_counted_cell.ash:6:7)
+    SaveArenaState        CursorLocalSlot=7 EndLocalSlot=8
+    LoadLocal             Target=5 Slot=6   (tco_bytes_view_head_copied_into_counted_cell.ash:6:7)
+    Borrow                Target=6 SourceTemp=5
+    LoadConstInt          Target=7 Value=0   (tco_bytes_view_head_copied_into_counted_cell.ash:6:20)
+    LoadMemOffset         Target=8 BasePtr=6 OffsetBytes=16   (tco_bytes_view_head_copied_into_counted_cell.ash:6:7)
+    LoadConstInt          Target=9 Value=63   (tco_bytes_view_head_copied_into_counted_cell.ash:6:7)
+    ShrInt                Target=10 Left=8 Right=9   (tco_bytes_view_head_copied_into_counted_cell.ash:6:7)
+    AllocStack            Target=12 SizeBytes=16 HandOverMaskCell=true   (tco_bytes_view_head_copied_into_counted_cell.ash:6:7)
+    LoadConstInt          Target=13 Value=144115188075855872   (tco_bytes_view_head_copied_into_counted_cell.ash:6:7)
+    StoreMemOffset        BasePtr=12 OffsetBytes=0 Source=13   (tco_bytes_view_head_copied_into_counted_cell.ash:6:7)
+    LoadConstInt          Target=14 Value=0   (tco_bytes_view_head_copied_into_counted_cell.ash:6:7)
+    StoreMemOffset        BasePtr=12 OffsetBytes=8 Source=14   (tco_bytes_view_head_copied_into_counted_cell.ash:6:7)
+    LoadConstInt          Target=15 Value=4   (tco_bytes_view_head_copied_into_counted_cell.ash:6:7)
+    OrInt                 Target=16 Left=15 Right=12   (tco_bytes_view_head_copied_into_counted_cell.ash:6:7)
+    CallClosure           Target=11 ClosureTemp=6 ArgTemp=7 RuntimeManagedArgumentFlagTemp=16   (tco_bytes_view_head_copied_into_counted_cell.ash:6:7)
+    StoreLocal            Slot=10 Source=11   (tco_bytes_view_head_copied_into_counted_cell.ash:6:7)
+    RestoreArenaState     CursorLocalSlot=7 EndLocalSlot=8 PreRestoreEndSlot=9
+    JumpIfFalse           CondTemp=10 Target=call_deep_copy_arena_result_37   (tco_bytes_view_head_copied_into_counted_cell.ash:6:7)
+    Jump                  Target=call_reclaim_owned_result_38   (tco_bytes_view_head_copied_into_counted_cell.ash:6:7)
+  call_deep_copy_arena_result_37:
+    IsReferenceCounted    Target=17 SourceTemp=11
+    JumpIfFalse           CondTemp=17 Target=rc_representation_copy_39   (tco_bytes_view_head_copied_into_counted_cell.ash:6:7)
+    RcDup                 Target=18 SourceTemp=11 RuntimeManaged=true
+    StoreLocal            Slot=11 Source=18   (tco_bytes_view_head_copied_into_counted_cell.ash:6:7)
+    Jump                  Target=rc_representation_done_40   (tco_bytes_view_head_copied_into_counted_cell.ash:6:7)
+  rc_representation_copy_39:
+    LoadConstInt          Target=19 Value=0   (tco_bytes_view_head_copied_into_counted_cell.ash:6:7)
+    StoreLocal            Slot=12 Source=11   (tco_bytes_view_head_copied_into_counted_cell.ash:6:7)
+    StoreLocal            Slot=13 Source=19   (tco_bytes_view_head_copied_into_counted_cell.ash:6:7)
+    StoreLocal            Slot=14 Source=19   (tco_bytes_view_head_copied_into_counted_cell.ash:6:7)
+  rc_normalize_list_41:
+    LoadLocal             Target=20 Slot=12   (tco_bytes_view_head_copied_into_counted_cell.ash:6:7)
+    CmpIntNe              Target=21 Left=20 Right=19   (tco_bytes_view_head_copied_into_counted_cell.ash:6:7)
+    JumpIfFalse           CondTemp=21 Target=rc_normalize_list_end_42   (tco_bytes_view_head_copied_into_counted_cell.ash:6:7)
+    IsReferenceCounted    Target=22 SourceTemp=20
+    JumpIfFalse           CondTemp=22 Target=rc_normalize_list_cell_43   (tco_bytes_view_head_copied_into_counted_cell.ash:6:7)
+    RcDup                 Target=23 SourceTemp=20 RuntimeManaged=true
+    LoadLocal             Target=24 Slot=13   (tco_bytes_view_head_copied_into_counted_cell.ash:6:7)
+    CmpIntNe              Target=25 Left=24 Right=19   (tco_bytes_view_head_copied_into_counted_cell.ash:6:7)
+    JumpIfFalse           CondTemp=25 Target=rc_normalize_list_first_44   (tco_bytes_view_head_copied_into_counted_cell.ash:6:7)
+    LoadLocal             Target=26 Slot=14   (tco_bytes_view_head_copied_into_counted_cell.ash:6:7)
+    StoreMemOffset        BasePtr=26 OffsetBytes=8 Source=23   (tco_bytes_view_head_copied_into_counted_cell.ash:6:7)
+    Jump                  Target=rc_normalize_list_linked_45   (tco_bytes_view_head_copied_into_counted_cell.ash:6:7)
+  rc_normalize_list_first_44:
+    StoreLocal            Slot=13 Source=23   (tco_bytes_view_head_copied_into_counted_cell.ash:6:7)
+  rc_normalize_list_linked_45:
+    StoreLocal            Slot=14 Source=23   (tco_bytes_view_head_copied_into_counted_cell.ash:6:7)
+    Jump                  Target=rc_normalize_list_end_42   (tco_bytes_view_head_copied_into_counted_cell.ash:6:7)
+  rc_normalize_list_cell_43:
+    LoadMemOffset         Target=27 BasePtr=20 OffsetBytes=0   (tco_bytes_view_head_copied_into_counted_cell.ash:6:7)
+    LoadMemOffset         Target=28 BasePtr=20 OffsetBytes=8   (tco_bytes_view_head_copied_into_counted_cell.ash:6:7)
+    IsReferenceCounted    Target=29 SourceTemp=27
+    JumpIfFalse           CondTemp=29 Target=rc_representation_copy_46   (tco_bytes_view_head_copied_into_counted_cell.ash:6:7)
+    RcDup                 Target=30 SourceTemp=27 RuntimeManaged=true
+    StoreLocal            Slot=15 Source=30   (tco_bytes_view_head_copied_into_counted_cell.ash:6:7)
+    Jump                  Target=rc_representation_done_47   (tco_bytes_view_head_copied_into_counted_cell.ash:6:7)
+  rc_representation_copy_46:
+    CopyOutArena          DestTemp=31 SrcTemp=27 RuntimeManaged=true Purpose=RcNormalization
+    StoreLocal            Slot=15 Source=31   (tco_bytes_view_head_copied_into_counted_cell.ash:6:7)
+  rc_representation_done_47:
+    LoadLocal             Target=32 Slot=15   (tco_bytes_view_head_copied_into_counted_cell.ash:6:7)
+    Alloc                 Target=33 SizeBytes=16 RuntimeManaged=true   (tco_bytes_view_head_copied_into_counted_cell.ash:6:7)
+    StoreMemOffset        BasePtr=33 OffsetBytes=0 Source=32   (tco_bytes_view_head_copied_into_counted_cell.ash:6:7)
+    StoreMemOffset        BasePtr=33 OffsetBytes=8 Source=19   (tco_bytes_view_head_copied_into_counted_cell.ash:6:7)
+    LoadLocal             Target=34 Slot=13   (tco_bytes_view_head_copied_into_counted_cell.ash:6:7)
+    CmpIntNe              Target=35 Left=34 Right=19   (tco_bytes_view_head_copied_into_counted_cell.ash:6:7)
+    JumpIfFalse           CondTemp=35 Target=rc_normalize_list_first_48   (tco_bytes_view_head_copied_into_counted_cell.ash:6:7)
+    LoadLocal             Target=36 Slot=14   (tco_bytes_view_head_copied_into_counted_cell.ash:6:7)
+    StoreMemOffset        BasePtr=36 OffsetBytes=8 Source=33   (tco_bytes_view_head_copied_into_counted_cell.ash:6:7)
+    Jump                  Target=rc_normalize_list_linked_49   (tco_bytes_view_head_copied_into_counted_cell.ash:6:7)
+  rc_normalize_list_first_48:
+    StoreLocal            Slot=13 Source=33   (tco_bytes_view_head_copied_into_counted_cell.ash:6:7)
+  rc_normalize_list_linked_49:
+    StoreLocal            Slot=14 Source=33   (tco_bytes_view_head_copied_into_counted_cell.ash:6:7)
+    StoreLocal            Slot=12 Source=28   (tco_bytes_view_head_copied_into_counted_cell.ash:6:7)
+    Jump                  Target=rc_normalize_list_41   (tco_bytes_view_head_copied_into_counted_cell.ash:6:7)
+  rc_normalize_list_end_42:
+    LoadLocal             Target=37 Slot=13   (tco_bytes_view_head_copied_into_counted_cell.ash:6:7)
+    StoreLocal            Slot=11 Source=37   (tco_bytes_view_head_copied_into_counted_cell.ash:6:7)
+  rc_representation_done_40:
+    LoadLocal             Target=38 Slot=11   (tco_bytes_view_head_copied_into_counted_cell.ash:6:7)
+    StoreLocal            Slot=10 Source=38   (tco_bytes_view_head_copied_into_counted_cell.ash:6:7)
+  call_reclaim_owned_result_38:
+    ReclaimArenaChunks    SavedEndSlot=8 PreRestoreEndSlot=9
+    LoadLocal             Target=39 Slot=10   (tco_bytes_view_head_copied_into_counted_cell.ash:6:7)
+    LoadMemOffset         Target=40 BasePtr=12 OffsetBytes=8   (tco_bytes_view_head_copied_into_counted_cell.ash:6:7)
+    LoadConstInt          Target=41 Value=0   (tco_bytes_view_head_copied_into_counted_cell.ash:6:7)
+    CmpIntNe              Target=42 Left=40 Right=41   (tco_bytes_view_head_copied_into_counted_cell.ash:6:7)
+    JumpIfFalse           CondTemp=42 Target=kept_owners_none_50   (tco_bytes_view_head_copied_into_counted_cell.ash:6:7)
+    LoadConstInt          Target=43 Value=0   (tco_bytes_view_head_copied_into_counted_cell.ash:6:7)
+    CmpIntNe              Target=44 Left=40 Right=43   (tco_bytes_view_head_copied_into_counted_cell.ash:6:7)
+    JumpIfFalse           CondTemp=44 Target=kept_owners_none_50   (tco_bytes_view_head_copied_into_counted_cell.ash:6:7)
+    IsReferenceCounted    Target=45 SourceTemp=40
+    JumpIfFalse           CondTemp=45 Target=kept_owners_none_50   (tco_bytes_view_head_copied_into_counted_cell.ash:6:7)
+    LoadLocal             Target=46 Slot=16   (tco_bytes_view_head_copied_into_counted_cell.ash:6:7)
+    Alloc                 Target=47 SizeBytes=16 RuntimeManaged=true   (tco_bytes_view_head_copied_into_counted_cell.ash:6:7)
+    StoreMemOffset        BasePtr=47 OffsetBytes=0 Source=40   (tco_bytes_view_head_copied_into_counted_cell.ash:6:7)
+    StoreMemOffset        BasePtr=47 OffsetBytes=8 Source=46   (tco_bytes_view_head_copied_into_counted_cell.ash:6:7)
+    StoreLocal            Slot=16 Source=47   (tco_bytes_view_head_copied_into_counted_cell.ash:6:7)
+  kept_owners_none_50:
+    StoreLocal            Slot=17 Source=39   (tco_bytes_view_head_copied_into_counted_cell.ash:6:7)
+    LoadLocal             Target=48 Slot=6   (tco_bytes_view_head_copied_into_counted_cell.ash:6:7)
+    CleanupResource       SourceTemp=48 TypeName=Function
+    RestoreArenaState     CursorLocalSlot=1 EndLocalSlot=2 PreRestoreEndSlot=18
+    ReclaimArenaChunks    SavedEndSlot=2 PreRestoreEndSlot=18
+    LoadLocal             Target=49 Slot=17   (tco_bytes_view_head_copied_into_counted_cell.ash:6:7)
+    SaveArenaState        CursorLocalSlot=20 EndLocalSlot=21
+    LoadConstInt          Target=50 Value=0   (tco_bytes_view_head_copied_into_counted_cell.ash:6:1)
+    CmpIntEq              Target=51 Left=49 Right=50   (tco_bytes_view_head_copied_into_counted_cell.ash:6:1)
+    RcDrop                SourceTemp=4 TypeName=Function OwnerSlot=6 RuntimeManaged=true
+    JumpIfFalse           CondTemp=51 Target=match_arm_cleanup_54   (tco_bytes_view_head_copied_into_counted_cell.ash:6:1)
+    StoreLocal            Slot=22 Source=49   (tco_bytes_view_head_copied_into_counted_cell.ash:6:1)
+    LoadConstInt          Target=52 Value=0   (tco_bytes_view_head_copied_into_counted_cell.ash:7:28)
+    PrintInt              Source=52   (tco_bytes_view_head_copied_into_counted_cell.ash:7:13)
+    AllocAdt              Target=53 Tag=0 FieldCount=0   (tco_bytes_view_head_copied_into_counted_cell.ash:7:13)
+    StoreLocal            Slot=19 Source=53   (tco_bytes_view_head_copied_into_counted_cell.ash:6:1)
+    LoadLocal             Target=54 Slot=22   (tco_bytes_view_head_copied_into_counted_cell.ash:6:1)
+    StoreLocal            Slot=23 Source=54   (tco_bytes_view_head_copied_into_counted_cell.ash:6:1)
+  rcdrop_list_55:
+    LoadLocal             Target=55 Slot=23   (tco_bytes_view_head_copied_into_counted_cell.ash:6:1)
+    LoadConstInt          Target=56 Value=0   (tco_bytes_view_head_copied_into_counted_cell.ash:6:1)
+    CmpIntNe              Target=57 Left=55 Right=56   (tco_bytes_view_head_copied_into_counted_cell.ash:6:1)
+    JumpIfFalse           CondTemp=57 Target=rcdrop_list_end_57   (tco_bytes_view_head_copied_into_counted_cell.ash:6:1)
+    RcIsUnique            Target=58 SourceTemp=55
+    JumpIfFalse           CondTemp=58 Target=rcdrop_list_shared_56   (tco_bytes_view_head_copied_into_counted_cell.ash:6:1)
+    LoadMemOffset         Target=59 BasePtr=55 OffsetBytes=0   (tco_bytes_view_head_copied_into_counted_cell.ash:6:1)
+    RcDrop                SourceTemp=59 TypeName=Bytes RuntimeManaged=true
+    LoadMemOffset         Target=60 BasePtr=55 OffsetBytes=8   (tco_bytes_view_head_copied_into_counted_cell.ash:6:1)
+    RcDrop                SourceTemp=55 TypeName=List RuntimeManaged=true
+    StoreLocal            Slot=23 Source=60   (tco_bytes_view_head_copied_into_counted_cell.ash:6:1)
+    Jump                  Target=rcdrop_list_55   (tco_bytes_view_head_copied_into_counted_cell.ash:6:1)
+  rcdrop_list_shared_56:
+    RcDrop                SourceTemp=55 TypeName=List RuntimeManaged=true
+    Jump                  Target=rcdrop_list_end_57   (tco_bytes_view_head_copied_into_counted_cell.ash:6:1)
+  rcdrop_list_end_57:
+    RestoreArenaState     CursorLocalSlot=20 EndLocalSlot=21 PreRestoreEndSlot=24
+    AllocAdt              Target=61 Tag=0 FieldCount=0 RuntimeManaged=true   (tco_bytes_view_head_copied_into_counted_cell.ash:6:1)
+    ReclaimArenaChunks    SavedEndSlot=21 PreRestoreEndSlot=24
+    StoreLocal            Slot=19 Source=61   (tco_bytes_view_head_copied_into_counted_cell.ash:6:1)
+    Jump                  Target=match_end_51   (tco_bytes_view_head_copied_into_counted_cell.ash:6:1)
+  match_arm_cleanup_54:
+    RestoreArenaState     CursorLocalSlot=20 EndLocalSlot=21 PreRestoreEndSlot=25
+    ReclaimArenaChunks    SavedEndSlot=21 PreRestoreEndSlot=25
+    Jump                  Target=match_next_53   (tco_bytes_view_head_copied_into_counted_cell.ash:6:1)
+  match_next_53:
+    SaveArenaState        CursorLocalSlot=26 EndLocalSlot=27
+    LoadConstInt          Target=62 Value=0   (tco_bytes_view_head_copied_into_counted_cell.ash:6:1)
+    CmpIntNe              Target=63 Left=49 Right=62   (tco_bytes_view_head_copied_into_counted_cell.ash:6:1)
+    JumpIfFalse           CondTemp=63 Target=match_arm_cleanup_58   (tco_bytes_view_head_copied_into_counted_cell.ash:6:1)
+    LoadMemOffset         Target=64 BasePtr=49 OffsetBytes=0   (tco_bytes_view_head_copied_into_counted_cell.ash:6:1)
+    LoadMemOffset         Target=65 BasePtr=49 OffsetBytes=8   (tco_bytes_view_head_copied_into_counted_cell.ash:6:1)
+    StoreLocal            Slot=28 Source=64   (tco_bytes_view_head_copied_into_counted_cell.ash:6:1)
+    StoreLocal            Slot=29 Source=49   (tco_bytes_view_head_copied_into_counted_cell.ash:6:1)
+    LoadLocal             Target=66 Slot=28   (tco_bytes_view_head_copied_into_counted_cell.ash:9:9)
+    Borrow                Target=67 SourceTemp=66
+    BytesLength           Target=68 BytesTemp=67   (tco_bytes_view_head_copied_into_counted_cell.ash:9:9)
+    RcDrop                SourceTemp=64 TypeName=Bytes OwnerSlot=28
+    PrintInt              Source=68   (tco_bytes_view_head_copied_into_counted_cell.ash:9:9)
+    AllocAdt              Target=69 Tag=0 FieldCount=0   (tco_bytes_view_head_copied_into_counted_cell.ash:9:9)
+    StoreLocal            Slot=19 Source=69   (tco_bytes_view_head_copied_into_counted_cell.ash:6:1)
+    LoadLocal             Target=71 Slot=29   (tco_bytes_view_head_copied_into_counted_cell.ash:6:1)
+    StoreLocal            Slot=30 Source=71   (tco_bytes_view_head_copied_into_counted_cell.ash:6:1)
+  rcdrop_list_59:
+    LoadLocal             Target=72 Slot=30   (tco_bytes_view_head_copied_into_counted_cell.ash:6:1)
+    LoadConstInt          Target=73 Value=0   (tco_bytes_view_head_copied_into_counted_cell.ash:6:1)
+    CmpIntNe              Target=74 Left=72 Right=73   (tco_bytes_view_head_copied_into_counted_cell.ash:6:1)
+    JumpIfFalse           CondTemp=74 Target=rcdrop_list_end_61   (tco_bytes_view_head_copied_into_counted_cell.ash:6:1)
+    RcIsUnique            Target=75 SourceTemp=72
+    JumpIfFalse           CondTemp=75 Target=rcdrop_list_shared_60   (tco_bytes_view_head_copied_into_counted_cell.ash:6:1)
+    LoadMemOffset         Target=76 BasePtr=72 OffsetBytes=0   (tco_bytes_view_head_copied_into_counted_cell.ash:6:1)
+    RcDrop                SourceTemp=76 TypeName=Bytes RuntimeManaged=true
+    LoadMemOffset         Target=77 BasePtr=72 OffsetBytes=8   (tco_bytes_view_head_copied_into_counted_cell.ash:6:1)
+    RcDrop                SourceTemp=72 TypeName=List RuntimeManaged=true
+    StoreLocal            Slot=30 Source=77   (tco_bytes_view_head_copied_into_counted_cell.ash:6:1)
+    Jump                  Target=rcdrop_list_59   (tco_bytes_view_head_copied_into_counted_cell.ash:6:1)
+  rcdrop_list_shared_60:
+    RcDrop                SourceTemp=72 TypeName=List RuntimeManaged=true
+    Jump                  Target=rcdrop_list_end_61   (tco_bytes_view_head_copied_into_counted_cell.ash:6:1)
+  rcdrop_list_end_61:
+    RestoreArenaState     CursorLocalSlot=26 EndLocalSlot=27 PreRestoreEndSlot=31
+    AllocAdt              Target=78 Tag=0 FieldCount=0 RuntimeManaged=true   (tco_bytes_view_head_copied_into_counted_cell.ash:6:1)
+    ReclaimArenaChunks    SavedEndSlot=27 PreRestoreEndSlot=31
+    StoreLocal            Slot=19 Source=78   (tco_bytes_view_head_copied_into_counted_cell.ash:6:1)
+    Jump                  Target=match_end_51   (tco_bytes_view_head_copied_into_counted_cell.ash:6:1)
+  match_arm_cleanup_58:
+    RestoreArenaState     CursorLocalSlot=26 EndLocalSlot=27 PreRestoreEndSlot=32
+    ReclaimArenaChunks    SavedEndSlot=27 PreRestoreEndSlot=32
+    Jump                  Target=match_none_52   (tco_bytes_view_head_copied_into_counted_cell.ash:6:1)
+  match_none_52:
+    LoadConstInt          Target=79 Value=0   (tco_bytes_view_head_copied_into_counted_cell.ash:6:1)
+    StoreLocal            Slot=19 Source=79   (tco_bytes_view_head_copied_into_counted_cell.ash:6:1)
+  match_end_51:
+    LoadLocal             Target=80 Slot=19   (tco_bytes_view_head_copied_into_counted_cell.ash:6:1)
+    LoadLocal             Target=81 Slot=16
+    LoadConstInt          Target=82 Value=0
+    CmpIntNe              Target=83 Left=81 Right=82
+    JumpIfFalse           CondTemp=83 Target=general_rc_owned_absent_62
+    IsReferenceCounted    Target=84 SourceTemp=81
+    JumpIfFalse           CondTemp=84 Target=general_rc_owned_absent_62
+    StoreLocal            Slot=33 Source=81
+  rcdrop_list_63:
+    LoadLocal             Target=85 Slot=33
+    LoadConstInt          Target=86 Value=0
+    CmpIntNe              Target=87 Left=85 Right=86
+    JumpIfFalse           CondTemp=87 Target=rcdrop_list_end_65
+    RcIsUnique            Target=88 SourceTemp=85
+    JumpIfFalse           CondTemp=88 Target=rcdrop_list_shared_64
+    LoadMemOffset         Target=89 BasePtr=85 OffsetBytes=0
+    RcDrop                SourceTemp=89 TypeName=Function RuntimeManaged=true
+    LoadMemOffset         Target=90 BasePtr=85 OffsetBytes=8
+    RcDrop                SourceTemp=85 TypeName=List RuntimeManaged=true
+    StoreLocal            Slot=33 Source=90
+    Jump                  Target=rcdrop_list_63
+  rcdrop_list_shared_64:
+    RcDrop                SourceTemp=85 TypeName=List RuntimeManaged=true
+    Jump                  Target=rcdrop_list_end_65
+  rcdrop_list_end_65:
+    StoreLocal            Slot=16 Source=82
+  general_rc_owned_absent_62:
+    Return                Source=80
 

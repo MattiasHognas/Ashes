@@ -1595,12 +1595,13 @@ public sealed class ArenaDeallocationTests
             RuntimeManaged: true,
         }).ShouldBe(1,
             "The one closure producer on the back edge must allocate directly into runtime RC.");
-        instructions.Count(instruction => instruction is IrInst.RcDrop
-        {
-            TypeName: "Function",
-            RuntimeManaged: true,
-        }).ShouldBe(2,
+        List<int> closureDropSources = [.. instructions
+            .OfType<IrInst.RcDrop>()
+            .Where(instruction => instruction is { TypeName: "Function", RuntimeManaged: true })
+            .Select(instruction => instruction.SourceTemp)];
+        closureDropSources.Count(source => instructions.Any(instruction => instruction is IrInst.LoadLocal load && load.Target == source)).ShouldBe(2,
             "The back-edge predecessor and the active exit value each need one guarded drop site.");
+        AssertParkedClosuresAreOnlyDrained(instructions, closureDropSources);
         instructions.Count(instruction => instruction is IrInst.CleanupResource
         {
             TypeName: "Function",
@@ -1610,6 +1611,23 @@ public sealed class ArenaDeallocationTests
         instructions.Any(instruction => instruction is IrInst.CopyOutClosure).ShouldBeFalse(
             "Late closure placement must not introduce a second arena-to-RC normalization.");
         instructions.Any(instruction => instruction is IrInst.ReclaimArenaChunks).ShouldBeTrue();
+    }
+
+    // A back edge that normalizes nothing parks the closure it replaces on a list, which every back
+    // edge cuts behind the last cell a round may still reach and the function drains at its return.
+    // The only back edge here normalizes and releases the predecessor itself, so the list stays empty:
+    // the drop sites of the cut and the drain never run beside the two others.
+    private static void AssertParkedClosuresAreOnlyDrained(List<IrInst> instructions, List<int> closureDropSources)
+    {
+        int backEdge = instructions.FindLastIndex(instruction => instruction is IrInst.Jump jump
+            && jump.Target.EndsWith("_body", StringComparison.Ordinal));
+        backEdge.ShouldBeGreaterThan(0);
+        List<int> drains = [.. Enumerable.Range(0, instructions.Count)
+            .Where(index => instructions[index] is IrInst.LoadMemOffset load && closureDropSources.Contains(load.Target))];
+        drains.Count(index => index < backEdge).ShouldBe(1, "The back edge drops parked closures at one site, out of the list's cells.");
+        drains.Count(index => index > backEdge).ShouldBe(1, "The return drops parked closures at one site, out of the list's cells.");
+        instructions.Any(instruction => instruction is IrInst.Alloc { RuntimeManaged: true, SizeBytes: 16 }).ShouldBeFalse(
+            "No closure may be parked in a list cell: the back edge released the one it replaced.");
     }
 
     private static void AssertSingleClosureActiveInitializationBeforeLoop(List<IrInst> instructions)
@@ -2093,12 +2111,21 @@ public sealed class ArenaDeallocationTests
             let result = choose([1, 2, 3])
             match result with | [] -> 0 | head :: _ -> head
             """);
-        // Reached from an async body, so a suspend can observe its values and the region path stays.
-        IrProgram taskRegion = LowerProgram(
+        // A function an async body calls returns before the body can suspend, so it is ordinary code:
+        // its list result is counted. The body completes at once and owns no counted value, so it asks
+        // for the result's arena form, and the callee has to release the counted list it copied.
+        IrProgram taskScrutinee = LowerProgram(
             """
             let choose : List(Int) -> List(Int) = given source ->
                 let marker = "owned" in source
             let pending = async(match choose([1, 2, 3]) with | [] -> 0 | head :: _ -> head)
+            pending
+            """);
+        IrProgram taskLet = LowerProgram(
+            """
+            let choose : List(Int) -> List(Int) = given source ->
+                let marker = "owned" in source
+            let pending = async(let chosen = choose([1, 2, 3]) in match chosen with | [] -> 0 | head :: _ -> head)
             pending
             """);
         IrProgram clone = LowerProgram(
@@ -2108,35 +2135,19 @@ public sealed class ArenaDeallocationTests
             match copied with | [] -> 0 | head :: _ -> head
             """);
 
-        CopyOutInstructions(ordinary).All(instruction =>
-            instruction switch
-            {
-                IrInst.CopyOutArena { Purpose: IrInst.CopyOutPurpose.ArenaResultBoundary } => true,
-                IrInst.CopyOutList { Purpose: IrInst.CopyOutPurpose.ArenaResultBoundary } => true,
-                IrInst.CopyOutArena copy => copy.RuntimeManaged
-                    && copy.Purpose == IrInst.CopyOutPurpose.RcNormalization,
-                IrInst.CopyOutList copy => copy.RuntimeManaged
-                    && copy.Purpose == IrInst.CopyOutPurpose.RcNormalization,
-                IrInst.CopyOutClosure copy => copy.RuntimeManaged
-                    && copy.Purpose == IrInst.CopyOutPurpose.RcNormalization,
-                _ => false,
-            }).ShouldBeTrue();
-        CopyOutInstructions(taskRegion).Any(instruction => instruction switch
+        CopyOutInstructions(ordinary).All(IsCountedOrResultBoundaryCopy).ShouldBeTrue();
+        foreach (IrProgram task in new[] { taskScrutinee, taskLet })
         {
-            IrInst.CopyOutArena
+            CopyOutInstructions(task.Functions).All(IsCountedOrResultBoundaryCopy).ShouldBeTrue(
+                "A function an async body calls copies like ordinary code, with no region boundary.");
+            CopyOutInstructions(task).Any(instruction => instruction is IrInst.CopyOutList
             {
-                RuntimeManaged: false,
-                Purpose: IrInst.CopyOutPurpose.ArenaScopeBoundary
-                    or IrInst.CopyOutPurpose.ArenaCallBoundary,
-            } => true,
-            IrInst.CopyOutList
-            {
-                RuntimeManaged: false,
-                Purpose: IrInst.CopyOutPurpose.ArenaScopeBoundary
-                    or IrInst.CopyOutPurpose.ArenaCallBoundary,
-            } => true,
-            _ => false,
-        }).ShouldBeTrue("Task-bearing programs retain their explicit scheduler-region boundary.");
+                RuntimeManaged: true,
+                Purpose: IrInst.CopyOutPurpose.RcNormalization,
+            }).ShouldBeTrue("The callee's list result is counted.");
+            AssertCompletedTaskBodyAsksForTheArenaList(task);
+        }
+
         CopyOutInstructions(clone).Any(instruction => instruction switch
         {
             IrInst.CopyOutArena { Purpose: IrInst.CopyOutPurpose.IndependentClone } => true,
@@ -2147,9 +2158,12 @@ public sealed class ArenaDeallocationTests
     }
 
     [Test]
-    public void Task_bearing_TCO_classifies_arena_compaction()
+    public void Task_bearing_TCO_callee_keeps_a_counted_accumulator_and_releases_it_behind_the_arena_result()
     {
-        IrProgram taskTcoRegion = LowerProgram(
+        // The loop an async body calls is ordinary code: its accumulator is counted and the back edge
+        // compacts no arena cell. The body that called it completes at once and asks for the result's
+        // arena form, so the loop has to release the counted list it copied.
+        IrProgram taskScrutinee = LowerProgram(
             """
             let recursive build : Int -> List(Str) -> List(Str) = given n -> given values ->
                 if n <= 0 then values
@@ -2157,14 +2171,26 @@ public sealed class ArenaDeallocationTests
             let pending = async(match build(3)([]) with | [] -> 0 | _ :: _ -> 1)
             pending
             """);
+        IrProgram taskLet = LowerProgram(
+            """
+            let recursive build : Int -> List(Str) -> List(Str) = given n -> given values ->
+                if n <= 0 then values
+                else build(n - 1)("value" :: values)
+            let pending = async(let built = build(3)([]) in match built with | [] -> 0 | _ :: _ -> 1)
+            pending
+            """);
 
-        CopyOutInstructions(taskTcoRegion).Any(instruction => instruction switch
+        foreach (IrProgram task in new[] { taskScrutinee, taskLet })
         {
-            IrInst.CopyOutArena { Purpose: IrInst.CopyOutPurpose.ArenaTcoCompaction } => true,
-            IrInst.CopyOutList { Purpose: IrInst.CopyOutPurpose.ArenaTcoCompaction } => true,
-            IrInst.CopyOutTcoListCell { Purpose: IrInst.CopyOutPurpose.ArenaTcoCompaction } => true,
-            _ => false,
-        }).ShouldBeTrue("Task-bearing TCO keeps its explicitly classified arena compaction path.");
+            CopyOutInstructions(task.Functions).All(IsCountedOrResultBoundaryCopy).ShouldBeTrue(
+                "A loop an async body calls compacts no arena accumulator and crosses no region boundary.");
+            CopyOutInstructions(task).Any(instruction => instruction is IrInst.CopyOutList
+            {
+                RuntimeManaged: true,
+                Purpose: IrInst.CopyOutPurpose.RcNormalization,
+            }).ShouldBeTrue("The loop's list parameter is counted.");
+            AssertCompletedTaskBodyAsksForTheArenaList(task);
+        }
     }
 
     [Test]
@@ -2754,13 +2780,140 @@ public sealed class ArenaDeallocationTests
     }
 
     private static IEnumerable<IrInst> CopyOutInstructions(IrProgram ir)
+        => CopyOutInstructions(ir.Functions.Append(ir.EntryFunction));
+
+    private static IEnumerable<IrInst> CopyOutInstructions(IEnumerable<IrFunction> functions)
     {
-        return ir.Functions.Append(ir.EntryFunction)
+        return functions
             .SelectMany(function => function.Instructions)
             .Where(instruction => instruction is IrInst.CopyOutArena
                 or IrInst.CopyOutList
                 or IrInst.CopyOutClosure
                 or IrInst.CopyOutTcoListCell);
+    }
+
+    // A copy onto the reference-counted heap, or the copy of a result into the arena a caller asked for.
+    private static bool IsCountedOrResultBoundaryCopy(IrInst instruction)
+    {
+        return instruction switch
+        {
+            IrInst.CopyOutArena { Purpose: IrInst.CopyOutPurpose.ArenaResultBoundary } => true,
+            IrInst.CopyOutList { Purpose: IrInst.CopyOutPurpose.ArenaResultBoundary } => true,
+            // An ordinary escape copy at the call boundary carries the value into the caller's
+            // window without a region boundary of its own.
+            IrInst.CopyOutArena { Purpose: IrInst.CopyOutPurpose.ArenaCallBoundary } => true,
+            IrInst.CopyOutList { Purpose: IrInst.CopyOutPurpose.ArenaCallBoundary } => true,
+            IrInst.CopyOutClosure { Purpose: IrInst.CopyOutPurpose.ArenaCallBoundary } => true,
+            // The arena-boundary closure helper clones the captured environment independently of the
+            // counted copy; both forms cross the same call boundary.
+            IrInst.CopyOutArena { Purpose: IrInst.CopyOutPurpose.IndependentClone } => true,
+            IrInst.CopyOutList { Purpose: IrInst.CopyOutPurpose.IndependentClone } => true,
+            IrInst.CopyOutClosure { Purpose: IrInst.CopyOutPurpose.IndependentClone } => true,
+            IrInst.CopyOutArena copy => copy.RuntimeManaged
+                && copy.Purpose == IrInst.CopyOutPurpose.RcNormalization,
+            IrInst.CopyOutList copy => copy.RuntimeManaged
+                && copy.Purpose == IrInst.CopyOutPurpose.RcNormalization,
+            IrInst.CopyOutClosure copy => copy.RuntimeManaged
+                && copy.Purpose == IrInst.CopyOutPurpose.RcNormalization,
+            _ => false,
+        };
+    }
+
+    // The body of an async expression that completes at once is lowered into the function that creates
+    // the task and owns no counted value. Its call asks for the arena form of the list it returns, the
+    // body holds no counted list in any form, and the callee, once it has copied its counted list for
+    // that request, releases it on every path to its return.
+    private static void AssertCompletedTaskBodyAsksForTheArenaList(IrProgram program)
+    {
+        const long arenaResultRequest = 2;
+        List<IrInst> body = program.EntryFunction.Instructions;
+        int task = body.FindIndex(instruction => instruction is IrInst.CreateCompletedTask);
+        task.ShouldBeGreaterThan(0);
+        IrInst.CallClosure call = body.Take(task).OfType<IrInst.CallClosure>().Last();
+        IrInst.LoadConstInt ownership = body.OfType<IrInst.LoadConstInt>()
+            .Single(constant => constant.Target == call.RuntimeManagedArgumentFlagTemp);
+        (ownership.Value & arenaResultRequest).ShouldBe(arenaResultRequest, "The body asks its callee for an arena list.");
+        // Releasing a counted intermediate closure (a curry stage the call built) is ownership work,
+        // not a held counted list; the assertion is about the list the body asks its callee for.
+        body.Take(task).Any(instruction => instruction
+            is IrInst.Alloc { RuntimeManaged: true }
+            or IrInst.CopyOutList { RuntimeManaged: true }
+            or IrInst.RcDup { RuntimeManaged: true }
+            or IrInst.RcDrop { RuntimeManaged: true, TypeName: not "Function" }).ShouldBeFalse(
+            "The body holds no counted list, so it has none to release.");
+
+        // Every function that answers the request with an arena copy of its list releases the counted
+        // list it copied on every path to its return; a curried loop and its arena-side twin each answer.
+        static bool CopiesListForRequest(IrInst instruction)
+            => instruction is IrInst.CopyOutList { RuntimeManaged: false, Purpose: IrInst.CopyOutPurpose.ArenaResultBoundary };
+        List<IrFunction> answering = program.Functions
+            .Where(function => function.Instructions.Any(CopiesListForRequest))
+            .ToList();
+        answering.Count.ShouldBeGreaterThan(0);
+        foreach (IrFunction callee in answering)
+        {
+            CountedListIsReleasedOnEveryPathFrom(callee.Instructions,
+                callee.Instructions.FindIndex(CopiesListForRequest) + 1).ShouldBeTrue(
+                "The callee releases the counted list it copied for the body.");
+        }
+    }
+
+    // Whether every path from the instruction to the function's return releases a counted list cell.
+    private static bool CountedListIsReleasedOnEveryPathFrom(List<IrInst> code, int start)
+    {
+        // A release walks the list behind a test for the empty list, which has no cell: the label
+        // that heads the block holding the release stands for it, so the empty list's path counts.
+        var labels = new Dictionary<string, int>(StringComparer.Ordinal);
+        var releases = new HashSet<int>();
+        int blockHead = -1;
+        for (int index = 0; index < code.Count; index++)
+        {
+            if (code[index] is IrInst.Label label)
+            {
+                labels[label.Name] = index;
+                blockHead = index;
+            }
+            else if (code[index] is IrInst.RcDrop { TypeName: "List", RuntimeManaged: true })
+            {
+                releases.Add(index);
+                releases.Add(blockHead);
+            }
+        }
+
+        var visited = new HashSet<int>();
+        var pending = new Stack<int>();
+        pending.Push(start);
+        while (pending.Count > 0)
+        {
+            int index = pending.Pop();
+            while (index < code.Count && !releases.Contains(index) && visited.Add(index))
+            {
+                switch (code[index])
+                {
+                    case IrInst.Return:
+                        return false;
+                    case IrInst.Jump jump:
+                        index = labels[jump.Target];
+                        continue;
+                    case IrInst.JumpIfFalse branch:
+                        pending.Push(labels[branch.Target]);
+                        break;
+                    case IrInst.SwitchTag dispatch:
+                        pending.Push(labels[dispatch.DefaultLabel]);
+                        foreach ((long _, string target) in dispatch.Cases)
+                        {
+                            pending.Push(labels[target]);
+                        }
+
+                        index = code.Count;
+                        continue;
+                }
+
+                index++;
+            }
+        }
+
+        return true;
     }
 
     private static bool HasSaveArenaState(List<IrInst> instructions)

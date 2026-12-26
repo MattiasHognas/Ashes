@@ -24,7 +24,7 @@ public sealed partial class Lowering
     }
 
     private static bool TypeCopyPinScopeEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_TYPECOPYPINSCOPE") is null;
+        => RuleSwitches.TYPECOPYPINSCOPE;
 
     // The type copies being lowered, innermost last, as a key suffix; empty outside any.
     private string _typeCopyPinScope = "";
@@ -35,7 +35,7 @@ public sealed partial class Lowering
     private void RecordOrPinCallResultType(Expr rootExpr, int argumentCount, TypeRef callResultType)
     {
         if (!ContainsUnsettledVariable(callResultType)
-            || CallResultTypeKey(rootExpr, argumentCount) is not { } key)
+            || CallResultTypeKey(WrittenCallRoot(rootExpr), argumentCount) is not { } key)
         {
             return;
         }
@@ -45,6 +45,7 @@ public sealed partial class Lowering
             _pendingCallResultTypes.Add((key, callResultType));
         }
         else if (_provenCallResultTypes.TryGetValue(key, out TypeRef? proven)
+            && TakesProvenType(key, argumentCount, proven)
             && TranslateProvenType(proven) is { } translated)
         {
             Unify(callResultType, translated);
@@ -61,20 +62,28 @@ public sealed partial class Lowering
         var proven = new Dictionary<string, TypeRef>(StringComparer.Ordinal);
         var conflicting = new HashSet<string>(StringComparer.Ordinal);
         Dictionary<int, TypeRef> settled = SettledQuantifiedVariables();
+        HashSet<int>? generalized = NeverFixedVariablePinEnabled ? GeneralizedVariables() : null;
         foreach ((string key, TypeRef type) in _pendingCallResultTypes)
         {
             TypeRef resolved = IsDeepCopySiteKey(key)
                 ? SettleQuantifiedVariable(PruneConstraintType(type), settled)
                 : PruneConstraintType(type);
-            if (!IsPinnableType(resolved))
+            resolved = generalized is null || resolved is TypeRef.TVar ? resolved : FixNeverFixedVariables(resolved, generalized);
+            if (!IsPinnableType(resolved) && !(IsOpenResultCopySite(key) && IsPinnableWithClosures(resolved)))
             {
                 conflicting.Add(key);
                 continue;
             }
 
-            if (proven.TryGetValue(key, out TypeRef? earlier) && !TypesStructurallyEqual(earlier, resolved))
+            if (proven.TryGetValue(key, out TypeRef? earlier))
             {
-                conflicting.Add(key);
+                if (CommonProvenType(earlier, resolved) is not { } common)
+                {
+                    conflicting.Add(key);
+                    continue;
+                }
+
+                resolved = common;
             }
 
             proven[key] = resolved;
@@ -170,8 +179,13 @@ public sealed partial class Lowering
 
     private void RecordOrPinSpecializationTypes(Expr rootExpression, List<TypeRef> parameterTypes)
     {
-        if (!parameterTypes.Exists(ValueTypeRemainsAbstract)
-            || CallResultTypeKey(rootExpression, parameterTypes.Count) is not { } key)
+        if (!parameterTypes.Exists(ValueTypeRemainsAbstract))
+        {
+            RecordSettledSpecializationTypes(rootExpression, parameterTypes);
+            return;
+        }
+
+        if (CallResultTypeKey(rootExpression, parameterTypes.Count) is not { } key)
         {
             return;
         }
@@ -192,11 +206,26 @@ public sealed partial class Lowering
     // Carries the call-site types the discovery pass settled over to this, the emitting, pass.
     private void CopyProvenCallSiteTypes(Lowering discovery)
     {
+        discovery.MakeOpenResultCopiesSettledLater();
         CopyBytelessLetBoundViewArguments(discovery);
+        CopyResourceLetResultSites(discovery);
+        CopyResourceReadingMatchSites(discovery);
+        CopyCapturedResources(discovery);
+        CopyHolderCaptureTypes(discovery);
+        CopyResourceHolderMatches(discovery);
+        CopySingleInstanceLocalFunctions(discovery, recursions: false);
         foreach ((string key, TypeRef type) in discovery.ResolveProvenCallResultTypes())
         {
             _provenCallResultTypes[key] = type;
         }
+
+        CopySingleInstanceLocalFunctions(discovery, recursions: true);
+        foreach ((string key, List<TypeRef> types) in discovery.ResolveProvenDispatchSlotTypes())
+        {
+            _provenDispatchSlotTypes[key] = types;
+        }
+
+        CopyNeverFixedStandIns(discovery);
 
         foreach ((string key, List<TypeRef> types) in discovery.ResolveProvenSpecializationTypes())
         {
@@ -215,7 +244,7 @@ public sealed partial class Lowering
         var conflicting = new HashSet<string>(StringComparer.Ordinal);
         foreach ((string key, List<TypeRef> types) in _pendingSpecializationTypes)
         {
-            List<TypeRef> resolved = types.Select(PruneConstraintType).ToList();
+            List<TypeRef> resolved = types.Select(PruneConstraintType).Select(FixValueVariables).ToList();
             if (proven.TryGetValue(key, out List<TypeRef>? earlier)
                 && !earlier.Zip(resolved).All(pair => TypesStructurallyEqual(pair.First, pair.Second)))
             {
@@ -225,6 +254,7 @@ public sealed partial class Lowering
             proven[key] = resolved;
         }
 
+        AddSettledSpecializationTypes(proven);
         foreach (string key in conflicting)
         {
             proven.Remove(key);
@@ -273,11 +303,18 @@ public sealed partial class Lowering
     // The discovery pass's type rebuilt over this pass's own type symbols, or null when one of its
     // named types is unknown here.
     private TypeRef? TranslateProvenType(TypeRef type)
+        => _shownVariables.ContainsKey(type) ? TranslateStandIn(type) : TranslateProvenParts(type);
+
+    private TypeRef? TranslateProvenParts(TypeRef type)
     {
         switch (type)
         {
             case TypeRef.TList list:
                 return TranslateProvenType(list.Element) is { } listElement ? new TypeRef.TList(listElement) : null;
+            case TypeRef.TFun function:
+                return TranslateProvenType(function.Arg) is { } parameter && TranslateProvenType(function.Ret) is { } answer
+                    ? new TypeRef.TFun(parameter, answer) { Row = NewTypeVar() }
+                    : null;
             case TypeRef.TPtr pointer:
                 return TranslateProvenType(pointer.Pointee) is { } pointee ? new TypeRef.TPtr(pointee) : null;
             case TypeRef.TTuple tuple:

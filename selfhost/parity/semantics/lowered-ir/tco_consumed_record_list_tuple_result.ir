@@ -1,102 +1,86 @@
 IR (lowered)
 ============
 
-function __rcnorm_3  [RuntimeManagedAdtNormalizer]
-  locals=4 temps=10
-    LoadLocal             Target=0 Slot=1   (tco_consumed_record_list_tuple_result.ash:10:1)
-    IsReferenceCounted    Target=1 SourceTemp=0
-    JumpIfFalse           CondTemp=1 Target=rc_representation_copy_11   (tco_consumed_record_list_tuple_result.ash:10:1)
-    RcDup                 Target=2 SourceTemp=0 RuntimeManaged=true
-    StoreLocal            Slot=2 Source=2   (tco_consumed_record_list_tuple_result.ash:10:1)
-    Jump                  Target=rc_representation_done_12   (tco_consumed_record_list_tuple_result.ash:10:1)
-  rc_representation_copy_11:
-    CopyOutArena          DestTemp=3 SrcTemp=0 StaticSizeBytes=16 RuntimeManaged=true Purpose=RcNormalization
-    GetAdtField           Target=4 Ptr=0 FieldIndex=1 Tagless=true   (tco_consumed_record_list_tuple_result.ash:10:1)
-    IsReferenceCounted    Target=5 SourceTemp=4
-    JumpIfFalse           CondTemp=5 Target=rc_representation_copy_13   (tco_consumed_record_list_tuple_result.ash:10:1)
-    RcDup                 Target=6 SourceTemp=4 RuntimeManaged=true
-    StoreLocal            Slot=3 Source=6   (tco_consumed_record_list_tuple_result.ash:10:1)
-    Jump                  Target=rc_representation_done_14   (tco_consumed_record_list_tuple_result.ash:10:1)
-  rc_representation_copy_13:
-    CopyOutArena          DestTemp=7 SrcTemp=4 RuntimeManaged=true Purpose=RcNormalization
-    StoreLocal            Slot=3 Source=7   (tco_consumed_record_list_tuple_result.ash:10:1)
-  rc_representation_done_14:
-    LoadLocal             Target=8 Slot=3   (tco_consumed_record_list_tuple_result.ash:10:1)
-    SetAdtField           Ptr=3 FieldIndex=1 Source=8 Tagless=true   (tco_consumed_record_list_tuple_result.ash:10:1)
-    StoreLocal            Slot=2 Source=3   (tco_consumed_record_list_tuple_result.ash:10:1)
-  rc_representation_done_12:
-    LoadLocal             Target=9 Slot=2   (tco_consumed_record_list_tuple_result.ash:10:1)
-    Return                Source=9   (tco_consumed_record_list_tuple_result.ash:10:1)
-
-function __rcdrop_record_4  [RuntimeManagedAdtDropper]
+function __rcdrop_record_3  [RuntimeManagedAdtDropper]
   locals=2 temps=4
     LoadLocal             Target=0 Slot=1   (tco_consumed_record_list_tuple_result.ash:10:1)
     RcIsUnique            Target=1 SourceTemp=0
-    JumpIfFalse           CondTemp=1 Target=rc_drop_shared_21   (tco_consumed_record_list_tuple_result.ash:10:1)
+    JumpIfFalse           CondTemp=1 Target=rc_drop_shared_55   (tco_consumed_record_list_tuple_result.ash:10:1)
     GetAdtField           Target=2 Ptr=0 FieldIndex=1 Tagless=true   (tco_consumed_record_list_tuple_result.ash:10:1)
     RcDrop                SourceTemp=2 TypeName=String RuntimeManaged=true
-  rc_drop_shared_21:
+  rc_drop_shared_55:
     RcDrop                SourceTemp=0 TypeName=State RuntimeManaged=true
     LoadConstInt          Target=3 Value=0   (tco_consumed_record_list_tuple_result.ash:10:1)
     Return                Source=3   (tco_consumed_record_list_tuple_result.ash:10:1)
 
 function lambda_2  [ClosureHelper from total]
-  locals=37 temps=101
+  locals=39 temps=111
     LoadEnv               Target=0 Index=0   (tco_consumed_record_list_tuple_result.ash:10:1)
     StoreLocal            Slot=2 Source=0   (tco_consumed_record_list_tuple_result.ash:10:1)
     LoadEnv               Target=1 Index=1   (tco_consumed_record_list_tuple_result.ash:10:1)
     StoreLocal            Slot=3 Source=1   (tco_consumed_record_list_tuple_result.ash:10:1)
     LoadLocal             Target=42 Slot=2   (tco_consumed_record_list_tuple_result.ash:10:1)
     IsReferenceCounted    Target=43 SourceTemp=42
-    JumpIfFalse           CondTemp=43 Target=rc_representation_copy_5   (tco_consumed_record_list_tuple_result.ash:10:1)
+    JumpIfFalse           CondTemp=43 Target=rc_representation_copy_39   (tco_consumed_record_list_tuple_result.ash:10:1)
     RcDup                 Target=44 SourceTemp=42 RuntimeManaged=true
     StoreLocal            Slot=27 Source=44   (tco_consumed_record_list_tuple_result.ash:10:1)
-    Jump                  Target=rc_representation_done_6   (tco_consumed_record_list_tuple_result.ash:10:1)
-  rc_representation_copy_5:
+    Jump                  Target=rc_representation_done_40   (tco_consumed_record_list_tuple_result.ash:10:1)
+  rc_representation_copy_39:
     LoadConstInt          Target=46 Value=0   (tco_consumed_record_list_tuple_result.ash:10:1)
     StoreLocal            Slot=28 Source=42   (tco_consumed_record_list_tuple_result.ash:10:1)
     StoreLocal            Slot=29 Source=46   (tco_consumed_record_list_tuple_result.ash:10:1)
     StoreLocal            Slot=30 Source=46   (tco_consumed_record_list_tuple_result.ash:10:1)
-  rc_normalize_list_7:
+  rc_normalize_list_41:
     LoadLocal             Target=47 Slot=28   (tco_consumed_record_list_tuple_result.ash:10:1)
     CmpIntNe              Target=48 Left=47 Right=46   (tco_consumed_record_list_tuple_result.ash:10:1)
-    JumpIfFalse           CondTemp=48 Target=rc_normalize_list_end_8   (tco_consumed_record_list_tuple_result.ash:10:1)
+    JumpIfFalse           CondTemp=48 Target=rc_normalize_list_end_42   (tco_consumed_record_list_tuple_result.ash:10:1)
     LoadMemOffset         Target=49 BasePtr=47 OffsetBytes=0   (tco_consumed_record_list_tuple_result.ash:10:1)
     LoadMemOffset         Target=50 BasePtr=47 OffsetBytes=8   (tco_consumed_record_list_tuple_result.ash:10:1)
     IsReferenceCounted    Target=51 SourceTemp=49
-    JumpIfFalse           CondTemp=51 Target=rc_representation_copy_9   (tco_consumed_record_list_tuple_result.ash:10:1)
+    JumpIfFalse           CondTemp=51 Target=rc_representation_copy_43   (tco_consumed_record_list_tuple_result.ash:10:1)
     RcDup                 Target=52 SourceTemp=49 RuntimeManaged=true
     StoreLocal            Slot=31 Source=52   (tco_consumed_record_list_tuple_result.ash:10:1)
-    Jump                  Target=rc_representation_done_10   (tco_consumed_record_list_tuple_result.ash:10:1)
-  rc_representation_copy_9:
-    LoadConstInt          Target=54 Value=0   (tco_consumed_record_list_tuple_result.ash:10:1)
-    CallKnown             Target=55 FuncLabel=__rcnorm_3 EnvTemp=54 ArgTemp=49   (tco_consumed_record_list_tuple_result.ash:10:1)
-    StoreLocal            Slot=31 Source=55   (tco_consumed_record_list_tuple_result.ash:10:1)
-  rc_representation_done_10:
-    LoadLocal             Target=56 Slot=31   (tco_consumed_record_list_tuple_result.ash:10:1)
-    Alloc                 Target=57 SizeBytes=16 RuntimeManaged=true   (tco_consumed_record_list_tuple_result.ash:10:1)
-    StoreMemOffset        BasePtr=57 OffsetBytes=0 Source=56   (tco_consumed_record_list_tuple_result.ash:10:1)
-    StoreMemOffset        BasePtr=57 OffsetBytes=8 Source=46   (tco_consumed_record_list_tuple_result.ash:10:1)
-    LoadLocal             Target=58 Slot=29   (tco_consumed_record_list_tuple_result.ash:10:1)
-    CmpIntNe              Target=59 Left=58 Right=46   (tco_consumed_record_list_tuple_result.ash:10:1)
-    JumpIfFalse           CondTemp=59 Target=rc_normalize_list_first_15   (tco_consumed_record_list_tuple_result.ash:10:1)
-    LoadLocal             Target=60 Slot=30   (tco_consumed_record_list_tuple_result.ash:10:1)
-    StoreMemOffset        BasePtr=60 OffsetBytes=8 Source=57   (tco_consumed_record_list_tuple_result.ash:10:1)
-    Jump                  Target=rc_normalize_list_linked_16   (tco_consumed_record_list_tuple_result.ash:10:1)
-  rc_normalize_list_first_15:
-    StoreLocal            Slot=29 Source=57   (tco_consumed_record_list_tuple_result.ash:10:1)
-  rc_normalize_list_linked_16:
-    StoreLocal            Slot=30 Source=57   (tco_consumed_record_list_tuple_result.ash:10:1)
+    Jump                  Target=rc_representation_done_44   (tco_consumed_record_list_tuple_result.ash:10:1)
+  rc_representation_copy_43:
+    CopyOutArena          DestTemp=54 SrcTemp=49 StaticSizeBytes=16 RuntimeManaged=true Purpose=RcNormalization
+    GetAdtField           Target=55 Ptr=49 FieldIndex=1 Tagless=true   (tco_consumed_record_list_tuple_result.ash:10:1)
+    IsReferenceCounted    Target=56 SourceTemp=55
+    JumpIfFalse           CondTemp=56 Target=rc_representation_copy_45   (tco_consumed_record_list_tuple_result.ash:10:1)
+    RcDup                 Target=57 SourceTemp=55 RuntimeManaged=true
+    StoreLocal            Slot=32 Source=57   (tco_consumed_record_list_tuple_result.ash:10:1)
+    Jump                  Target=rc_representation_done_46   (tco_consumed_record_list_tuple_result.ash:10:1)
+  rc_representation_copy_45:
+    CopyOutArena          DestTemp=58 SrcTemp=55 RuntimeManaged=true Purpose=RcNormalization
+    StoreLocal            Slot=32 Source=58   (tco_consumed_record_list_tuple_result.ash:10:1)
+  rc_representation_done_46:
+    LoadLocal             Target=59 Slot=32   (tco_consumed_record_list_tuple_result.ash:10:1)
+    SetAdtField           Ptr=54 FieldIndex=1 Source=59 Tagless=true   (tco_consumed_record_list_tuple_result.ash:10:1)
+    StoreLocal            Slot=31 Source=54   (tco_consumed_record_list_tuple_result.ash:10:1)
+  rc_representation_done_44:
+    LoadLocal             Target=60 Slot=31   (tco_consumed_record_list_tuple_result.ash:10:1)
+    Alloc                 Target=61 SizeBytes=16 RuntimeManaged=true   (tco_consumed_record_list_tuple_result.ash:10:1)
+    StoreMemOffset        BasePtr=61 OffsetBytes=0 Source=60   (tco_consumed_record_list_tuple_result.ash:10:1)
+    StoreMemOffset        BasePtr=61 OffsetBytes=8 Source=46   (tco_consumed_record_list_tuple_result.ash:10:1)
+    LoadLocal             Target=62 Slot=29   (tco_consumed_record_list_tuple_result.ash:10:1)
+    CmpIntNe              Target=63 Left=62 Right=46   (tco_consumed_record_list_tuple_result.ash:10:1)
+    JumpIfFalse           CondTemp=63 Target=rc_normalize_list_first_47   (tco_consumed_record_list_tuple_result.ash:10:1)
+    LoadLocal             Target=64 Slot=30   (tco_consumed_record_list_tuple_result.ash:10:1)
+    StoreMemOffset        BasePtr=64 OffsetBytes=8 Source=61   (tco_consumed_record_list_tuple_result.ash:10:1)
+    Jump                  Target=rc_normalize_list_linked_48   (tco_consumed_record_list_tuple_result.ash:10:1)
+  rc_normalize_list_first_47:
+    StoreLocal            Slot=29 Source=61   (tco_consumed_record_list_tuple_result.ash:10:1)
+  rc_normalize_list_linked_48:
+    StoreLocal            Slot=30 Source=61   (tco_consumed_record_list_tuple_result.ash:10:1)
     StoreLocal            Slot=28 Source=50   (tco_consumed_record_list_tuple_result.ash:10:1)
-    Jump                  Target=rc_normalize_list_7   (tco_consumed_record_list_tuple_result.ash:10:1)
-  rc_normalize_list_end_8:
-    LoadLocal             Target=61 Slot=29   (tco_consumed_record_list_tuple_result.ash:10:1)
-    StoreLocal            Slot=27 Source=61   (tco_consumed_record_list_tuple_result.ash:10:1)
-  rc_representation_done_6:
-    LoadLocal             Target=62 Slot=27   (tco_consumed_record_list_tuple_result.ash:10:1)
-    StoreLocal            Slot=2 Source=62   (tco_consumed_record_list_tuple_result.ash:10:1)
-    LoadConstInt          Target=63 Value=1   (tco_consumed_record_list_tuple_result.ash:10:1)
-    StoreLocal            Slot=11 Source=63   (tco_consumed_record_list_tuple_result.ash:10:1)
+    Jump                  Target=rc_normalize_list_41   (tco_consumed_record_list_tuple_result.ash:10:1)
+  rc_normalize_list_end_42:
+    LoadLocal             Target=65 Slot=29   (tco_consumed_record_list_tuple_result.ash:10:1)
+    StoreLocal            Slot=27 Source=65   (tco_consumed_record_list_tuple_result.ash:10:1)
+  rc_representation_done_40:
+    LoadLocal             Target=66 Slot=27   (tco_consumed_record_list_tuple_result.ash:10:1)
+    StoreLocal            Slot=2 Source=66   (tco_consumed_record_list_tuple_result.ash:10:1)
+    LoadConstInt          Target=67 Value=1   (tco_consumed_record_list_tuple_result.ash:10:1)
+    StoreLocal            Slot=11 Source=67   (tco_consumed_record_list_tuple_result.ash:10:1)
     SaveArenaState        CursorLocalSlot=4 EndLocalSlot=5
     LoadConstInt          Target=2 Value=0   (tco_consumed_record_list_tuple_result.ash:10:1)
     StoreLocal            Slot=6 Source=2   (tco_consumed_record_list_tuple_result.ash:10:1)
@@ -111,7 +95,7 @@ function lambda_2  [ClosureHelper from total]
     SaveArenaState        CursorLocalSlot=16 EndLocalSlot=17
     LoadConstInt          Target=4 Value=0   (tco_consumed_record_list_tuple_result.ash:11:5)
     CmpIntEq              Target=5 Left=3 Right=4   (tco_consumed_record_list_tuple_result.ash:11:5)
-    JumpIfFalse           CondTemp=5 Target=match_arm_cleanup_3   (tco_consumed_record_list_tuple_result.ash:11:5)
+    JumpIfFalse           CondTemp=5 Target=match_arm_cleanup_37   (tco_consumed_record_list_tuple_result.ash:11:5)
     LoadLocal             Target=6 Slot=3   (tco_consumed_record_list_tuple_result.ash:12:18)
     LoadLocal             Target=7 Slot=1   (tco_consumed_record_list_tuple_result.ash:12:23)
     RcDup                 Target=9 SourceTemp=6
@@ -122,21 +106,21 @@ function lambda_2  [ClosureHelper from total]
     StoreLocal            Slot=15 Source=8   (tco_consumed_record_list_tuple_result.ash:11:5)
     RestoreArenaState     CursorLocalSlot=16 EndLocalSlot=17 PreRestoreEndSlot=18
     ReclaimArenaChunks    SavedEndSlot=17 PreRestoreEndSlot=18
-    Jump                  Target=match_end_0   (tco_consumed_record_list_tuple_result.ash:11:5)
-  match_arm_cleanup_3:
+    Jump                  Target=match_end_34   (tco_consumed_record_list_tuple_result.ash:11:5)
+  match_arm_cleanup_37:
     RestoreArenaState     CursorLocalSlot=16 EndLocalSlot=17 PreRestoreEndSlot=19
     ReclaimArenaChunks    SavedEndSlot=17 PreRestoreEndSlot=19
-    Jump                  Target=match_next_2   (tco_consumed_record_list_tuple_result.ash:11:5)
-  match_next_2:
+    Jump                  Target=match_next_36   (tco_consumed_record_list_tuple_result.ash:11:5)
+  match_next_36:
     SaveArenaState        CursorLocalSlot=20 EndLocalSlot=21
     LoadConstInt          Target=11 Value=0   (tco_consumed_record_list_tuple_result.ash:11:5)
     CmpIntNe              Target=12 Left=3 Right=11   (tco_consumed_record_list_tuple_result.ash:11:5)
-    JumpIfFalse           CondTemp=12 Target=match_arm_cleanup_4   (tco_consumed_record_list_tuple_result.ash:11:5)
+    JumpIfFalse           CondTemp=12 Target=match_arm_cleanup_38   (tco_consumed_record_list_tuple_result.ash:11:5)
     LoadMemOffset         Target=13 BasePtr=3 OffsetBytes=0   (tco_consumed_record_list_tuple_result.ash:11:5)
     LoadMemOffset         Target=14 BasePtr=3 OffsetBytes=8   (tco_consumed_record_list_tuple_result.ash:11:5)
     LoadConstInt          Target=15 Value=0   (tco_consumed_record_list_tuple_result.ash:11:5)
     CmpIntNe              Target=16 Left=13 Right=15   (tco_consumed_record_list_tuple_result.ash:11:5)
-    JumpIfFalse           CondTemp=16 Target=match_arm_cleanup_4   (tco_consumed_record_list_tuple_result.ash:11:5)
+    JumpIfFalse           CondTemp=16 Target=match_arm_cleanup_38   (tco_consumed_record_list_tuple_result.ash:11:5)
     GetAdtField           Target=17 Ptr=13 FieldIndex=0 Tagless=true   (tco_consumed_record_list_tuple_result.ash:11:5)
     StoreLocal            Slot=22 Source=17   (tco_consumed_record_list_tuple_result.ash:11:5)
     GetAdtField           Target=18 Ptr=13 FieldIndex=1 Tagless=true   (tco_consumed_record_list_tuple_result.ash:11:5)
@@ -167,327 +151,606 @@ function lambda_2  [ClosureHelper from total]
     StoreLocal            Slot=2 Source=29   (tco_consumed_record_list_tuple_result.ash:13:53)
     StoreLocal            Slot=3 Source=23   (tco_consumed_record_list_tuple_result.ash:13:53)
     StoreLocal            Slot=1 Source=28   (tco_consumed_record_list_tuple_result.ash:13:53)
-    LoadLocal             Target=82 Slot=11
-    JumpIfFalse           CondTemp=82 Target=rc_tco_drop_inactive_58
-    StoreLocal            Slot=35 Source=32
-  rcdrop_list_59:
-    LoadLocal             Target=83 Slot=35
-    LoadConstInt          Target=84 Value=0
-    CmpIntNe              Target=85 Left=83 Right=84
-    JumpIfFalse           CondTemp=85 Target=rcdrop_list_end_61
-    RcIsUnique            Target=86 SourceTemp=83
-    JumpIfFalse           CondTemp=86 Target=rcdrop_list_shared_60
-    LoadMemOffset         Target=87 BasePtr=83 OffsetBytes=0
-    LoadConstInt          Target=88 Value=0
-    CallKnown             Target=89 FuncLabel=__rcdrop_record_4 EnvTemp=88 ArgTemp=87
-    LoadMemOffset         Target=90 BasePtr=83 OffsetBytes=8
-    RcDrop                SourceTemp=83 TypeName=List RuntimeManaged=true
-    StoreLocal            Slot=35 Source=90
-    Jump                  Target=rcdrop_list_59
-  rcdrop_list_shared_60:
-    RcDrop                SourceTemp=83 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_61
-  rcdrop_list_end_61:
-  rc_tco_drop_inactive_58:
-    StoreLocal            Slot=36 Source=30
-  rcdrop_list_62:
-    LoadLocal             Target=91 Slot=36
-    LoadConstInt          Target=92 Value=0
-    CmpIntNe              Target=93 Left=91 Right=92
-    JumpIfFalse           CondTemp=93 Target=rcdrop_list_end_64
-    RcIsUnique            Target=94 SourceTemp=91
-    JumpIfFalse           CondTemp=94 Target=rcdrop_list_shared_63
-    LoadMemOffset         Target=95 BasePtr=91 OffsetBytes=0
-    LoadConstInt          Target=96 Value=0
-    CallKnown             Target=97 FuncLabel=__rcdrop_record_4 EnvTemp=96 ArgTemp=95
-    LoadMemOffset         Target=98 BasePtr=91 OffsetBytes=8
-    RcDrop                SourceTemp=91 TypeName=List RuntimeManaged=true
-    StoreLocal            Slot=36 Source=98
-    Jump                  Target=rcdrop_list_62
-  rcdrop_list_shared_63:
-    RcDrop                SourceTemp=91 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_64
-  rcdrop_list_end_64:
-    RestoreArenaState     CursorLocalSlot=4 EndLocalSlot=5 PreRestoreEndSlot=34
-    LoadConstInt          Target=99 Value=0
-    StoreLocal            Slot=7 Source=99
-    StoreLocal            Slot=8 Source=99
-    StoreLocal            Slot=9 Source=99
-    StoreLocal            Slot=10 Source=99
+    LoadLocal             Target=92 Slot=11
+    JumpIfFalse           CondTemp=92 Target=rc_tco_drop_inactive_105
+    StoreLocal            Slot=37 Source=32
+  rcdrop_list_106:
+    LoadLocal             Target=93 Slot=37
+    LoadConstInt          Target=94 Value=0
+    CmpIntNe              Target=95 Left=93 Right=94
+    JumpIfFalse           CondTemp=95 Target=rcdrop_list_end_108
+    RcIsUnique            Target=96 SourceTemp=93
+    JumpIfFalse           CondTemp=96 Target=rcdrop_list_shared_107
+    LoadMemOffset         Target=97 BasePtr=93 OffsetBytes=0
+    LoadConstInt          Target=98 Value=0
+    CallKnown             Target=99 FuncLabel=__rcdrop_record_3 EnvTemp=98 ArgTemp=97
+    LoadMemOffset         Target=100 BasePtr=93 OffsetBytes=8
+    RcDrop                SourceTemp=93 TypeName=List RuntimeManaged=true
+    StoreLocal            Slot=37 Source=100
+    Jump                  Target=rcdrop_list_106
+  rcdrop_list_shared_107:
+    RcDrop                SourceTemp=93 TypeName=List RuntimeManaged=true
+    Jump                  Target=rcdrop_list_end_108
+  rcdrop_list_end_108:
+  rc_tco_drop_inactive_105:
+    StoreLocal            Slot=38 Source=30
+  rcdrop_list_109:
+    LoadLocal             Target=101 Slot=38
+    LoadConstInt          Target=102 Value=0
+    CmpIntNe              Target=103 Left=101 Right=102
+    JumpIfFalse           CondTemp=103 Target=rcdrop_list_end_111
+    RcIsUnique            Target=104 SourceTemp=101
+    JumpIfFalse           CondTemp=104 Target=rcdrop_list_shared_110
+    LoadMemOffset         Target=105 BasePtr=101 OffsetBytes=0
+    LoadConstInt          Target=106 Value=0
+    CallKnown             Target=107 FuncLabel=__rcdrop_record_3 EnvTemp=106 ArgTemp=105
+    LoadMemOffset         Target=108 BasePtr=101 OffsetBytes=8
+    RcDrop                SourceTemp=101 TypeName=List RuntimeManaged=true
+    StoreLocal            Slot=38 Source=108
+    Jump                  Target=rcdrop_list_109
+  rcdrop_list_shared_110:
+    RcDrop                SourceTemp=101 TypeName=List RuntimeManaged=true
+    Jump                  Target=rcdrop_list_end_111
+  rcdrop_list_end_111:
+    RestoreArenaState     CursorLocalSlot=4 EndLocalSlot=5 PreRestoreEndSlot=36
+    LoadConstInt          Target=109 Value=0
+    StoreLocal            Slot=7 Source=109
+    StoreLocal            Slot=8 Source=109
+    StoreLocal            Slot=9 Source=109
+    StoreLocal            Slot=10 Source=109
     StoreLocal            Slot=2 Source=29
-    LoadConstInt          Target=100 Value=1
-    StoreLocal            Slot=11 Source=100
-    ReclaimArenaChunks    SavedEndSlot=5 PreRestoreEndSlot=34
+    LoadConstInt          Target=110 Value=1
+    StoreLocal            Slot=11 Source=110
+    ReclaimArenaChunks    SavedEndSlot=5 PreRestoreEndSlot=36
     RestoreStackPointer   Slot=14   (tco_consumed_record_list_tuple_result.ash:13:53)
     Jump                  Target=lambda_2_body   (tco_consumed_record_list_tuple_result.ash:13:53)
     LoadConstInt          Target=35 Value=0   (tco_consumed_record_list_tuple_result.ash:13:53)
     StoreLocal            Slot=15 Source=35   (tco_consumed_record_list_tuple_result.ash:11:5)
     RestoreArenaState     CursorLocalSlot=20 EndLocalSlot=21 PreRestoreEndSlot=25
     ReclaimArenaChunks    SavedEndSlot=21 PreRestoreEndSlot=25
-    Jump                  Target=match_end_0   (tco_consumed_record_list_tuple_result.ash:11:5)
-  match_arm_cleanup_4:
+    Jump                  Target=match_end_34   (tco_consumed_record_list_tuple_result.ash:11:5)
+  match_arm_cleanup_38:
     RestoreArenaState     CursorLocalSlot=20 EndLocalSlot=21 PreRestoreEndSlot=26
     ReclaimArenaChunks    SavedEndSlot=21 PreRestoreEndSlot=26
-    Jump                  Target=match_none_1   (tco_consumed_record_list_tuple_result.ash:11:5)
-  match_none_1:
+    Jump                  Target=match_none_35   (tco_consumed_record_list_tuple_result.ash:11:5)
+  match_none_35:
     LoadConstInt          Target=38 Value=0   (tco_consumed_record_list_tuple_result.ash:11:5)
     StoreLocal            Slot=15 Source=38   (tco_consumed_record_list_tuple_result.ash:11:5)
-  match_end_0:
+  match_end_34:
     LoadLocal             Target=39 Slot=15   (tco_consumed_record_list_tuple_result.ash:11:5)
-    LoadLocal             Target=64 Slot=2   (tco_consumed_record_list_tuple_result.ash:10:1)
-    LoadLocal             Target=65 Slot=11   (tco_consumed_record_list_tuple_result.ash:10:1)
-    JumpIfFalse           CondTemp=65 Target=rc_tco_exit_drop_inactive_17   (tco_consumed_record_list_tuple_result.ash:10:1)
-    StoreLocal            Slot=32 Source=64   (tco_consumed_record_list_tuple_result.ash:10:1)
-  rcdrop_list_18:
-    LoadLocal             Target=66 Slot=32   (tco_consumed_record_list_tuple_result.ash:10:1)
-    LoadConstInt          Target=67 Value=0   (tco_consumed_record_list_tuple_result.ash:10:1)
-    CmpIntNe              Target=68 Left=66 Right=67   (tco_consumed_record_list_tuple_result.ash:10:1)
-    JumpIfFalse           CondTemp=68 Target=rcdrop_list_end_20   (tco_consumed_record_list_tuple_result.ash:10:1)
-    RcIsUnique            Target=69 SourceTemp=66
-    JumpIfFalse           CondTemp=69 Target=rcdrop_list_shared_19   (tco_consumed_record_list_tuple_result.ash:10:1)
-    LoadMemOffset         Target=70 BasePtr=66 OffsetBytes=0   (tco_consumed_record_list_tuple_result.ash:10:1)
-    LoadConstInt          Target=71 Value=0   (tco_consumed_record_list_tuple_result.ash:10:1)
-    CallKnown             Target=72 FuncLabel=__rcdrop_record_4 EnvTemp=71 ArgTemp=70   (tco_consumed_record_list_tuple_result.ash:10:1)
-    LoadMemOffset         Target=73 BasePtr=66 OffsetBytes=8   (tco_consumed_record_list_tuple_result.ash:10:1)
-    RcDrop                SourceTemp=66 TypeName=List RuntimeManaged=true
-    StoreLocal            Slot=32 Source=73   (tco_consumed_record_list_tuple_result.ash:10:1)
-    Jump                  Target=rcdrop_list_18   (tco_consumed_record_list_tuple_result.ash:10:1)
-  rcdrop_list_shared_19:
-    RcDrop                SourceTemp=66 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_20   (tco_consumed_record_list_tuple_result.ash:10:1)
-  rcdrop_list_end_20:
-  rc_tco_exit_drop_inactive_17:
-    LoadArgumentOwnership Target=74   (tco_consumed_record_list_tuple_result.ash:10:1)
-    LoadConstInt          Target=75 Value=1   (tco_consumed_record_list_tuple_result.ash:10:1)
-    ShrInt                Target=76 Left=74 Right=75   (tco_consumed_record_list_tuple_result.ash:10:1)
-    AndInt                Target=77 Left=76 Right=75   (tco_consumed_record_list_tuple_result.ash:10:1)
-    JumpIfFalse           CondTemp=77 Target=rc_result_owned_22   (tco_consumed_record_list_tuple_result.ash:10:1)
-    Alloc                 Target=78 SizeBytes=16   (tco_consumed_record_list_tuple_result.ash:10:1)
-    LoadMemOffset         Target=79 BasePtr=39 OffsetBytes=0   (tco_consumed_record_list_tuple_result.ash:10:1)
-    StoreMemOffset        BasePtr=78 OffsetBytes=0 Source=79   (tco_consumed_record_list_tuple_result.ash:10:1)
-    LoadMemOffset         Target=80 BasePtr=39 OffsetBytes=8   (tco_consumed_record_list_tuple_result.ash:10:1)
-    StoreMemOffset        BasePtr=78 OffsetBytes=8 Source=80   (tco_consumed_record_list_tuple_result.ash:10:1)
-    RcDrop                SourceTemp=39 TypeName=Tuple RuntimeManaged=true
-    StoreLocal            Slot=33 Source=78   (tco_consumed_record_list_tuple_result.ash:10:1)
-    Jump                  Target=rc_result_done_23   (tco_consumed_record_list_tuple_result.ash:10:1)
-  rc_result_owned_22:
-    StoreLocal            Slot=33 Source=39   (tco_consumed_record_list_tuple_result.ash:10:1)
-  rc_result_done_23:
-    LoadLocal             Target=81 Slot=33   (tco_consumed_record_list_tuple_result.ash:10:1)
-    Return                Source=81   (tco_consumed_record_list_tuple_result.ash:10:1)
+    IsReferenceCounted    Target=68 SourceTemp=39
+    JumpIfFalse           CondTemp=68 Target=rc_representation_copy_49   (tco_consumed_record_list_tuple_result.ash:10:1)
+    RcDup                 Target=69 SourceTemp=39 RuntimeManaged=true
+    StoreLocal            Slot=33 Source=69   (tco_consumed_record_list_tuple_result.ash:10:1)
+    Jump                  Target=rc_representation_done_50   (tco_consumed_record_list_tuple_result.ash:10:1)
+  rc_representation_copy_49:
+    Alloc                 Target=70 SizeBytes=16 RuntimeManaged=true   (tco_consumed_record_list_tuple_result.ash:10:1)
+    LoadMemOffset         Target=71 BasePtr=39 OffsetBytes=0   (tco_consumed_record_list_tuple_result.ash:10:1)
+    StoreMemOffset        BasePtr=70 OffsetBytes=0 Source=71   (tco_consumed_record_list_tuple_result.ash:10:1)
+    LoadMemOffset         Target=72 BasePtr=39 OffsetBytes=8   (tco_consumed_record_list_tuple_result.ash:10:1)
+    StoreMemOffset        BasePtr=70 OffsetBytes=8 Source=72   (tco_consumed_record_list_tuple_result.ash:10:1)
+    StoreLocal            Slot=33 Source=70   (tco_consumed_record_list_tuple_result.ash:10:1)
+  rc_representation_done_50:
+    LoadLocal             Target=73 Slot=33   (tco_consumed_record_list_tuple_result.ash:10:1)
+    LoadLocal             Target=74 Slot=2   (tco_consumed_record_list_tuple_result.ash:10:1)
+    LoadLocal             Target=75 Slot=11   (tco_consumed_record_list_tuple_result.ash:10:1)
+    JumpIfFalse           CondTemp=75 Target=rc_tco_exit_drop_inactive_51   (tco_consumed_record_list_tuple_result.ash:10:1)
+    StoreLocal            Slot=34 Source=74   (tco_consumed_record_list_tuple_result.ash:10:1)
+  rcdrop_list_52:
+    LoadLocal             Target=76 Slot=34   (tco_consumed_record_list_tuple_result.ash:10:1)
+    LoadConstInt          Target=77 Value=0   (tco_consumed_record_list_tuple_result.ash:10:1)
+    CmpIntNe              Target=78 Left=76 Right=77   (tco_consumed_record_list_tuple_result.ash:10:1)
+    JumpIfFalse           CondTemp=78 Target=rcdrop_list_end_54   (tco_consumed_record_list_tuple_result.ash:10:1)
+    RcIsUnique            Target=79 SourceTemp=76
+    JumpIfFalse           CondTemp=79 Target=rcdrop_list_shared_53   (tco_consumed_record_list_tuple_result.ash:10:1)
+    LoadMemOffset         Target=80 BasePtr=76 OffsetBytes=0   (tco_consumed_record_list_tuple_result.ash:10:1)
+    LoadConstInt          Target=81 Value=0   (tco_consumed_record_list_tuple_result.ash:10:1)
+    CallKnown             Target=82 FuncLabel=__rcdrop_record_3 EnvTemp=81 ArgTemp=80   (tco_consumed_record_list_tuple_result.ash:10:1)
+    LoadMemOffset         Target=83 BasePtr=76 OffsetBytes=8   (tco_consumed_record_list_tuple_result.ash:10:1)
+    RcDrop                SourceTemp=76 TypeName=List RuntimeManaged=true
+    StoreLocal            Slot=34 Source=83   (tco_consumed_record_list_tuple_result.ash:10:1)
+    Jump                  Target=rcdrop_list_52   (tco_consumed_record_list_tuple_result.ash:10:1)
+  rcdrop_list_shared_53:
+    RcDrop                SourceTemp=76 TypeName=List RuntimeManaged=true
+    Jump                  Target=rcdrop_list_end_54   (tco_consumed_record_list_tuple_result.ash:10:1)
+  rcdrop_list_end_54:
+  rc_tco_exit_drop_inactive_51:
+    LoadArgumentOwnership Target=84   (tco_consumed_record_list_tuple_result.ash:10:1)
+    LoadConstInt          Target=85 Value=1   (tco_consumed_record_list_tuple_result.ash:10:1)
+    ShrInt                Target=86 Left=84 Right=85   (tco_consumed_record_list_tuple_result.ash:10:1)
+    AndInt                Target=87 Left=86 Right=85   (tco_consumed_record_list_tuple_result.ash:10:1)
+    JumpIfFalse           CondTemp=87 Target=rc_result_owned_56   (tco_consumed_record_list_tuple_result.ash:10:1)
+    Alloc                 Target=88 SizeBytes=16   (tco_consumed_record_list_tuple_result.ash:10:1)
+    LoadMemOffset         Target=89 BasePtr=73 OffsetBytes=0   (tco_consumed_record_list_tuple_result.ash:10:1)
+    StoreMemOffset        BasePtr=88 OffsetBytes=0 Source=89   (tco_consumed_record_list_tuple_result.ash:10:1)
+    LoadMemOffset         Target=90 BasePtr=73 OffsetBytes=8   (tco_consumed_record_list_tuple_result.ash:10:1)
+    StoreMemOffset        BasePtr=88 OffsetBytes=8 Source=90   (tco_consumed_record_list_tuple_result.ash:10:1)
+    RcDrop                SourceTemp=73 TypeName=Tuple RuntimeManaged=true
+    StoreLocal            Slot=35 Source=88   (tco_consumed_record_list_tuple_result.ash:10:1)
+    Jump                  Target=rc_result_done_57   (tco_consumed_record_list_tuple_result.ash:10:1)
+  rc_result_owned_56:
+    StoreLocal            Slot=35 Source=73   (tco_consumed_record_list_tuple_result.ash:10:1)
+  rc_result_done_57:
+    LoadLocal             Target=91 Slot=35   (tco_consumed_record_list_tuple_result.ash:10:1)
+    Return                Source=91   (tco_consumed_record_list_tuple_result.ash:10:1)
 
-function __rc_cdrop_5  [RuntimeManagedClosureDropper]
+function __rc_cdrop_4  [RuntimeManagedClosureDropper]
   locals=3 temps=11
     LoadLocal             Target=0 Slot=1   (tco_consumed_record_list_tuple_result.ash:10:1)
     LoadMemOffset         Target=1 BasePtr=0 OffsetBytes=0   (tco_consumed_record_list_tuple_result.ash:10:1)
     StoreLocal            Slot=2 Source=1   (tco_consumed_record_list_tuple_result.ash:10:1)
-  rcdrop_list_25:
+  rcdrop_list_59:
     LoadLocal             Target=2 Slot=2   (tco_consumed_record_list_tuple_result.ash:10:1)
     LoadConstInt          Target=3 Value=0   (tco_consumed_record_list_tuple_result.ash:10:1)
     CmpIntNe              Target=4 Left=2 Right=3   (tco_consumed_record_list_tuple_result.ash:10:1)
-    JumpIfFalse           CondTemp=4 Target=rcdrop_list_end_27   (tco_consumed_record_list_tuple_result.ash:10:1)
+    JumpIfFalse           CondTemp=4 Target=rcdrop_list_end_61   (tco_consumed_record_list_tuple_result.ash:10:1)
     RcIsUnique            Target=5 SourceTemp=2
-    JumpIfFalse           CondTemp=5 Target=rcdrop_list_shared_26   (tco_consumed_record_list_tuple_result.ash:10:1)
+    JumpIfFalse           CondTemp=5 Target=rcdrop_list_shared_60   (tco_consumed_record_list_tuple_result.ash:10:1)
     LoadMemOffset         Target=6 BasePtr=2 OffsetBytes=0   (tco_consumed_record_list_tuple_result.ash:10:1)
     LoadConstInt          Target=7 Value=0   (tco_consumed_record_list_tuple_result.ash:10:1)
-    CallKnown             Target=8 FuncLabel=__rcdrop_record_4 EnvTemp=7 ArgTemp=6   (tco_consumed_record_list_tuple_result.ash:10:1)
+    CallKnown             Target=8 FuncLabel=__rcdrop_record_3 EnvTemp=7 ArgTemp=6   (tco_consumed_record_list_tuple_result.ash:10:1)
     LoadMemOffset         Target=9 BasePtr=2 OffsetBytes=8   (tco_consumed_record_list_tuple_result.ash:10:1)
     RcDrop                SourceTemp=2 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=2 Source=9   (tco_consumed_record_list_tuple_result.ash:10:1)
-    Jump                  Target=rcdrop_list_25   (tco_consumed_record_list_tuple_result.ash:10:1)
-  rcdrop_list_shared_26:
+    Jump                  Target=rcdrop_list_59   (tco_consumed_record_list_tuple_result.ash:10:1)
+  rcdrop_list_shared_60:
     RcDrop                SourceTemp=2 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_27   (tco_consumed_record_list_tuple_result.ash:10:1)
-  rcdrop_list_end_27:
+    Jump                  Target=rcdrop_list_end_61   (tco_consumed_record_list_tuple_result.ash:10:1)
+  rcdrop_list_end_61:
     LoadConstInt          Target=10 Value=0   (tco_consumed_record_list_tuple_result.ash:10:1)
     Return                Source=10   (tco_consumed_record_list_tuple_result.ash:10:1)
 
 function lambda_2$env_normalize  [ClosureEnvironmentNormalizer from total]
-  locals=8 temps=33
+  locals=9 temps=37
     LoadLocal             Target=0 Slot=0   (tco_consumed_record_list_tuple_result.ash:10:1)
     LoadLocal             Target=1 Slot=1   (tco_consumed_record_list_tuple_result.ash:10:1)
     LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (tco_consumed_record_list_tuple_result.ash:10:1)
     IsReferenceCounted    Target=3 SourceTemp=2
-    JumpIfFalse           CondTemp=3 Target=rc_representation_copy_28   (tco_consumed_record_list_tuple_result.ash:10:1)
+    JumpIfFalse           CondTemp=3 Target=rc_representation_copy_62   (tco_consumed_record_list_tuple_result.ash:10:1)
     RcDup                 Target=4 SourceTemp=2 RuntimeManaged=true
     StoreLocal            Slot=2 Source=4   (tco_consumed_record_list_tuple_result.ash:10:1)
-    Jump                  Target=rc_representation_done_29   (tco_consumed_record_list_tuple_result.ash:10:1)
-  rc_representation_copy_28:
+    Jump                  Target=rc_representation_done_63   (tco_consumed_record_list_tuple_result.ash:10:1)
+  rc_representation_copy_62:
     IsReferenceCounted    Target=6 SourceTemp=2
-    JumpIfFalse           CondTemp=6 Target=rc_representation_copy_30   (tco_consumed_record_list_tuple_result.ash:10:1)
+    JumpIfFalse           CondTemp=6 Target=rc_representation_copy_64   (tco_consumed_record_list_tuple_result.ash:10:1)
     RcDup                 Target=7 SourceTemp=2 RuntimeManaged=true
     StoreLocal            Slot=3 Source=7   (tco_consumed_record_list_tuple_result.ash:10:1)
-    Jump                  Target=rc_representation_done_31   (tco_consumed_record_list_tuple_result.ash:10:1)
-  rc_representation_copy_30:
+    Jump                  Target=rc_representation_done_65   (tco_consumed_record_list_tuple_result.ash:10:1)
+  rc_representation_copy_64:
     LoadConstInt          Target=8 Value=0   (tco_consumed_record_list_tuple_result.ash:10:1)
     StoreLocal            Slot=4 Source=2   (tco_consumed_record_list_tuple_result.ash:10:1)
     StoreLocal            Slot=5 Source=8   (tco_consumed_record_list_tuple_result.ash:10:1)
     StoreLocal            Slot=6 Source=8   (tco_consumed_record_list_tuple_result.ash:10:1)
-  rc_normalize_list_32:
+  rc_normalize_list_66:
     LoadLocal             Target=9 Slot=4   (tco_consumed_record_list_tuple_result.ash:10:1)
     CmpIntNe              Target=10 Left=9 Right=8   (tco_consumed_record_list_tuple_result.ash:10:1)
-    JumpIfFalse           CondTemp=10 Target=rc_normalize_list_end_33   (tco_consumed_record_list_tuple_result.ash:10:1)
+    JumpIfFalse           CondTemp=10 Target=rc_normalize_list_end_67   (tco_consumed_record_list_tuple_result.ash:10:1)
     IsReferenceCounted    Target=11 SourceTemp=9
-    JumpIfFalse           CondTemp=11 Target=rc_normalize_list_cell_34   (tco_consumed_record_list_tuple_result.ash:10:1)
+    JumpIfFalse           CondTemp=11 Target=rc_normalize_list_cell_68   (tco_consumed_record_list_tuple_result.ash:10:1)
     RcDup                 Target=12 SourceTemp=9 RuntimeManaged=true
     LoadLocal             Target=13 Slot=5   (tco_consumed_record_list_tuple_result.ash:10:1)
     CmpIntNe              Target=14 Left=13 Right=8   (tco_consumed_record_list_tuple_result.ash:10:1)
-    JumpIfFalse           CondTemp=14 Target=rc_normalize_list_first_35   (tco_consumed_record_list_tuple_result.ash:10:1)
+    JumpIfFalse           CondTemp=14 Target=rc_normalize_list_first_69   (tco_consumed_record_list_tuple_result.ash:10:1)
     LoadLocal             Target=15 Slot=6   (tco_consumed_record_list_tuple_result.ash:10:1)
     StoreMemOffset        BasePtr=15 OffsetBytes=8 Source=12   (tco_consumed_record_list_tuple_result.ash:10:1)
-    Jump                  Target=rc_normalize_list_linked_36   (tco_consumed_record_list_tuple_result.ash:10:1)
-  rc_normalize_list_first_35:
+    Jump                  Target=rc_normalize_list_linked_70   (tco_consumed_record_list_tuple_result.ash:10:1)
+  rc_normalize_list_first_69:
     StoreLocal            Slot=5 Source=12   (tco_consumed_record_list_tuple_result.ash:10:1)
-  rc_normalize_list_linked_36:
+  rc_normalize_list_linked_70:
     StoreLocal            Slot=6 Source=12   (tco_consumed_record_list_tuple_result.ash:10:1)
-    Jump                  Target=rc_normalize_list_end_33   (tco_consumed_record_list_tuple_result.ash:10:1)
-  rc_normalize_list_cell_34:
+    Jump                  Target=rc_normalize_list_end_67   (tco_consumed_record_list_tuple_result.ash:10:1)
+  rc_normalize_list_cell_68:
     LoadMemOffset         Target=16 BasePtr=9 OffsetBytes=0   (tco_consumed_record_list_tuple_result.ash:10:1)
     LoadMemOffset         Target=17 BasePtr=9 OffsetBytes=8   (tco_consumed_record_list_tuple_result.ash:10:1)
     IsReferenceCounted    Target=18 SourceTemp=16
-    JumpIfFalse           CondTemp=18 Target=rc_representation_copy_37   (tco_consumed_record_list_tuple_result.ash:10:1)
+    JumpIfFalse           CondTemp=18 Target=rc_representation_copy_71   (tco_consumed_record_list_tuple_result.ash:10:1)
     RcDup                 Target=19 SourceTemp=16 RuntimeManaged=true
     StoreLocal            Slot=7 Source=19   (tco_consumed_record_list_tuple_result.ash:10:1)
-    Jump                  Target=rc_representation_done_38   (tco_consumed_record_list_tuple_result.ash:10:1)
-  rc_representation_copy_37:
-    LoadConstInt          Target=21 Value=0   (tco_consumed_record_list_tuple_result.ash:10:1)
-    CallKnown             Target=22 FuncLabel=__rcnorm_3 EnvTemp=21 ArgTemp=16   (tco_consumed_record_list_tuple_result.ash:10:1)
-    StoreLocal            Slot=7 Source=22   (tco_consumed_record_list_tuple_result.ash:10:1)
-  rc_representation_done_38:
-    LoadLocal             Target=23 Slot=7   (tco_consumed_record_list_tuple_result.ash:10:1)
-    Alloc                 Target=24 SizeBytes=16 RuntimeManaged=true   (tco_consumed_record_list_tuple_result.ash:10:1)
-    StoreMemOffset        BasePtr=24 OffsetBytes=0 Source=23   (tco_consumed_record_list_tuple_result.ash:10:1)
-    StoreMemOffset        BasePtr=24 OffsetBytes=8 Source=8   (tco_consumed_record_list_tuple_result.ash:10:1)
-    LoadLocal             Target=25 Slot=5   (tco_consumed_record_list_tuple_result.ash:10:1)
-    CmpIntNe              Target=26 Left=25 Right=8   (tco_consumed_record_list_tuple_result.ash:10:1)
-    JumpIfFalse           CondTemp=26 Target=rc_normalize_list_first_39   (tco_consumed_record_list_tuple_result.ash:10:1)
-    LoadLocal             Target=27 Slot=6   (tco_consumed_record_list_tuple_result.ash:10:1)
-    StoreMemOffset        BasePtr=27 OffsetBytes=8 Source=24   (tco_consumed_record_list_tuple_result.ash:10:1)
-    Jump                  Target=rc_normalize_list_linked_40   (tco_consumed_record_list_tuple_result.ash:10:1)
-  rc_normalize_list_first_39:
-    StoreLocal            Slot=5 Source=24   (tco_consumed_record_list_tuple_result.ash:10:1)
-  rc_normalize_list_linked_40:
-    StoreLocal            Slot=6 Source=24   (tco_consumed_record_list_tuple_result.ash:10:1)
+    Jump                  Target=rc_representation_done_72   (tco_consumed_record_list_tuple_result.ash:10:1)
+  rc_representation_copy_71:
+    CopyOutArena          DestTemp=21 SrcTemp=16 StaticSizeBytes=16 RuntimeManaged=true Purpose=RcNormalization
+    GetAdtField           Target=22 Ptr=16 FieldIndex=1 Tagless=true   (tco_consumed_record_list_tuple_result.ash:10:1)
+    IsReferenceCounted    Target=23 SourceTemp=22
+    JumpIfFalse           CondTemp=23 Target=rc_representation_copy_73   (tco_consumed_record_list_tuple_result.ash:10:1)
+    RcDup                 Target=24 SourceTemp=22 RuntimeManaged=true
+    StoreLocal            Slot=8 Source=24   (tco_consumed_record_list_tuple_result.ash:10:1)
+    Jump                  Target=rc_representation_done_74   (tco_consumed_record_list_tuple_result.ash:10:1)
+  rc_representation_copy_73:
+    CopyOutArena          DestTemp=25 SrcTemp=22 RuntimeManaged=true Purpose=RcNormalization
+    StoreLocal            Slot=8 Source=25   (tco_consumed_record_list_tuple_result.ash:10:1)
+  rc_representation_done_74:
+    LoadLocal             Target=26 Slot=8   (tco_consumed_record_list_tuple_result.ash:10:1)
+    SetAdtField           Ptr=21 FieldIndex=1 Source=26 Tagless=true   (tco_consumed_record_list_tuple_result.ash:10:1)
+    StoreLocal            Slot=7 Source=21   (tco_consumed_record_list_tuple_result.ash:10:1)
+  rc_representation_done_72:
+    LoadLocal             Target=27 Slot=7   (tco_consumed_record_list_tuple_result.ash:10:1)
+    Alloc                 Target=28 SizeBytes=16 RuntimeManaged=true   (tco_consumed_record_list_tuple_result.ash:10:1)
+    StoreMemOffset        BasePtr=28 OffsetBytes=0 Source=27   (tco_consumed_record_list_tuple_result.ash:10:1)
+    StoreMemOffset        BasePtr=28 OffsetBytes=8 Source=8   (tco_consumed_record_list_tuple_result.ash:10:1)
+    LoadLocal             Target=29 Slot=5   (tco_consumed_record_list_tuple_result.ash:10:1)
+    CmpIntNe              Target=30 Left=29 Right=8   (tco_consumed_record_list_tuple_result.ash:10:1)
+    JumpIfFalse           CondTemp=30 Target=rc_normalize_list_first_75   (tco_consumed_record_list_tuple_result.ash:10:1)
+    LoadLocal             Target=31 Slot=6   (tco_consumed_record_list_tuple_result.ash:10:1)
+    StoreMemOffset        BasePtr=31 OffsetBytes=8 Source=28   (tco_consumed_record_list_tuple_result.ash:10:1)
+    Jump                  Target=rc_normalize_list_linked_76   (tco_consumed_record_list_tuple_result.ash:10:1)
+  rc_normalize_list_first_75:
+    StoreLocal            Slot=5 Source=28   (tco_consumed_record_list_tuple_result.ash:10:1)
+  rc_normalize_list_linked_76:
+    StoreLocal            Slot=6 Source=28   (tco_consumed_record_list_tuple_result.ash:10:1)
     StoreLocal            Slot=4 Source=17   (tco_consumed_record_list_tuple_result.ash:10:1)
-    Jump                  Target=rc_normalize_list_32   (tco_consumed_record_list_tuple_result.ash:10:1)
-  rc_normalize_list_end_33:
-    LoadLocal             Target=28 Slot=5   (tco_consumed_record_list_tuple_result.ash:10:1)
-    StoreLocal            Slot=3 Source=28   (tco_consumed_record_list_tuple_result.ash:10:1)
-  rc_representation_done_31:
-    LoadLocal             Target=29 Slot=3   (tco_consumed_record_list_tuple_result.ash:10:1)
-    StoreLocal            Slot=2 Source=29   (tco_consumed_record_list_tuple_result.ash:10:1)
-  rc_representation_done_29:
-    LoadLocal             Target=30 Slot=2   (tco_consumed_record_list_tuple_result.ash:10:1)
-    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=30   (tco_consumed_record_list_tuple_result.ash:10:1)
-    LoadMemOffset         Target=31 BasePtr=0 OffsetBytes=8   (tco_consumed_record_list_tuple_result.ash:10:1)
-    StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=31   (tco_consumed_record_list_tuple_result.ash:10:1)
-    LoadFuncAddr          Target=32 FuncLabel=__rc_cdrop_5   (tco_consumed_record_list_tuple_result.ash:10:1)
-    Return                Source=32   (tco_consumed_record_list_tuple_result.ash:10:1)
+    Jump                  Target=rc_normalize_list_66   (tco_consumed_record_list_tuple_result.ash:10:1)
+  rc_normalize_list_end_67:
+    LoadLocal             Target=32 Slot=5   (tco_consumed_record_list_tuple_result.ash:10:1)
+    StoreLocal            Slot=3 Source=32   (tco_consumed_record_list_tuple_result.ash:10:1)
+  rc_representation_done_65:
+    LoadLocal             Target=33 Slot=3   (tco_consumed_record_list_tuple_result.ash:10:1)
+    StoreLocal            Slot=2 Source=33   (tco_consumed_record_list_tuple_result.ash:10:1)
+  rc_representation_done_63:
+    LoadLocal             Target=34 Slot=2   (tco_consumed_record_list_tuple_result.ash:10:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=34   (tco_consumed_record_list_tuple_result.ash:10:1)
+    LoadMemOffset         Target=35 BasePtr=0 OffsetBytes=8   (tco_consumed_record_list_tuple_result.ash:10:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=35   (tco_consumed_record_list_tuple_result.ash:10:1)
+    LoadFuncAddr          Target=36 FuncLabel=__rc_cdrop_4   (tco_consumed_record_list_tuple_result.ash:10:1)
+    Return                Source=36   (tco_consumed_record_list_tuple_result.ash:10:1)
 
 function lambda_1  [ClosureHelper from total]
-  locals=2 temps=5
-    Alloc                 Target=0 SizeBytes=16   (tco_consumed_record_list_tuple_result.ash:10:1)
+  locals=11 temps=61
+    Alloc                 Target=0 SizeBytes=16 RuntimeManaged=true   (tco_consumed_record_list_tuple_result.ash:10:1)
     LoadEnv               Target=1 Index=0   (tco_consumed_record_list_tuple_result.ash:10:1)
-    StoreMemOffset        BasePtr=0 OffsetBytes=0 Source=1   (tco_consumed_record_list_tuple_result.ash:10:1)
-    LoadLocal             Target=2 Slot=1   (tco_consumed_record_list_tuple_result.ash:10:1)
-    StoreMemOffset        BasePtr=0 OffsetBytes=8 Source=2   (tco_consumed_record_list_tuple_result.ash:10:1)
-    MakeClosure           Target=4 FuncLabel=lambda_2 EnvPtrTemp=0 EnvSizeBytes=16 ReturnsRuntimeManaged=true   (tco_consumed_record_list_tuple_result.ash:10:1)
-    Return                Source=4   (tco_consumed_record_list_tuple_result.ash:10:1)
+    IsReferenceCounted    Target=2 SourceTemp=1
+    JumpIfFalse           CondTemp=2 Target=rc_representation_copy_17   (tco_consumed_record_list_tuple_result.ash:10:1)
+    RcDup                 Target=3 SourceTemp=1 RuntimeManaged=true
+    StoreLocal            Slot=2 Source=3   (tco_consumed_record_list_tuple_result.ash:10:1)
+    Jump                  Target=rc_representation_done_18   (tco_consumed_record_list_tuple_result.ash:10:1)
+  rc_representation_copy_17:
+    IsReferenceCounted    Target=5 SourceTemp=1
+    JumpIfFalse           CondTemp=5 Target=rc_representation_copy_19   (tco_consumed_record_list_tuple_result.ash:10:1)
+    RcDup                 Target=6 SourceTemp=1 RuntimeManaged=true
+    StoreLocal            Slot=3 Source=6   (tco_consumed_record_list_tuple_result.ash:10:1)
+    Jump                  Target=rc_representation_done_20   (tco_consumed_record_list_tuple_result.ash:10:1)
+  rc_representation_copy_19:
+    LoadConstInt          Target=7 Value=0   (tco_consumed_record_list_tuple_result.ash:10:1)
+    StoreLocal            Slot=4 Source=1   (tco_consumed_record_list_tuple_result.ash:10:1)
+    StoreLocal            Slot=5 Source=7   (tco_consumed_record_list_tuple_result.ash:10:1)
+    StoreLocal            Slot=6 Source=7   (tco_consumed_record_list_tuple_result.ash:10:1)
+  rc_normalize_list_21:
+    LoadLocal             Target=8 Slot=4   (tco_consumed_record_list_tuple_result.ash:10:1)
+    CmpIntNe              Target=9 Left=8 Right=7   (tco_consumed_record_list_tuple_result.ash:10:1)
+    JumpIfFalse           CondTemp=9 Target=rc_normalize_list_end_22   (tco_consumed_record_list_tuple_result.ash:10:1)
+    IsReferenceCounted    Target=10 SourceTemp=8
+    JumpIfFalse           CondTemp=10 Target=rc_normalize_list_cell_23   (tco_consumed_record_list_tuple_result.ash:10:1)
+    RcDup                 Target=11 SourceTemp=8 RuntimeManaged=true
+    LoadLocal             Target=12 Slot=5   (tco_consumed_record_list_tuple_result.ash:10:1)
+    CmpIntNe              Target=13 Left=12 Right=7   (tco_consumed_record_list_tuple_result.ash:10:1)
+    JumpIfFalse           CondTemp=13 Target=rc_normalize_list_first_24   (tco_consumed_record_list_tuple_result.ash:10:1)
+    LoadLocal             Target=14 Slot=6   (tco_consumed_record_list_tuple_result.ash:10:1)
+    StoreMemOffset        BasePtr=14 OffsetBytes=8 Source=11   (tco_consumed_record_list_tuple_result.ash:10:1)
+    Jump                  Target=rc_normalize_list_linked_25   (tco_consumed_record_list_tuple_result.ash:10:1)
+  rc_normalize_list_first_24:
+    StoreLocal            Slot=5 Source=11   (tco_consumed_record_list_tuple_result.ash:10:1)
+  rc_normalize_list_linked_25:
+    StoreLocal            Slot=6 Source=11   (tco_consumed_record_list_tuple_result.ash:10:1)
+    Jump                  Target=rc_normalize_list_end_22   (tco_consumed_record_list_tuple_result.ash:10:1)
+  rc_normalize_list_cell_23:
+    LoadMemOffset         Target=15 BasePtr=8 OffsetBytes=0   (tco_consumed_record_list_tuple_result.ash:10:1)
+    LoadMemOffset         Target=16 BasePtr=8 OffsetBytes=8   (tco_consumed_record_list_tuple_result.ash:10:1)
+    IsReferenceCounted    Target=17 SourceTemp=15
+    JumpIfFalse           CondTemp=17 Target=rc_representation_copy_26   (tco_consumed_record_list_tuple_result.ash:10:1)
+    RcDup                 Target=18 SourceTemp=15 RuntimeManaged=true
+    StoreLocal            Slot=7 Source=18   (tco_consumed_record_list_tuple_result.ash:10:1)
+    Jump                  Target=rc_representation_done_27   (tco_consumed_record_list_tuple_result.ash:10:1)
+  rc_representation_copy_26:
+    CopyOutArena          DestTemp=20 SrcTemp=15 StaticSizeBytes=16 RuntimeManaged=true Purpose=RcNormalization
+    GetAdtField           Target=21 Ptr=15 FieldIndex=1 Tagless=true   (tco_consumed_record_list_tuple_result.ash:10:1)
+    IsReferenceCounted    Target=22 SourceTemp=21
+    JumpIfFalse           CondTemp=22 Target=rc_representation_copy_28   (tco_consumed_record_list_tuple_result.ash:10:1)
+    RcDup                 Target=23 SourceTemp=21 RuntimeManaged=true
+    StoreLocal            Slot=8 Source=23   (tco_consumed_record_list_tuple_result.ash:10:1)
+    Jump                  Target=rc_representation_done_29   (tco_consumed_record_list_tuple_result.ash:10:1)
+  rc_representation_copy_28:
+    CopyOutArena          DestTemp=24 SrcTemp=21 RuntimeManaged=true Purpose=RcNormalization
+    StoreLocal            Slot=8 Source=24   (tco_consumed_record_list_tuple_result.ash:10:1)
+  rc_representation_done_29:
+    LoadLocal             Target=25 Slot=8   (tco_consumed_record_list_tuple_result.ash:10:1)
+    SetAdtField           Ptr=20 FieldIndex=1 Source=25 Tagless=true   (tco_consumed_record_list_tuple_result.ash:10:1)
+    StoreLocal            Slot=7 Source=20   (tco_consumed_record_list_tuple_result.ash:10:1)
+  rc_representation_done_27:
+    LoadLocal             Target=26 Slot=7   (tco_consumed_record_list_tuple_result.ash:10:1)
+    Alloc                 Target=27 SizeBytes=16 RuntimeManaged=true   (tco_consumed_record_list_tuple_result.ash:10:1)
+    StoreMemOffset        BasePtr=27 OffsetBytes=0 Source=26   (tco_consumed_record_list_tuple_result.ash:10:1)
+    StoreMemOffset        BasePtr=27 OffsetBytes=8 Source=7   (tco_consumed_record_list_tuple_result.ash:10:1)
+    LoadLocal             Target=28 Slot=5   (tco_consumed_record_list_tuple_result.ash:10:1)
+    CmpIntNe              Target=29 Left=28 Right=7   (tco_consumed_record_list_tuple_result.ash:10:1)
+    JumpIfFalse           CondTemp=29 Target=rc_normalize_list_first_30   (tco_consumed_record_list_tuple_result.ash:10:1)
+    LoadLocal             Target=30 Slot=6   (tco_consumed_record_list_tuple_result.ash:10:1)
+    StoreMemOffset        BasePtr=30 OffsetBytes=8 Source=27   (tco_consumed_record_list_tuple_result.ash:10:1)
+    Jump                  Target=rc_normalize_list_linked_31   (tco_consumed_record_list_tuple_result.ash:10:1)
+  rc_normalize_list_first_30:
+    StoreLocal            Slot=5 Source=27   (tco_consumed_record_list_tuple_result.ash:10:1)
+  rc_normalize_list_linked_31:
+    StoreLocal            Slot=6 Source=27   (tco_consumed_record_list_tuple_result.ash:10:1)
+    StoreLocal            Slot=4 Source=16   (tco_consumed_record_list_tuple_result.ash:10:1)
+    Jump                  Target=rc_normalize_list_21   (tco_consumed_record_list_tuple_result.ash:10:1)
+  rc_normalize_list_end_22:
+    LoadLocal             Target=31 Slot=5   (tco_consumed_record_list_tuple_result.ash:10:1)
+    StoreLocal            Slot=3 Source=31   (tco_consumed_record_list_tuple_result.ash:10:1)
+  rc_representation_done_20:
+    LoadLocal             Target=32 Slot=3   (tco_consumed_record_list_tuple_result.ash:10:1)
+    StoreLocal            Slot=2 Source=32   (tco_consumed_record_list_tuple_result.ash:10:1)
+  rc_representation_done_18:
+    LoadLocal             Target=33 Slot=2   (tco_consumed_record_list_tuple_result.ash:10:1)
+    StoreMemOffset        BasePtr=0 OffsetBytes=0 Source=33   (tco_consumed_record_list_tuple_result.ash:10:1)
+    LoadLocal             Target=34 Slot=1   (tco_consumed_record_list_tuple_result.ash:10:1)
+    StoreMemOffset        BasePtr=0 OffsetBytes=8 Source=34   (tco_consumed_record_list_tuple_result.ash:10:1)
+    MakeClosure           Target=40 FuncLabel=lambda_2 EnvPtrTemp=0 EnvSizeBytes=16 RuntimeManaged=true ReturnsRuntimeManaged=true ReturnsGeneralRcOwned=true   (tco_consumed_record_list_tuple_result.ash:10:1)
+    LoadFuncAddr          Target=41 FuncLabel=__rc_cdrop_4   (tco_consumed_record_list_tuple_result.ash:10:1)
+    StoreMemOffset        BasePtr=40 OffsetBytes=24 Source=41   (tco_consumed_record_list_tuple_result.ash:10:1)
+    StoreLocal            Slot=10 Source=40   (tco_consumed_record_list_tuple_result.ash:10:1)
+    LoadArgumentOwnership Target=42   (tco_consumed_record_list_tuple_result.ash:10:1)
+    LoadConstInt          Target=43 Value=2   (tco_consumed_record_list_tuple_result.ash:10:1)
+    ShrInt                Target=44 Left=42 Right=43   (tco_consumed_record_list_tuple_result.ash:10:1)
+    LoadConstInt          Target=45 Value=1   (tco_consumed_record_list_tuple_result.ash:10:1)
+    AndInt                Target=46 Left=44 Right=45   (tco_consumed_record_list_tuple_result.ash:10:1)
+    JumpIfFalse           CondTemp=46 Target=fresh_closure_result_not_requested_77   (tco_consumed_record_list_tuple_result.ash:10:1)
+    CopyOutClosure        DestTemp=47 SrcTemp=40 RuntimeManaged=true Purpose=RcNormalization   (tco_consumed_record_list_tuple_result.ash:10:1)
+    LoadMemOffset         Target=48 BasePtr=47 OffsetBytes=24   (tco_consumed_record_list_tuple_result.ash:10:1)
+    LoadConstInt          Target=49 Value=0   (tco_consumed_record_list_tuple_result.ash:10:1)
+    CmpIntEq              Target=50 Left=48 Right=49   (tco_consumed_record_list_tuple_result.ash:10:1)
+    JumpIfFalse           CondTemp=50 Target=closure_copy_owns_captures_78   (tco_consumed_record_list_tuple_result.ash:10:1)
+    LoadMemOffset         Target=51 BasePtr=47 OffsetBytes=16   (tco_consumed_record_list_tuple_result.ash:10:1)
+    LoadConstInt          Target=52 Value=288230376151711743   (tco_consumed_record_list_tuple_result.ash:10:1)
+    AndInt                Target=53 Left=51 Right=52   (tco_consumed_record_list_tuple_result.ash:10:1)
+    CmpIntEq              Target=54 Left=53 Right=49   (tco_consumed_record_list_tuple_result.ash:10:1)
+    JumpIfFalse           CondTemp=54 Target=closure_copy_shares_captures_79   (tco_consumed_record_list_tuple_result.ash:10:1)
+    Jump                  Target=closure_copy_owns_captures_78   (tco_consumed_record_list_tuple_result.ash:10:1)
+  closure_copy_shares_captures_79:
+    RcDrop                SourceTemp=47 TypeName=Function RuntimeManaged=true
+    Jump                  Target=fresh_closure_result_not_requested_77   (tco_consumed_record_list_tuple_result.ash:10:1)
+  closure_copy_owns_captures_78:
+    RcDrop                SourceTemp=40 TypeName=Function RuntimeManaged=true
+    StoreLocal            Slot=10 Source=47   (tco_consumed_record_list_tuple_result.ash:10:1)
+    LoadArgumentOwnership Target=55   (tco_consumed_record_list_tuple_result.ash:10:1)
+    LoadConstInt          Target=56 Value=72057594037927928   (tco_consumed_record_list_tuple_result.ash:10:1)
+    AndInt                Target=57 Left=55 Right=56   (tco_consumed_record_list_tuple_result.ash:10:1)
+    LoadConstInt          Target=58 Value=4611686018427387904   (tco_consumed_record_list_tuple_result.ash:10:1)
+    StoreMemOffset        BasePtr=57 OffsetBytes=0 Source=58   (tco_consumed_record_list_tuple_result.ash:10:1)
+  fresh_closure_result_not_requested_77:
+    LoadLocal             Target=59 Slot=10   (tco_consumed_record_list_tuple_result.ash:10:1)
+    LoadConstInt          Target=60 Value=0   (tco_consumed_record_list_tuple_result.ash:10:1)
+    Return                Source=59   (tco_consumed_record_list_tuple_result.ash:10:1)
 
 function lambda_1$env_normalize  [ClosureEnvironmentNormalizer from total]
-  locals=8 temps=32
+  locals=9 temps=36
     LoadLocal             Target=0 Slot=0   (tco_consumed_record_list_tuple_result.ash:10:1)
     LoadLocal             Target=1 Slot=1   (tco_consumed_record_list_tuple_result.ash:10:1)
     LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (tco_consumed_record_list_tuple_result.ash:10:1)
     IsReferenceCounted    Target=3 SourceTemp=2
-    JumpIfFalse           CondTemp=3 Target=rc_representation_copy_41   (tco_consumed_record_list_tuple_result.ash:10:1)
+    JumpIfFalse           CondTemp=3 Target=rc_representation_copy_80   (tco_consumed_record_list_tuple_result.ash:10:1)
     RcDup                 Target=4 SourceTemp=2 RuntimeManaged=true
     StoreLocal            Slot=2 Source=4   (tco_consumed_record_list_tuple_result.ash:10:1)
-    Jump                  Target=rc_representation_done_42   (tco_consumed_record_list_tuple_result.ash:10:1)
-  rc_representation_copy_41:
+    Jump                  Target=rc_representation_done_81   (tco_consumed_record_list_tuple_result.ash:10:1)
+  rc_representation_copy_80:
     IsReferenceCounted    Target=6 SourceTemp=2
-    JumpIfFalse           CondTemp=6 Target=rc_representation_copy_43   (tco_consumed_record_list_tuple_result.ash:10:1)
+    JumpIfFalse           CondTemp=6 Target=rc_representation_copy_82   (tco_consumed_record_list_tuple_result.ash:10:1)
     RcDup                 Target=7 SourceTemp=2 RuntimeManaged=true
     StoreLocal            Slot=3 Source=7   (tco_consumed_record_list_tuple_result.ash:10:1)
-    Jump                  Target=rc_representation_done_44   (tco_consumed_record_list_tuple_result.ash:10:1)
-  rc_representation_copy_43:
+    Jump                  Target=rc_representation_done_83   (tco_consumed_record_list_tuple_result.ash:10:1)
+  rc_representation_copy_82:
     LoadConstInt          Target=8 Value=0   (tco_consumed_record_list_tuple_result.ash:10:1)
     StoreLocal            Slot=4 Source=2   (tco_consumed_record_list_tuple_result.ash:10:1)
     StoreLocal            Slot=5 Source=8   (tco_consumed_record_list_tuple_result.ash:10:1)
     StoreLocal            Slot=6 Source=8   (tco_consumed_record_list_tuple_result.ash:10:1)
-  rc_normalize_list_45:
+  rc_normalize_list_84:
     LoadLocal             Target=9 Slot=4   (tco_consumed_record_list_tuple_result.ash:10:1)
     CmpIntNe              Target=10 Left=9 Right=8   (tco_consumed_record_list_tuple_result.ash:10:1)
-    JumpIfFalse           CondTemp=10 Target=rc_normalize_list_end_46   (tco_consumed_record_list_tuple_result.ash:10:1)
+    JumpIfFalse           CondTemp=10 Target=rc_normalize_list_end_85   (tco_consumed_record_list_tuple_result.ash:10:1)
     IsReferenceCounted    Target=11 SourceTemp=9
-    JumpIfFalse           CondTemp=11 Target=rc_normalize_list_cell_47   (tco_consumed_record_list_tuple_result.ash:10:1)
+    JumpIfFalse           CondTemp=11 Target=rc_normalize_list_cell_86   (tco_consumed_record_list_tuple_result.ash:10:1)
     RcDup                 Target=12 SourceTemp=9 RuntimeManaged=true
     LoadLocal             Target=13 Slot=5   (tco_consumed_record_list_tuple_result.ash:10:1)
     CmpIntNe              Target=14 Left=13 Right=8   (tco_consumed_record_list_tuple_result.ash:10:1)
-    JumpIfFalse           CondTemp=14 Target=rc_normalize_list_first_48   (tco_consumed_record_list_tuple_result.ash:10:1)
+    JumpIfFalse           CondTemp=14 Target=rc_normalize_list_first_87   (tco_consumed_record_list_tuple_result.ash:10:1)
     LoadLocal             Target=15 Slot=6   (tco_consumed_record_list_tuple_result.ash:10:1)
     StoreMemOffset        BasePtr=15 OffsetBytes=8 Source=12   (tco_consumed_record_list_tuple_result.ash:10:1)
-    Jump                  Target=rc_normalize_list_linked_49   (tco_consumed_record_list_tuple_result.ash:10:1)
-  rc_normalize_list_first_48:
+    Jump                  Target=rc_normalize_list_linked_88   (tco_consumed_record_list_tuple_result.ash:10:1)
+  rc_normalize_list_first_87:
     StoreLocal            Slot=5 Source=12   (tco_consumed_record_list_tuple_result.ash:10:1)
-  rc_normalize_list_linked_49:
+  rc_normalize_list_linked_88:
     StoreLocal            Slot=6 Source=12   (tco_consumed_record_list_tuple_result.ash:10:1)
-    Jump                  Target=rc_normalize_list_end_46   (tco_consumed_record_list_tuple_result.ash:10:1)
-  rc_normalize_list_cell_47:
+    Jump                  Target=rc_normalize_list_end_85   (tco_consumed_record_list_tuple_result.ash:10:1)
+  rc_normalize_list_cell_86:
     LoadMemOffset         Target=16 BasePtr=9 OffsetBytes=0   (tco_consumed_record_list_tuple_result.ash:10:1)
     LoadMemOffset         Target=17 BasePtr=9 OffsetBytes=8   (tco_consumed_record_list_tuple_result.ash:10:1)
     IsReferenceCounted    Target=18 SourceTemp=16
-    JumpIfFalse           CondTemp=18 Target=rc_representation_copy_50   (tco_consumed_record_list_tuple_result.ash:10:1)
+    JumpIfFalse           CondTemp=18 Target=rc_representation_copy_89   (tco_consumed_record_list_tuple_result.ash:10:1)
     RcDup                 Target=19 SourceTemp=16 RuntimeManaged=true
     StoreLocal            Slot=7 Source=19   (tco_consumed_record_list_tuple_result.ash:10:1)
-    Jump                  Target=rc_representation_done_51   (tco_consumed_record_list_tuple_result.ash:10:1)
-  rc_representation_copy_50:
-    LoadConstInt          Target=21 Value=0   (tco_consumed_record_list_tuple_result.ash:10:1)
-    CallKnown             Target=22 FuncLabel=__rcnorm_3 EnvTemp=21 ArgTemp=16   (tco_consumed_record_list_tuple_result.ash:10:1)
-    StoreLocal            Slot=7 Source=22   (tco_consumed_record_list_tuple_result.ash:10:1)
-  rc_representation_done_51:
-    LoadLocal             Target=23 Slot=7   (tco_consumed_record_list_tuple_result.ash:10:1)
-    Alloc                 Target=24 SizeBytes=16 RuntimeManaged=true   (tco_consumed_record_list_tuple_result.ash:10:1)
-    StoreMemOffset        BasePtr=24 OffsetBytes=0 Source=23   (tco_consumed_record_list_tuple_result.ash:10:1)
-    StoreMemOffset        BasePtr=24 OffsetBytes=8 Source=8   (tco_consumed_record_list_tuple_result.ash:10:1)
-    LoadLocal             Target=25 Slot=5   (tco_consumed_record_list_tuple_result.ash:10:1)
-    CmpIntNe              Target=26 Left=25 Right=8   (tco_consumed_record_list_tuple_result.ash:10:1)
-    JumpIfFalse           CondTemp=26 Target=rc_normalize_list_first_52   (tco_consumed_record_list_tuple_result.ash:10:1)
-    LoadLocal             Target=27 Slot=6   (tco_consumed_record_list_tuple_result.ash:10:1)
-    StoreMemOffset        BasePtr=27 OffsetBytes=8 Source=24   (tco_consumed_record_list_tuple_result.ash:10:1)
-    Jump                  Target=rc_normalize_list_linked_53   (tco_consumed_record_list_tuple_result.ash:10:1)
-  rc_normalize_list_first_52:
-    StoreLocal            Slot=5 Source=24   (tco_consumed_record_list_tuple_result.ash:10:1)
-  rc_normalize_list_linked_53:
-    StoreLocal            Slot=6 Source=24   (tco_consumed_record_list_tuple_result.ash:10:1)
+    Jump                  Target=rc_representation_done_90   (tco_consumed_record_list_tuple_result.ash:10:1)
+  rc_representation_copy_89:
+    CopyOutArena          DestTemp=21 SrcTemp=16 StaticSizeBytes=16 RuntimeManaged=true Purpose=RcNormalization
+    GetAdtField           Target=22 Ptr=16 FieldIndex=1 Tagless=true   (tco_consumed_record_list_tuple_result.ash:10:1)
+    IsReferenceCounted    Target=23 SourceTemp=22
+    JumpIfFalse           CondTemp=23 Target=rc_representation_copy_91   (tco_consumed_record_list_tuple_result.ash:10:1)
+    RcDup                 Target=24 SourceTemp=22 RuntimeManaged=true
+    StoreLocal            Slot=8 Source=24   (tco_consumed_record_list_tuple_result.ash:10:1)
+    Jump                  Target=rc_representation_done_92   (tco_consumed_record_list_tuple_result.ash:10:1)
+  rc_representation_copy_91:
+    CopyOutArena          DestTemp=25 SrcTemp=22 RuntimeManaged=true Purpose=RcNormalization
+    StoreLocal            Slot=8 Source=25   (tco_consumed_record_list_tuple_result.ash:10:1)
+  rc_representation_done_92:
+    LoadLocal             Target=26 Slot=8   (tco_consumed_record_list_tuple_result.ash:10:1)
+    SetAdtField           Ptr=21 FieldIndex=1 Source=26 Tagless=true   (tco_consumed_record_list_tuple_result.ash:10:1)
+    StoreLocal            Slot=7 Source=21   (tco_consumed_record_list_tuple_result.ash:10:1)
+  rc_representation_done_90:
+    LoadLocal             Target=27 Slot=7   (tco_consumed_record_list_tuple_result.ash:10:1)
+    Alloc                 Target=28 SizeBytes=16 RuntimeManaged=true   (tco_consumed_record_list_tuple_result.ash:10:1)
+    StoreMemOffset        BasePtr=28 OffsetBytes=0 Source=27   (tco_consumed_record_list_tuple_result.ash:10:1)
+    StoreMemOffset        BasePtr=28 OffsetBytes=8 Source=8   (tco_consumed_record_list_tuple_result.ash:10:1)
+    LoadLocal             Target=29 Slot=5   (tco_consumed_record_list_tuple_result.ash:10:1)
+    CmpIntNe              Target=30 Left=29 Right=8   (tco_consumed_record_list_tuple_result.ash:10:1)
+    JumpIfFalse           CondTemp=30 Target=rc_normalize_list_first_93   (tco_consumed_record_list_tuple_result.ash:10:1)
+    LoadLocal             Target=31 Slot=6   (tco_consumed_record_list_tuple_result.ash:10:1)
+    StoreMemOffset        BasePtr=31 OffsetBytes=8 Source=28   (tco_consumed_record_list_tuple_result.ash:10:1)
+    Jump                  Target=rc_normalize_list_linked_94   (tco_consumed_record_list_tuple_result.ash:10:1)
+  rc_normalize_list_first_93:
+    StoreLocal            Slot=5 Source=28   (tco_consumed_record_list_tuple_result.ash:10:1)
+  rc_normalize_list_linked_94:
+    StoreLocal            Slot=6 Source=28   (tco_consumed_record_list_tuple_result.ash:10:1)
     StoreLocal            Slot=4 Source=17   (tco_consumed_record_list_tuple_result.ash:10:1)
-    Jump                  Target=rc_normalize_list_45   (tco_consumed_record_list_tuple_result.ash:10:1)
-  rc_normalize_list_end_46:
-    LoadLocal             Target=28 Slot=5   (tco_consumed_record_list_tuple_result.ash:10:1)
-    StoreLocal            Slot=3 Source=28   (tco_consumed_record_list_tuple_result.ash:10:1)
-  rc_representation_done_44:
-    LoadLocal             Target=29 Slot=3   (tco_consumed_record_list_tuple_result.ash:10:1)
-    StoreLocal            Slot=2 Source=29   (tco_consumed_record_list_tuple_result.ash:10:1)
-  rc_representation_done_42:
-    LoadLocal             Target=30 Slot=2   (tco_consumed_record_list_tuple_result.ash:10:1)
-    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=30   (tco_consumed_record_list_tuple_result.ash:10:1)
-    LoadFuncAddr          Target=31 FuncLabel=__rc_cdrop_5   (tco_consumed_record_list_tuple_result.ash:10:1)
-    Return                Source=31   (tco_consumed_record_list_tuple_result.ash:10:1)
+    Jump                  Target=rc_normalize_list_84   (tco_consumed_record_list_tuple_result.ash:10:1)
+  rc_normalize_list_end_85:
+    LoadLocal             Target=32 Slot=5   (tco_consumed_record_list_tuple_result.ash:10:1)
+    StoreLocal            Slot=3 Source=32   (tco_consumed_record_list_tuple_result.ash:10:1)
+  rc_representation_done_83:
+    LoadLocal             Target=33 Slot=3   (tco_consumed_record_list_tuple_result.ash:10:1)
+    StoreLocal            Slot=2 Source=33   (tco_consumed_record_list_tuple_result.ash:10:1)
+  rc_representation_done_81:
+    LoadLocal             Target=34 Slot=2   (tco_consumed_record_list_tuple_result.ash:10:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=34   (tco_consumed_record_list_tuple_result.ash:10:1)
+    LoadFuncAddr          Target=35 FuncLabel=__rc_cdrop_4   (tco_consumed_record_list_tuple_result.ash:10:1)
+    Return                Source=35   (tco_consumed_record_list_tuple_result.ash:10:1)
 
 function lambda_0  [SourceFunction from total]
-  locals=2 temps=5
-    Alloc                 Target=0 SizeBytes=8   (tco_consumed_record_list_tuple_result.ash:10:1)
+  locals=11 temps=61
+    Alloc                 Target=0 SizeBytes=8 RuntimeManaged=true   (tco_consumed_record_list_tuple_result.ash:10:1)
     LoadLocal             Target=1 Slot=1   (tco_consumed_record_list_tuple_result.ash:10:1)
-    StoreMemOffset        BasePtr=0 OffsetBytes=0 Source=1   (tco_consumed_record_list_tuple_result.ash:10:1)
-    MakeClosure           Target=4 FuncLabel=lambda_1 EnvPtrTemp=0 EnvSizeBytes=8   (tco_consumed_record_list_tuple_result.ash:10:1)
-    Return                Source=4   (tco_consumed_record_list_tuple_result.ash:10:1)
+    IsReferenceCounted    Target=2 SourceTemp=1
+    JumpIfFalse           CondTemp=2 Target=rc_representation_copy_0   (tco_consumed_record_list_tuple_result.ash:10:1)
+    RcDup                 Target=3 SourceTemp=1 RuntimeManaged=true
+    StoreLocal            Slot=2 Source=3   (tco_consumed_record_list_tuple_result.ash:10:1)
+    Jump                  Target=rc_representation_done_1   (tco_consumed_record_list_tuple_result.ash:10:1)
+  rc_representation_copy_0:
+    IsReferenceCounted    Target=5 SourceTemp=1
+    JumpIfFalse           CondTemp=5 Target=rc_representation_copy_2   (tco_consumed_record_list_tuple_result.ash:10:1)
+    RcDup                 Target=6 SourceTemp=1 RuntimeManaged=true
+    StoreLocal            Slot=3 Source=6   (tco_consumed_record_list_tuple_result.ash:10:1)
+    Jump                  Target=rc_representation_done_3   (tco_consumed_record_list_tuple_result.ash:10:1)
+  rc_representation_copy_2:
+    LoadConstInt          Target=7 Value=0   (tco_consumed_record_list_tuple_result.ash:10:1)
+    StoreLocal            Slot=4 Source=1   (tco_consumed_record_list_tuple_result.ash:10:1)
+    StoreLocal            Slot=5 Source=7   (tco_consumed_record_list_tuple_result.ash:10:1)
+    StoreLocal            Slot=6 Source=7   (tco_consumed_record_list_tuple_result.ash:10:1)
+  rc_normalize_list_4:
+    LoadLocal             Target=8 Slot=4   (tco_consumed_record_list_tuple_result.ash:10:1)
+    CmpIntNe              Target=9 Left=8 Right=7   (tco_consumed_record_list_tuple_result.ash:10:1)
+    JumpIfFalse           CondTemp=9 Target=rc_normalize_list_end_5   (tco_consumed_record_list_tuple_result.ash:10:1)
+    IsReferenceCounted    Target=10 SourceTemp=8
+    JumpIfFalse           CondTemp=10 Target=rc_normalize_list_cell_6   (tco_consumed_record_list_tuple_result.ash:10:1)
+    RcDup                 Target=11 SourceTemp=8 RuntimeManaged=true
+    LoadLocal             Target=12 Slot=5   (tco_consumed_record_list_tuple_result.ash:10:1)
+    CmpIntNe              Target=13 Left=12 Right=7   (tco_consumed_record_list_tuple_result.ash:10:1)
+    JumpIfFalse           CondTemp=13 Target=rc_normalize_list_first_7   (tco_consumed_record_list_tuple_result.ash:10:1)
+    LoadLocal             Target=14 Slot=6   (tco_consumed_record_list_tuple_result.ash:10:1)
+    StoreMemOffset        BasePtr=14 OffsetBytes=8 Source=11   (tco_consumed_record_list_tuple_result.ash:10:1)
+    Jump                  Target=rc_normalize_list_linked_8   (tco_consumed_record_list_tuple_result.ash:10:1)
+  rc_normalize_list_first_7:
+    StoreLocal            Slot=5 Source=11   (tco_consumed_record_list_tuple_result.ash:10:1)
+  rc_normalize_list_linked_8:
+    StoreLocal            Slot=6 Source=11   (tco_consumed_record_list_tuple_result.ash:10:1)
+    Jump                  Target=rc_normalize_list_end_5   (tco_consumed_record_list_tuple_result.ash:10:1)
+  rc_normalize_list_cell_6:
+    LoadMemOffset         Target=15 BasePtr=8 OffsetBytes=0   (tco_consumed_record_list_tuple_result.ash:10:1)
+    LoadMemOffset         Target=16 BasePtr=8 OffsetBytes=8   (tco_consumed_record_list_tuple_result.ash:10:1)
+    IsReferenceCounted    Target=17 SourceTemp=15
+    JumpIfFalse           CondTemp=17 Target=rc_representation_copy_9   (tco_consumed_record_list_tuple_result.ash:10:1)
+    RcDup                 Target=18 SourceTemp=15 RuntimeManaged=true
+    StoreLocal            Slot=7 Source=18   (tco_consumed_record_list_tuple_result.ash:10:1)
+    Jump                  Target=rc_representation_done_10   (tco_consumed_record_list_tuple_result.ash:10:1)
+  rc_representation_copy_9:
+    CopyOutArena          DestTemp=20 SrcTemp=15 StaticSizeBytes=16 RuntimeManaged=true Purpose=RcNormalization
+    GetAdtField           Target=21 Ptr=15 FieldIndex=1 Tagless=true   (tco_consumed_record_list_tuple_result.ash:10:1)
+    IsReferenceCounted    Target=22 SourceTemp=21
+    JumpIfFalse           CondTemp=22 Target=rc_representation_copy_11   (tco_consumed_record_list_tuple_result.ash:10:1)
+    RcDup                 Target=23 SourceTemp=21 RuntimeManaged=true
+    StoreLocal            Slot=8 Source=23   (tco_consumed_record_list_tuple_result.ash:10:1)
+    Jump                  Target=rc_representation_done_12   (tco_consumed_record_list_tuple_result.ash:10:1)
+  rc_representation_copy_11:
+    CopyOutArena          DestTemp=24 SrcTemp=21 RuntimeManaged=true Purpose=RcNormalization
+    StoreLocal            Slot=8 Source=24   (tco_consumed_record_list_tuple_result.ash:10:1)
+  rc_representation_done_12:
+    LoadLocal             Target=25 Slot=8   (tco_consumed_record_list_tuple_result.ash:10:1)
+    SetAdtField           Ptr=20 FieldIndex=1 Source=25 Tagless=true   (tco_consumed_record_list_tuple_result.ash:10:1)
+    StoreLocal            Slot=7 Source=20   (tco_consumed_record_list_tuple_result.ash:10:1)
+  rc_representation_done_10:
+    LoadLocal             Target=26 Slot=7   (tco_consumed_record_list_tuple_result.ash:10:1)
+    Alloc                 Target=27 SizeBytes=16 RuntimeManaged=true   (tco_consumed_record_list_tuple_result.ash:10:1)
+    StoreMemOffset        BasePtr=27 OffsetBytes=0 Source=26   (tco_consumed_record_list_tuple_result.ash:10:1)
+    StoreMemOffset        BasePtr=27 OffsetBytes=8 Source=7   (tco_consumed_record_list_tuple_result.ash:10:1)
+    LoadLocal             Target=28 Slot=5   (tco_consumed_record_list_tuple_result.ash:10:1)
+    CmpIntNe              Target=29 Left=28 Right=7   (tco_consumed_record_list_tuple_result.ash:10:1)
+    JumpIfFalse           CondTemp=29 Target=rc_normalize_list_first_13   (tco_consumed_record_list_tuple_result.ash:10:1)
+    LoadLocal             Target=30 Slot=6   (tco_consumed_record_list_tuple_result.ash:10:1)
+    StoreMemOffset        BasePtr=30 OffsetBytes=8 Source=27   (tco_consumed_record_list_tuple_result.ash:10:1)
+    Jump                  Target=rc_normalize_list_linked_14   (tco_consumed_record_list_tuple_result.ash:10:1)
+  rc_normalize_list_first_13:
+    StoreLocal            Slot=5 Source=27   (tco_consumed_record_list_tuple_result.ash:10:1)
+  rc_normalize_list_linked_14:
+    StoreLocal            Slot=6 Source=27   (tco_consumed_record_list_tuple_result.ash:10:1)
+    StoreLocal            Slot=4 Source=16   (tco_consumed_record_list_tuple_result.ash:10:1)
+    Jump                  Target=rc_normalize_list_4   (tco_consumed_record_list_tuple_result.ash:10:1)
+  rc_normalize_list_end_5:
+    LoadLocal             Target=31 Slot=5   (tco_consumed_record_list_tuple_result.ash:10:1)
+    StoreLocal            Slot=3 Source=31   (tco_consumed_record_list_tuple_result.ash:10:1)
+  rc_representation_done_3:
+    LoadLocal             Target=32 Slot=3   (tco_consumed_record_list_tuple_result.ash:10:1)
+    StoreLocal            Slot=2 Source=32   (tco_consumed_record_list_tuple_result.ash:10:1)
+  rc_representation_done_1:
+    LoadLocal             Target=33 Slot=2   (tco_consumed_record_list_tuple_result.ash:10:1)
+    StoreMemOffset        BasePtr=0 OffsetBytes=0 Source=33   (tco_consumed_record_list_tuple_result.ash:10:1)
+    MakeClosure           Target=40 FuncLabel=lambda_1 EnvPtrTemp=0 EnvSizeBytes=8 RuntimeManaged=true ReturnsRuntimeManaged=true   (tco_consumed_record_list_tuple_result.ash:10:1)
+    LoadFuncAddr          Target=41 FuncLabel=__rc_cdrop_4   (tco_consumed_record_list_tuple_result.ash:10:1)
+    StoreMemOffset        BasePtr=40 OffsetBytes=24 Source=41   (tco_consumed_record_list_tuple_result.ash:10:1)
+    StoreLocal            Slot=10 Source=40   (tco_consumed_record_list_tuple_result.ash:10:1)
+    LoadArgumentOwnership Target=42   (tco_consumed_record_list_tuple_result.ash:10:1)
+    LoadConstInt          Target=43 Value=2   (tco_consumed_record_list_tuple_result.ash:10:1)
+    ShrInt                Target=44 Left=42 Right=43   (tco_consumed_record_list_tuple_result.ash:10:1)
+    LoadConstInt          Target=45 Value=1   (tco_consumed_record_list_tuple_result.ash:10:1)
+    AndInt                Target=46 Left=44 Right=45   (tco_consumed_record_list_tuple_result.ash:10:1)
+    JumpIfFalse           CondTemp=46 Target=fresh_closure_result_not_requested_95   (tco_consumed_record_list_tuple_result.ash:10:1)
+    CopyOutClosure        DestTemp=47 SrcTemp=40 RuntimeManaged=true Purpose=RcNormalization   (tco_consumed_record_list_tuple_result.ash:10:1)
+    LoadMemOffset         Target=48 BasePtr=47 OffsetBytes=24   (tco_consumed_record_list_tuple_result.ash:10:1)
+    LoadConstInt          Target=49 Value=0   (tco_consumed_record_list_tuple_result.ash:10:1)
+    CmpIntEq              Target=50 Left=48 Right=49   (tco_consumed_record_list_tuple_result.ash:10:1)
+    JumpIfFalse           CondTemp=50 Target=closure_copy_owns_captures_96   (tco_consumed_record_list_tuple_result.ash:10:1)
+    LoadMemOffset         Target=51 BasePtr=47 OffsetBytes=16   (tco_consumed_record_list_tuple_result.ash:10:1)
+    LoadConstInt          Target=52 Value=288230376151711743   (tco_consumed_record_list_tuple_result.ash:10:1)
+    AndInt                Target=53 Left=51 Right=52   (tco_consumed_record_list_tuple_result.ash:10:1)
+    CmpIntEq              Target=54 Left=53 Right=49   (tco_consumed_record_list_tuple_result.ash:10:1)
+    JumpIfFalse           CondTemp=54 Target=closure_copy_shares_captures_97   (tco_consumed_record_list_tuple_result.ash:10:1)
+    Jump                  Target=closure_copy_owns_captures_96   (tco_consumed_record_list_tuple_result.ash:10:1)
+  closure_copy_shares_captures_97:
+    RcDrop                SourceTemp=47 TypeName=Function RuntimeManaged=true
+    Jump                  Target=fresh_closure_result_not_requested_95   (tco_consumed_record_list_tuple_result.ash:10:1)
+  closure_copy_owns_captures_96:
+    RcDrop                SourceTemp=40 TypeName=Function RuntimeManaged=true
+    StoreLocal            Slot=10 Source=47   (tco_consumed_record_list_tuple_result.ash:10:1)
+    LoadArgumentOwnership Target=55   (tco_consumed_record_list_tuple_result.ash:10:1)
+    LoadConstInt          Target=56 Value=72057594037927928   (tco_consumed_record_list_tuple_result.ash:10:1)
+    AndInt                Target=57 Left=55 Right=56   (tco_consumed_record_list_tuple_result.ash:10:1)
+    LoadConstInt          Target=58 Value=4611686018427387904   (tco_consumed_record_list_tuple_result.ash:10:1)
+    StoreMemOffset        BasePtr=57 OffsetBytes=0 Source=58   (tco_consumed_record_list_tuple_result.ash:10:1)
+  fresh_closure_result_not_requested_95:
+    LoadLocal             Target=59 Slot=10   (tco_consumed_record_list_tuple_result.ash:10:1)
+    LoadConstInt          Target=60 Value=0   (tco_consumed_record_list_tuple_result.ash:10:1)
+    Return                Source=59   (tco_consumed_record_list_tuple_result.ash:10:1)
+
+function __rc_stage_release_5  [StructuralOwnerDropper]
+  locals=2 temps=3
+    LoadLocal             Target=0 Slot=1   (tco_consumed_record_list_tuple_result.ash:15:7)
+    IsReferenceCounted    Target=1 SourceTemp=0
+    JumpIfFalse           CondTemp=1 Target=rc_stage_closure_arena_99   (tco_consumed_record_list_tuple_result.ash:15:7)
+    RcDrop                SourceTemp=0 TypeName=Function RuntimeManaged=true
+  rc_stage_closure_arena_99:
+    LoadConstInt          Target=2 Value=0   (tco_consumed_record_list_tuple_result.ash:15:7)
+    Return                Source=2   (tco_consumed_record_list_tuple_result.ash:15:7)
 
 function _start_main  [ProgramEntry]
-  locals=12 temps=28
+  locals=19 temps=46
     LoadConstInt          Target=0 Value=0   (tco_consumed_record_list_tuple_result.ash:10:1)
-    MakeClosure           Target=1 FuncLabel=lambda_0 EnvPtrTemp=0 EnvSizeBytes=0   (tco_consumed_record_list_tuple_result.ash:10:1)
+    MakeClosure           Target=1 FuncLabel=lambda_0 EnvPtrTemp=0 EnvSizeBytes=0 ReturnsRuntimeManaged=true   (tco_consumed_record_list_tuple_result.ash:10:1)
     StoreLocal            Slot=0 Source=1   (tco_consumed_record_list_tuple_result.ash:10:1)
     SaveArenaState        CursorLocalSlot=1 EndLocalSlot=2
+    SaveArenaState        CursorLocalSlot=3 EndLocalSlot=4
     LoadLocal             Target=2 Slot=0   (tco_consumed_record_list_tuple_result.ash:15:7)
     LoadConstInt          Target=3 Value=0   (tco_consumed_record_list_tuple_result.ash:15:13)
     LoadConstInt          Target=4 Value=2   (tco_consumed_record_list_tuple_result.ash:15:59)
@@ -507,40 +770,70 @@ function _start_main  [ProgramEntry]
     StoreMemOffset        BasePtr=11 OffsetBytes=0 Source=10   (tco_consumed_record_list_tuple_result.ash:15:13)
     StoreMemOffset        BasePtr=11 OffsetBytes=8 Source=7   (tco_consumed_record_list_tuple_result.ash:15:13)
     CallClosure           Target=12 ClosureTemp=2 ArgTemp=11   (tco_consumed_record_list_tuple_result.ash:15:7)
-    LoadConstInt          Target=13 Value=0   (tco_consumed_record_list_tuple_result.ash:15:78)
-    CallClosure           Target=14 ClosureTemp=12 ArgTemp=13   (tco_consumed_record_list_tuple_result.ash:15:7)
-    LoadConstInt          Target=15 Value=0   (tco_consumed_record_list_tuple_result.ash:15:81)
-    CallClosure           Target=16 ClosureTemp=14 ArgTemp=15   (tco_consumed_record_list_tuple_result.ash:15:7)
-    RestoreArenaState     CursorLocalSlot=1 EndLocalSlot=2 PreRestoreEndSlot=3
-    ReclaimArenaChunks    SavedEndSlot=2 PreRestoreEndSlot=3
-    SaveArenaState        CursorLocalSlot=5 EndLocalSlot=6
-    LoadMemOffset         Target=17 BasePtr=16 OffsetBytes=0   (tco_consumed_record_list_tuple_result.ash:15:1)
-    StoreLocal            Slot=7 Source=17   (tco_consumed_record_list_tuple_result.ash:15:1)
-    LoadMemOffset         Target=18 BasePtr=16 OffsetBytes=8   (tco_consumed_record_list_tuple_result.ash:15:1)
-    StoreLocal            Slot=8 Source=18   (tco_consumed_record_list_tuple_result.ash:15:1)
-    StoreLocal            Slot=9 Source=16   (tco_consumed_record_list_tuple_result.ash:15:1)
-    LoadLocal             Target=19 Slot=7   (tco_consumed_record_list_tuple_result.ash:16:51)
-    LoadLocal             Target=20 Slot=8   (tco_consumed_record_list_tuple_result.ash:16:55)
-    AddInt                Target=21 Left=19 Right=20   (tco_consumed_record_list_tuple_result.ash:16:51)
-    TextFromInt           Target=22 ValueTemp=21   (tco_consumed_record_list_tuple_result.ash:16:32)
-    PrintStr              Source=22   (tco_consumed_record_list_tuple_result.ash:16:17)
-    AllocAdt              Target=23 Tag=0 FieldCount=0   (tco_consumed_record_list_tuple_result.ash:16:17)
-    StoreLocal            Slot=4 Source=23   (tco_consumed_record_list_tuple_result.ash:15:1)
-    LoadLocal             Target=24 Slot=9   (tco_consumed_record_list_tuple_result.ash:15:1)
-    RcDrop                SourceTemp=24 TypeName=Tuple RuntimeManaged=true
-    RestoreArenaState     CursorLocalSlot=5 EndLocalSlot=6 PreRestoreEndSlot=10
-    AllocAdt              Target=25 Tag=0 FieldCount=0 RuntimeManaged=true   (tco_consumed_record_list_tuple_result.ash:15:1)
-    ReclaimArenaChunks    SavedEndSlot=6 PreRestoreEndSlot=10
-    StoreLocal            Slot=4 Source=25   (tco_consumed_record_list_tuple_result.ash:15:1)
-    Jump                  Target=match_end_54   (tco_consumed_record_list_tuple_result.ash:15:1)
-  match_arm_cleanup_56:
-    RestoreArenaState     CursorLocalSlot=5 EndLocalSlot=6 PreRestoreEndSlot=11
-    ReclaimArenaChunks    SavedEndSlot=6 PreRestoreEndSlot=11
-    Jump                  Target=match_none_55   (tco_consumed_record_list_tuple_result.ash:15:1)
-  match_none_55:
-    LoadConstInt          Target=26 Value=0   (tco_consumed_record_list_tuple_result.ash:15:1)
-    StoreLocal            Slot=4 Source=26   (tco_consumed_record_list_tuple_result.ash:15:1)
-  match_end_54:
-    LoadLocal             Target=27 Slot=4   (tco_consumed_record_list_tuple_result.ash:15:1)
-    Return                Source=27
+    RestoreArenaState     CursorLocalSlot=3 EndLocalSlot=4 PreRestoreEndSlot=5
+    ReclaimArenaChunks    SavedEndSlot=4 PreRestoreEndSlot=5
+    StoreLocal            Slot=6 Source=12   (tco_consumed_record_list_tuple_result.ash:15:7)
+    SaveArenaState        CursorLocalSlot=7 EndLocalSlot=8
+    LoadLocal             Target=13 Slot=6   (tco_consumed_record_list_tuple_result.ash:15:7)
+    Borrow                Target=14 SourceTemp=13
+    LoadConstInt          Target=15 Value=0   (tco_consumed_record_list_tuple_result.ash:15:78)
+    Alloc                 Target=17 SizeBytes=8   (tco_consumed_record_list_tuple_result.ash:15:7)
+    LoadConstInt          Target=18 Value=0   (tco_consumed_record_list_tuple_result.ash:15:7)
+    StoreMemOffset        BasePtr=17 OffsetBytes=0 Source=18   (tco_consumed_record_list_tuple_result.ash:15:7)
+    LoadConstInt          Target=19 Value=4   (tco_consumed_record_list_tuple_result.ash:15:7)
+    OrInt                 Target=20 Left=19 Right=17   (tco_consumed_record_list_tuple_result.ash:15:7)
+    CallClosure           Target=16 ClosureTemp=14 ArgTemp=15 RuntimeManagedArgumentFlagTemp=20   (tco_consumed_record_list_tuple_result.ash:15:7)
+    LoadMemOffset         Target=21 BasePtr=17 OffsetBytes=0   (tco_consumed_record_list_tuple_result.ash:15:7)
+    LoadConstInt          Target=22 Value=0   (tco_consumed_record_list_tuple_result.ash:15:7)
+    StoreLocal            Slot=9 Source=22   (tco_consumed_record_list_tuple_result.ash:15:7)
+    LoadConstInt          Target=23 Value=4611686018427387904   (tco_consumed_record_list_tuple_result.ash:15:7)
+    AndInt                Target=24 Left=21 Right=23   (tco_consumed_record_list_tuple_result.ash:15:7)
+    CmpIntNe              Target=25 Left=24 Right=22   (tco_consumed_record_list_tuple_result.ash:15:7)
+    JumpIfFalse           CondTemp=25 Target=closure_result_not_handed_over_98   (tco_consumed_record_list_tuple_result.ash:15:7)
+    StoreLocal            Slot=9 Source=16   (tco_consumed_record_list_tuple_result.ash:15:7)
+  closure_result_not_handed_over_98:
+    LoadConstInt          Target=26 Value=0   (tco_consumed_record_list_tuple_result.ash:15:81)
+    LoadConstInt          Target=28 Value=2   (tco_consumed_record_list_tuple_result.ash:15:7)
+    CallClosure           Target=27 ClosureTemp=16 ArgTemp=26 RuntimeManagedArgumentFlagTemp=28   (tco_consumed_record_list_tuple_result.ash:15:7)
+    SaveArenaState        CursorLocalSlot=13 EndLocalSlot=14
+    LoadMemOffset         Target=29 BasePtr=27 OffsetBytes=0   (tco_consumed_record_list_tuple_result.ash:15:1)
+    StoreLocal            Slot=15 Source=29   (tco_consumed_record_list_tuple_result.ash:15:1)
+    LoadMemOffset         Target=30 BasePtr=27 OffsetBytes=8   (tco_consumed_record_list_tuple_result.ash:15:1)
+    StoreLocal            Slot=16 Source=30   (tco_consumed_record_list_tuple_result.ash:15:1)
+    LoadLocal             Target=31 Slot=15   (tco_consumed_record_list_tuple_result.ash:16:51)
+    LoadLocal             Target=32 Slot=16   (tco_consumed_record_list_tuple_result.ash:16:55)
+    AddInt                Target=33 Left=31 Right=32   (tco_consumed_record_list_tuple_result.ash:16:51)
+    TextFromInt           Target=34 ValueTemp=33   (tco_consumed_record_list_tuple_result.ash:16:32)
+    PrintStr              Source=34   (tco_consumed_record_list_tuple_result.ash:16:17)
+    AllocAdt              Target=35 Tag=0 FieldCount=0   (tco_consumed_record_list_tuple_result.ash:16:17)
+    StoreLocal            Slot=12 Source=35   (tco_consumed_record_list_tuple_result.ash:15:1)
+    Jump                  Target=match_end_100   (tco_consumed_record_list_tuple_result.ash:15:1)
+  match_arm_cleanup_102:
+    RestoreArenaState     CursorLocalSlot=13 EndLocalSlot=14 PreRestoreEndSlot=18
+    ReclaimArenaChunks    SavedEndSlot=14 PreRestoreEndSlot=18
+    Jump                  Target=match_none_101   (tco_consumed_record_list_tuple_result.ash:15:1)
+  match_none_101:
+    LoadConstInt          Target=36 Value=0   (tco_consumed_record_list_tuple_result.ash:15:1)
+    StoreLocal            Slot=12 Source=36   (tco_consumed_record_list_tuple_result.ash:15:1)
+  match_end_100:
+    LoadLocal             Target=37 Slot=12   (tco_consumed_record_list_tuple_result.ash:15:1)
+    LoadLocal             Target=38 Slot=9
+    LoadConstInt          Target=39 Value=0
+    CmpIntNe              Target=40 Left=38 Right=39
+    JumpIfFalse           CondTemp=40 Target=general_rc_owned_absent_103
+    IsReferenceCounted    Target=41 SourceTemp=38
+    JumpIfFalse           CondTemp=41 Target=general_rc_owned_absent_103
+    RcDrop                SourceTemp=38 TypeName=Function RuntimeManaged=true
+    StoreLocal            Slot=9 Source=39
+  general_rc_owned_absent_103:
+    LoadLocal             Target=42 Slot=6
+    LoadConstInt          Target=43 Value=0
+    CmpIntNe              Target=44 Left=42 Right=43
+    JumpIfFalse           CondTemp=44 Target=general_rc_owned_absent_104
+    IsReferenceCounted    Target=45 SourceTemp=42
+    JumpIfFalse           CondTemp=45 Target=general_rc_owned_absent_104
+    RcDrop                SourceTemp=42 TypeName=Function RuntimeManaged=true
+    StoreLocal            Slot=6 Source=43
+  general_rc_owned_absent_104:
+    Return                Source=37
 

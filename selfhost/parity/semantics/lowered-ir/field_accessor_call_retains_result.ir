@@ -17,57 +17,18 @@ function __rcdrop_record_6  [RuntimeManagedAdtDropper]
   locals=2 temps=5
     LoadLocal             Target=0 Slot=1   (field_accessor_call_retains_result.ash:14:69)
     RcIsUnique            Target=1 SourceTemp=0
-    JumpIfFalse           CondTemp=1 Target=rc_drop_shared_6   (field_accessor_call_retains_result.ash:14:69)
+    JumpIfFalse           CondTemp=1 Target=rc_drop_shared_30   (field_accessor_call_retains_result.ash:14:69)
     GetAdtField           Target=2 Ptr=0 FieldIndex=0 Tagless=true   (field_accessor_call_retains_result.ash:14:69)
     RcDrop                SourceTemp=2 TypeName=Bytes RuntimeManaged=true
     GetAdtField           Target=3 Ptr=0 FieldIndex=1 Tagless=true   (field_accessor_call_retains_result.ash:14:69)
     RcDrop                SourceTemp=3 TypeName=String RuntimeManaged=true
-  rc_drop_shared_6:
+  rc_drop_shared_30:
     RcDrop                SourceTemp=0 TypeName=Holder RuntimeManaged=true
     LoadConstInt          Target=4 Value=0   (field_accessor_call_retains_result.ash:14:69)
     Return                Source=4   (field_accessor_call_retains_result.ash:14:69)
 
-function __rcnorm_7  [RuntimeManagedAdtNormalizer]
-  locals=5 temps=15
-    LoadLocal             Target=0 Slot=1   (field_accessor_call_retains_result.ash:10:1)
-    IsReferenceCounted    Target=1 SourceTemp=0
-    JumpIfFalse           CondTemp=1 Target=rc_representation_copy_13   (field_accessor_call_retains_result.ash:10:1)
-    RcDup                 Target=2 SourceTemp=0 RuntimeManaged=true
-    StoreLocal            Slot=2 Source=2   (field_accessor_call_retains_result.ash:10:1)
-    Jump                  Target=rc_representation_done_14   (field_accessor_call_retains_result.ash:10:1)
-  rc_representation_copy_13:
-    CopyOutArena          DestTemp=3 SrcTemp=0 StaticSizeBytes=24 RuntimeManaged=true Purpose=RcNormalization
-    GetAdtField           Target=4 Ptr=0 FieldIndex=0 Tagless=true   (field_accessor_call_retains_result.ash:10:1)
-    IsReferenceCounted    Target=5 SourceTemp=4
-    JumpIfFalse           CondTemp=5 Target=rc_representation_copy_15   (field_accessor_call_retains_result.ash:10:1)
-    RcDup                 Target=6 SourceTemp=4 RuntimeManaged=true
-    StoreLocal            Slot=3 Source=6   (field_accessor_call_retains_result.ash:10:1)
-    Jump                  Target=rc_representation_done_16   (field_accessor_call_retains_result.ash:10:1)
-  rc_representation_copy_15:
-    CopyOutArena          DestTemp=7 SrcTemp=4 RuntimeManaged=true Purpose=RcNormalization
-    StoreLocal            Slot=3 Source=7   (field_accessor_call_retains_result.ash:10:1)
-  rc_representation_done_16:
-    LoadLocal             Target=8 Slot=3   (field_accessor_call_retains_result.ash:10:1)
-    SetAdtField           Ptr=3 FieldIndex=0 Source=8 Tagless=true   (field_accessor_call_retains_result.ash:10:1)
-    GetAdtField           Target=9 Ptr=0 FieldIndex=1 Tagless=true   (field_accessor_call_retains_result.ash:10:1)
-    IsReferenceCounted    Target=10 SourceTemp=9
-    JumpIfFalse           CondTemp=10 Target=rc_representation_copy_17   (field_accessor_call_retains_result.ash:10:1)
-    RcDup                 Target=11 SourceTemp=9 RuntimeManaged=true
-    StoreLocal            Slot=4 Source=11   (field_accessor_call_retains_result.ash:10:1)
-    Jump                  Target=rc_representation_done_18   (field_accessor_call_retains_result.ash:10:1)
-  rc_representation_copy_17:
-    CopyOutArena          DestTemp=12 SrcTemp=9 RuntimeManaged=true Purpose=RcNormalization
-    StoreLocal            Slot=4 Source=12   (field_accessor_call_retains_result.ash:10:1)
-  rc_representation_done_18:
-    LoadLocal             Target=13 Slot=4   (field_accessor_call_retains_result.ash:10:1)
-    SetAdtField           Ptr=3 FieldIndex=1 Source=13 Tagless=true   (field_accessor_call_retains_result.ash:10:1)
-    StoreLocal            Slot=2 Source=3   (field_accessor_call_retains_result.ash:10:1)
-  rc_representation_done_14:
-    LoadLocal             Target=14 Slot=2   (field_accessor_call_retains_result.ash:10:1)
-    Return                Source=14   (field_accessor_call_retains_result.ash:10:1)
-
 function lambda_5  [ClosureHelper from total]
-  locals=25 temps=62
+  locals=27 temps=71
     LoadEnv               Target=0 Index=0   (field_accessor_call_retains_result.ash:10:1)
     StoreLocal            Slot=2 Source=0   (field_accessor_call_retains_result.ash:10:1)
     LoadEnv               Target=1 Index=1   (field_accessor_call_retains_result.ash:10:1)
@@ -76,19 +37,42 @@ function lambda_5  [ClosureHelper from total]
     StoreLocal            Slot=4 Source=2   (field_accessor_call_retains_result.ash:10:1)
     LoadLocal             Target=48 Slot=4   (field_accessor_call_retains_result.ash:10:1)
     IsReferenceCounted    Target=49 SourceTemp=48
-    JumpIfFalse           CondTemp=49 Target=rc_representation_copy_11   (field_accessor_call_retains_result.ash:10:1)
+    JumpIfFalse           CondTemp=49 Target=rc_representation_copy_35   (field_accessor_call_retains_result.ash:10:1)
     RcDup                 Target=50 SourceTemp=48 RuntimeManaged=true
     StoreLocal            Slot=23 Source=50   (field_accessor_call_retains_result.ash:10:1)
-    Jump                  Target=rc_representation_done_12   (field_accessor_call_retains_result.ash:10:1)
-  rc_representation_copy_11:
-    LoadConstInt          Target=53 Value=0   (field_accessor_call_retains_result.ash:10:1)
-    CallKnown             Target=54 FuncLabel=__rcnorm_7 EnvTemp=53 ArgTemp=48   (field_accessor_call_retains_result.ash:10:1)
-    StoreLocal            Slot=23 Source=54   (field_accessor_call_retains_result.ash:10:1)
-  rc_representation_done_12:
-    LoadLocal             Target=55 Slot=23   (field_accessor_call_retains_result.ash:10:1)
-    StoreLocal            Slot=4 Source=55   (field_accessor_call_retains_result.ash:10:1)
-    LoadConstInt          Target=56 Value=1   (field_accessor_call_retains_result.ash:10:1)
-    StoreLocal            Slot=10 Source=56   (field_accessor_call_retains_result.ash:10:1)
+    Jump                  Target=rc_representation_done_36   (field_accessor_call_retains_result.ash:10:1)
+  rc_representation_copy_35:
+    CopyOutArena          DestTemp=53 SrcTemp=48 StaticSizeBytes=24 RuntimeManaged=true Purpose=RcNormalization
+    GetAdtField           Target=54 Ptr=48 FieldIndex=0 Tagless=true   (field_accessor_call_retains_result.ash:10:1)
+    IsReferenceCounted    Target=55 SourceTemp=54
+    JumpIfFalse           CondTemp=55 Target=rc_representation_copy_37   (field_accessor_call_retains_result.ash:10:1)
+    RcDup                 Target=56 SourceTemp=54 RuntimeManaged=true
+    StoreLocal            Slot=24 Source=56   (field_accessor_call_retains_result.ash:10:1)
+    Jump                  Target=rc_representation_done_38   (field_accessor_call_retains_result.ash:10:1)
+  rc_representation_copy_37:
+    CopyOutArena          DestTemp=57 SrcTemp=54 RuntimeManaged=true Purpose=RcNormalization
+    StoreLocal            Slot=24 Source=57   (field_accessor_call_retains_result.ash:10:1)
+  rc_representation_done_38:
+    LoadLocal             Target=58 Slot=24   (field_accessor_call_retains_result.ash:10:1)
+    SetAdtField           Ptr=53 FieldIndex=0 Source=58 Tagless=true   (field_accessor_call_retains_result.ash:10:1)
+    GetAdtField           Target=59 Ptr=48 FieldIndex=1 Tagless=true   (field_accessor_call_retains_result.ash:10:1)
+    IsReferenceCounted    Target=60 SourceTemp=59
+    JumpIfFalse           CondTemp=60 Target=rc_representation_copy_39   (field_accessor_call_retains_result.ash:10:1)
+    RcDup                 Target=61 SourceTemp=59 RuntimeManaged=true
+    StoreLocal            Slot=25 Source=61   (field_accessor_call_retains_result.ash:10:1)
+    Jump                  Target=rc_representation_done_40   (field_accessor_call_retains_result.ash:10:1)
+  rc_representation_copy_39:
+    CopyOutArena          DestTemp=62 SrcTemp=59 RuntimeManaged=true Purpose=RcNormalization
+    StoreLocal            Slot=25 Source=62   (field_accessor_call_retains_result.ash:10:1)
+  rc_representation_done_40:
+    LoadLocal             Target=63 Slot=25   (field_accessor_call_retains_result.ash:10:1)
+    SetAdtField           Ptr=53 FieldIndex=1 Source=63 Tagless=true   (field_accessor_call_retains_result.ash:10:1)
+    StoreLocal            Slot=23 Source=53   (field_accessor_call_retains_result.ash:10:1)
+  rc_representation_done_36:
+    LoadLocal             Target=64 Slot=23   (field_accessor_call_retains_result.ash:10:1)
+    StoreLocal            Slot=4 Source=64   (field_accessor_call_retains_result.ash:10:1)
+    LoadConstInt          Target=65 Value=1   (field_accessor_call_retains_result.ash:10:1)
+    StoreLocal            Slot=10 Source=65   (field_accessor_call_retains_result.ash:10:1)
     SaveArenaState        CursorLocalSlot=5 EndLocalSlot=6
     LoadConstInt          Target=3 Value=0   (field_accessor_call_retains_result.ash:10:1)
     StoreLocal            Slot=7 Source=3   (field_accessor_call_retains_result.ash:10:1)
@@ -100,11 +84,11 @@ function lambda_5  [ClosureHelper from total]
     LoadLocal             Target=4 Slot=2   (field_accessor_call_retains_result.ash:11:8)
     LoadLocal             Target=5 Slot=3   (field_accessor_call_retains_result.ash:11:17)
     CmpIntGe              Target=6 Left=4 Right=5   (field_accessor_call_retains_result.ash:11:8)
-    JumpIfFalse           CondTemp=6 Target=else_0   (field_accessor_call_retains_result.ash:11:5)
+    JumpIfFalse           CondTemp=6 Target=else_24   (field_accessor_call_retains_result.ash:11:5)
     LoadLocal             Target=7 Slot=1   (field_accessor_call_retains_result.ash:12:10)
     StoreLocal            Slot=14 Source=7   (field_accessor_call_retains_result.ash:11:5)
-    Jump                  Target=endif_1   (field_accessor_call_retains_result.ash:11:5)
-  else_0:
+    Jump                  Target=endif_25   (field_accessor_call_retains_result.ash:11:5)
+  else_24:
     LoadLocal             Target=8 Slot=4   (field_accessor_call_retains_result.ash:14:15)
     LoadLocal             Target=9 Slot=2   (field_accessor_call_retains_result.ash:14:23)
     LoadConstInt          Target=10 Value=1   (field_accessor_call_retains_result.ash:14:31)
@@ -122,20 +106,20 @@ function lambda_5  [ClosureHelper from total]
     RcDup                 Target=21 SourceTemp=20 RuntimeManaged=true
     StoreLocal            Slot=18 Source=21   (field_accessor_call_retains_result.ash:14:69)
     RestoreArenaState     CursorLocalSlot=15 EndLocalSlot=16 PreRestoreEndSlot=17
-    JumpIfFalse           CondTemp=19 Target=call_copy_arena_result_2   (field_accessor_call_retains_result.ash:14:69)
-    Jump                  Target=call_reclaim_owned_result_3   (field_accessor_call_retains_result.ash:14:69)
-  call_copy_arena_result_2:
+    JumpIfFalse           CondTemp=19 Target=call_copy_arena_result_26   (field_accessor_call_retains_result.ash:14:69)
+    Jump                  Target=call_reclaim_owned_result_27   (field_accessor_call_retains_result.ash:14:69)
+  call_copy_arena_result_26:
     CopyOutArena          DestTemp=22 SrcTemp=21 RuntimeManaged=true Purpose=RcNormalization
     StoreLocal            Slot=18 Source=22   (field_accessor_call_retains_result.ash:14:69)
-  call_reclaim_owned_result_3:
+  call_reclaim_owned_result_27:
     ReclaimArenaChunks    SavedEndSlot=16 PreRestoreEndSlot=17
     LoadLocal             Target=23 Slot=18   (field_accessor_call_retains_result.ash:14:69)
-    JumpIfFalse           CondTemp=18 Target=rc_handed_over_not_adopted_4   (field_accessor_call_retains_result.ash:14:69)
-    Jump                  Target=rc_handed_over_done_5   (field_accessor_call_retains_result.ash:14:69)
-  rc_handed_over_not_adopted_4:
+    JumpIfFalse           CondTemp=18 Target=rc_handed_over_not_adopted_28   (field_accessor_call_retains_result.ash:14:69)
+    Jump                  Target=rc_handed_over_done_29   (field_accessor_call_retains_result.ash:14:69)
+  rc_handed_over_not_adopted_28:
     LoadConstInt          Target=24 Value=0   (field_accessor_call_retains_result.ash:14:69)
     CallKnown             Target=25 FuncLabel=__rcdrop_record_6 EnvTemp=24 ArgTemp=17   (field_accessor_call_retains_result.ash:14:69)
-  rc_handed_over_done_5:
+  rc_handed_over_done_29:
     TextByteLength        Target=26 TextTemp=23   (field_accessor_call_retains_result.ash:14:47)
     RcDrop                SourceTemp=23 TypeName=String RuntimeManaged=true
     AddInt                Target=27 Left=13 Right=26   (field_accessor_call_retains_result.ash:14:41)
@@ -150,20 +134,20 @@ function lambda_5  [ClosureHelper from total]
     RcDup                 Target=35 SourceTemp=34 RuntimeManaged=true
     StoreLocal            Slot=22 Source=35   (field_accessor_call_retains_result.ash:14:105)
     RestoreArenaState     CursorLocalSlot=19 EndLocalSlot=20 PreRestoreEndSlot=21
-    JumpIfFalse           CondTemp=33 Target=call_copy_arena_result_7   (field_accessor_call_retains_result.ash:14:105)
-    Jump                  Target=call_reclaim_owned_result_8   (field_accessor_call_retains_result.ash:14:105)
-  call_copy_arena_result_7:
+    JumpIfFalse           CondTemp=33 Target=call_copy_arena_result_31   (field_accessor_call_retains_result.ash:14:105)
+    Jump                  Target=call_reclaim_owned_result_32   (field_accessor_call_retains_result.ash:14:105)
+  call_copy_arena_result_31:
     CopyOutArena          DestTemp=36 SrcTemp=35 RuntimeManaged=true Purpose=RcNormalization
     StoreLocal            Slot=22 Source=36   (field_accessor_call_retains_result.ash:14:105)
-  call_reclaim_owned_result_8:
+  call_reclaim_owned_result_32:
     ReclaimArenaChunks    SavedEndSlot=20 PreRestoreEndSlot=21
     LoadLocal             Target=37 Slot=22   (field_accessor_call_retains_result.ash:14:105)
-    JumpIfFalse           CondTemp=32 Target=rc_handed_over_not_adopted_9   (field_accessor_call_retains_result.ash:14:105)
-    Jump                  Target=rc_handed_over_done_10   (field_accessor_call_retains_result.ash:14:105)
-  rc_handed_over_not_adopted_9:
+    JumpIfFalse           CondTemp=32 Target=rc_handed_over_not_adopted_33   (field_accessor_call_retains_result.ash:14:105)
+    Jump                  Target=rc_handed_over_done_34   (field_accessor_call_retains_result.ash:14:105)
+  rc_handed_over_not_adopted_33:
     LoadConstInt          Target=38 Value=0   (field_accessor_call_retains_result.ash:14:105)
     CallKnown             Target=39 FuncLabel=__rcdrop_record_6 EnvTemp=38 ArgTemp=31   (field_accessor_call_retains_result.ash:14:105)
-  rc_handed_over_done_10:
+  rc_handed_over_done_34:
     BytesLength           Target=40 BytesTemp=37   (field_accessor_call_retains_result.ash:14:87)
     RcDrop                SourceTemp=37 TypeName=Bytes RuntimeManaged=true
     AddInt                Target=41 Left=27 Right=40   (field_accessor_call_retains_result.ash:14:41)
@@ -175,24 +159,33 @@ function lambda_5  [ClosureHelper from total]
     StoreLocal            Slot=2 Source=11   (field_accessor_call_retains_result.ash:14:9)
     StoreLocal            Slot=3 Source=12   (field_accessor_call_retains_result.ash:14:9)
     StoreLocal            Slot=1 Source=41   (field_accessor_call_retains_result.ash:14:9)
-    RestoreArenaState     CursorLocalSlot=5 EndLocalSlot=6 PreRestoreEndSlot=24
-    LoadConstInt          Target=61 Value=0
-    StoreLocal            Slot=8 Source=61
-    StoreLocal            Slot=9 Source=61
-    ReclaimArenaChunks    SavedEndSlot=6 PreRestoreEndSlot=24
+    RestoreArenaState     CursorLocalSlot=5 EndLocalSlot=6 PreRestoreEndSlot=26
+    LoadConstInt          Target=70 Value=0
+    StoreLocal            Slot=8 Source=70
+    StoreLocal            Slot=9 Source=70
+    ReclaimArenaChunks    SavedEndSlot=6 PreRestoreEndSlot=26
     RestoreStackPointer   Slot=13   (field_accessor_call_retains_result.ash:14:9)
     Jump                  Target=lambda_5_body   (field_accessor_call_retains_result.ash:14:9)
     LoadConstInt          Target=46 Value=0   (field_accessor_call_retains_result.ash:14:9)
     StoreLocal            Slot=14 Source=46   (field_accessor_call_retains_result.ash:11:5)
-  endif_1:
+  endif_25:
     LoadLocal             Target=47 Slot=14   (field_accessor_call_retains_result.ash:11:5)
-    LoadLocal             Target=57 Slot=4   (field_accessor_call_retains_result.ash:10:1)
-    LoadLocal             Target=58 Slot=10   (field_accessor_call_retains_result.ash:10:1)
-    JumpIfFalse           CondTemp=58 Target=rc_tco_exit_drop_inactive_19   (field_accessor_call_retains_result.ash:10:1)
-    LoadConstInt          Target=59 Value=0   (field_accessor_call_retains_result.ash:10:1)
-    CallKnown             Target=60 FuncLabel=__rcdrop_record_6 EnvTemp=59 ArgTemp=57   (field_accessor_call_retains_result.ash:10:1)
-  rc_tco_exit_drop_inactive_19:
+    LoadLocal             Target=66 Slot=4   (field_accessor_call_retains_result.ash:10:1)
+    LoadLocal             Target=67 Slot=10   (field_accessor_call_retains_result.ash:10:1)
+    JumpIfFalse           CondTemp=67 Target=rc_tco_exit_drop_inactive_41   (field_accessor_call_retains_result.ash:10:1)
+    LoadConstInt          Target=68 Value=0   (field_accessor_call_retains_result.ash:10:1)
+    CallKnown             Target=69 FuncLabel=__rcdrop_record_6 EnvTemp=68 ArgTemp=66   (field_accessor_call_retains_result.ash:10:1)
+  rc_tco_exit_drop_inactive_41:
     Return                Source=47   (field_accessor_call_retains_result.ash:10:1)
+
+function __rc_cdrop_7  [RuntimeManagedClosureDropper]
+  locals=2 temps=5
+    LoadLocal             Target=0 Slot=1   (field_accessor_call_retains_result.ash:10:1)
+    LoadMemOffset         Target=1 BasePtr=0 OffsetBytes=16   (field_accessor_call_retains_result.ash:10:1)
+    LoadConstInt          Target=2 Value=0   (field_accessor_call_retains_result.ash:10:1)
+    CallKnown             Target=3 FuncLabel=__rcdrop_record_6 EnvTemp=2 ArgTemp=1   (field_accessor_call_retains_result.ash:10:1)
+    LoadConstInt          Target=4 Value=0   (field_accessor_call_retains_result.ash:10:1)
+    Return                Source=4   (field_accessor_call_retains_result.ash:10:1)
 
 function __rc_cdrop_8  [RuntimeManagedClosureDropper]
   locals=2 temps=7
@@ -208,7 +201,7 @@ function __rc_cdrop_8  [RuntimeManagedClosureDropper]
     Return                Source=6   (field_accessor_call_retains_result.ash:10:1)
 
 function lambda_5$env_normalize  [ClosureEnvironmentNormalizer from total]
-  locals=5 temps=22
+  locals=7 temps=31
     LoadLocal             Target=0 Slot=0   (field_accessor_call_retains_result.ash:10:1)
     LoadLocal             Target=1 Slot=1   (field_accessor_call_retains_result.ash:10:1)
     LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (field_accessor_call_retains_result.ash:10:1)
@@ -217,63 +210,163 @@ function lambda_5$env_normalize  [ClosureEnvironmentNormalizer from total]
     StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=3   (field_accessor_call_retains_result.ash:10:1)
     LoadMemOffset         Target=4 BasePtr=0 OffsetBytes=16   (field_accessor_call_retains_result.ash:10:1)
     IsReferenceCounted    Target=5 SourceTemp=4
-    JumpIfFalse           CondTemp=5 Target=rc_representation_copy_20   (field_accessor_call_retains_result.ash:10:1)
+    JumpIfFalse           CondTemp=5 Target=rc_representation_copy_42   (field_accessor_call_retains_result.ash:10:1)
     RcDup                 Target=6 SourceTemp=4 RuntimeManaged=true
     StoreLocal            Slot=2 Source=6   (field_accessor_call_retains_result.ash:10:1)
-    Jump                  Target=rc_representation_done_21   (field_accessor_call_retains_result.ash:10:1)
-  rc_representation_copy_20:
-    LoadConstInt          Target=8 Value=0   (field_accessor_call_retains_result.ash:10:1)
-    CallKnown             Target=9 FuncLabel=__rcnorm_7 EnvTemp=8 ArgTemp=4   (field_accessor_call_retains_result.ash:10:1)
-    StoreLocal            Slot=2 Source=9   (field_accessor_call_retains_result.ash:10:1)
-  rc_representation_done_21:
-    LoadLocal             Target=10 Slot=2   (field_accessor_call_retains_result.ash:10:1)
-    StoreMemOffset        BasePtr=1 OffsetBytes=16 Source=10   (field_accessor_call_retains_result.ash:10:1)
-    LoadMemOffset         Target=11 BasePtr=0 OffsetBytes=24   (field_accessor_call_retains_result.ash:10:1)
-    IsReferenceCounted    Target=12 SourceTemp=11
-    JumpIfFalse           CondTemp=12 Target=rc_representation_copy_22   (field_accessor_call_retains_result.ash:10:1)
-    RcDup                 Target=13 SourceTemp=11 RuntimeManaged=true
-    StoreLocal            Slot=3 Source=13   (field_accessor_call_retains_result.ash:10:1)
-    Jump                  Target=rc_representation_done_23   (field_accessor_call_retains_result.ash:10:1)
-  rc_representation_copy_22:
-    CopyOutClosure        DestTemp=14 SrcTemp=11 RuntimeManaged=true Purpose=RcNormalization   (field_accessor_call_retains_result.ash:10:1)
-    StoreLocal            Slot=3 Source=14   (field_accessor_call_retains_result.ash:10:1)
-  rc_representation_done_23:
-    LoadLocal             Target=15 Slot=3   (field_accessor_call_retains_result.ash:10:1)
-    StoreMemOffset        BasePtr=1 OffsetBytes=24 Source=15   (field_accessor_call_retains_result.ash:10:1)
-    LoadMemOffset         Target=16 BasePtr=0 OffsetBytes=32   (field_accessor_call_retains_result.ash:10:1)
-    IsReferenceCounted    Target=17 SourceTemp=16
-    JumpIfFalse           CondTemp=17 Target=rc_representation_copy_24   (field_accessor_call_retains_result.ash:10:1)
-    RcDup                 Target=18 SourceTemp=16 RuntimeManaged=true
-    StoreLocal            Slot=4 Source=18   (field_accessor_call_retains_result.ash:10:1)
-    Jump                  Target=rc_representation_done_25   (field_accessor_call_retains_result.ash:10:1)
-  rc_representation_copy_24:
-    CopyOutClosure        DestTemp=19 SrcTemp=16 RuntimeManaged=true Purpose=RcNormalization   (field_accessor_call_retains_result.ash:10:1)
-    StoreLocal            Slot=4 Source=19   (field_accessor_call_retains_result.ash:10:1)
-  rc_representation_done_25:
-    LoadLocal             Target=20 Slot=4   (field_accessor_call_retains_result.ash:10:1)
-    StoreMemOffset        BasePtr=1 OffsetBytes=32 Source=20   (field_accessor_call_retains_result.ash:10:1)
-    LoadFuncAddr          Target=21 FuncLabel=__rc_cdrop_8   (field_accessor_call_retains_result.ash:10:1)
-    Return                Source=21   (field_accessor_call_retains_result.ash:10:1)
+    Jump                  Target=rc_representation_done_43   (field_accessor_call_retains_result.ash:10:1)
+  rc_representation_copy_42:
+    CopyOutArena          DestTemp=8 SrcTemp=4 StaticSizeBytes=24 RuntimeManaged=true Purpose=RcNormalization
+    GetAdtField           Target=9 Ptr=4 FieldIndex=0 Tagless=true   (field_accessor_call_retains_result.ash:10:1)
+    IsReferenceCounted    Target=10 SourceTemp=9
+    JumpIfFalse           CondTemp=10 Target=rc_representation_copy_44   (field_accessor_call_retains_result.ash:10:1)
+    RcDup                 Target=11 SourceTemp=9 RuntimeManaged=true
+    StoreLocal            Slot=3 Source=11   (field_accessor_call_retains_result.ash:10:1)
+    Jump                  Target=rc_representation_done_45   (field_accessor_call_retains_result.ash:10:1)
+  rc_representation_copy_44:
+    CopyOutArena          DestTemp=12 SrcTemp=9 RuntimeManaged=true Purpose=RcNormalization
+    StoreLocal            Slot=3 Source=12   (field_accessor_call_retains_result.ash:10:1)
+  rc_representation_done_45:
+    LoadLocal             Target=13 Slot=3   (field_accessor_call_retains_result.ash:10:1)
+    SetAdtField           Ptr=8 FieldIndex=0 Source=13 Tagless=true   (field_accessor_call_retains_result.ash:10:1)
+    GetAdtField           Target=14 Ptr=4 FieldIndex=1 Tagless=true   (field_accessor_call_retains_result.ash:10:1)
+    IsReferenceCounted    Target=15 SourceTemp=14
+    JumpIfFalse           CondTemp=15 Target=rc_representation_copy_46   (field_accessor_call_retains_result.ash:10:1)
+    RcDup                 Target=16 SourceTemp=14 RuntimeManaged=true
+    StoreLocal            Slot=4 Source=16   (field_accessor_call_retains_result.ash:10:1)
+    Jump                  Target=rc_representation_done_47   (field_accessor_call_retains_result.ash:10:1)
+  rc_representation_copy_46:
+    CopyOutArena          DestTemp=17 SrcTemp=14 RuntimeManaged=true Purpose=RcNormalization
+    StoreLocal            Slot=4 Source=17   (field_accessor_call_retains_result.ash:10:1)
+  rc_representation_done_47:
+    LoadLocal             Target=18 Slot=4   (field_accessor_call_retains_result.ash:10:1)
+    SetAdtField           Ptr=8 FieldIndex=1 Source=18 Tagless=true   (field_accessor_call_retains_result.ash:10:1)
+    StoreLocal            Slot=2 Source=8   (field_accessor_call_retains_result.ash:10:1)
+  rc_representation_done_43:
+    LoadLocal             Target=19 Slot=2   (field_accessor_call_retains_result.ash:10:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=16 Source=19   (field_accessor_call_retains_result.ash:10:1)
+    LoadMemOffset         Target=20 BasePtr=0 OffsetBytes=24   (field_accessor_call_retains_result.ash:10:1)
+    IsReferenceCounted    Target=21 SourceTemp=20
+    JumpIfFalse           CondTemp=21 Target=rc_representation_copy_48   (field_accessor_call_retains_result.ash:10:1)
+    RcDup                 Target=22 SourceTemp=20 RuntimeManaged=true
+    StoreLocal            Slot=5 Source=22   (field_accessor_call_retains_result.ash:10:1)
+    Jump                  Target=rc_representation_done_49   (field_accessor_call_retains_result.ash:10:1)
+  rc_representation_copy_48:
+    CopyOutClosure        DestTemp=23 SrcTemp=20 RuntimeManaged=true Purpose=RcNormalization   (field_accessor_call_retains_result.ash:10:1)
+    StoreLocal            Slot=5 Source=23   (field_accessor_call_retains_result.ash:10:1)
+  rc_representation_done_49:
+    LoadLocal             Target=24 Slot=5   (field_accessor_call_retains_result.ash:10:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=24 Source=24   (field_accessor_call_retains_result.ash:10:1)
+    LoadMemOffset         Target=25 BasePtr=0 OffsetBytes=32   (field_accessor_call_retains_result.ash:10:1)
+    IsReferenceCounted    Target=26 SourceTemp=25
+    JumpIfFalse           CondTemp=26 Target=rc_representation_copy_50   (field_accessor_call_retains_result.ash:10:1)
+    RcDup                 Target=27 SourceTemp=25 RuntimeManaged=true
+    StoreLocal            Slot=6 Source=27   (field_accessor_call_retains_result.ash:10:1)
+    Jump                  Target=rc_representation_done_51   (field_accessor_call_retains_result.ash:10:1)
+  rc_representation_copy_50:
+    CopyOutClosure        DestTemp=28 SrcTemp=25 RuntimeManaged=true Purpose=RcNormalization   (field_accessor_call_retains_result.ash:10:1)
+    StoreLocal            Slot=6 Source=28   (field_accessor_call_retains_result.ash:10:1)
+  rc_representation_done_51:
+    LoadLocal             Target=29 Slot=6   (field_accessor_call_retains_result.ash:10:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=32 Source=29   (field_accessor_call_retains_result.ash:10:1)
+    LoadFuncAddr          Target=30 FuncLabel=__rc_cdrop_8   (field_accessor_call_retains_result.ash:10:1)
+    Return                Source=30   (field_accessor_call_retains_result.ash:10:1)
 
 function lambda_4  [ClosureHelper from total]
-  locals=2 temps=10
-    Alloc                 Target=0 SizeBytes=40   (field_accessor_call_retains_result.ash:10:1)
+  locals=7 temps=49
+    Alloc                 Target=0 SizeBytes=40 RuntimeManaged=true   (field_accessor_call_retains_result.ash:10:1)
     LoadEnv               Target=1 Index=0   (field_accessor_call_retains_result.ash:10:1)
     StoreMemOffset        BasePtr=0 OffsetBytes=0 Source=1   (field_accessor_call_retains_result.ash:10:1)
     LoadLocal             Target=2 Slot=1   (field_accessor_call_retains_result.ash:10:1)
     StoreMemOffset        BasePtr=0 OffsetBytes=8 Source=2   (field_accessor_call_retains_result.ash:10:1)
-    LoadEnv               Target=4 Index=1   (field_accessor_call_retains_result.ash:10:1)
-    StoreMemOffset        BasePtr=0 OffsetBytes=16 Source=4   (field_accessor_call_retains_result.ash:10:1)
-    LoadEnv               Target=5 Index=2   (field_accessor_call_retains_result.ash:10:1)
-    Borrow                Target=6 SourceTemp=5
-    StoreMemOffset        BasePtr=0 OffsetBytes=24 Source=6   (field_accessor_call_retains_result.ash:10:1)
-    LoadEnv               Target=7 Index=3   (field_accessor_call_retains_result.ash:10:1)
-    Borrow                Target=8 SourceTemp=7
-    StoreMemOffset        BasePtr=0 OffsetBytes=32 Source=8   (field_accessor_call_retains_result.ash:10:1)
-    MakeClosure           Target=9 FuncLabel=lambda_5 EnvPtrTemp=0 EnvSizeBytes=40   (field_accessor_call_retains_result.ash:10:1)
-    Return                Source=9   (field_accessor_call_retains_result.ash:10:1)
+    LoadEnv               Target=8 Index=1   (field_accessor_call_retains_result.ash:10:1)
+    IsReferenceCounted    Target=9 SourceTemp=8
+    JumpIfFalse           CondTemp=9 Target=rc_representation_copy_18   (field_accessor_call_retains_result.ash:10:1)
+    RcDup                 Target=10 SourceTemp=8 RuntimeManaged=true
+    StoreLocal            Slot=3 Source=10   (field_accessor_call_retains_result.ash:10:1)
+    Jump                  Target=rc_representation_done_19   (field_accessor_call_retains_result.ash:10:1)
+  rc_representation_copy_18:
+    CopyOutArena          DestTemp=12 SrcTemp=8 StaticSizeBytes=24 RuntimeManaged=true Purpose=RcNormalization
+    GetAdtField           Target=13 Ptr=8 FieldIndex=0 Tagless=true   (field_accessor_call_retains_result.ash:10:1)
+    IsReferenceCounted    Target=14 SourceTemp=13
+    JumpIfFalse           CondTemp=14 Target=rc_representation_copy_20   (field_accessor_call_retains_result.ash:10:1)
+    RcDup                 Target=15 SourceTemp=13 RuntimeManaged=true
+    StoreLocal            Slot=4 Source=15   (field_accessor_call_retains_result.ash:10:1)
+    Jump                  Target=rc_representation_done_21   (field_accessor_call_retains_result.ash:10:1)
+  rc_representation_copy_20:
+    CopyOutArena          DestTemp=16 SrcTemp=13 RuntimeManaged=true Purpose=RcNormalization
+    StoreLocal            Slot=4 Source=16   (field_accessor_call_retains_result.ash:10:1)
+  rc_representation_done_21:
+    LoadLocal             Target=17 Slot=4   (field_accessor_call_retains_result.ash:10:1)
+    SetAdtField           Ptr=12 FieldIndex=0 Source=17 Tagless=true   (field_accessor_call_retains_result.ash:10:1)
+    GetAdtField           Target=18 Ptr=8 FieldIndex=1 Tagless=true   (field_accessor_call_retains_result.ash:10:1)
+    IsReferenceCounted    Target=19 SourceTemp=18
+    JumpIfFalse           CondTemp=19 Target=rc_representation_copy_22   (field_accessor_call_retains_result.ash:10:1)
+    RcDup                 Target=20 SourceTemp=18 RuntimeManaged=true
+    StoreLocal            Slot=5 Source=20   (field_accessor_call_retains_result.ash:10:1)
+    Jump                  Target=rc_representation_done_23   (field_accessor_call_retains_result.ash:10:1)
+  rc_representation_copy_22:
+    CopyOutArena          DestTemp=21 SrcTemp=18 RuntimeManaged=true Purpose=RcNormalization
+    StoreLocal            Slot=5 Source=21   (field_accessor_call_retains_result.ash:10:1)
+  rc_representation_done_23:
+    LoadLocal             Target=22 Slot=5   (field_accessor_call_retains_result.ash:10:1)
+    SetAdtField           Ptr=12 FieldIndex=1 Source=22 Tagless=true   (field_accessor_call_retains_result.ash:10:1)
+    StoreLocal            Slot=3 Source=12   (field_accessor_call_retains_result.ash:10:1)
+  rc_representation_done_19:
+    LoadLocal             Target=23 Slot=3   (field_accessor_call_retains_result.ash:10:1)
+    StoreMemOffset        BasePtr=0 OffsetBytes=16 Source=23   (field_accessor_call_retains_result.ash:10:1)
+    LoadEnv               Target=24 Index=2   (field_accessor_call_retains_result.ash:10:1)
+    Borrow                Target=25 SourceTemp=24
+    StoreMemOffset        BasePtr=0 OffsetBytes=24 Source=25   (field_accessor_call_retains_result.ash:10:1)
+    LoadEnv               Target=26 Index=3   (field_accessor_call_retains_result.ash:10:1)
+    Borrow                Target=27 SourceTemp=26
+    StoreMemOffset        BasePtr=0 OffsetBytes=32 Source=27   (field_accessor_call_retains_result.ash:10:1)
+    MakeClosure           Target=28 FuncLabel=lambda_5 EnvPtrTemp=0 EnvSizeBytes=40 RuntimeManaged=true   (field_accessor_call_retains_result.ash:10:1)
+    LoadFuncAddr          Target=29 FuncLabel=__rc_cdrop_7   (field_accessor_call_retains_result.ash:10:1)
+    StoreMemOffset        BasePtr=28 OffsetBytes=24 Source=29   (field_accessor_call_retains_result.ash:10:1)
+    StoreLocal            Slot=6 Source=28   (field_accessor_call_retains_result.ash:10:1)
+    LoadArgumentOwnership Target=30   (field_accessor_call_retains_result.ash:10:1)
+    LoadConstInt          Target=31 Value=2   (field_accessor_call_retains_result.ash:10:1)
+    ShrInt                Target=32 Left=30 Right=31   (field_accessor_call_retains_result.ash:10:1)
+    LoadConstInt          Target=33 Value=1   (field_accessor_call_retains_result.ash:10:1)
+    AndInt                Target=34 Left=32 Right=33   (field_accessor_call_retains_result.ash:10:1)
+    JumpIfFalse           CondTemp=34 Target=fresh_closure_result_not_requested_52   (field_accessor_call_retains_result.ash:10:1)
+    CopyOutClosure        DestTemp=35 SrcTemp=28 RuntimeManaged=true Purpose=RcNormalization   (field_accessor_call_retains_result.ash:10:1)
+    LoadMemOffset         Target=36 BasePtr=35 OffsetBytes=24   (field_accessor_call_retains_result.ash:10:1)
+    LoadConstInt          Target=37 Value=0   (field_accessor_call_retains_result.ash:10:1)
+    CmpIntEq              Target=38 Left=36 Right=37   (field_accessor_call_retains_result.ash:10:1)
+    JumpIfFalse           CondTemp=38 Target=closure_copy_owns_captures_53   (field_accessor_call_retains_result.ash:10:1)
+    LoadMemOffset         Target=39 BasePtr=35 OffsetBytes=16   (field_accessor_call_retains_result.ash:10:1)
+    LoadConstInt          Target=40 Value=288230376151711743   (field_accessor_call_retains_result.ash:10:1)
+    AndInt                Target=41 Left=39 Right=40   (field_accessor_call_retains_result.ash:10:1)
+    CmpIntEq              Target=42 Left=41 Right=37   (field_accessor_call_retains_result.ash:10:1)
+    JumpIfFalse           CondTemp=42 Target=closure_copy_shares_captures_54   (field_accessor_call_retains_result.ash:10:1)
+    Jump                  Target=closure_copy_owns_captures_53   (field_accessor_call_retains_result.ash:10:1)
+  closure_copy_shares_captures_54:
+    RcDrop                SourceTemp=35 TypeName=Function RuntimeManaged=true
+    Jump                  Target=fresh_closure_result_not_requested_52   (field_accessor_call_retains_result.ash:10:1)
+  closure_copy_owns_captures_53:
+    RcDrop                SourceTemp=28 TypeName=Function RuntimeManaged=true
+    StoreLocal            Slot=6 Source=35   (field_accessor_call_retains_result.ash:10:1)
+    LoadArgumentOwnership Target=43   (field_accessor_call_retains_result.ash:10:1)
+    LoadConstInt          Target=44 Value=72057594037927928   (field_accessor_call_retains_result.ash:10:1)
+    AndInt                Target=45 Left=43 Right=44   (field_accessor_call_retains_result.ash:10:1)
+    LoadConstInt          Target=46 Value=4611686018427387904   (field_accessor_call_retains_result.ash:10:1)
+    StoreMemOffset        BasePtr=45 OffsetBytes=0 Source=46   (field_accessor_call_retains_result.ash:10:1)
+  fresh_closure_result_not_requested_52:
+    LoadLocal             Target=47 Slot=6   (field_accessor_call_retains_result.ash:10:1)
+    LoadConstInt          Target=48 Value=0   (field_accessor_call_retains_result.ash:10:1)
+    Return                Source=47   (field_accessor_call_retains_result.ash:10:1)
 
 function __rc_cdrop_9  [RuntimeManagedClosureDropper]
+  locals=2 temps=5
+    LoadLocal             Target=0 Slot=1   (field_accessor_call_retains_result.ash:10:1)
+    LoadMemOffset         Target=1 BasePtr=0 OffsetBytes=8   (field_accessor_call_retains_result.ash:10:1)
+    LoadConstInt          Target=2 Value=0   (field_accessor_call_retains_result.ash:10:1)
+    CallKnown             Target=3 FuncLabel=__rcdrop_record_6 EnvTemp=2 ArgTemp=1   (field_accessor_call_retains_result.ash:10:1)
+    LoadConstInt          Target=4 Value=0   (field_accessor_call_retains_result.ash:10:1)
+    Return                Source=4   (field_accessor_call_retains_result.ash:10:1)
+
+function __rc_cdrop_10  [RuntimeManagedClosureDropper]
   locals=2 temps=7
     LoadLocal             Target=0 Slot=1   (field_accessor_call_retains_result.ash:10:1)
     LoadMemOffset         Target=1 BasePtr=0 OffsetBytes=8   (field_accessor_call_retains_result.ash:10:1)
@@ -287,68 +380,168 @@ function __rc_cdrop_9  [RuntimeManagedClosureDropper]
     Return                Source=6   (field_accessor_call_retains_result.ash:10:1)
 
 function lambda_4$env_normalize  [ClosureEnvironmentNormalizer from total]
-  locals=5 temps=21
+  locals=7 temps=30
     LoadLocal             Target=0 Slot=0   (field_accessor_call_retains_result.ash:10:1)
     LoadLocal             Target=1 Slot=1   (field_accessor_call_retains_result.ash:10:1)
     LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (field_accessor_call_retains_result.ash:10:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=2   (field_accessor_call_retains_result.ash:10:1)
     LoadMemOffset         Target=3 BasePtr=0 OffsetBytes=8   (field_accessor_call_retains_result.ash:10:1)
     IsReferenceCounted    Target=4 SourceTemp=3
-    JumpIfFalse           CondTemp=4 Target=rc_representation_copy_26   (field_accessor_call_retains_result.ash:10:1)
+    JumpIfFalse           CondTemp=4 Target=rc_representation_copy_55   (field_accessor_call_retains_result.ash:10:1)
     RcDup                 Target=5 SourceTemp=3 RuntimeManaged=true
     StoreLocal            Slot=2 Source=5   (field_accessor_call_retains_result.ash:10:1)
-    Jump                  Target=rc_representation_done_27   (field_accessor_call_retains_result.ash:10:1)
-  rc_representation_copy_26:
-    LoadConstInt          Target=7 Value=0   (field_accessor_call_retains_result.ash:10:1)
-    CallKnown             Target=8 FuncLabel=__rcnorm_7 EnvTemp=7 ArgTemp=3   (field_accessor_call_retains_result.ash:10:1)
-    StoreLocal            Slot=2 Source=8   (field_accessor_call_retains_result.ash:10:1)
-  rc_representation_done_27:
-    LoadLocal             Target=9 Slot=2   (field_accessor_call_retains_result.ash:10:1)
-    StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=9   (field_accessor_call_retains_result.ash:10:1)
-    LoadMemOffset         Target=10 BasePtr=0 OffsetBytes=16   (field_accessor_call_retains_result.ash:10:1)
-    IsReferenceCounted    Target=11 SourceTemp=10
-    JumpIfFalse           CondTemp=11 Target=rc_representation_copy_28   (field_accessor_call_retains_result.ash:10:1)
-    RcDup                 Target=12 SourceTemp=10 RuntimeManaged=true
-    StoreLocal            Slot=3 Source=12   (field_accessor_call_retains_result.ash:10:1)
-    Jump                  Target=rc_representation_done_29   (field_accessor_call_retains_result.ash:10:1)
-  rc_representation_copy_28:
-    CopyOutClosure        DestTemp=13 SrcTemp=10 RuntimeManaged=true Purpose=RcNormalization   (field_accessor_call_retains_result.ash:10:1)
-    StoreLocal            Slot=3 Source=13   (field_accessor_call_retains_result.ash:10:1)
-  rc_representation_done_29:
-    LoadLocal             Target=14 Slot=3   (field_accessor_call_retains_result.ash:10:1)
-    StoreMemOffset        BasePtr=1 OffsetBytes=16 Source=14   (field_accessor_call_retains_result.ash:10:1)
-    LoadMemOffset         Target=15 BasePtr=0 OffsetBytes=24   (field_accessor_call_retains_result.ash:10:1)
-    IsReferenceCounted    Target=16 SourceTemp=15
-    JumpIfFalse           CondTemp=16 Target=rc_representation_copy_30   (field_accessor_call_retains_result.ash:10:1)
-    RcDup                 Target=17 SourceTemp=15 RuntimeManaged=true
-    StoreLocal            Slot=4 Source=17   (field_accessor_call_retains_result.ash:10:1)
-    Jump                  Target=rc_representation_done_31   (field_accessor_call_retains_result.ash:10:1)
-  rc_representation_copy_30:
-    CopyOutClosure        DestTemp=18 SrcTemp=15 RuntimeManaged=true Purpose=RcNormalization   (field_accessor_call_retains_result.ash:10:1)
-    StoreLocal            Slot=4 Source=18   (field_accessor_call_retains_result.ash:10:1)
-  rc_representation_done_31:
-    LoadLocal             Target=19 Slot=4   (field_accessor_call_retains_result.ash:10:1)
-    StoreMemOffset        BasePtr=1 OffsetBytes=24 Source=19   (field_accessor_call_retains_result.ash:10:1)
-    LoadFuncAddr          Target=20 FuncLabel=__rc_cdrop_9   (field_accessor_call_retains_result.ash:10:1)
-    Return                Source=20   (field_accessor_call_retains_result.ash:10:1)
+    Jump                  Target=rc_representation_done_56   (field_accessor_call_retains_result.ash:10:1)
+  rc_representation_copy_55:
+    CopyOutArena          DestTemp=7 SrcTemp=3 StaticSizeBytes=24 RuntimeManaged=true Purpose=RcNormalization
+    GetAdtField           Target=8 Ptr=3 FieldIndex=0 Tagless=true   (field_accessor_call_retains_result.ash:10:1)
+    IsReferenceCounted    Target=9 SourceTemp=8
+    JumpIfFalse           CondTemp=9 Target=rc_representation_copy_57   (field_accessor_call_retains_result.ash:10:1)
+    RcDup                 Target=10 SourceTemp=8 RuntimeManaged=true
+    StoreLocal            Slot=3 Source=10   (field_accessor_call_retains_result.ash:10:1)
+    Jump                  Target=rc_representation_done_58   (field_accessor_call_retains_result.ash:10:1)
+  rc_representation_copy_57:
+    CopyOutArena          DestTemp=11 SrcTemp=8 RuntimeManaged=true Purpose=RcNormalization
+    StoreLocal            Slot=3 Source=11   (field_accessor_call_retains_result.ash:10:1)
+  rc_representation_done_58:
+    LoadLocal             Target=12 Slot=3   (field_accessor_call_retains_result.ash:10:1)
+    SetAdtField           Ptr=7 FieldIndex=0 Source=12 Tagless=true   (field_accessor_call_retains_result.ash:10:1)
+    GetAdtField           Target=13 Ptr=3 FieldIndex=1 Tagless=true   (field_accessor_call_retains_result.ash:10:1)
+    IsReferenceCounted    Target=14 SourceTemp=13
+    JumpIfFalse           CondTemp=14 Target=rc_representation_copy_59   (field_accessor_call_retains_result.ash:10:1)
+    RcDup                 Target=15 SourceTemp=13 RuntimeManaged=true
+    StoreLocal            Slot=4 Source=15   (field_accessor_call_retains_result.ash:10:1)
+    Jump                  Target=rc_representation_done_60   (field_accessor_call_retains_result.ash:10:1)
+  rc_representation_copy_59:
+    CopyOutArena          DestTemp=16 SrcTemp=13 RuntimeManaged=true Purpose=RcNormalization
+    StoreLocal            Slot=4 Source=16   (field_accessor_call_retains_result.ash:10:1)
+  rc_representation_done_60:
+    LoadLocal             Target=17 Slot=4   (field_accessor_call_retains_result.ash:10:1)
+    SetAdtField           Ptr=7 FieldIndex=1 Source=17 Tagless=true   (field_accessor_call_retains_result.ash:10:1)
+    StoreLocal            Slot=2 Source=7   (field_accessor_call_retains_result.ash:10:1)
+  rc_representation_done_56:
+    LoadLocal             Target=18 Slot=2   (field_accessor_call_retains_result.ash:10:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=18   (field_accessor_call_retains_result.ash:10:1)
+    LoadMemOffset         Target=19 BasePtr=0 OffsetBytes=16   (field_accessor_call_retains_result.ash:10:1)
+    IsReferenceCounted    Target=20 SourceTemp=19
+    JumpIfFalse           CondTemp=20 Target=rc_representation_copy_61   (field_accessor_call_retains_result.ash:10:1)
+    RcDup                 Target=21 SourceTemp=19 RuntimeManaged=true
+    StoreLocal            Slot=5 Source=21   (field_accessor_call_retains_result.ash:10:1)
+    Jump                  Target=rc_representation_done_62   (field_accessor_call_retains_result.ash:10:1)
+  rc_representation_copy_61:
+    CopyOutClosure        DestTemp=22 SrcTemp=19 RuntimeManaged=true Purpose=RcNormalization   (field_accessor_call_retains_result.ash:10:1)
+    StoreLocal            Slot=5 Source=22   (field_accessor_call_retains_result.ash:10:1)
+  rc_representation_done_62:
+    LoadLocal             Target=23 Slot=5   (field_accessor_call_retains_result.ash:10:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=16 Source=23   (field_accessor_call_retains_result.ash:10:1)
+    LoadMemOffset         Target=24 BasePtr=0 OffsetBytes=24   (field_accessor_call_retains_result.ash:10:1)
+    IsReferenceCounted    Target=25 SourceTemp=24
+    JumpIfFalse           CondTemp=25 Target=rc_representation_copy_63   (field_accessor_call_retains_result.ash:10:1)
+    RcDup                 Target=26 SourceTemp=24 RuntimeManaged=true
+    StoreLocal            Slot=6 Source=26   (field_accessor_call_retains_result.ash:10:1)
+    Jump                  Target=rc_representation_done_64   (field_accessor_call_retains_result.ash:10:1)
+  rc_representation_copy_63:
+    CopyOutClosure        DestTemp=27 SrcTemp=24 RuntimeManaged=true Purpose=RcNormalization   (field_accessor_call_retains_result.ash:10:1)
+    StoreLocal            Slot=6 Source=27   (field_accessor_call_retains_result.ash:10:1)
+  rc_representation_done_64:
+    LoadLocal             Target=28 Slot=6   (field_accessor_call_retains_result.ash:10:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=24 Source=28   (field_accessor_call_retains_result.ash:10:1)
+    LoadFuncAddr          Target=29 FuncLabel=__rc_cdrop_10   (field_accessor_call_retains_result.ash:10:1)
+    Return                Source=29   (field_accessor_call_retains_result.ash:10:1)
 
 function lambda_3  [ClosureHelper from total]
-  locals=2 temps=9
-    Alloc                 Target=0 SizeBytes=32   (field_accessor_call_retains_result.ash:10:1)
+  locals=7 temps=48
+    Alloc                 Target=0 SizeBytes=32 RuntimeManaged=true   (field_accessor_call_retains_result.ash:10:1)
     LoadLocal             Target=1 Slot=1   (field_accessor_call_retains_result.ash:10:1)
     StoreMemOffset        BasePtr=0 OffsetBytes=0 Source=1   (field_accessor_call_retains_result.ash:10:1)
-    LoadEnv               Target=3 Index=0   (field_accessor_call_retains_result.ash:10:1)
-    StoreMemOffset        BasePtr=0 OffsetBytes=8 Source=3   (field_accessor_call_retains_result.ash:10:1)
-    LoadEnv               Target=4 Index=1   (field_accessor_call_retains_result.ash:10:1)
-    Borrow                Target=5 SourceTemp=4
-    StoreMemOffset        BasePtr=0 OffsetBytes=16 Source=5   (field_accessor_call_retains_result.ash:10:1)
-    LoadEnv               Target=6 Index=2   (field_accessor_call_retains_result.ash:10:1)
-    Borrow                Target=7 SourceTemp=6
-    StoreMemOffset        BasePtr=0 OffsetBytes=24 Source=7   (field_accessor_call_retains_result.ash:10:1)
-    MakeClosure           Target=8 FuncLabel=lambda_4 EnvPtrTemp=0 EnvSizeBytes=32   (field_accessor_call_retains_result.ash:10:1)
-    Return                Source=8   (field_accessor_call_retains_result.ash:10:1)
+    LoadEnv               Target=7 Index=0   (field_accessor_call_retains_result.ash:10:1)
+    IsReferenceCounted    Target=8 SourceTemp=7
+    JumpIfFalse           CondTemp=8 Target=rc_representation_copy_10   (field_accessor_call_retains_result.ash:10:1)
+    RcDup                 Target=9 SourceTemp=7 RuntimeManaged=true
+    StoreLocal            Slot=3 Source=9   (field_accessor_call_retains_result.ash:10:1)
+    Jump                  Target=rc_representation_done_11   (field_accessor_call_retains_result.ash:10:1)
+  rc_representation_copy_10:
+    CopyOutArena          DestTemp=11 SrcTemp=7 StaticSizeBytes=24 RuntimeManaged=true Purpose=RcNormalization
+    GetAdtField           Target=12 Ptr=7 FieldIndex=0 Tagless=true   (field_accessor_call_retains_result.ash:10:1)
+    IsReferenceCounted    Target=13 SourceTemp=12
+    JumpIfFalse           CondTemp=13 Target=rc_representation_copy_12   (field_accessor_call_retains_result.ash:10:1)
+    RcDup                 Target=14 SourceTemp=12 RuntimeManaged=true
+    StoreLocal            Slot=4 Source=14   (field_accessor_call_retains_result.ash:10:1)
+    Jump                  Target=rc_representation_done_13   (field_accessor_call_retains_result.ash:10:1)
+  rc_representation_copy_12:
+    CopyOutArena          DestTemp=15 SrcTemp=12 RuntimeManaged=true Purpose=RcNormalization
+    StoreLocal            Slot=4 Source=15   (field_accessor_call_retains_result.ash:10:1)
+  rc_representation_done_13:
+    LoadLocal             Target=16 Slot=4   (field_accessor_call_retains_result.ash:10:1)
+    SetAdtField           Ptr=11 FieldIndex=0 Source=16 Tagless=true   (field_accessor_call_retains_result.ash:10:1)
+    GetAdtField           Target=17 Ptr=7 FieldIndex=1 Tagless=true   (field_accessor_call_retains_result.ash:10:1)
+    IsReferenceCounted    Target=18 SourceTemp=17
+    JumpIfFalse           CondTemp=18 Target=rc_representation_copy_14   (field_accessor_call_retains_result.ash:10:1)
+    RcDup                 Target=19 SourceTemp=17 RuntimeManaged=true
+    StoreLocal            Slot=5 Source=19   (field_accessor_call_retains_result.ash:10:1)
+    Jump                  Target=rc_representation_done_15   (field_accessor_call_retains_result.ash:10:1)
+  rc_representation_copy_14:
+    CopyOutArena          DestTemp=20 SrcTemp=17 RuntimeManaged=true Purpose=RcNormalization
+    StoreLocal            Slot=5 Source=20   (field_accessor_call_retains_result.ash:10:1)
+  rc_representation_done_15:
+    LoadLocal             Target=21 Slot=5   (field_accessor_call_retains_result.ash:10:1)
+    SetAdtField           Ptr=11 FieldIndex=1 Source=21 Tagless=true   (field_accessor_call_retains_result.ash:10:1)
+    StoreLocal            Slot=3 Source=11   (field_accessor_call_retains_result.ash:10:1)
+  rc_representation_done_11:
+    LoadLocal             Target=22 Slot=3   (field_accessor_call_retains_result.ash:10:1)
+    StoreMemOffset        BasePtr=0 OffsetBytes=8 Source=22   (field_accessor_call_retains_result.ash:10:1)
+    LoadEnv               Target=23 Index=1   (field_accessor_call_retains_result.ash:10:1)
+    Borrow                Target=24 SourceTemp=23
+    StoreMemOffset        BasePtr=0 OffsetBytes=16 Source=24   (field_accessor_call_retains_result.ash:10:1)
+    LoadEnv               Target=25 Index=2   (field_accessor_call_retains_result.ash:10:1)
+    Borrow                Target=26 SourceTemp=25
+    StoreMemOffset        BasePtr=0 OffsetBytes=24 Source=26   (field_accessor_call_retains_result.ash:10:1)
+    MakeClosure           Target=27 FuncLabel=lambda_4 EnvPtrTemp=0 EnvSizeBytes=32 RuntimeManaged=true ReturnsRuntimeManaged=true   (field_accessor_call_retains_result.ash:10:1)
+    LoadFuncAddr          Target=28 FuncLabel=__rc_cdrop_9   (field_accessor_call_retains_result.ash:10:1)
+    StoreMemOffset        BasePtr=27 OffsetBytes=24 Source=28   (field_accessor_call_retains_result.ash:10:1)
+    StoreLocal            Slot=6 Source=27   (field_accessor_call_retains_result.ash:10:1)
+    LoadArgumentOwnership Target=29   (field_accessor_call_retains_result.ash:10:1)
+    LoadConstInt          Target=30 Value=2   (field_accessor_call_retains_result.ash:10:1)
+    ShrInt                Target=31 Left=29 Right=30   (field_accessor_call_retains_result.ash:10:1)
+    LoadConstInt          Target=32 Value=1   (field_accessor_call_retains_result.ash:10:1)
+    AndInt                Target=33 Left=31 Right=32   (field_accessor_call_retains_result.ash:10:1)
+    JumpIfFalse           CondTemp=33 Target=fresh_closure_result_not_requested_65   (field_accessor_call_retains_result.ash:10:1)
+    CopyOutClosure        DestTemp=34 SrcTemp=27 RuntimeManaged=true Purpose=RcNormalization   (field_accessor_call_retains_result.ash:10:1)
+    LoadMemOffset         Target=35 BasePtr=34 OffsetBytes=24   (field_accessor_call_retains_result.ash:10:1)
+    LoadConstInt          Target=36 Value=0   (field_accessor_call_retains_result.ash:10:1)
+    CmpIntEq              Target=37 Left=35 Right=36   (field_accessor_call_retains_result.ash:10:1)
+    JumpIfFalse           CondTemp=37 Target=closure_copy_owns_captures_66   (field_accessor_call_retains_result.ash:10:1)
+    LoadMemOffset         Target=38 BasePtr=34 OffsetBytes=16   (field_accessor_call_retains_result.ash:10:1)
+    LoadConstInt          Target=39 Value=288230376151711743   (field_accessor_call_retains_result.ash:10:1)
+    AndInt                Target=40 Left=38 Right=39   (field_accessor_call_retains_result.ash:10:1)
+    CmpIntEq              Target=41 Left=40 Right=36   (field_accessor_call_retains_result.ash:10:1)
+    JumpIfFalse           CondTemp=41 Target=closure_copy_shares_captures_67   (field_accessor_call_retains_result.ash:10:1)
+    Jump                  Target=closure_copy_owns_captures_66   (field_accessor_call_retains_result.ash:10:1)
+  closure_copy_shares_captures_67:
+    RcDrop                SourceTemp=34 TypeName=Function RuntimeManaged=true
+    Jump                  Target=fresh_closure_result_not_requested_65   (field_accessor_call_retains_result.ash:10:1)
+  closure_copy_owns_captures_66:
+    RcDrop                SourceTemp=27 TypeName=Function RuntimeManaged=true
+    StoreLocal            Slot=6 Source=34   (field_accessor_call_retains_result.ash:10:1)
+    LoadArgumentOwnership Target=42   (field_accessor_call_retains_result.ash:10:1)
+    LoadConstInt          Target=43 Value=72057594037927928   (field_accessor_call_retains_result.ash:10:1)
+    AndInt                Target=44 Left=42 Right=43   (field_accessor_call_retains_result.ash:10:1)
+    LoadConstInt          Target=45 Value=4611686018427387904   (field_accessor_call_retains_result.ash:10:1)
+    StoreMemOffset        BasePtr=44 OffsetBytes=0 Source=45   (field_accessor_call_retains_result.ash:10:1)
+  fresh_closure_result_not_requested_65:
+    LoadLocal             Target=46 Slot=6   (field_accessor_call_retains_result.ash:10:1)
+    LoadConstInt          Target=47 Value=0   (field_accessor_call_retains_result.ash:10:1)
+    Return                Source=46   (field_accessor_call_retains_result.ash:10:1)
 
-function __rc_cdrop_10  [RuntimeManagedClosureDropper]
+function __rc_cdrop_11  [RuntimeManagedClosureDropper]
+  locals=2 temps=5
+    LoadLocal             Target=0 Slot=1   (field_accessor_call_retains_result.ash:10:1)
+    LoadMemOffset         Target=1 BasePtr=0 OffsetBytes=0   (field_accessor_call_retains_result.ash:10:1)
+    LoadConstInt          Target=2 Value=0   (field_accessor_call_retains_result.ash:10:1)
+    CallKnown             Target=3 FuncLabel=__rcdrop_record_6 EnvTemp=2 ArgTemp=1   (field_accessor_call_retains_result.ash:10:1)
+    LoadConstInt          Target=4 Value=0   (field_accessor_call_retains_result.ash:10:1)
+    Return                Source=4   (field_accessor_call_retains_result.ash:10:1)
+
+function __rc_cdrop_12  [RuntimeManagedClosureDropper]
   locals=2 temps=7
     LoadLocal             Target=0 Slot=1   (field_accessor_call_retains_result.ash:10:1)
     LoadMemOffset         Target=1 BasePtr=0 OffsetBytes=0   (field_accessor_call_retains_result.ash:10:1)
@@ -362,64 +555,155 @@ function __rc_cdrop_10  [RuntimeManagedClosureDropper]
     Return                Source=6   (field_accessor_call_retains_result.ash:10:1)
 
 function lambda_3$env_normalize  [ClosureEnvironmentNormalizer from total]
-  locals=5 temps=20
+  locals=7 temps=29
     LoadLocal             Target=0 Slot=0   (field_accessor_call_retains_result.ash:10:1)
     LoadLocal             Target=1 Slot=1   (field_accessor_call_retains_result.ash:10:1)
     LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (field_accessor_call_retains_result.ash:10:1)
     IsReferenceCounted    Target=3 SourceTemp=2
-    JumpIfFalse           CondTemp=3 Target=rc_representation_copy_32   (field_accessor_call_retains_result.ash:10:1)
+    JumpIfFalse           CondTemp=3 Target=rc_representation_copy_68   (field_accessor_call_retains_result.ash:10:1)
     RcDup                 Target=4 SourceTemp=2 RuntimeManaged=true
     StoreLocal            Slot=2 Source=4   (field_accessor_call_retains_result.ash:10:1)
-    Jump                  Target=rc_representation_done_33   (field_accessor_call_retains_result.ash:10:1)
-  rc_representation_copy_32:
-    LoadConstInt          Target=6 Value=0   (field_accessor_call_retains_result.ash:10:1)
-    CallKnown             Target=7 FuncLabel=__rcnorm_7 EnvTemp=6 ArgTemp=2   (field_accessor_call_retains_result.ash:10:1)
-    StoreLocal            Slot=2 Source=7   (field_accessor_call_retains_result.ash:10:1)
-  rc_representation_done_33:
-    LoadLocal             Target=8 Slot=2   (field_accessor_call_retains_result.ash:10:1)
-    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=8   (field_accessor_call_retains_result.ash:10:1)
-    LoadMemOffset         Target=9 BasePtr=0 OffsetBytes=8   (field_accessor_call_retains_result.ash:10:1)
-    IsReferenceCounted    Target=10 SourceTemp=9
-    JumpIfFalse           CondTemp=10 Target=rc_representation_copy_34   (field_accessor_call_retains_result.ash:10:1)
-    RcDup                 Target=11 SourceTemp=9 RuntimeManaged=true
-    StoreLocal            Slot=3 Source=11   (field_accessor_call_retains_result.ash:10:1)
-    Jump                  Target=rc_representation_done_35   (field_accessor_call_retains_result.ash:10:1)
-  rc_representation_copy_34:
-    CopyOutClosure        DestTemp=12 SrcTemp=9 RuntimeManaged=true Purpose=RcNormalization   (field_accessor_call_retains_result.ash:10:1)
-    StoreLocal            Slot=3 Source=12   (field_accessor_call_retains_result.ash:10:1)
-  rc_representation_done_35:
-    LoadLocal             Target=13 Slot=3   (field_accessor_call_retains_result.ash:10:1)
-    StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=13   (field_accessor_call_retains_result.ash:10:1)
-    LoadMemOffset         Target=14 BasePtr=0 OffsetBytes=16   (field_accessor_call_retains_result.ash:10:1)
-    IsReferenceCounted    Target=15 SourceTemp=14
-    JumpIfFalse           CondTemp=15 Target=rc_representation_copy_36   (field_accessor_call_retains_result.ash:10:1)
-    RcDup                 Target=16 SourceTemp=14 RuntimeManaged=true
-    StoreLocal            Slot=4 Source=16   (field_accessor_call_retains_result.ash:10:1)
-    Jump                  Target=rc_representation_done_37   (field_accessor_call_retains_result.ash:10:1)
-  rc_representation_copy_36:
-    CopyOutClosure        DestTemp=17 SrcTemp=14 RuntimeManaged=true Purpose=RcNormalization   (field_accessor_call_retains_result.ash:10:1)
-    StoreLocal            Slot=4 Source=17   (field_accessor_call_retains_result.ash:10:1)
-  rc_representation_done_37:
-    LoadLocal             Target=18 Slot=4   (field_accessor_call_retains_result.ash:10:1)
-    StoreMemOffset        BasePtr=1 OffsetBytes=16 Source=18   (field_accessor_call_retains_result.ash:10:1)
-    LoadFuncAddr          Target=19 FuncLabel=__rc_cdrop_10   (field_accessor_call_retains_result.ash:10:1)
-    Return                Source=19   (field_accessor_call_retains_result.ash:10:1)
+    Jump                  Target=rc_representation_done_69   (field_accessor_call_retains_result.ash:10:1)
+  rc_representation_copy_68:
+    CopyOutArena          DestTemp=6 SrcTemp=2 StaticSizeBytes=24 RuntimeManaged=true Purpose=RcNormalization
+    GetAdtField           Target=7 Ptr=2 FieldIndex=0 Tagless=true   (field_accessor_call_retains_result.ash:10:1)
+    IsReferenceCounted    Target=8 SourceTemp=7
+    JumpIfFalse           CondTemp=8 Target=rc_representation_copy_70   (field_accessor_call_retains_result.ash:10:1)
+    RcDup                 Target=9 SourceTemp=7 RuntimeManaged=true
+    StoreLocal            Slot=3 Source=9   (field_accessor_call_retains_result.ash:10:1)
+    Jump                  Target=rc_representation_done_71   (field_accessor_call_retains_result.ash:10:1)
+  rc_representation_copy_70:
+    CopyOutArena          DestTemp=10 SrcTemp=7 RuntimeManaged=true Purpose=RcNormalization
+    StoreLocal            Slot=3 Source=10   (field_accessor_call_retains_result.ash:10:1)
+  rc_representation_done_71:
+    LoadLocal             Target=11 Slot=3   (field_accessor_call_retains_result.ash:10:1)
+    SetAdtField           Ptr=6 FieldIndex=0 Source=11 Tagless=true   (field_accessor_call_retains_result.ash:10:1)
+    GetAdtField           Target=12 Ptr=2 FieldIndex=1 Tagless=true   (field_accessor_call_retains_result.ash:10:1)
+    IsReferenceCounted    Target=13 SourceTemp=12
+    JumpIfFalse           CondTemp=13 Target=rc_representation_copy_72   (field_accessor_call_retains_result.ash:10:1)
+    RcDup                 Target=14 SourceTemp=12 RuntimeManaged=true
+    StoreLocal            Slot=4 Source=14   (field_accessor_call_retains_result.ash:10:1)
+    Jump                  Target=rc_representation_done_73   (field_accessor_call_retains_result.ash:10:1)
+  rc_representation_copy_72:
+    CopyOutArena          DestTemp=15 SrcTemp=12 RuntimeManaged=true Purpose=RcNormalization
+    StoreLocal            Slot=4 Source=15   (field_accessor_call_retains_result.ash:10:1)
+  rc_representation_done_73:
+    LoadLocal             Target=16 Slot=4   (field_accessor_call_retains_result.ash:10:1)
+    SetAdtField           Ptr=6 FieldIndex=1 Source=16 Tagless=true   (field_accessor_call_retains_result.ash:10:1)
+    StoreLocal            Slot=2 Source=6   (field_accessor_call_retains_result.ash:10:1)
+  rc_representation_done_69:
+    LoadLocal             Target=17 Slot=2   (field_accessor_call_retains_result.ash:10:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=17   (field_accessor_call_retains_result.ash:10:1)
+    LoadMemOffset         Target=18 BasePtr=0 OffsetBytes=8   (field_accessor_call_retains_result.ash:10:1)
+    IsReferenceCounted    Target=19 SourceTemp=18
+    JumpIfFalse           CondTemp=19 Target=rc_representation_copy_74   (field_accessor_call_retains_result.ash:10:1)
+    RcDup                 Target=20 SourceTemp=18 RuntimeManaged=true
+    StoreLocal            Slot=5 Source=20   (field_accessor_call_retains_result.ash:10:1)
+    Jump                  Target=rc_representation_done_75   (field_accessor_call_retains_result.ash:10:1)
+  rc_representation_copy_74:
+    CopyOutClosure        DestTemp=21 SrcTemp=18 RuntimeManaged=true Purpose=RcNormalization   (field_accessor_call_retains_result.ash:10:1)
+    StoreLocal            Slot=5 Source=21   (field_accessor_call_retains_result.ash:10:1)
+  rc_representation_done_75:
+    LoadLocal             Target=22 Slot=5   (field_accessor_call_retains_result.ash:10:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=22   (field_accessor_call_retains_result.ash:10:1)
+    LoadMemOffset         Target=23 BasePtr=0 OffsetBytes=16   (field_accessor_call_retains_result.ash:10:1)
+    IsReferenceCounted    Target=24 SourceTemp=23
+    JumpIfFalse           CondTemp=24 Target=rc_representation_copy_76   (field_accessor_call_retains_result.ash:10:1)
+    RcDup                 Target=25 SourceTemp=23 RuntimeManaged=true
+    StoreLocal            Slot=6 Source=25   (field_accessor_call_retains_result.ash:10:1)
+    Jump                  Target=rc_representation_done_77   (field_accessor_call_retains_result.ash:10:1)
+  rc_representation_copy_76:
+    CopyOutClosure        DestTemp=26 SrcTemp=23 RuntimeManaged=true Purpose=RcNormalization   (field_accessor_call_retains_result.ash:10:1)
+    StoreLocal            Slot=6 Source=26   (field_accessor_call_retains_result.ash:10:1)
+  rc_representation_done_77:
+    LoadLocal             Target=27 Slot=6   (field_accessor_call_retains_result.ash:10:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=16 Source=27   (field_accessor_call_retains_result.ash:10:1)
+    LoadFuncAddr          Target=28 FuncLabel=__rc_cdrop_12   (field_accessor_call_retains_result.ash:10:1)
+    Return                Source=28   (field_accessor_call_retains_result.ash:10:1)
 
 function lambda_2  [SourceFunction from total]
-  locals=2 temps=9
-    Alloc                 Target=0 SizeBytes=24   (field_accessor_call_retains_result.ash:10:1)
-    LoadLocal             Target=3 Slot=1   (field_accessor_call_retains_result.ash:10:1)
-    StoreMemOffset        BasePtr=0 OffsetBytes=0 Source=3   (field_accessor_call_retains_result.ash:10:1)
-    LoadEnv               Target=4 Index=0   (field_accessor_call_retains_result.ash:10:1)
-    Borrow                Target=5 SourceTemp=4
-    StoreMemOffset        BasePtr=0 OffsetBytes=8 Source=5   (field_accessor_call_retains_result.ash:10:1)
-    LoadEnv               Target=6 Index=1   (field_accessor_call_retains_result.ash:10:1)
-    Borrow                Target=7 SourceTemp=6
-    StoreMemOffset        BasePtr=0 OffsetBytes=16 Source=7   (field_accessor_call_retains_result.ash:10:1)
-    MakeClosure           Target=8 FuncLabel=lambda_3 EnvPtrTemp=0 EnvSizeBytes=24   (field_accessor_call_retains_result.ash:10:1)
-    Return                Source=8   (field_accessor_call_retains_result.ash:10:1)
+  locals=7 temps=48
+    Alloc                 Target=0 SizeBytes=24 RuntimeManaged=true   (field_accessor_call_retains_result.ash:10:1)
+    LoadLocal             Target=7 Slot=1   (field_accessor_call_retains_result.ash:10:1)
+    IsReferenceCounted    Target=8 SourceTemp=7
+    JumpIfFalse           CondTemp=8 Target=rc_representation_copy_2   (field_accessor_call_retains_result.ash:10:1)
+    RcDup                 Target=9 SourceTemp=7 RuntimeManaged=true
+    StoreLocal            Slot=3 Source=9   (field_accessor_call_retains_result.ash:10:1)
+    Jump                  Target=rc_representation_done_3   (field_accessor_call_retains_result.ash:10:1)
+  rc_representation_copy_2:
+    CopyOutArena          DestTemp=11 SrcTemp=7 StaticSizeBytes=24 RuntimeManaged=true Purpose=RcNormalization
+    GetAdtField           Target=12 Ptr=7 FieldIndex=0 Tagless=true   (field_accessor_call_retains_result.ash:10:1)
+    IsReferenceCounted    Target=13 SourceTemp=12
+    JumpIfFalse           CondTemp=13 Target=rc_representation_copy_4   (field_accessor_call_retains_result.ash:10:1)
+    RcDup                 Target=14 SourceTemp=12 RuntimeManaged=true
+    StoreLocal            Slot=4 Source=14   (field_accessor_call_retains_result.ash:10:1)
+    Jump                  Target=rc_representation_done_5   (field_accessor_call_retains_result.ash:10:1)
+  rc_representation_copy_4:
+    CopyOutArena          DestTemp=15 SrcTemp=12 RuntimeManaged=true Purpose=RcNormalization
+    StoreLocal            Slot=4 Source=15   (field_accessor_call_retains_result.ash:10:1)
+  rc_representation_done_5:
+    LoadLocal             Target=16 Slot=4   (field_accessor_call_retains_result.ash:10:1)
+    SetAdtField           Ptr=11 FieldIndex=0 Source=16 Tagless=true   (field_accessor_call_retains_result.ash:10:1)
+    GetAdtField           Target=17 Ptr=7 FieldIndex=1 Tagless=true   (field_accessor_call_retains_result.ash:10:1)
+    IsReferenceCounted    Target=18 SourceTemp=17
+    JumpIfFalse           CondTemp=18 Target=rc_representation_copy_6   (field_accessor_call_retains_result.ash:10:1)
+    RcDup                 Target=19 SourceTemp=17 RuntimeManaged=true
+    StoreLocal            Slot=5 Source=19   (field_accessor_call_retains_result.ash:10:1)
+    Jump                  Target=rc_representation_done_7   (field_accessor_call_retains_result.ash:10:1)
+  rc_representation_copy_6:
+    CopyOutArena          DestTemp=20 SrcTemp=17 RuntimeManaged=true Purpose=RcNormalization
+    StoreLocal            Slot=5 Source=20   (field_accessor_call_retains_result.ash:10:1)
+  rc_representation_done_7:
+    LoadLocal             Target=21 Slot=5   (field_accessor_call_retains_result.ash:10:1)
+    SetAdtField           Ptr=11 FieldIndex=1 Source=21 Tagless=true   (field_accessor_call_retains_result.ash:10:1)
+    StoreLocal            Slot=3 Source=11   (field_accessor_call_retains_result.ash:10:1)
+  rc_representation_done_3:
+    LoadLocal             Target=22 Slot=3   (field_accessor_call_retains_result.ash:10:1)
+    StoreMemOffset        BasePtr=0 OffsetBytes=0 Source=22   (field_accessor_call_retains_result.ash:10:1)
+    LoadEnv               Target=23 Index=0   (field_accessor_call_retains_result.ash:10:1)
+    Borrow                Target=24 SourceTemp=23
+    StoreMemOffset        BasePtr=0 OffsetBytes=8 Source=24   (field_accessor_call_retains_result.ash:10:1)
+    LoadEnv               Target=25 Index=1   (field_accessor_call_retains_result.ash:10:1)
+    Borrow                Target=26 SourceTemp=25
+    StoreMemOffset        BasePtr=0 OffsetBytes=16 Source=26   (field_accessor_call_retains_result.ash:10:1)
+    MakeClosure           Target=27 FuncLabel=lambda_3 EnvPtrTemp=0 EnvSizeBytes=24 RuntimeManaged=true ReturnsRuntimeManaged=true   (field_accessor_call_retains_result.ash:10:1)
+    LoadFuncAddr          Target=28 FuncLabel=__rc_cdrop_11   (field_accessor_call_retains_result.ash:10:1)
+    StoreMemOffset        BasePtr=27 OffsetBytes=24 Source=28   (field_accessor_call_retains_result.ash:10:1)
+    StoreLocal            Slot=6 Source=27   (field_accessor_call_retains_result.ash:10:1)
+    LoadArgumentOwnership Target=29   (field_accessor_call_retains_result.ash:10:1)
+    LoadConstInt          Target=30 Value=2   (field_accessor_call_retains_result.ash:10:1)
+    ShrInt                Target=31 Left=29 Right=30   (field_accessor_call_retains_result.ash:10:1)
+    LoadConstInt          Target=32 Value=1   (field_accessor_call_retains_result.ash:10:1)
+    AndInt                Target=33 Left=31 Right=32   (field_accessor_call_retains_result.ash:10:1)
+    JumpIfFalse           CondTemp=33 Target=fresh_closure_result_not_requested_78   (field_accessor_call_retains_result.ash:10:1)
+    CopyOutClosure        DestTemp=34 SrcTemp=27 RuntimeManaged=true Purpose=RcNormalization   (field_accessor_call_retains_result.ash:10:1)
+    LoadMemOffset         Target=35 BasePtr=34 OffsetBytes=24   (field_accessor_call_retains_result.ash:10:1)
+    LoadConstInt          Target=36 Value=0   (field_accessor_call_retains_result.ash:10:1)
+    CmpIntEq              Target=37 Left=35 Right=36   (field_accessor_call_retains_result.ash:10:1)
+    JumpIfFalse           CondTemp=37 Target=closure_copy_owns_captures_79   (field_accessor_call_retains_result.ash:10:1)
+    LoadMemOffset         Target=38 BasePtr=34 OffsetBytes=16   (field_accessor_call_retains_result.ash:10:1)
+    LoadConstInt          Target=39 Value=288230376151711743   (field_accessor_call_retains_result.ash:10:1)
+    AndInt                Target=40 Left=38 Right=39   (field_accessor_call_retains_result.ash:10:1)
+    CmpIntEq              Target=41 Left=40 Right=36   (field_accessor_call_retains_result.ash:10:1)
+    JumpIfFalse           CondTemp=41 Target=closure_copy_shares_captures_80   (field_accessor_call_retains_result.ash:10:1)
+    Jump                  Target=closure_copy_owns_captures_79   (field_accessor_call_retains_result.ash:10:1)
+  closure_copy_shares_captures_80:
+    RcDrop                SourceTemp=34 TypeName=Function RuntimeManaged=true
+    Jump                  Target=fresh_closure_result_not_requested_78   (field_accessor_call_retains_result.ash:10:1)
+  closure_copy_owns_captures_79:
+    RcDrop                SourceTemp=27 TypeName=Function RuntimeManaged=true
+    StoreLocal            Slot=6 Source=34   (field_accessor_call_retains_result.ash:10:1)
+    LoadArgumentOwnership Target=42   (field_accessor_call_retains_result.ash:10:1)
+    LoadConstInt          Target=43 Value=72057594037927928   (field_accessor_call_retains_result.ash:10:1)
+    AndInt                Target=44 Left=42 Right=43   (field_accessor_call_retains_result.ash:10:1)
+    LoadConstInt          Target=45 Value=4611686018427387904   (field_accessor_call_retains_result.ash:10:1)
+    StoreMemOffset        BasePtr=44 OffsetBytes=0 Source=45   (field_accessor_call_retains_result.ash:10:1)
+  fresh_closure_result_not_requested_78:
+    LoadLocal             Target=46 Slot=6   (field_accessor_call_retains_result.ash:10:1)
+    LoadConstInt          Target=47 Value=0   (field_accessor_call_retains_result.ash:10:1)
+    Return                Source=46   (field_accessor_call_retains_result.ash:10:1)
 
-function __rc_cdrop_11  [RuntimeManagedClosureDropper]
+function __rc_cdrop_13  [RuntimeManagedClosureDropper]
   locals=2 temps=4
     LoadLocal             Target=0 Slot=1   (field_accessor_call_retains_result.ash:10:1)
     LoadMemOffset         Target=1 BasePtr=0 OffsetBytes=0   (field_accessor_call_retains_result.ash:10:1)
@@ -435,38 +719,38 @@ function lambda_2$env_normalize  [ClosureEnvironmentNormalizer from total]
     LoadLocal             Target=1 Slot=1   (field_accessor_call_retains_result.ash:10:1)
     LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (field_accessor_call_retains_result.ash:10:1)
     IsReferenceCounted    Target=3 SourceTemp=2
-    JumpIfFalse           CondTemp=3 Target=rc_representation_copy_38   (field_accessor_call_retains_result.ash:10:1)
+    JumpIfFalse           CondTemp=3 Target=rc_representation_copy_81   (field_accessor_call_retains_result.ash:10:1)
     RcDup                 Target=4 SourceTemp=2 RuntimeManaged=true
     StoreLocal            Slot=2 Source=4   (field_accessor_call_retains_result.ash:10:1)
-    Jump                  Target=rc_representation_done_39   (field_accessor_call_retains_result.ash:10:1)
-  rc_representation_copy_38:
+    Jump                  Target=rc_representation_done_82   (field_accessor_call_retains_result.ash:10:1)
+  rc_representation_copy_81:
     CopyOutClosure        DestTemp=5 SrcTemp=2 RuntimeManaged=true Purpose=RcNormalization   (field_accessor_call_retains_result.ash:10:1)
     StoreLocal            Slot=2 Source=5   (field_accessor_call_retains_result.ash:10:1)
-  rc_representation_done_39:
+  rc_representation_done_82:
     LoadLocal             Target=6 Slot=2   (field_accessor_call_retains_result.ash:10:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=6   (field_accessor_call_retains_result.ash:10:1)
     LoadMemOffset         Target=7 BasePtr=0 OffsetBytes=8   (field_accessor_call_retains_result.ash:10:1)
     IsReferenceCounted    Target=8 SourceTemp=7
-    JumpIfFalse           CondTemp=8 Target=rc_representation_copy_40   (field_accessor_call_retains_result.ash:10:1)
+    JumpIfFalse           CondTemp=8 Target=rc_representation_copy_83   (field_accessor_call_retains_result.ash:10:1)
     RcDup                 Target=9 SourceTemp=7 RuntimeManaged=true
     StoreLocal            Slot=3 Source=9   (field_accessor_call_retains_result.ash:10:1)
-    Jump                  Target=rc_representation_done_41   (field_accessor_call_retains_result.ash:10:1)
-  rc_representation_copy_40:
+    Jump                  Target=rc_representation_done_84   (field_accessor_call_retains_result.ash:10:1)
+  rc_representation_copy_83:
     CopyOutClosure        DestTemp=10 SrcTemp=7 RuntimeManaged=true Purpose=RcNormalization   (field_accessor_call_retains_result.ash:10:1)
     StoreLocal            Slot=3 Source=10   (field_accessor_call_retains_result.ash:10:1)
-  rc_representation_done_41:
+  rc_representation_done_84:
     LoadLocal             Target=11 Slot=3   (field_accessor_call_retains_result.ash:10:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=11   (field_accessor_call_retains_result.ash:10:1)
-    LoadFuncAddr          Target=12 FuncLabel=__rc_cdrop_11   (field_accessor_call_retains_result.ash:10:1)
+    LoadFuncAddr          Target=12 FuncLabel=__rc_cdrop_13   (field_accessor_call_retains_result.ash:10:1)
     Return                Source=12   (field_accessor_call_retains_result.ash:10:1)
 
-function __deepcopy_13  [AdtDeepCopier]
+function __deepcopy_15  [AdtDeepCopier]
   locals=2 temps=9
     LoadLocal             Target=0 Slot=1   (field_accessor_call_retains_result.ash:16:1)
     LoadEnv               Target=1 Index=0   (field_accessor_call_retains_result.ash:16:1)
     LoadConstInt          Target=2 Value=0   (field_accessor_call_retains_result.ash:16:1)
-    SwitchTag             TagTemp=2 Cases=[1] DefaultLabel=__deepcopy_13_default   (field_accessor_call_retains_result.ash:16:1)
-  __deepcopy_13_c0:
+    SwitchTag             TagTemp=2 Cases=[1] DefaultLabel=__deepcopy_15_default   (field_accessor_call_retains_result.ash:16:1)
+  __deepcopy_15_c0:
     AllocAdt              Target=3 Tag=0 FieldCount=3 Tagless=true   (field_accessor_call_retains_result.ash:16:1)
     LoadMemOffset         Target=4 BasePtr=0 OffsetBytes=0   (field_accessor_call_retains_result.ash:16:1)
     CopyOutArena          DestTemp=5 SrcTemp=4 Purpose=IndependentClone
@@ -477,11 +761,11 @@ function __deepcopy_13  [AdtDeepCopier]
     LoadMemOffset         Target=8 BasePtr=0 OffsetBytes=16   (field_accessor_call_retains_result.ash:16:1)
     StoreMemOffset        BasePtr=3 OffsetBytes=16 Source=8   (field_accessor_call_retains_result.ash:16:1)
     Return                Source=3   (field_accessor_call_retains_result.ash:16:1)
-  __deepcopy_13_default:
+  __deepcopy_15_default:
     Return                Source=0   (field_accessor_call_retains_result.ash:16:1)
 
-function lambda_12  [SourceFunction from makeHolder]
-  locals=10 temps=39
+function lambda_14  [SourceFunction from makeHolder]
+  locals=12 temps=49
     SaveArenaState        CursorLocalSlot=2 EndLocalSlot=3
     LoadLocal             Target=0 Slot=1   (field_accessor_call_retains_result.ash:17:26)
     LoadConstInt          Target=1 Value=1000   (field_accessor_call_retains_result.ash:17:30)
@@ -504,56 +788,93 @@ function lambda_12  [SourceFunction from makeHolder]
     SetAdtField           Ptr=11 FieldIndex=2 Source=10 Tagless=true   (field_accessor_call_retains_result.ash:17:5)
     StoreLocal            Slot=7 Source=11   (field_accessor_call_retains_result.ash:16:1)
     IsReferenceCounted    Target=12 SourceTemp=11
-    JumpIfFalse           CondTemp=12 Target=general_rc_result_arena_copy_42   (field_accessor_call_retains_result.ash:16:1)
-    Jump                  Target=general_rc_result_already_owned_43   (field_accessor_call_retains_result.ash:16:1)
-  general_rc_result_arena_copy_42:
+    JumpIfFalse           CondTemp=12 Target=general_rc_result_arena_copy_85   (field_accessor_call_retains_result.ash:16:1)
+    Jump                  Target=general_rc_result_already_owned_86   (field_accessor_call_retains_result.ash:16:1)
+  general_rc_result_arena_copy_85:
     IsReferenceCounted    Target=13 SourceTemp=11
-    JumpIfFalse           CondTemp=13 Target=rc_representation_copy_44   (field_accessor_call_retains_result.ash:16:1)
+    JumpIfFalse           CondTemp=13 Target=rc_representation_copy_87   (field_accessor_call_retains_result.ash:16:1)
     RcDup                 Target=14 SourceTemp=11 RuntimeManaged=true
     StoreLocal            Slot=8 Source=14   (field_accessor_call_retains_result.ash:16:1)
-    Jump                  Target=rc_representation_done_45   (field_accessor_call_retains_result.ash:16:1)
-  rc_representation_copy_44:
-    LoadConstInt          Target=16 Value=0   (field_accessor_call_retains_result.ash:16:1)
-    CallKnown             Target=17 FuncLabel=__rcnorm_7 EnvTemp=16 ArgTemp=11   (field_accessor_call_retains_result.ash:16:1)
-    StoreLocal            Slot=8 Source=17   (field_accessor_call_retains_result.ash:16:1)
-  rc_representation_done_45:
-    LoadLocal             Target=18 Slot=8   (field_accessor_call_retains_result.ash:16:1)
-    StoreLocal            Slot=7 Source=18   (field_accessor_call_retains_result.ash:16:1)
-  general_rc_result_already_owned_43:
-    LoadLocal             Target=19 Slot=7   (field_accessor_call_retains_result.ash:16:1)
-    LoadArgumentOwnership Target=20   (field_accessor_call_retains_result.ash:16:1)
-    LoadConstInt          Target=21 Value=2   (field_accessor_call_retains_result.ash:16:1)
-    ShrInt                Target=22 Left=20 Right=21   (field_accessor_call_retains_result.ash:16:1)
-    LoadConstInt          Target=23 Value=1   (field_accessor_call_retains_result.ash:16:1)
-    AndInt                Target=24 Left=22 Right=23   (field_accessor_call_retains_result.ash:16:1)
-    JumpIfFalse           CondTemp=24 Target=independent_result_not_requested_46   (field_accessor_call_retains_result.ash:16:1)
-    LoadArgumentOwnership Target=25   (field_accessor_call_retains_result.ash:16:1)
-    LoadConstInt          Target=26 Value=-8   (field_accessor_call_retains_result.ash:16:1)
-    AndInt                Target=27 Left=25 Right=26   (field_accessor_call_retains_result.ash:16:1)
-    LoadConstInt          Target=28 Value=2305843009213693952   (field_accessor_call_retains_result.ash:16:1)
-    StoreMemOffset        BasePtr=27 OffsetBytes=0 Source=28   (field_accessor_call_retains_result.ash:16:1)
-  independent_result_not_requested_46:
-    LoadArgumentOwnership Target=29   (field_accessor_call_retains_result.ash:16:1)
-    LoadConstInt          Target=30 Value=1   (field_accessor_call_retains_result.ash:16:1)
-    ShrInt                Target=31 Left=29 Right=30   (field_accessor_call_retains_result.ash:16:1)
-    AndInt                Target=32 Left=31 Right=30   (field_accessor_call_retains_result.ash:16:1)
-    JumpIfFalse           CondTemp=32 Target=rc_result_owned_47   (field_accessor_call_retains_result.ash:16:1)
-    Alloc                 Target=33 SizeBytes=8   (field_accessor_call_retains_result.ash:16:1)
-    MakeClosure           Target=34 FuncLabel=__deepcopy_13 EnvPtrTemp=33 EnvSizeBytes=8   (field_accessor_call_retains_result.ash:16:1)
-    StoreMemOffset        BasePtr=33 OffsetBytes=0 Source=34   (field_accessor_call_retains_result.ash:16:1)
-    CallClosure           Target=35 ClosureTemp=34 ArgTemp=19   (field_accessor_call_retains_result.ash:16:1)
-    LoadConstInt          Target=36 Value=0   (field_accessor_call_retains_result.ash:16:1)
-    CallKnown             Target=37 FuncLabel=__rcdrop_record_6 EnvTemp=36 ArgTemp=19   (field_accessor_call_retains_result.ash:16:1)
-    StoreLocal            Slot=9 Source=35   (field_accessor_call_retains_result.ash:16:1)
-    Jump                  Target=rc_result_done_48   (field_accessor_call_retains_result.ash:16:1)
-  rc_result_owned_47:
+    Jump                  Target=rc_representation_done_88   (field_accessor_call_retains_result.ash:16:1)
+  rc_representation_copy_87:
+    CopyOutArena          DestTemp=16 SrcTemp=11 StaticSizeBytes=24 RuntimeManaged=true Purpose=RcNormalization
+    GetAdtField           Target=17 Ptr=11 FieldIndex=0 Tagless=true   (field_accessor_call_retains_result.ash:16:1)
+    IsReferenceCounted    Target=18 SourceTemp=17
+    JumpIfFalse           CondTemp=18 Target=rc_representation_copy_89   (field_accessor_call_retains_result.ash:16:1)
+    RcDup                 Target=19 SourceTemp=17 RuntimeManaged=true
     StoreLocal            Slot=9 Source=19   (field_accessor_call_retains_result.ash:16:1)
-  rc_result_done_48:
-    LoadLocal             Target=38 Slot=9   (field_accessor_call_retains_result.ash:16:1)
-    Return                Source=38   (field_accessor_call_retains_result.ash:16:1)
+    Jump                  Target=rc_representation_done_90   (field_accessor_call_retains_result.ash:16:1)
+  rc_representation_copy_89:
+    CopyOutArena          DestTemp=20 SrcTemp=17 RuntimeManaged=true Purpose=RcNormalization
+    StoreLocal            Slot=9 Source=20   (field_accessor_call_retains_result.ash:16:1)
+  rc_representation_done_90:
+    LoadLocal             Target=21 Slot=9   (field_accessor_call_retains_result.ash:16:1)
+    SetAdtField           Ptr=16 FieldIndex=0 Source=21 Tagless=true   (field_accessor_call_retains_result.ash:16:1)
+    GetAdtField           Target=22 Ptr=11 FieldIndex=1 Tagless=true   (field_accessor_call_retains_result.ash:16:1)
+    IsReferenceCounted    Target=23 SourceTemp=22
+    JumpIfFalse           CondTemp=23 Target=rc_representation_copy_91   (field_accessor_call_retains_result.ash:16:1)
+    RcDup                 Target=24 SourceTemp=22 RuntimeManaged=true
+    StoreLocal            Slot=10 Source=24   (field_accessor_call_retains_result.ash:16:1)
+    Jump                  Target=rc_representation_done_92   (field_accessor_call_retains_result.ash:16:1)
+  rc_representation_copy_91:
+    CopyOutArena          DestTemp=25 SrcTemp=22 RuntimeManaged=true Purpose=RcNormalization
+    StoreLocal            Slot=10 Source=25   (field_accessor_call_retains_result.ash:16:1)
+  rc_representation_done_92:
+    LoadLocal             Target=26 Slot=10   (field_accessor_call_retains_result.ash:16:1)
+    SetAdtField           Ptr=16 FieldIndex=1 Source=26 Tagless=true   (field_accessor_call_retains_result.ash:16:1)
+    IsReferenceCounted    Target=27 SourceTemp=17
+    JumpIfFalse           CondTemp=27 Target=rc_source_child_in_arena_93   (field_accessor_call_retains_result.ash:16:1)
+    RcDrop                SourceTemp=17 TypeName=Bytes RuntimeManaged=true
+  rc_source_child_in_arena_93:
+    StoreLocal            Slot=8 Source=16   (field_accessor_call_retains_result.ash:16:1)
+  rc_representation_done_88:
+    LoadLocal             Target=28 Slot=8   (field_accessor_call_retains_result.ash:16:1)
+    StoreLocal            Slot=7 Source=28   (field_accessor_call_retains_result.ash:16:1)
+  general_rc_result_already_owned_86:
+    LoadLocal             Target=29 Slot=7   (field_accessor_call_retains_result.ash:16:1)
+    LoadArgumentOwnership Target=30   (field_accessor_call_retains_result.ash:16:1)
+    LoadConstInt          Target=31 Value=2   (field_accessor_call_retains_result.ash:16:1)
+    ShrInt                Target=32 Left=30 Right=31   (field_accessor_call_retains_result.ash:16:1)
+    LoadConstInt          Target=33 Value=1   (field_accessor_call_retains_result.ash:16:1)
+    AndInt                Target=34 Left=32 Right=33   (field_accessor_call_retains_result.ash:16:1)
+    JumpIfFalse           CondTemp=34 Target=independent_result_not_requested_94   (field_accessor_call_retains_result.ash:16:1)
+    LoadArgumentOwnership Target=35   (field_accessor_call_retains_result.ash:16:1)
+    LoadConstInt          Target=36 Value=72057594037927928   (field_accessor_call_retains_result.ash:16:1)
+    AndInt                Target=37 Left=35 Right=36   (field_accessor_call_retains_result.ash:16:1)
+    LoadConstInt          Target=38 Value=2305843009213693952   (field_accessor_call_retains_result.ash:16:1)
+    StoreMemOffset        BasePtr=37 OffsetBytes=0 Source=38   (field_accessor_call_retains_result.ash:16:1)
+  independent_result_not_requested_94:
+    LoadArgumentOwnership Target=39   (field_accessor_call_retains_result.ash:16:1)
+    LoadConstInt          Target=40 Value=1   (field_accessor_call_retains_result.ash:16:1)
+    ShrInt                Target=41 Left=39 Right=40   (field_accessor_call_retains_result.ash:16:1)
+    AndInt                Target=42 Left=41 Right=40   (field_accessor_call_retains_result.ash:16:1)
+    JumpIfFalse           CondTemp=42 Target=rc_result_owned_95   (field_accessor_call_retains_result.ash:16:1)
+    Alloc                 Target=43 SizeBytes=8   (field_accessor_call_retains_result.ash:16:1)
+    MakeClosure           Target=44 FuncLabel=__deepcopy_15 EnvPtrTemp=43 EnvSizeBytes=8   (field_accessor_call_retains_result.ash:16:1)
+    StoreMemOffset        BasePtr=43 OffsetBytes=0 Source=44   (field_accessor_call_retains_result.ash:16:1)
+    CallClosure           Target=45 ClosureTemp=44 ArgTemp=29   (field_accessor_call_retains_result.ash:16:1)
+    LoadConstInt          Target=46 Value=0   (field_accessor_call_retains_result.ash:16:1)
+    CallKnown             Target=47 FuncLabel=__rcdrop_record_6 EnvTemp=46 ArgTemp=29   (field_accessor_call_retains_result.ash:16:1)
+    StoreLocal            Slot=11 Source=45   (field_accessor_call_retains_result.ash:16:1)
+    Jump                  Target=rc_result_done_96   (field_accessor_call_retains_result.ash:16:1)
+  rc_result_owned_95:
+    StoreLocal            Slot=11 Source=29   (field_accessor_call_retains_result.ash:16:1)
+  rc_result_done_96:
+    LoadLocal             Target=48 Slot=11   (field_accessor_call_retains_result.ash:16:1)
+    Return                Source=48   (field_accessor_call_retains_result.ash:16:1)
+
+function __rc_stage_release_16  [StructuralOwnerDropper]
+  locals=2 temps=3
+    LoadLocal             Target=0 Slot=1   (field_accessor_call_retains_result.ash:30:63)
+    IsReferenceCounted    Target=1 SourceTemp=0
+    JumpIfFalse           CondTemp=1 Target=rc_stage_closure_arena_107   (field_accessor_call_retains_result.ash:30:63)
+    RcDrop                SourceTemp=0 TypeName=Function RuntimeManaged=true
+  rc_stage_closure_arena_107:
+    LoadConstInt          Target=2 Value=0   (field_accessor_call_retains_result.ash:30:63)
+    Return                Source=2   (field_accessor_call_retains_result.ash:30:63)
 
 function _start_main  [ProgramEntry]
-  locals=58 temps=118
+  locals=68 temps=156
     SaveArenaState        CursorLocalSlot=0 EndLocalSlot=1
     LoadConstInt          Target=0 Value=0   (field_accessor_call_retains_result.ash:6:1)
     MakeClosureStack      Target=1 FuncLabel=lambda_0 EnvPtrTemp=0 EnvSizeBytes=0   (field_accessor_call_retains_result.ash:6:1)
@@ -569,11 +890,11 @@ function _start_main  [ProgramEntry]
     LoadLocal             Target=7 Slot=5   (field_accessor_call_retains_result.ash:10:1)
     Borrow                Target=8 SourceTemp=7
     StoreMemOffset        BasePtr=4 OffsetBytes=8 Source=8   (field_accessor_call_retains_result.ash:10:1)
-    MakeClosure           Target=9 FuncLabel=lambda_2 EnvPtrTemp=4 EnvSizeBytes=16   (field_accessor_call_retains_result.ash:10:1)
+    MakeClosure           Target=9 FuncLabel=lambda_2 EnvPtrTemp=4 EnvSizeBytes=16 ReturnsRuntimeManaged=true   (field_accessor_call_retains_result.ash:10:1)
     StoreLocal            Slot=6 Source=9   (field_accessor_call_retains_result.ash:10:1)
     SaveArenaState        CursorLocalSlot=7 EndLocalSlot=8
     LoadConstInt          Target=10 Value=0   (field_accessor_call_retains_result.ash:16:1)
-    MakeClosureStack      Target=11 FuncLabel=lambda_12 EnvPtrTemp=10 EnvSizeBytes=0 ReturnsRuntimeManaged=true ReturnsGeneralRcOwned=true   (field_accessor_call_retains_result.ash:16:1)
+    MakeClosureStack      Target=11 FuncLabel=lambda_14 EnvPtrTemp=10 EnvSizeBytes=0 ReturnsRuntimeManaged=true ReturnsGeneralRcOwned=true   (field_accessor_call_retains_result.ash:16:1)
     StoreLocal            Slot=9 Source=11   (field_accessor_call_retains_result.ash:16:1)
     SaveArenaState        CursorLocalSlot=10 EndLocalSlot=11
     SaveArenaState        CursorLocalSlot=12 EndLocalSlot=13
@@ -602,12 +923,12 @@ function _start_main  [ProgramEntry]
     CallClosure           Target=28 ClosureTemp=18 ArgTemp=20 RuntimeManagedArgumentFlagTemp=27   (field_accessor_call_retains_result.ash:23:13)
     StoreLocal            Slot=22 Source=28   (field_accessor_call_retains_result.ash:23:13)
     RestoreArenaState     CursorLocalSlot=19 EndLocalSlot=20 PreRestoreEndSlot=21
-    JumpIfFalse           CondTemp=23 Target=call_copy_arena_result_49   (field_accessor_call_retains_result.ash:23:13)
-    Jump                  Target=call_reclaim_owned_result_50   (field_accessor_call_retains_result.ash:23:13)
-  call_copy_arena_result_49:
+    JumpIfFalse           CondTemp=23 Target=call_copy_arena_result_97   (field_accessor_call_retains_result.ash:23:13)
+    Jump                  Target=call_reclaim_owned_result_98   (field_accessor_call_retains_result.ash:23:13)
+  call_copy_arena_result_97:
     CopyOutArena          DestTemp=29 SrcTemp=28 RuntimeManaged=true Purpose=RcNormalization
     StoreLocal            Slot=22 Source=29   (field_accessor_call_retains_result.ash:23:13)
-  call_reclaim_owned_result_50:
+  call_reclaim_owned_result_98:
     ReclaimArenaChunks    SavedEndSlot=20 PreRestoreEndSlot=21
     LoadLocal             Target=30 Slot=22   (field_accessor_call_retains_result.ash:23:13)
     StoreLocal            Slot=23 Source=30   (field_accessor_call_retains_result.ash:23:1)
@@ -634,12 +955,12 @@ function _start_main  [ProgramEntry]
     CallClosure           Target=45 ClosureTemp=32 ArgTemp=37 RuntimeManagedArgumentFlagTemp=44   (field_accessor_call_retains_result.ash:26:5)
     StoreLocal            Slot=33 Source=45   (field_accessor_call_retains_result.ash:26:5)
     RestoreArenaState     CursorLocalSlot=26 EndLocalSlot=27 PreRestoreEndSlot=32
-    JumpIfFalse           CondTemp=40 Target=call_copy_arena_result_51   (field_accessor_call_retains_result.ash:26:5)
-    Jump                  Target=call_reclaim_owned_result_52   (field_accessor_call_retains_result.ash:26:5)
-  call_copy_arena_result_51:
+    JumpIfFalse           CondTemp=40 Target=call_copy_arena_result_99   (field_accessor_call_retains_result.ash:26:5)
+    Jump                  Target=call_reclaim_owned_result_100   (field_accessor_call_retains_result.ash:26:5)
+  call_copy_arena_result_99:
     CopyOutArena          DestTemp=46 SrcTemp=45 RuntimeManaged=true Purpose=RcNormalization
     StoreLocal            Slot=33 Source=46   (field_accessor_call_retains_result.ash:26:5)
-  call_reclaim_owned_result_52:
+  call_reclaim_owned_result_100:
     ReclaimArenaChunks    SavedEndSlot=27 PreRestoreEndSlot=32
     LoadLocal             Target=47 Slot=33   (field_accessor_call_retains_result.ash:26:5)
     StoreLocal            Slot=34 Source=47   (field_accessor_call_retains_result.ash:25:1)
@@ -655,114 +976,194 @@ function _start_main  [ProgramEntry]
     LoadConstStr          Target=55 StrLabel=str_0   (field_accessor_call_retains_result.ash:30:38)
     ConcatStr             Target=56 Left=54 Right=55   (field_accessor_call_retains_result.ash:30:16)
     SaveArenaState        CursorLocalSlot=35 EndLocalSlot=36
+    SaveArenaState        CursorLocalSlot=37 EndLocalSlot=38
     LoadLocal             Target=57 Slot=6   (field_accessor_call_retains_result.ash:30:63)
     LoadLocal             Target=58 Slot=16   (field_accessor_call_retains_result.ash:30:69)
     Borrow                Target=59 SourceTemp=58
     CallClosure           Target=60 ClosureTemp=57 ArgTemp=59   (field_accessor_call_retains_result.ash:30:63)
-    LoadConstInt          Target=61 Value=0   (field_accessor_call_retains_result.ash:30:75)
-    CallClosure           Target=62 ClosureTemp=60 ArgTemp=61   (field_accessor_call_retains_result.ash:30:63)
-    LoadConstInt          Target=63 Value=10   (field_accessor_call_retains_result.ash:30:78)
-    CallClosure           Target=64 ClosureTemp=62 ArgTemp=63   (field_accessor_call_retains_result.ash:30:63)
-    LoadConstInt          Target=65 Value=0   (field_accessor_call_retains_result.ash:30:82)
-    CallClosure           Target=66 ClosureTemp=64 ArgTemp=65   (field_accessor_call_retains_result.ash:30:63)
+    RestoreArenaState     CursorLocalSlot=37 EndLocalSlot=38 PreRestoreEndSlot=39
+    ReclaimArenaChunks    SavedEndSlot=38 PreRestoreEndSlot=39
+    StoreLocal            Slot=40 Source=60   (field_accessor_call_retains_result.ash:30:63)
+    SaveArenaState        CursorLocalSlot=41 EndLocalSlot=42
+    LoadLocal             Target=61 Slot=40   (field_accessor_call_retains_result.ash:30:63)
+    Borrow                Target=62 SourceTemp=61
+    LoadConstInt          Target=63 Value=0   (field_accessor_call_retains_result.ash:30:75)
+    Alloc                 Target=65 SizeBytes=8   (field_accessor_call_retains_result.ash:30:63)
+    LoadConstInt          Target=66 Value=0   (field_accessor_call_retains_result.ash:30:63)
+    StoreMemOffset        BasePtr=65 OffsetBytes=0 Source=66   (field_accessor_call_retains_result.ash:30:63)
+    LoadConstInt          Target=67 Value=4   (field_accessor_call_retains_result.ash:30:63)
+    OrInt                 Target=68 Left=67 Right=65   (field_accessor_call_retains_result.ash:30:63)
+    CallClosure           Target=64 ClosureTemp=62 ArgTemp=63 RuntimeManagedArgumentFlagTemp=68   (field_accessor_call_retains_result.ash:30:63)
+    LoadMemOffset         Target=69 BasePtr=65 OffsetBytes=0   (field_accessor_call_retains_result.ash:30:63)
+    LoadConstInt          Target=70 Value=0   (field_accessor_call_retains_result.ash:30:63)
+    StoreLocal            Slot=43 Source=70   (field_accessor_call_retains_result.ash:30:63)
+    LoadConstInt          Target=71 Value=4611686018427387904   (field_accessor_call_retains_result.ash:30:63)
+    AndInt                Target=72 Left=69 Right=71   (field_accessor_call_retains_result.ash:30:63)
+    CmpIntNe              Target=73 Left=72 Right=70   (field_accessor_call_retains_result.ash:30:63)
+    JumpIfFalse           CondTemp=73 Target=closure_result_not_handed_over_101   (field_accessor_call_retains_result.ash:30:63)
+    StoreLocal            Slot=43 Source=64   (field_accessor_call_retains_result.ash:30:63)
+    Jump                  Target=closure_result_handed_over_102   (field_accessor_call_retains_result.ash:30:63)
+  closure_result_not_handed_over_101:
+    LoadConstInt          Target=74 Value=0   (field_accessor_call_retains_result.ash:30:63)
+    CmpIntNe              Target=75 Left=64 Right=74   (field_accessor_call_retains_result.ash:30:63)
+    JumpIfFalse           CondTemp=75 Target=closure_result_of_owned_closure_not_counted_103   (field_accessor_call_retains_result.ash:30:63)
+    IsReferenceCounted    Target=76 SourceTemp=64
+    JumpIfFalse           CondTemp=76 Target=closure_result_of_owned_closure_not_counted_103   (field_accessor_call_retains_result.ash:30:63)
+    RcDup                 Target=77 SourceTemp=64 RuntimeManaged=true
+    StoreLocal            Slot=43 Source=64   (field_accessor_call_retains_result.ash:30:63)
+  closure_result_of_owned_closure_not_counted_103:
+  closure_result_handed_over_102:
+    LoadConstInt          Target=78 Value=10   (field_accessor_call_retains_result.ash:30:78)
+    Alloc                 Target=80 SizeBytes=8   (field_accessor_call_retains_result.ash:30:63)
+    LoadConstInt          Target=81 Value=0   (field_accessor_call_retains_result.ash:30:63)
+    StoreMemOffset        BasePtr=80 OffsetBytes=0 Source=81   (field_accessor_call_retains_result.ash:30:63)
+    LoadConstInt          Target=82 Value=4   (field_accessor_call_retains_result.ash:30:63)
+    OrInt                 Target=83 Left=82 Right=80   (field_accessor_call_retains_result.ash:30:63)
+    CallClosure           Target=79 ClosureTemp=64 ArgTemp=78 RuntimeManagedArgumentFlagTemp=83   (field_accessor_call_retains_result.ash:30:63)
+    LoadMemOffset         Target=84 BasePtr=80 OffsetBytes=0   (field_accessor_call_retains_result.ash:30:63)
+    LoadConstInt          Target=85 Value=0   (field_accessor_call_retains_result.ash:30:63)
+    StoreLocal            Slot=44 Source=85   (field_accessor_call_retains_result.ash:30:63)
+    LoadConstInt          Target=86 Value=4611686018427387904   (field_accessor_call_retains_result.ash:30:63)
+    AndInt                Target=87 Left=84 Right=86   (field_accessor_call_retains_result.ash:30:63)
+    CmpIntNe              Target=88 Left=87 Right=85   (field_accessor_call_retains_result.ash:30:63)
+    JumpIfFalse           CondTemp=88 Target=closure_result_not_handed_over_104   (field_accessor_call_retains_result.ash:30:63)
+    StoreLocal            Slot=44 Source=79   (field_accessor_call_retains_result.ash:30:63)
+    Jump                  Target=closure_result_handed_over_105   (field_accessor_call_retains_result.ash:30:63)
+  closure_result_not_handed_over_104:
+    LoadConstInt          Target=89 Value=0   (field_accessor_call_retains_result.ash:30:63)
+    CmpIntNe              Target=90 Left=79 Right=89   (field_accessor_call_retains_result.ash:30:63)
+    JumpIfFalse           CondTemp=90 Target=closure_result_of_owned_closure_not_counted_106   (field_accessor_call_retains_result.ash:30:63)
+    IsReferenceCounted    Target=91 SourceTemp=79
+    JumpIfFalse           CondTemp=91 Target=closure_result_of_owned_closure_not_counted_106   (field_accessor_call_retains_result.ash:30:63)
+    RcDup                 Target=92 SourceTemp=79 RuntimeManaged=true
+    StoreLocal            Slot=44 Source=79   (field_accessor_call_retains_result.ash:30:63)
+  closure_result_of_owned_closure_not_counted_106:
+  closure_result_handed_over_105:
+    LoadConstInt          Target=93 Value=0   (field_accessor_call_retains_result.ash:30:82)
+    CallClosure           Target=94 ClosureTemp=79 ArgTemp=93   (field_accessor_call_retains_result.ash:30:63)
+    RestoreArenaState     CursorLocalSlot=41 EndLocalSlot=42 PreRestoreEndSlot=45
+    ReclaimArenaChunks    SavedEndSlot=42 PreRestoreEndSlot=45
+    StoreLocal            Slot=46 Source=94   (field_accessor_call_retains_result.ash:30:63)
+    LoadLocal             Target=95 Slot=40   (field_accessor_call_retains_result.ash:30:63)
+    CleanupResource       SourceTemp=95 TypeName=Function
+    RcDrop                SourceTemp=60 TypeName=Function OwnerSlot=40 RuntimeManaged=true
     RcDrop                SourceTemp=16 TypeName=Holder OwnerSlot=16
-    RestoreArenaState     CursorLocalSlot=35 EndLocalSlot=36 PreRestoreEndSlot=37
-    ReclaimArenaChunks    SavedEndSlot=36 PreRestoreEndSlot=37
-    TextFromInt           Target=67 ValueTemp=66   (field_accessor_call_retains_result.ash:30:44)
-    ConcatStr             Target=68 Left=56 Right=67   (field_accessor_call_retains_result.ash:30:16)
-    LoadConstStr          Target=69 StrLabel=str_0   (field_accessor_call_retains_result.ash:30:88)
-    ConcatStr             Target=70 Left=68 Right=69   (field_accessor_call_retains_result.ash:30:16)
-    SaveArenaState        CursorLocalSlot=38 EndLocalSlot=39
-    LoadLocal             Target=71 Slot=5   (field_accessor_call_retains_result.ash:32:4)
-    Borrow                Target=72 SourceTemp=71
-    SaveArenaState        CursorLocalSlot=40 EndLocalSlot=41
-    LoadLocal             Target=73 Slot=9   (field_accessor_call_retains_result.ash:31:4)
-    Borrow                Target=74 SourceTemp=73
-    LoadConstInt          Target=75 Value=7   (field_accessor_call_retains_result.ash:30:113)
-    CallClosure           Target=76 ClosureTemp=74 ArgTemp=75   (field_accessor_call_retains_result.ash:30:113)
-    StoreLocal            Slot=43 Source=76   (field_accessor_call_retains_result.ash:30:113)
-    RestoreArenaState     CursorLocalSlot=40 EndLocalSlot=41 PreRestoreEndSlot=42
-    ReclaimArenaChunks    SavedEndSlot=41 PreRestoreEndSlot=42
-    LoadLocal             Target=77 Slot=43   (field_accessor_call_retains_result.ash:30:113)
-    LoadMemOffset         Target=78 BasePtr=72 OffsetBytes=16   (field_accessor_call_retains_result.ash:30:113)
-    LoadConstInt          Target=79 Value=63   (field_accessor_call_retains_result.ash:30:113)
-    ShrInt                Target=80 Left=78 Right=79   (field_accessor_call_retains_result.ash:30:113)
-    CallClosure           Target=81 ClosureTemp=72 ArgTemp=77   (field_accessor_call_retains_result.ash:30:113)
-    StoreLocal            Slot=45 Source=81   (field_accessor_call_retains_result.ash:30:113)
-    RestoreArenaState     CursorLocalSlot=38 EndLocalSlot=39 PreRestoreEndSlot=44
-    JumpIfFalse           CondTemp=80 Target=call_copy_arena_result_53   (field_accessor_call_retains_result.ash:30:113)
-    Jump                  Target=call_reclaim_owned_result_54   (field_accessor_call_retains_result.ash:30:113)
-  call_copy_arena_result_53:
-    CopyOutArena          DestTemp=82 SrcTemp=81 RuntimeManaged=true Purpose=RcNormalization
-    StoreLocal            Slot=45 Source=82   (field_accessor_call_retains_result.ash:30:113)
-  call_reclaim_owned_result_54:
-    ReclaimArenaChunks    SavedEndSlot=39 PreRestoreEndSlot=44
-    LoadLocal             Target=83 Slot=45   (field_accessor_call_retains_result.ash:30:113)
-    BytesLength           Target=84 BytesTemp=83   (field_accessor_call_retains_result.ash:30:113)
-    RcDrop                SourceTemp=83 TypeName=Bytes RuntimeManaged=true
-    TextFromInt           Target=85 ValueTemp=84   (field_accessor_call_retains_result.ash:30:94)
-    ConcatStr             Target=86 Left=70 Right=85   (field_accessor_call_retains_result.ash:30:16)
-    PrintStr              Source=86   (field_accessor_call_retains_result.ash:30:1)
-    AllocAdt              Target=87 Tag=0 FieldCount=0   (field_accessor_call_retains_result.ash:30:1)
-    StoreLocal            Slot=46 Source=87   (field_accessor_call_retains_result.ash:25:1)
-    RestoreArenaState     CursorLocalSlot=24 EndLocalSlot=25 PreRestoreEndSlot=47
-    AllocAdt              Target=89 Tag=0 FieldCount=0 RuntimeManaged=true   (field_accessor_call_retains_result.ash:25:1)
-    ReclaimArenaChunks    SavedEndSlot=25 PreRestoreEndSlot=47
-    StoreLocal            Slot=48 Source=89   (field_accessor_call_retains_result.ash:23:1)
-    RestoreArenaState     CursorLocalSlot=17 EndLocalSlot=18 PreRestoreEndSlot=49
-    ReclaimArenaChunks    SavedEndSlot=18 PreRestoreEndSlot=49
-    LoadLocal             Target=91 Slot=48   (field_accessor_call_retains_result.ash:23:1)
-    StoreLocal            Slot=50 Source=91   (field_accessor_call_retains_result.ash:21:1)
-    RestoreArenaState     CursorLocalSlot=10 EndLocalSlot=11 PreRestoreEndSlot=51
-    ReclaimArenaChunks    SavedEndSlot=11 PreRestoreEndSlot=51
-    LoadLocal             Target=93 Slot=50   (field_accessor_call_retains_result.ash:21:1)
-    StoreLocal            Slot=52 Source=93   (field_accessor_call_retains_result.ash:16:1)
-    LoadLocal             Target=94 Slot=9   (field_accessor_call_retains_result.ash:16:1)
-    CleanupResource       SourceTemp=94 TypeName=Function
-    RestoreArenaState     CursorLocalSlot=7 EndLocalSlot=8 PreRestoreEndSlot=53
-    ReclaimArenaChunks    SavedEndSlot=8 PreRestoreEndSlot=53
-    LoadLocal             Target=95 Slot=52   (field_accessor_call_retains_result.ash:16:1)
-    StoreLocal            Slot=54 Source=95   (field_accessor_call_retains_result.ash:8:1)
-    LoadLocal             Target=96 Slot=5   (field_accessor_call_retains_result.ash:8:1)
-    CleanupResource       SourceTemp=96 TypeName=Function
-    RestoreArenaState     CursorLocalSlot=3 EndLocalSlot=4 PreRestoreEndSlot=55
-    ReclaimArenaChunks    SavedEndSlot=4 PreRestoreEndSlot=55
-    LoadLocal             Target=97 Slot=54   (field_accessor_call_retains_result.ash:8:1)
-    StoreLocal            Slot=56 Source=97   (field_accessor_call_retains_result.ash:6:1)
-    LoadLocal             Target=98 Slot=2   (field_accessor_call_retains_result.ash:6:1)
-    CleanupResource       SourceTemp=98 TypeName=Function
-    RestoreArenaState     CursorLocalSlot=0 EndLocalSlot=1 PreRestoreEndSlot=57
-    ReclaimArenaChunks    SavedEndSlot=1 PreRestoreEndSlot=57
-    LoadLocal             Target=99 Slot=56   (field_accessor_call_retains_result.ash:6:1)
-    LoadLocal             Target=100 Slot=15
-    LoadConstInt          Target=101 Value=0
-    CmpIntNe              Target=102 Left=100 Right=101
-    JumpIfFalse           CondTemp=102 Target=general_rc_owned_absent_55
-    IsReferenceCounted    Target=103 SourceTemp=100
-    JumpIfFalse           CondTemp=103 Target=general_rc_owned_absent_55
-    LoadConstInt          Target=104 Value=0
-    CallKnown             Target=105 FuncLabel=__rcdrop_record_6 EnvTemp=104 ArgTemp=100
-    StoreLocal            Slot=15 Source=101
-  general_rc_owned_absent_55:
-    LoadLocal             Target=106 Slot=31
-    LoadConstInt          Target=107 Value=0
-    CmpIntNe              Target=108 Left=106 Right=107
-    JumpIfFalse           CondTemp=108 Target=general_rc_owned_absent_56
-    IsReferenceCounted    Target=109 SourceTemp=106
-    JumpIfFalse           CondTemp=109 Target=general_rc_owned_absent_56
-    LoadConstInt          Target=110 Value=0
-    CallKnown             Target=111 FuncLabel=__rcdrop_record_6 EnvTemp=110 ArgTemp=106
-    StoreLocal            Slot=31 Source=107
-  general_rc_owned_absent_56:
-    LoadLocal             Target=112 Slot=43
-    LoadConstInt          Target=113 Value=0
-    CmpIntNe              Target=114 Left=112 Right=113
-    JumpIfFalse           CondTemp=114 Target=general_rc_owned_absent_57
-    IsReferenceCounted    Target=115 SourceTemp=112
-    JumpIfFalse           CondTemp=115 Target=general_rc_owned_absent_57
-    LoadConstInt          Target=116 Value=0
-    CallKnown             Target=117 FuncLabel=__rcdrop_record_6 EnvTemp=116 ArgTemp=112
-    StoreLocal            Slot=43 Source=113
-  general_rc_owned_absent_57:
-    Return                Source=99
+    RestoreArenaState     CursorLocalSlot=35 EndLocalSlot=36 PreRestoreEndSlot=47
+    ReclaimArenaChunks    SavedEndSlot=36 PreRestoreEndSlot=47
+    LoadLocal             Target=96 Slot=46   (field_accessor_call_retains_result.ash:30:63)
+    TextFromInt           Target=97 ValueTemp=96   (field_accessor_call_retains_result.ash:30:44)
+    ConcatStr             Target=98 Left=56 Right=97   (field_accessor_call_retains_result.ash:30:16)
+    LoadConstStr          Target=99 StrLabel=str_0   (field_accessor_call_retains_result.ash:30:88)
+    ConcatStr             Target=100 Left=98 Right=99   (field_accessor_call_retains_result.ash:30:16)
+    SaveArenaState        CursorLocalSlot=48 EndLocalSlot=49
+    LoadLocal             Target=101 Slot=5   (field_accessor_call_retains_result.ash:32:4)
+    Borrow                Target=102 SourceTemp=101
+    SaveArenaState        CursorLocalSlot=50 EndLocalSlot=51
+    LoadLocal             Target=103 Slot=9   (field_accessor_call_retains_result.ash:31:4)
+    Borrow                Target=104 SourceTemp=103
+    LoadConstInt          Target=105 Value=7   (field_accessor_call_retains_result.ash:30:113)
+    CallClosure           Target=106 ClosureTemp=104 ArgTemp=105   (field_accessor_call_retains_result.ash:30:113)
+    StoreLocal            Slot=53 Source=106   (field_accessor_call_retains_result.ash:30:113)
+    RestoreArenaState     CursorLocalSlot=50 EndLocalSlot=51 PreRestoreEndSlot=52
+    ReclaimArenaChunks    SavedEndSlot=51 PreRestoreEndSlot=52
+    LoadLocal             Target=107 Slot=53   (field_accessor_call_retains_result.ash:30:113)
+    LoadMemOffset         Target=108 BasePtr=102 OffsetBytes=16   (field_accessor_call_retains_result.ash:30:113)
+    LoadConstInt          Target=109 Value=63   (field_accessor_call_retains_result.ash:30:113)
+    ShrInt                Target=110 Left=108 Right=109   (field_accessor_call_retains_result.ash:30:113)
+    CallClosure           Target=111 ClosureTemp=102 ArgTemp=107   (field_accessor_call_retains_result.ash:30:113)
+    StoreLocal            Slot=55 Source=111   (field_accessor_call_retains_result.ash:30:113)
+    RestoreArenaState     CursorLocalSlot=48 EndLocalSlot=49 PreRestoreEndSlot=54
+    JumpIfFalse           CondTemp=110 Target=call_copy_arena_result_108   (field_accessor_call_retains_result.ash:30:113)
+    Jump                  Target=call_reclaim_owned_result_109   (field_accessor_call_retains_result.ash:30:113)
+  call_copy_arena_result_108:
+    CopyOutArena          DestTemp=112 SrcTemp=111 RuntimeManaged=true Purpose=RcNormalization
+    StoreLocal            Slot=55 Source=112   (field_accessor_call_retains_result.ash:30:113)
+  call_reclaim_owned_result_109:
+    ReclaimArenaChunks    SavedEndSlot=49 PreRestoreEndSlot=54
+    LoadLocal             Target=113 Slot=55   (field_accessor_call_retains_result.ash:30:113)
+    BytesLength           Target=114 BytesTemp=113   (field_accessor_call_retains_result.ash:30:113)
+    RcDrop                SourceTemp=113 TypeName=Bytes RuntimeManaged=true
+    TextFromInt           Target=115 ValueTemp=114   (field_accessor_call_retains_result.ash:30:94)
+    ConcatStr             Target=116 Left=100 Right=115   (field_accessor_call_retains_result.ash:30:16)
+    PrintStr              Source=116   (field_accessor_call_retains_result.ash:30:1)
+    AllocAdt              Target=117 Tag=0 FieldCount=0   (field_accessor_call_retains_result.ash:30:1)
+    StoreLocal            Slot=56 Source=117   (field_accessor_call_retains_result.ash:25:1)
+    RestoreArenaState     CursorLocalSlot=24 EndLocalSlot=25 PreRestoreEndSlot=57
+    AllocAdt              Target=119 Tag=0 FieldCount=0 RuntimeManaged=true   (field_accessor_call_retains_result.ash:25:1)
+    ReclaimArenaChunks    SavedEndSlot=25 PreRestoreEndSlot=57
+    StoreLocal            Slot=58 Source=119   (field_accessor_call_retains_result.ash:23:1)
+    RestoreArenaState     CursorLocalSlot=17 EndLocalSlot=18 PreRestoreEndSlot=59
+    ReclaimArenaChunks    SavedEndSlot=18 PreRestoreEndSlot=59
+    LoadLocal             Target=121 Slot=58   (field_accessor_call_retains_result.ash:23:1)
+    StoreLocal            Slot=60 Source=121   (field_accessor_call_retains_result.ash:21:1)
+    RestoreArenaState     CursorLocalSlot=10 EndLocalSlot=11 PreRestoreEndSlot=61
+    ReclaimArenaChunks    SavedEndSlot=11 PreRestoreEndSlot=61
+    LoadLocal             Target=123 Slot=60   (field_accessor_call_retains_result.ash:21:1)
+    StoreLocal            Slot=62 Source=123   (field_accessor_call_retains_result.ash:16:1)
+    LoadLocal             Target=124 Slot=9   (field_accessor_call_retains_result.ash:16:1)
+    CleanupResource       SourceTemp=124 TypeName=Function
+    RestoreArenaState     CursorLocalSlot=7 EndLocalSlot=8 PreRestoreEndSlot=63
+    ReclaimArenaChunks    SavedEndSlot=8 PreRestoreEndSlot=63
+    LoadLocal             Target=125 Slot=62   (field_accessor_call_retains_result.ash:16:1)
+    StoreLocal            Slot=64 Source=125   (field_accessor_call_retains_result.ash:8:1)
+    LoadLocal             Target=126 Slot=5   (field_accessor_call_retains_result.ash:8:1)
+    CleanupResource       SourceTemp=126 TypeName=Function
+    RestoreArenaState     CursorLocalSlot=3 EndLocalSlot=4 PreRestoreEndSlot=65
+    ReclaimArenaChunks    SavedEndSlot=4 PreRestoreEndSlot=65
+    LoadLocal             Target=127 Slot=64   (field_accessor_call_retains_result.ash:8:1)
+    StoreLocal            Slot=66 Source=127   (field_accessor_call_retains_result.ash:6:1)
+    LoadLocal             Target=128 Slot=2   (field_accessor_call_retains_result.ash:6:1)
+    CleanupResource       SourceTemp=128 TypeName=Function
+    RestoreArenaState     CursorLocalSlot=0 EndLocalSlot=1 PreRestoreEndSlot=67
+    ReclaimArenaChunks    SavedEndSlot=1 PreRestoreEndSlot=67
+    LoadLocal             Target=129 Slot=66   (field_accessor_call_retains_result.ash:6:1)
+    LoadLocal             Target=130 Slot=15
+    LoadConstInt          Target=131 Value=0
+    CmpIntNe              Target=132 Left=130 Right=131
+    JumpIfFalse           CondTemp=132 Target=general_rc_owned_absent_110
+    IsReferenceCounted    Target=133 SourceTemp=130
+    JumpIfFalse           CondTemp=133 Target=general_rc_owned_absent_110
+    LoadConstInt          Target=134 Value=0
+    CallKnown             Target=135 FuncLabel=__rcdrop_record_6 EnvTemp=134 ArgTemp=130
+    StoreLocal            Slot=15 Source=131
+  general_rc_owned_absent_110:
+    LoadLocal             Target=136 Slot=31
+    LoadConstInt          Target=137 Value=0
+    CmpIntNe              Target=138 Left=136 Right=137
+    JumpIfFalse           CondTemp=138 Target=general_rc_owned_absent_111
+    IsReferenceCounted    Target=139 SourceTemp=136
+    JumpIfFalse           CondTemp=139 Target=general_rc_owned_absent_111
+    LoadConstInt          Target=140 Value=0
+    CallKnown             Target=141 FuncLabel=__rcdrop_record_6 EnvTemp=140 ArgTemp=136
+    StoreLocal            Slot=31 Source=137
+  general_rc_owned_absent_111:
+    LoadLocal             Target=142 Slot=43
+    LoadConstInt          Target=143 Value=0
+    CmpIntNe              Target=144 Left=142 Right=143
+    JumpIfFalse           CondTemp=144 Target=general_rc_owned_absent_112
+    IsReferenceCounted    Target=145 SourceTemp=142
+    JumpIfFalse           CondTemp=145 Target=general_rc_owned_absent_112
+    RcDrop                SourceTemp=142 TypeName=Function RuntimeManaged=true
+    StoreLocal            Slot=43 Source=143
+  general_rc_owned_absent_112:
+    LoadLocal             Target=146 Slot=44
+    LoadConstInt          Target=147 Value=0
+    CmpIntNe              Target=148 Left=146 Right=147
+    JumpIfFalse           CondTemp=148 Target=general_rc_owned_absent_113
+    IsReferenceCounted    Target=149 SourceTemp=146
+    JumpIfFalse           CondTemp=149 Target=general_rc_owned_absent_113
+    RcDrop                SourceTemp=146 TypeName=Function RuntimeManaged=true
+    StoreLocal            Slot=44 Source=147
+  general_rc_owned_absent_113:
+    LoadLocal             Target=150 Slot=53
+    LoadConstInt          Target=151 Value=0
+    CmpIntNe              Target=152 Left=150 Right=151
+    JumpIfFalse           CondTemp=152 Target=general_rc_owned_absent_114
+    IsReferenceCounted    Target=153 SourceTemp=150
+    JumpIfFalse           CondTemp=153 Target=general_rc_owned_absent_114
+    LoadConstInt          Target=154 Value=0
+    CallKnown             Target=155 FuncLabel=__rcdrop_record_6 EnvTemp=154 ArgTemp=150
+    StoreLocal            Slot=53 Source=151
+  general_rc_owned_absent_114:
+    Return                Source=129
 

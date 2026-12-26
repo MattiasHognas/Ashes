@@ -362,6 +362,8 @@ public sealed partial class Lowering
     private (int, TypeRef) LowerFileClose(Expr handleArg)
     {
         using var diagnosticSpan = PushDiagnosticSpan(handleArg);
+        CheckSecondClose(handleArg, acceptsUnprovenMove: true);
+        HandOverChosenResource(handleArg);
         var (handleTemp, handleType) = LowerExpr(handleArg);
         Unify(Prune(handleType), _resolvedTypes["FileHandle"]);
 
@@ -372,6 +374,7 @@ public sealed partial class Lowering
             TryMarkDropped(varExpr.Name);
         }
 
+        MarkResourceFieldMoved(handleArg);
         var target = NewTemp();
         Emit(new IrInst.FileClose(target, handleTemp));
         return (target, CreateStringResultType(_resolvedTypes["Unit"]));
@@ -421,7 +424,7 @@ public sealed partial class Lowering
     private void ReleaseDeepCopiedFreshValue(int temp, TypeRef type)
     {
         // A copy that is the value itself, or shares part of it, is the value's owner now.
-        if (Environment.GetEnvironmentVariable("GRC_NO_DEEPCOPYRELEASE") is null
+        if (RuleSwitches.DEEPCOPYRELEASE
             && IsNewlyProducedRcTemp(temp)
             && EmitDeepCopyIsComplete(type))
         {
@@ -512,7 +515,7 @@ public sealed partial class Lowering
     }
 
     private static bool ParallelThunkArenaResultEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_PARALLELTHUNKARENARESULT") is null;
+        => RuleSwitches.PARALLELTHUNKARENARESULT;
 
     // The pair `both` builds is an arena tuple that releases nothing: a thunk handing it a
     // reference-counted result (a list `map` rebuilt on the reference-counted heap) left that result
@@ -540,7 +543,7 @@ public sealed partial class Lowering
         var aType = Prune(leftType) is TypeRef.TFun leftFn ? Prune(leftFn.Ret) : NewTypeVar();
         var bType = Prune(rightType) is TypeRef.TFun rightFn ? Prune(rightFn.Ret) : NewTypeVar();
 
-        if ((!CanRunRightOnWorker(bType) || ThunkClosureResultEscapesArenaPair(aType)) && SequentialBothAsTupleLiteral(aType, bType))
+        if ((!CanRunRightOnWorker(bType) || ThunkClosureResultEscapesArenaPair(aType) || ThunkClosureListResultEscapesArenaPair(aType) || ThunkUnresolvedResultEscapesArenaPair(aType) || ThunkUncopiableResultEscapesArenaPair(aType)) && SequentialBothAsTupleLiteral(aType, bType))
         {
             if (_tcoCtx is not null) _tcoCtx.InTailPosition = savedTailPos;
             return LowerSequentialBothAsTupleLiteral((leftTemp, leftType, leftThunk), (rightTemp, rightType, rightThunk));
@@ -571,6 +574,7 @@ public sealed partial class Lowering
             Emit(new IrInst.ParallelJoin(bRawTemp, descTemp));
             bTemp = ParallelBothCompleteCopyEnabled ? EmitDeepCopyBehindRelease(bRawTemp, bType) : EmitDeepCopy(bRawTemp, bType);
             Emit(new IrInst.ParallelCleanup(descTemp));
+            EmitBothThunkReleases(leftTemp, leftType, rightTemp, rightType);
         }
         else
         {
@@ -578,6 +582,7 @@ public sealed partial class Lowering
             var (rightUnit, _) = LowerUnitValue();
             bTemp = NewTemp();
             Emit(new IrInst.CallClosure(bTemp, rightTemp, rightUnit, ParallelThunkResultRequest(bType)));
+            EmitBothThunkReleases(leftTemp, leftType, rightTemp, rightType);
         }
 
         int tupleTemp = NewTemp();
@@ -618,7 +623,7 @@ public sealed partial class Lowering
     // closure's environment, a big integer) with the worker's arena, which the join frees; only a
     // type whose deep copy is complete runs on the worker (GRC_NO_PARALLELBOTHCOMPLETE).
     private static bool ParallelBothCompleteCopyEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_PARALLELBOTHCOMPLETE") is null;
+        => RuleSwitches.PARALLELBOTHCOMPLETE;
 
     // A thunk result the pair's arena request cannot cover (a value whose arena copy would be
     // partial, a list of a recursive type say) came back reference counted into an arena pair that
@@ -626,12 +631,15 @@ public sealed partial class Lowering
     // lowered as that tuple literal and owns its results as a hand-written pair does
     // (GRC_NO_SEQUENTIALBOTHTUPLE).
     private bool SequentialBothAsTupleLiteral(TypeRef aType, TypeRef bType)
-        => Environment.GetEnvironmentVariable("GRC_NO_SEQUENTIALBOTHTUPLE") is null
+        => RuleSwitches.SEQUENTIALBOTHTUPLE
             && GeneralRcEnabled
             && (ThunkResultEscapesArenaRequest(aType) || ThunkResultEscapesArenaRequest(bType));
 
     private bool ThunkResultEscapesArenaRequest(TypeRef resultType)
         => ThunkClosureResultEscapesArenaPair(resultType)
+            || ThunkClosureListResultEscapesArenaPair(resultType)
+            || ThunkUnresolvedResultEscapesArenaPair(resultType)
+            || ThunkUncopiableResultEscapesArenaPair(resultType)
             || (!CanArenaReset(Prune(resultType))
             && !ContainsUnresolvedLayoutType(resultType, [])
             && IsGeneralRcValueType(resultType)
@@ -652,6 +660,8 @@ public sealed partial class Lowering
             CopySpan(right.Source, new Expr.Call(new Expr.Var(rightName), new Expr.Var("Unit"))),
         ]));
         (int temp, TypeRef type) = LowerExpr(pair);
+        EmitBothThunkRelease(left.Temp, left.Type);
+        EmitBothThunkRelease(right.Temp, right.Type);
         _scopes.Pop();
         _scopes.Pop();
         return (temp, type);
@@ -675,6 +685,8 @@ public sealed partial class Lowering
         Emit(new IrInst.ParallelJoin(bRawTemp, descTemp));
         int bTemp = EmitDeepCopyBehindRelease(bRawTemp, right.ResultType);
         Emit(new IrInst.ParallelCleanup(descTemp));
+        EmitBothThunkRelease(left.Temp, left.Type);
+        EmitBothThunkRelease(right.Temp);
         BindLoweredValueToFreshLocal(leftValueName, aTemp, aType);
         BindLoweredValueToFreshLocal(rightValueName, bTemp, right.ResultType);
         (int temp, TypeRef type) = LowerExpr(CopySpan(left.Source, new Expr.TupleLit(
@@ -1077,6 +1089,7 @@ public sealed partial class Lowering
         int patternTemp = LowerRegexScalarArg(patternArg, new TypeRef.TStr(), "Ashes.Text.Regex.Native.compile()");
         var target = NewTemp();
         Emit(new IrInst.RegexCompile(target, patternTemp));
+        ReleaseConsumedRegexTexts(patternTemp);
         return (target, new TypeRef.TBytes());
     }
 
@@ -1086,6 +1099,7 @@ public sealed partial class Lowering
         int patternTemp = LowerRegexScalarArg(patternArg, new TypeRef.TStr(), "Ashes.Text.Regex.Native.compileError()");
         var target = NewTemp();
         Emit(new IrInst.RegexCompileError(target, patternTemp));
+        ReleaseConsumedRegexTexts(patternTemp);
         return (target, new TypeRef.TStr());
     }
 
@@ -1096,6 +1110,7 @@ public sealed partial class Lowering
         int startTemp = LowerRegexScalarArg(startArg, new TypeRef.TInt(), "Ashes.Text.Regex.Native.find()");
         var target = NewTemp();
         Emit(new IrInst.RegexFind(target, codeTemp, subjectTemp, startTemp));
+        ReleaseConsumedRegexTexts(subjectTemp);
         return (target, CreateMaybeType(new TypeRef.TTuple([new TypeRef.TInt(), new TypeRef.TInt()])));
     }
 
@@ -1116,7 +1131,26 @@ public sealed partial class Lowering
         int replacementTemp = LowerRegexScalarArg(replacementArg, new TypeRef.TStr(), "Ashes.Text.Regex.Native.substitute()");
         var target = NewTemp();
         Emit(new IrInst.RegexSubstitute(target, codeTemp, subjectTemp, replacementTemp));
+        ReleaseConsumedRegexTexts(subjectTemp, replacementTemp);
         return (target, new TypeRef.TStr());
+    }
+
+    // Compiling a pattern, finding a match and substituting read their texts and keep none of them:
+    // the compiled code, the positions and the substituted text are values of their own. A text
+    // built in place for the call is released behind it (GRC_NO_REGEXTEXTRELEASE). The groups a
+    // capture answers do view their subject, which a let of its own owns instead
+    // (Lowering.ViewedBuiltinArgument.cs).
+    private void ReleaseConsumedRegexTexts(params int[] textTemps)
+    {
+        if (!RuleSwitches.REGEXTEXTRELEASE)
+        {
+            return;
+        }
+
+        foreach (int textTemp in textTemps)
+        {
+            ReleaseConsumedOwnedOperand(textTemp);
+        }
     }
 
     private (int, TypeRef) LowerTextParseInt(
@@ -1161,7 +1195,7 @@ public sealed partial class Lowering
     }
 
     private static bool ParsedTextReleaseEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_PARSEDTEXTRELEASE") is null;
+        => RuleSwitches.PARSEDTEXTRELEASE;
 
     private (int, TypeRef) LowerTextFromInt(
         Expr valueArg,
@@ -1385,7 +1419,10 @@ public sealed partial class Lowering
         TypeRef successType,
         Expr origin,
         Func<IReadOnlyList<int>, int> emitBody,
-        bool loopResetEligible = false)
+        bool loopResetEligible = false,
+        bool loopSpawns = false,
+        bool? ownsTaskGroup = null,
+        IReadOnlyList<TypeRef>? captureTypes = null)
     {
         _usesAsync = true;
 
@@ -1412,7 +1449,8 @@ public sealed partial class Lowering
             coroutineLabel,
             origin,
             saved.TempOwnershipFacts,
-            successType);
+            successType,
+            captureTypes);
 
         LowerCapturedStringTaskRestoreState(saved);
 
@@ -1427,10 +1465,8 @@ public sealed partial class Lowering
             coroutine.StateStructSize,
             captureTemps.Count,
             coroutine.FrameDropperLabel)
-        {
-            LoopResetEligible = loopResetEligible,
-        });
-        if (!coroutine.HasStructuredFork)
+        { LoopResetEligible = loopResetEligible, LoopSpawns = loopSpawns });
+        if (!(ownsTaskGroup ?? coroutine.HasStructuredFork))
         {
             return (taskTemp, taskType);
         }
@@ -1483,7 +1519,7 @@ public sealed partial class Lowering
 
     private CapturedStringTaskSavedState LowerCapturedStringTaskSaveAndResetState()
     {
-        var savedInst = new List<IrInst>(_inst);
+        (List<IrInst> savedInst, Dictionary<int, LoweredTempOwnershipFact> savedTempOwnershipFacts) = TakeEnclosingBody();
         var savedTemp = _nextTempSlot;
         var savedLocal = _nextLocalSlot;
         var savedScopes = _scopes.ToArray();
@@ -1492,12 +1528,8 @@ public sealed partial class Lowering
         var savedTcoCtx = _tcoCtx;
         var savedLocalNames = new Dictionary<int, string>(_localNames);
         var savedLocalTypes = new Dictionary<int, TypeRef>(_localTypes);
-        Dictionary<int, LoweredTempOwnershipFact> savedTempOwnershipFacts =
-            SnapshotTempOwnershipFacts();
         _tcoCtx = null;
 
-        _inst.Clear();
-        _tempOwnershipFacts.Clear();
         _nextTempSlot = 0;
         var savedReuseTokenFieldBindings = new Dictionary<int, Dictionary<int, (int Slot, int TotalRefs)>>(_reuseTokenFieldBindings);
         var savedReuseBindingSeen = new Dictionary<int, int>(_reuseBindingSeenBySlot);
@@ -1538,13 +1570,30 @@ public sealed partial class Lowering
         string? FrameDropperLabel,
         bool HasStructuredFork);
 
+    private IrFunctionOrigin CoroutineOrigin(string coroutineLabel, Expr generationExpression)
+    {
+        TextSpan generationSpan = AstSpans.GetOrDefault(generationExpression);
+        IrFunctionOrigin? parent = _activeFunctionOrigin;
+        return new IrFunctionOrigin(
+            coroutineLabel,
+            IrFunctionOriginKind.Coroutine,
+            parent?.Source,
+            parent?.GeneratedLabel,
+            parent is null
+                ? new CompilerFunctionOwner(CompilerFunctionOwnerKind.Program, "coroutine")
+                : null,
+            $"coroutine:{generationSpan.Start}:{generationSpan.Length}",
+            ResolveSourceLocation(generationSpan));
+    }
+
     private CoroutineEmission LowerCapturedStringTaskBuildCoroutine(
         IReadOnlyList<int> captureTemps,
         Func<IReadOnlyList<int>, int> emitBody,
         string coroutineLabel,
         Expr generationExpression,
         IReadOnlyDictionary<int, LoweredTempOwnershipFact> enclosingTempFacts,
-        TypeRef resultType)
+        TypeRef resultType,
+        IReadOnlyList<TypeRef>? captureTypes)
     {
         var coroutineCaptureTemps = new int[captureTemps.Count];
         for (int i = 0; i < captureTemps.Count; i++)
@@ -1562,11 +1611,9 @@ public sealed partial class Lowering
         // After the split a suspend returns to the scheduler and its resume state is entered by a
         // later invocation, so the state-dispatch form has no edge from suspend to resume and
         // control-flow-precise placement would be reading a CFG the coroutine does not have.
-        LifetimePlacementResult placementResult = PerceusLifetimePlacement.Place(
-            _inst, _nextTempSlot, coroutineLabel, _borrowedArgumentCalls, resultIndependentCalls: _resultIndependentArgumentCalls);
-        _nextTempSlot = placementResult.TempCount;
+        List<IrInst> placedBody = PlaceCoroutineBody(coroutineLabel);
 
-        var transformResult = StateMachineTransform.Transform(placementResult.Instructions, captureTemps.Count);
+        var transformResult = StateMachineTransform.Transform(placedBody, captureTemps.Count);
         var coroutineFunc = new IrFunction(
             Label: coroutineLabel,
             Instructions: new List<IrInst>(transformResult.Instructions),
@@ -1580,36 +1627,30 @@ public sealed partial class Lowering
         {
             LifetimesPlaced = true,
         };
-        TextSpan generationSpan = AstSpans.GetOrDefault(generationExpression);
-        IrFunctionOrigin? parent = _activeFunctionOrigin;
-        var coroutineOrigin = new IrFunctionOrigin(
-            coroutineLabel,
-            IrFunctionOriginKind.Coroutine,
-            parent?.Source,
-            parent?.GeneratedLabel,
-            parent is null
-                ? new CompilerFunctionOwner(CompilerFunctionOwnerKind.Program, "coroutine")
-                : null,
-            $"coroutine:{generationSpan.Start}:{generationSpan.Length}",
-            ResolveSourceLocation(generationSpan));
+        IrFunctionOrigin coroutineOrigin = CoroutineOrigin(coroutineLabel, generationExpression);
         AddFunction(coroutineFunc, coroutineOrigin);
 
-        List<CoroutineFrameSlot> frameSlots = BuildCoroutineFrameSlots(
-            transformResult, captureTemps, enclosingTempFacts, placementResult.Instructions, resultType, capturesSharedWithResult);
+        List<CoroutineFrameSlot> frameSlots = OwnContractSlotsOfFrame(
+            BuildCoroutineFrameSlots(
+                transformResult, captureTemps, enclosingTempFacts, placedBody, resultType, capturesSharedWithResult),
+            placedBody,
+            _generalRcOwnedSlots);
         RecordCoroutineFrameRepresentation(coroutineLabel, coroutineOrigin, frameSlots);
-        string? frameDropperLabel = SynthesizeCoroutineFrameDropper(coroutineLabel, frameSlots, coroutineOrigin);
+        // The words of a detached task's references lie behind what the coroutine itself saves.
+        int frameSizeBytes = transformResult.StateStructSize;
+        List<DetachedCapture> detachedCaptures = PlanDetachedCaptures(
+            frameSlots, captureTypes, resultType, capturesSharedWithResult, ref frameSizeBytes);
+        string? frameDropperLabel = SynthesizeCoroutineFrameDropper(coroutineLabel, frameSlots, detachedCaptures, coroutineOrigin);
         return new CoroutineEmission(
-            transformResult.StateStructSize,
+            frameSizeBytes,
             frameDropperLabel,
-            placementResult.Instructions.Any(instruction => instruction is IrInst.ForkScopedTask));
+            placedBody.Any(instruction => instruction is IrInst.ForkScopedTask));
     }
 
     private void LowerCapturedStringTaskRestoreState(CapturedStringTaskSavedState saved)
     {
         RestoreFunctionFrameCollections(saved.EnclosingCollections);
-        _inst.Clear();
-        _inst.AddRange(saved.Instructions);
-        RestoreTempOwnershipFacts(saved.TempOwnershipFacts);
+        PutBackEnclosingBody(saved.Instructions, saved.TempOwnershipFacts);
         _nextTempSlot = saved.NextTempSlot;
         _reuseTokenFieldBindings.Clear();
         foreach (var kv in saved.ReuseTokenFieldBindings) _reuseTokenFieldBindings[kv.Key] = kv.Value;
@@ -1792,6 +1833,7 @@ public sealed partial class Lowering
 
         var taskTemp = NewTemp();
         Emit(new IrInst.CreateTcpConnectTask(taskTemp, hostTemp, portTemp));
+        HandTextsToOperationTask(taskTemp, hostTemp);
         return (taskTemp, CreateStringTaskType(_resolvedTypes["Socket"]));
     }
 
@@ -1964,6 +2006,7 @@ public sealed partial class Lowering
 
         var taskTemp = NewTemp();
         Emit(new IrInst.CreateTlsConnectTask(taskTemp, hostTemp, portTemp));
+        HandTextsToOperationTask(taskTemp, hostTemp);
         return (taskTemp, CreateStringTaskType(_resolvedTypes["TlsSocket"]));
     }
 
@@ -1992,6 +2035,7 @@ public sealed partial class Lowering
 
         var taskTemp = NewTemp();
         Emit(new IrInst.CreateHttpGetTask(taskTemp, urlTemp));
+        HandTextsToOperationTask(taskTemp, urlTemp);
         return (taskTemp, CreateStringTaskType(new TypeRef.TStr()));
     }
 
@@ -2040,6 +2084,7 @@ public sealed partial class Lowering
 
         var taskTemp = NewTemp();
         Emit(new IrInst.CreateHttpPostTask(taskTemp, urlTemp, bodyTemp));
+        HandTextsToOperationTask(taskTemp, urlTemp, bodyTemp);
         return (taskTemp, CreateStringTaskType(new TypeRef.TStr()));
     }
 
@@ -2081,6 +2126,7 @@ public sealed partial class Lowering
 
         var taskTemp = NewTemp();
         Emit(new IrInst.CreateTcpSendTask(taskTemp, socketTemp, textTemp));
+        HandTextsToOperationTask(taskTemp, textTemp);
         return (taskTemp, CreateStringTaskType(new TypeRef.TInt()));
     }
 
@@ -2122,6 +2168,7 @@ public sealed partial class Lowering
 
         var taskTemp = NewTemp();
         Emit(new IrInst.CreateTlsSendTask(taskTemp, socketTemp, textTemp));
+        HandTextsToOperationTask(taskTemp, textTemp);
         return (taskTemp, CreateStringTaskType(new TypeRef.TInt()));
     }
 
@@ -2211,26 +2258,8 @@ public sealed partial class Lowering
     {
         using var socketSpan = PushDiagnosticSpan(socketArg);
 
-        // Check for double-drop before lowering the argument
-        if (socketArg is Expr.Var v)
-        {
-            var info = LookupOwnedValue(v.Name);
-            if (info is not null && info.IsDropped)
-            {
-                if (info.ReleaseKind == ResourceReleaseKind.Moved)
-                {
-                    ReportDiagnostic(GetSpan(socketArg),
-                        $"Resource '{v.Name}' has been moved and can no longer be closed here. Ownership was transferred when it was passed to a function or stored in a data structure.",
-                        DiagnosticCodes.UseAfterMove);
-                }
-                else
-                {
-                    ReportDiagnostic(GetSpan(socketArg),
-                        $"Resource '{v.Name}' has already been closed. Closing a resource twice is not allowed.",
-                        DiagnosticCodes.DoubleDrop);
-                }
-            }
-        }
+        CheckSecondClose(socketArg, acceptsUnprovenMove: false);
+        HandOverChosenResource(socketArg);
 
         var (socketTemp, socketType) = LowerExpr(socketArg);
         var prunedSocketType = Prune(socketType);
@@ -2250,6 +2279,7 @@ public sealed partial class Lowering
             TryMarkDropped(varExpr.Name);
         }
 
+        MarkResourceFieldMoved(socketArg);
         var taskTemp = NewTemp();
         Emit(new IrInst.CreateTcpCloseTask(taskTemp, socketTemp));
         return (taskTemp, CreateStringTaskType(_resolvedTypes["Unit"]));
@@ -2259,25 +2289,8 @@ public sealed partial class Lowering
     {
         using var socketSpan = PushDiagnosticSpan(socketArg);
 
-        if (socketArg is Expr.Var v)
-        {
-            var info = LookupOwnedValue(v.Name);
-            if (info is not null && info.IsDropped)
-            {
-                if (info.ReleaseKind == ResourceReleaseKind.Moved)
-                {
-                    ReportDiagnostic(GetSpan(socketArg),
-                        $"Resource '{v.Name}' has been moved and can no longer be closed here. Ownership was transferred when it was passed to a function or stored in a data structure.",
-                        DiagnosticCodes.UseAfterMove);
-                }
-                else
-                {
-                    ReportDiagnostic(GetSpan(socketArg),
-                        $"Resource '{v.Name}' has already been closed. Closing a resource twice is not allowed.",
-                        DiagnosticCodes.DoubleDrop);
-                }
-            }
-        }
+        CheckSecondClose(socketArg, acceptsUnprovenMove: false);
+        HandOverChosenResource(socketArg);
 
         var (socketTemp, socketType) = LowerExpr(socketArg);
         var prunedSocketType = Prune(socketType);
@@ -2296,6 +2309,7 @@ public sealed partial class Lowering
             TryMarkDropped(varExpr.Name);
         }
 
+        MarkResourceFieldMoved(socketArg);
         var taskTemp = NewTemp();
         Emit(new IrInst.CreateTlsCloseTask(taskTemp, socketTemp));
         return (taskTemp, CreateStringTaskType(_resolvedTypes["Unit"]));
@@ -2347,7 +2361,8 @@ public sealed partial class Lowering
         // blocking run. `Ashes.Task.run` still drives it to completion blockingly, so behavior is
         // identical — but the task is now a live state machine instead of an eager completed value.
         // An await-free body has no suspension point, so it stays the eager pre-completed task.
-        if (ExprContainsAwait(valueArg))
+        // A body that forks needs a task its children are registered with, so it suspends as well.
+        if (ExprContainsAwait(valueArg) || (LoopForkScopeEnabled && ForksIntoActivation(valueArg)))
         {
             return LowerAsyncTaskCoroutine(valueArg);
         }
@@ -2366,9 +2381,13 @@ public sealed partial class Lowering
         _completedTaskResultJoins = CompletedTaskResultCopyEnabled && CompletedTaskJoinDemoteEnabled && GeneralRcEnabled
             ? CollectResultJoins(valueArg)
             : null;
+        CompletedTaskOwners? savedOwners = _completedTaskOwners;
+        CompletedTaskOwners? owners = CompletedTaskResultCopyEnabled ? BeginCompletedTaskOwners() : null;
+        _completedTaskOwners = owners;
         _inCoroutineBody = true;
         _ownershipPlacementContext = savedPlacement with { MayExecuteInsideCoroutine = true };
-        var (valueTemp, valueType) = LowerExpr(valueArg);
+        var (valueTemp, valueType) = OutsideAsyncBodyContract(() => LowerExpr(valueArg));
+        _completedTaskOwners = savedOwners;
         _completedTaskResultJoins = savedResultJoins;
         if (ContainsStructuredScopeValue(valueType))
         {
@@ -2386,7 +2405,7 @@ public sealed partial class Lowering
             return ReturnNeverWithDummyTemp();
         }
 
-        valueTemp = CopyCompletedTaskResultIntoArena(valueTemp, valueType);
+        valueTemp = CopyCompletedTaskResultIntoArena(valueTemp, valueType, owners);
         _resultJoinOwnedFlagSlots = savedResultJoinFlags;
         int okResultTemp = LowerSingleFieldConstructorValue(okConstructor, valueTemp);
         int taskTemp = NewTemp();
@@ -2395,16 +2414,16 @@ public sealed partial class Lowering
     }
 
     private static bool CompletedTaskResultCopyEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_COMPLETEDTASKRESULTCOPY") is null;
+        => RuleSwitches.COMPLETEDTASKRESULTCOPY;
 
     private static bool CompletedTaskJoinDemoteEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_COMPLETEDTASKJOINDEMOTE") is null;
+        => RuleSwitches.COMPLETEDTASKJOINDEMOTE;
 
     // A suspending task's result joins are copied into the arena the same way: an arm returning a
     // capture then hands the result a copy, so the frame releases the capture it owns at teardown
     // instead of leaving it to the result, which nothing releases.
     private static bool CoroutineResultJoinDemoteEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_COROUTINERESULTJOINDEMOTE") is null;
+        => RuleSwitches.COROUTINERESULTJOINDEMOTE;
 
     // The if and match joins a task's body ends in, its own value or an arm's.
     private HashSet<Expr>? _completedTaskResultJoins;
@@ -2464,11 +2483,12 @@ public sealed partial class Lowering
             || arms.Any(arm => arm.Store is null && Prune(arm.Type) is not TypeRef.TNever)
             || !arms.Any(arm => arm.Store is { } store
                 && ((_resultJoinOwnedFlagSlots?.ContainsKey(store.Source) ?? false)
-                    || (!IsOwnershipNeutralArm(arm) && IsReferenceCountedJoinArm(arm))))
+                    || (!IsOwnershipNeutralArm(arm) && IsReferenceCountedJoinArm(arm))
+                    || IsOwnedClosureArmOfCompletedTask(store.Source, pruned)))
             || CanArenaReset(pruned)
             || ContainsUnresolvedLayoutType(pruned, [])
-            || !TypeCarriesTextBytes(pruned, [])
-            || !CanNormalizeRuntimeManagedResultIntoArena(pruned))
+            || !((TypeCarriesTextBytes(pruned, []) && CanNormalizeRuntimeManagedResultIntoArena(pruned))
+                || (_completedTaskOwners is not null && (IsCompletedTaskClosure(pruned) || IsCompletedTaskClosureHolder(pruned)))))
         {
             return;
         }
@@ -2478,7 +2498,7 @@ public sealed partial class Lowering
 
         // A path reaching the join through no recorded arm (a match's fallthrough) owns nothing.
         int clearedTemp = NewTemp();
-        _inst.InsertRange(0, [new IrInst.LoadConstInt(clearedTemp, 0), new IrInst.StoreLocal(flagSlot, clearedTemp)]);
+        InsertBehindRecorded(TaskJoinFlagClearingIndex(), [new IrInst.LoadConstInt(clearedTemp, 0), new IrInst.StoreLocal(flagSlot, clearedTemp)]);
         foreach (JoinArm arm in arms)
         {
             if (arm.Store is not { } store)
@@ -2495,8 +2515,9 @@ public sealed partial class Lowering
             int flagTemp = NewTemp();
             IrInst flagValue = _resultJoinOwnedFlagSlots.TryGetValue(store.Source, out int innerFlagSlot)
                 ? new IrInst.LoadLocal(flagTemp, innerFlagSlot)
-                : new IrInst.LoadConstInt(flagTemp, !IsOwnershipNeutralArm(arm) && IsReferenceCountedJoinArm(arm) && IsOwnedJoinArm(arm) && IsOwnedScopeResultArm(arm) ? 1 : 0);
-            _inst.InsertRange(index, [flagValue, new IrInst.StoreLocal(flagSlot, flagTemp)]);
+                : new IrInst.LoadConstInt(flagTemp, IsOwnedClosureArmOfCompletedTask(store.Source, pruned) || (!IsOwnershipNeutralArm(arm) && IsReferenceCountedJoinArm(arm) && IsOwnedJoinArm(arm) && IsOwnedScopeResultArm(arm)) ? 1 : 0);
+            InsertBehindRecorded(index - 1, [flagValue, new IrInst.StoreLocal(flagSlot, flagTemp)]);
+            NoteTaskJoinFlagOfMarker(flagTemp, store.Source);
         }
 
         _resultJoinOwnedFlagSlots[resultTemp] = flagSlot;
@@ -2522,13 +2543,28 @@ public sealed partial class Lowering
     // body's join retained for itself is never released. The value is copied into the arena, as a
     // suspending task's body keeps its values region-backed, and a reference the body produced for
     // the value is released behind the copy.
-    private int CopyCompletedTaskResultIntoArena(int valueTemp, TypeRef valueType)
+    private int CopyCompletedTaskResultIntoArena(int valueTemp, TypeRef valueType, CompletedTaskOwners? owners)
     {
         TypeRef resultType = Prune(valueType);
+        if (CompletedTaskResultCopyEnabled && GeneralRcEnabled && IsCompletedTaskClosure(resultType))
+        {
+            return CopyCompletedTaskClosureIntoArena(valueTemp, resultType, owners);
+        }
+
+        if (CompletedTaskResultCopyEnabled && GeneralRcEnabled && IsCompletedTaskClosureHolder(resultType))
+        {
+            return CopyCompletedTaskHolderIntoArena(valueTemp, resultType, owners);
+        }
+
+        if (GeneralRcEnabled && CanArenaReset(resultType))
+        {
+            ReleaseMatchedOwnersOfCompletedTask(owners);
+        }
+
         if (!CompletedTaskResultCopyEnabled
             || !GeneralRcEnabled
             || CanArenaReset(resultType)
-            || !TypeCarriesTextBytes(resultType, [])
+            || (!TypeCarriesTextBytes(resultType, []) && owners is not { Slots.Count: > 0 })
             || !CanNormalizeRuntimeManagedResultIntoArena(resultType))
         {
             return valueTemp;
@@ -2544,6 +2580,7 @@ public sealed partial class Lowering
             EmitRuntimeManagedResultDrop(valueTemp, resultType);
         }
 
+        ReleaseMatchedOwnersOfCompletedTask(owners);
         return copyTemp;
     }
 
@@ -2565,7 +2602,7 @@ public sealed partial class Lowering
         var freeNames = FreeVars(valueArg, new HashSet<string>(StringComparer.Ordinal));
         freeNames.UnionWith(CollectActiveTraitMethodCaptures(valueArg));
         freeNames.UnionWith(CollectActiveTraitDictionaryOperatorCaptures(valueArg, includeDictionary: true));
-        List<(string Name, int HelperArity, TypeScheme? Scheme)> captureNames = [];
+        List<(string Name, CoroutineHelperShape Helper, TypeScheme? Scheme)> captureNames = [];
         var captureTemps = new List<int>();
         var captureTypes = new List<TypeRef>();
         foreach (var name in freeNames)
@@ -2574,7 +2611,7 @@ public sealed partial class Lowering
             if (binding is Binding.Local or Binding.Env or Binding.EnvScheme or Binding.Scheme)
             {
                 var (capTemp, capType) = LowerCoroutineCaptureValue(name, binding);
-                captureNames.Add((name, binding.CoroutineHelperArity, GeneralizedCaptureScheme(binding)));
+                captureNames.Add((name, binding.CoroutineHelper, GeneralizedCaptureScheme(binding)));
                 captureTemps.Add(RetainCoroutineCapture(name, capTemp, capType));
                 captureTypes.Add(Prune(capType));
             }
@@ -2600,7 +2637,9 @@ public sealed partial class Lowering
             successType,
             valueArg,
             coroutineCaptureTemps => LowerAsyncTaskCoroutineEmitBody(
-                coroutineCaptureTemps, valueArg, successType, okConstructor, globalBindings, captureNames, captureTypes));
+                coroutineCaptureTemps, valueArg, successType, okConstructor, globalBindings, captureNames, captureTypes),
+            ownsTaskGroup: LoopForkScopeEnabled && ForksIntoActivation(valueArg) ? true : null,
+            captureTypes: captureTypes);
     }
 
     /// <summary>
@@ -2651,11 +2690,33 @@ public sealed partial class Lowering
                 IrInst.CopyOutPurpose.ArenaScopeBoundary));
         }
 
+        ReleaseCopiedTaskResult(valueTemp, resolved);
+        return regionTemp;
+    }
+
+    // A suspending task whose body ends in a call returning an empty list releases no cell: the
+    // release of the reference-counted result behind its region copy tests for the empty list.
+    private static bool EmptyTaskResultListEnabled
+        => RuleSwitches.EMPTYTASKRESULTLIST;
+
+    // The region copy of a list result copies every cell and every head, so the reference-counted
+    // list behind it is released cell by cell, as far as the body's reference alone holds it.
+    private static bool TaskResultListCellsEnabled
+        => RuleSwitches.TASKRESULTLISTCELLS;
+
+    private void ReleaseCopiedTaskResult(int valueTemp, TypeRef resolved)
+    {
+        if (TaskResultListCellsEnabled && EmptyTaskResultListEnabled && resolved is TypeRef.TList list)
+        {
+            EmitRuntimeManagedListDrop(valueTemp, list.Element);
+            return;
+        }
+
         Emit(new IrInst.RcDrop(
             valueTemp,
             GetOwnedTypeName(resolved) ?? "TaskResult",
-            RuntimeManaged: true));
-        return regionTemp;
+            RuntimeManaged: true,
+            MayBeEmpty: EmptyTaskResultListEnabled && MayUseEmptyListRepresentation(resolved)));
     }
 
     private int LowerAsyncTaskCoroutineEmitBody(
@@ -2664,14 +2725,16 @@ public sealed partial class Lowering
         TypeRef successType,
         ConstructorSymbol okConstructor,
         Dictionary<string, Binding> globalBindings,
-        List<(string Name, int HelperArity, TypeScheme? Scheme)> captureNames,
+        List<(string Name, CoroutineHelperShape Helper, TypeScheme? Scheme)> captureNames,
         List<TypeRef> captureTypes)
     {
         bool savedInCoroutine = _inCoroutineBody;
         HashSet<Expr>? savedResultJoins = _completedTaskResultJoins;
         Dictionary<int, int>? savedResultJoinFlags = _resultJoinOwnedFlagSlots;
         _resultJoinOwnedFlagSlots = null;
-        _completedTaskResultJoins = CompletedTaskResultCopyEnabled && CoroutineResultJoinDemoteEnabled && GeneralRcEnabled
+        bool savedBodyContract = _asyncBodyContract;
+        string? contractLabel = EnterAsyncBodyContract(successType);
+        _completedTaskResultJoins = contractLabel is null && CompletedTaskResultCopyEnabled && CoroutineResultJoinDemoteEnabled && GeneralRcEnabled
             ? CollectResultJoins(valueArg)
             : null;
         _inCoroutineBody = true;
@@ -2687,12 +2750,14 @@ public sealed partial class Lowering
             int slot = NewLocal();
             Emit(new IrInst.StoreLocal(slot, coroutineCaptureTemps[i]));
             RecordLocalDebugInfo(slot, captureNames[i].Name, captureTypes[i]);
-            scope = scope.SetItem(captureNames[i].Name, CoroutineCaptureBinding(slot, captureTypes[i], captureNames[i].HelperArity, captureNames[i].Scheme));
+            scope = scope.SetItem(captureNames[i].Name, CoroutineCaptureBinding(slot, captureTypes[i], captureNames[i].Helper, captureNames[i].Scheme));
         }
         _scopes.Pop();
         _scopes.Push(scope);
 
-        var (valueTemp, valueType) = LowerExpr(valueArg);
+        var (valueTemp, valueType) = contractLabel is null
+            ? LowerExpr(valueArg).AsPair()
+            : WithFunctionBody(valueArg, successType, () => LowerExpr(valueArg).AsPair());
         _completedTaskResultJoins = savedResultJoins;
         Unify(valueType, successType);
         if (ContainsStructuredScopeValue(valueType))
@@ -2703,9 +2768,13 @@ public sealed partial class Lowering
                 DiagnosticCodes.StructuredTaskEscape);
         }
         int okTemp = LowerSingleFieldConstructorValue(
-            okConstructor, NormalizeCoroutineResultToRegion(valueTemp, valueType));
+            okConstructor,
+            contractLabel is null
+                ? NormalizeCoroutineResultToRegion(valueTemp, valueType)
+                : FinishAsyncBodyResult(contractLabel, valueTemp, valueType));
 
         _resultJoinOwnedFlagSlots = savedResultJoinFlags;
+        _asyncBodyContract = savedBodyContract;
         _inCoroutineBody = savedInCoroutine;
         return okTemp;
     }
@@ -2812,7 +2881,7 @@ public sealed partial class Lowering
         var freeNames = FreeVars(body, new HashSet<string>(StringComparer.Ordinal));
         freeNames.UnionWith(CollectActiveTraitMethodCaptures(body));
         freeNames.UnionWith(CollectActiveTraitDictionaryOperatorCaptures(body, includeDictionary: true));
-        List<(string Name, int HelperArity, TypeScheme? Scheme)> captureNames = [];
+        List<(string Name, CoroutineHelperShape Helper, TypeScheme? Scheme)> captureNames = [];
         var captureTemps = new List<int>();
         var captureTypes = new List<TypeRef>();
         foreach (var name in freeNames)
@@ -2821,7 +2890,7 @@ public sealed partial class Lowering
             if (binding is Binding.Local or Binding.Env or Binding.EnvScheme or Binding.Scheme)
             {
                 var (capTemp, capType) = LowerCoroutineCaptureValue(name, binding);
-                captureNames.Add((name, binding.CoroutineHelperArity, GeneralizedCaptureScheme(binding)));
+                captureNames.Add((name, binding.CoroutineHelper, GeneralizedCaptureScheme(binding)));
                 captureTemps.Add(RetainCoroutineCapture(name, capTemp, capType));
                 captureTypes.Add(Prune(capType));
             }
@@ -2838,12 +2907,14 @@ public sealed partial class Lowering
 
         var successType = NewTypeVar();
 
-        // Static safety gate for the per-iteration arena reset: no spawn in the loop body (a detached
-        // task's captures could point at iteration allocations the reset would free). The remaining
+        // Static safety gate for the per-iteration arena reset: a task the body spawns must not point at
+        // the iteration's allocations, which `spawn` sees to unless a coroutine of the program captures
+        // a value it cannot (KeepMemoryOfLoopsSpawningUndetachable). The remaining
         // hazards are covered elsewhere: escaping via the loop-carried arguments is blocked by the
         // copy-out type gate at the back-edge, and the scheduler marks a task interleaved (which vetoes the
         // reset) when a composite or forked task shares its arena (see the composite enqueue and suspend paths).
-        bool loopResetEligible = !ContainsAsyncSpawn(body);
+        bool loopSpawns = ContainsAsyncSpawn(body);
+        bool loopResetEligible = !loopSpawns || DetachedCapturesEnabled;
 
         return LowerCapturedStringTask(
             captureTemps,
@@ -2851,52 +2922,82 @@ public sealed partial class Lowering
             body,
             coroutineCaptureTemps => LowerHelperCoroutineTaskEmitLoopBody(
                 coroutineCaptureTemps, info, globalBindings, captureNames, captureTypes, successType, loopResetEligible),
-            loopResetEligible);
+            loopResetEligible,
+            loopSpawns,
+            ownsTaskGroup: LoopForkScopeEnabled ? false : null);
     }
 
     private int LowerHelperCoroutineTaskEmitLoopBody(
         IReadOnlyList<int> coroutineCaptureTemps,
         HelperCoroutineInfo info,
         Dictionary<string, Binding> globalBindings,
-        List<(string Name, int HelperArity, TypeScheme? Scheme)> captureNames,
+        List<(string Name, CoroutineHelperShape Helper, TypeScheme? Scheme)> captureNames,
         List<TypeRef> captureTypes,
         TypeRef successType,
         bool loopResetEligible)
     {
         bool savedInCoroutine = _inCoroutineBody;
+        bool savedBodyContract = _asyncBodyContract;
+        string? contractLabel = AsyncLoopContractEnabled ? EnterAsyncBodyContract(successType) : null;
+        _asyncBodyContract = contractLabel is not null;
         _inCoroutineBody = true;
 
         var orderedParamSlots = LowerHelperCoroutineTaskBindLoopCaptures(
             coroutineCaptureTemps, info, globalBindings, captureNames, captureTypes);
-
         string restartLabel = $"__async_loop_{_nextAsyncLoopId++}";
-        Emit(new IrInst.Label(restartLabel));
-
         var savedTco = _tcoCtx;
-        var loopTco = LowerHelperCoroutineTaskCreateLoopTco(info, orderedParamSlots, restartLabel, loopResetEligible);
-
+        var loopTco = LowerHelperCoroutineTaskCreateLoopTco(info, orderedParamSlots, restartLabel);
         _tcoCtx = loopTco;
+        for (int ordinal = 0; ordinal < info.ParamNames.Count; ordinal++)
+        {
+            if (!captureNames.Exists(capture => string.Equals(capture.Name, info.ParamNames[ordinal], StringComparison.Ordinal)))
+            {
+                loopTco.UnreadParamSlots.Add(orderedParamSlots[ordinal]);
+            }
+        }
 
-        // A coroutine loop never places a parameter on the reference-counted heap, so every
-        // call-argument flag the body registered under one of its slots resolves to zero here;
-        // the flags of the enclosing function stay its own to resolve.
+        if (contractLabel is not null)
+        {
+            EnterAsyncLoopParameters(loopTco, info, successType);
+        }
+
+        int entryIndex = _inst.Count;
+        Emit(new IrInst.Label(restartLabel));
+        LowerHelperCoroutineTaskSaveLoopWatermark(loopTco, loopResetEligible);
+
+        // Outside the contract a coroutine loop never places a parameter on the reference-counted
+        // heap, so every call-argument flag the body registered under one of its slots resolves to
+        // zero here; the flags of the enclosing function stay its own to resolve.
         var savedPendingRuntimeArgumentFlags = _pendingRuntimeArgumentFlags;
         _pendingRuntimeArgumentFlags = [];
         var (valueTemp, valueType) = LowerExpr(info.Body);
         Unify(valueType, successType);
-        ResolvePendingRuntimeArgumentFlags(loopTco);
+        if (contractLabel is not null && info.Lambda is { } helper)
+        {
+            loopTco.InTailPosition = false;
+            LowerLambdaCoreFinalizeTcoOwnership(helper, [], loopTco, entryIndex, [], valueTemp);
+        }
+        else
+        {
+            ResolvePendingRuntimeArgumentFlags(loopTco);
+        }
+
         _pendingRuntimeArgumentFlags = savedPendingRuntimeArgumentFlags;
 
         _tcoCtx = savedTco;
+        int resultTemp = contractLabel is null
+            ? valueTemp
+            : FinishAsyncLoopResult(contractLabel, loopTco, info, valueTemp, valueType);
+        _asyncBodyContract = savedBodyContract;
         _inCoroutineBody = savedInCoroutine;
-        return valueTemp; // raw body value — no Ok-wrap (transparent to the awaiting call site)
+        return resultTemp; // raw body value — no Ok-wrap (transparent to the awaiting call site)
     }
 
     private List<int> LowerHelperCoroutineTaskBindLoopCaptures(
         IReadOnlyList<int> coroutineCaptureTemps,
         HelperCoroutineInfo info,
         Dictionary<string, Binding> globalBindings,
-        List<(string Name, int HelperArity, TypeScheme? Scheme)> captureNames,
+        List<(string Name, CoroutineHelperShape Helper, TypeScheme? Scheme)> captureNames,
         List<TypeRef> captureTypes)
     {
         var scope = _scopes.Peek();
@@ -2911,7 +3012,7 @@ public sealed partial class Lowering
             int slot = NewLocal();
             Emit(new IrInst.StoreLocal(slot, coroutineCaptureTemps[i]));
             RecordLocalDebugInfo(slot, captureNames[i].Name, captureTypes[i]);
-            scope = scope.SetItem(captureNames[i].Name, CoroutineCaptureBinding(slot, captureTypes[i], captureNames[i].HelperArity, captureNames[i].Scheme));
+            scope = scope.SetItem(captureNames[i].Name, CoroutineCaptureBinding(slot, captureTypes[i], captureNames[i].Helper, captureNames[i].Scheme));
             if (info.ParamNames.Contains(captureNames[i].Name))
             {
                 paramSlotByName[captureNames[i].Name] = slot;
@@ -2925,7 +3026,18 @@ public sealed partial class Lowering
         var orderedParamSlots = new List<int>(info.ParamNames.Count);
         foreach (var paramName in info.ParamNames)
         {
-            orderedParamSlots.Add(paramSlotByName.TryGetValue(paramName, out int s) ? s : NewLocal());
+            if (paramSlotByName.TryGetValue(paramName, out int s))
+            {
+                orderedParamSlots.Add(s);
+                continue;
+            }
+
+            // The scratch slot holds no value until the first back edge stores one.
+            int scratchSlot = NewLocal();
+            int emptyTemp = NewTemp();
+            Emit(new IrInst.LoadConstInt(emptyTemp, 0));
+            Emit(new IrInst.StoreLocal(scratchSlot, emptyTemp));
+            orderedParamSlots.Add(scratchSlot);
         }
 
         return orderedParamSlots;
@@ -2934,32 +3046,36 @@ public sealed partial class Lowering
     private TcoContext LowerHelperCoroutineTaskCreateLoopTco(
         HelperCoroutineInfo info,
         List<int> orderedParamSlots,
-        string restartLabel,
-        bool loopResetEligible)
+        string restartLabel)
     {
         int? selfSlot = Lookup(info.Name) is Binding.Local self ? self.Slot : null;
-        var loopTco = new TcoContext(info.Name, info.ParamNames.Count, new List<string>(info.ParamNames))
-        {
-            ParamSlots = orderedParamSlots,
-            BodyLabel = restartLabel,
-            InTailPosition = true,
-            DescendingChain = false,
-            SelfSlot = selfSlot,
-        };
+        TcoContext loopTco = _asyncBodyContract
+            ? CreateRecursiveTcoContext(info.Name, info.Function, new List<string>(info.ParamNames), info.ParamNames.Count)
+            : new TcoContext(info.Name, info.ParamNames.Count, new List<string>(info.ParamNames));
+        loopTco.ParamSlots.AddRange(orderedParamSlots);
+        loopTco.BodyLabel = restartLabel;
+        loopTco.InTailPosition = true;
+        loopTco.DescendingChain = false;
+        loopTco.SelfSlot = selfSlot;
         loopTco.BuildParamStaticFacts();
-        if (loopResetEligible)
+        return loopTco;
+    }
+
+    // Per-iteration watermark, re-saved on every pass over the restart label. The slots are
+    // ordinary locals, so the loop-aware liveness in StateMachineTransform carries them across
+    // suspends. The back-edge emits the flagged restore/reclaim (gated by the backend);
+    // heap-typed loop-carried args go through the standard copy-out.
+    private void LowerHelperCoroutineTaskSaveLoopWatermark(TcoContext loopTco, bool loopResetEligible)
+    {
+        if (!loopResetEligible)
         {
-            // Per-iteration watermark, re-saved on every pass over the restart label. The slots
-            // are ordinary locals, so the loop-aware liveness in StateMachineTransform carries
-            // them across suspends. The back-edge emits the flagged restore/reclaim (gated by
-            // the backend); heap-typed loop-carried args go through the standard copy-out.
-            loopTco.ArenaCursorSlot = NewLocal();
-            loopTco.ArenaEndSlot = NewLocal();
-            loopTco.CoroutineLoopReset = true;
-            Emit(new IrInst.SaveArenaState(loopTco.ArenaCursorSlot, loopTco.ArenaEndSlot) { CoroutineLoop = true });
+            return;
         }
 
-        return loopTco;
+        loopTco.ArenaCursorSlot = NewLocal();
+        loopTco.ArenaEndSlot = NewLocal();
+        loopTco.CoroutineLoopReset = true;
+        Emit(new IrInst.SaveArenaState(loopTco.ArenaCursorSlot, loopTco.ArenaEndSlot) { CoroutineLoop = true });
     }
 
     /// <summary>
@@ -3499,7 +3615,7 @@ public sealed partial class Lowering
             request.EmitsRuntime(
                 LoweredValueRuntimeRepresentation.BigIntParseResult)));
         // The result holds no part of the text (a new big integer, or a constant error message).
-        if (Environment.GetEnvironmentVariable("GRC_NO_PARSEBIGINTTEXTRELEASE") is null)
+        if (RuleSwitches.PARSEBIGINTTEXTRELEASE)
         {
             ReleaseConsumedOwnedOperand(valueTemp);
         }
@@ -3628,7 +3744,7 @@ public sealed partial class Lowering
     // integer, a comparison): a newly produced one nothing owns is dead once the read completes.
     private void ReleaseConsumedBigIntOperand(int operandTemp)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_BIGINTREADRELEASE") is null)
+        if (RuleSwitches.BIGINTREADRELEASE)
         {
             ReleaseConsumedOwnedOperand(operandTemp, "BigInt");
         }
@@ -3639,7 +3755,7 @@ public sealed partial class Lowering
     // buffer and keeps no reference, so a newly produced one nothing owns is dead after the call.
     private void ReleaseConsumedHostStringArguments(params int[] temps)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_HOSTSTRINGARGRELEASE") is not null)
+        if (!RuleSwitches.HOSTSTRINGARGRELEASE)
         {
             return;
         }
@@ -3655,7 +3771,7 @@ public sealed partial class Lowering
     // The same temp on both sides is released once.
     private void ReleaseConsumedBigIntOperands(int leftTemp, int rightTemp)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_BIGINTOPERANDRELEASE") is not null)
+        if (!RuleSwitches.BIGINTOPERANDRELEASE)
         {
             return;
         }
@@ -4168,6 +4284,7 @@ public sealed partial class Lowering
     {
         using var diagnosticSpan = PushDiagnosticSpan(taskArg);
 
+        NoteCompletedTaskCell(taskArg);
         var (taskTemp, taskType) = LowerExpr(taskArg);
 
         if (!_typeSymbols.TryGetValue("Task", out var taskSymbol))
@@ -4186,6 +4303,7 @@ public sealed partial class Lowering
         // handler owns its connection and closes it itself. Mirrors the aggregate/closure move rules.
         foreach (var freeName in FreeVars(taskArg, []))
         {
+            NoteLaterRelease(LookupOwnedValue(freeName));
             if (LookupOwnedValue(freeName) is { IsDropped: false } moved
                 && (moved.IsResource || moved.IsResourceBearing))
             {
@@ -4201,7 +4319,7 @@ public sealed partial class Lowering
         }
 
         int unitTemp = NewTemp();
-        Emit(new IrInst.SpawnTask(unitTemp, taskTemp));
+        Emit(new IrInst.SpawnTask(unitTemp, taskTemp, KeepsTask: KeepsTaskPastSpawn(taskArg)));
         return LowerSideEffectUnitResult();
     }
 
@@ -4336,6 +4454,7 @@ public sealed partial class Lowering
     {
         using var diagnosticSpan = PushDiagnosticSpan(taskArg);
         _usesAsync = true;
+        NoteCompletedTaskCell(taskArg);
         var (taskTemp, taskType) = LowerExpr(taskArg);
         if (!_typeSymbols.TryGetValue("Task", out var taskSymbol)
             || !_typeSymbols.TryGetValue("JoinHandle", out var handleSymbol))
@@ -4353,6 +4472,7 @@ public sealed partial class Lowering
         var e = NewTypeVar();
         var a = NewTypeVar();
         Unify(taskType, new TypeRef.TNamedType(taskSymbol, [e, a]));
+        EmitOwnResultOfCompletedChild(taskTemp, e, a);
         int ownerTaskTemp = NewTemp();
         Emit(new IrInst.LoadLocal(ownerTaskTemp, 0));
         int resultTaskTemp = NewTemp();
@@ -4777,7 +4897,7 @@ public sealed partial class Lowering
     // produced on the reference-counted heap for the call alone (a call's result) is dead once copied.
     private void ReleaseCopiedBytesSource(int bytesTemp)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_BYTESAPPENDSOURCERELEASE") is null)
+        if (RuleSwitches.BYTESAPPENDSOURCERELEASE)
         {
             ReleaseConsumedOwnedBytesOperand(bytesTemp);
         }
@@ -5120,7 +5240,7 @@ public sealed partial class Lowering
     private void ReleaseConsumedFreshByteList(int listTemp, TypeRef elementType)
     {
         if (!GeneralRcEnabled
-            || Environment.GetEnvironmentVariable("GRC_NO_BYTESFROMLISTRELEASE") is not null
+            || !RuleSwitches.BYTESFROMLISTRELEASE
             || !IsNewlyProducedRcTemp(listTemp))
         {
             return;

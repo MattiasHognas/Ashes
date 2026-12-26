@@ -8,33 +8,33 @@ Function: collect
     acc: consumed, move-safe yes
     result fresh: no
   perceus [lambda_2]
-    dup:                  14
-    drop:                 5
+    dup:                  19
+    drop:                 4
     uniqueness checks:    2
   perceus [lambda_2$env_normalize]
-    dup:                  1
+    dup:                  2
     drop:                 0
     uniqueness checks:    0
   perceus [lambda_1]
-    dup:                  0
-    drop:                 0
+    dup:                  2
+    drop:                 2
     uniqueness checks:    0
   perceus [lambda_0]
     dup:                  0
-    drop:                 0
+    drop:                 2
     uniqueness checks:    0
   representation [lambda_2]
-    conservative unknown: 7
+    conservative unknown: 6
     region:               9
-    runtime rc:           50
+    runtime rc:           59
     copy value:           10
   representation [lambda_1]
     conservative unknown: 2
-    region:               2
-    runtime rc:           3
+    runtime rc:           19
     copy value:           1
   representation [lambda_0]
-    region:               3
+    region:               1
+    runtime rc:           7
     copy value:           1
 
 Function: labelBytes
@@ -42,28 +42,24 @@ Function: labelBytes
     items: consumed, move-safe yes
     total: consumed, move-safe yes
     result fresh: no
-  perceus [lambda_9]
-    dup:                  3
-    drop:                 6
-    uniqueness checks:    3
-  perceus [lambda_9$env_normalize]
-    dup:                  4
-    drop:                 0
-    uniqueness checks:    0
   perceus [lambda_8]
-    dup:                  0
-    drop:                 0
-    uniqueness checks:    0
-  perceus [lambda_9__scalarenv0]
-    dup:                  3
+    dup:                  4
     drop:                 6
     uniqueness checks:    3
-  representation [lambda_9]
-    conservative unknown: 2
-    runtime rc:           11
-    copy value:           6
+  perceus [lambda_8$env_normalize]
+    dup:                  5
+    drop:                 0
+    uniqueness checks:    0
+  perceus [lambda_7]
+    dup:                  5
+    drop:                 2
+    uniqueness checks:    0
   representation [lambda_8]
     conservative unknown: 2
-    region:               3
-    runtime rc:           10
+    runtime rc:           14
+    copy value:           6
+  representation [lambda_7]
+    conservative unknown: 2
+    region:               1
+    runtime rc:           33
 

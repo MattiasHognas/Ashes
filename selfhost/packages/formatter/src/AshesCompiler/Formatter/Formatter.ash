@@ -513,7 +513,10 @@ and formatterExpr : Expr -> Int -> Int -> Bool -> Str =
                                 | ExprVar(name) -> name
                                 | ExprQualifiedVar(moduleName, name) -> moduleName + "." + name
                                 | ExprAdd(left, right) -> formatterBinary(parent)(12)("+")(left)(right)(preferPipelines)
-                                | ExprSubtract(left, right) -> formatterBinary(parent)(12)("-")(left)(right)(preferPipelines)
+                                | ExprSubtract(left, right) ->
+                                    match formatterUnspanExpr(left) with
+                                        | ExprInt(0) -> formatterWrap(parent)(14)("-" + formatterExpr(right)(14)(indent)(preferPipelines))
+                                        | _ -> formatterBinary(parent)(12)("-")(left)(right)(preferPipelines)
                                 | ExprMultiply(left, right) -> formatterBinary(parent)(13)("*")(left)(right)(preferPipelines)
                                 | ExprDivide(left, right) -> formatterBinary(parent)(13)("/")(left)(right)(preferPipelines)
                                 | ExprModulo(left, right) -> formatterBinary(parent)(13)("%")(left)(right)(preferPipelines)

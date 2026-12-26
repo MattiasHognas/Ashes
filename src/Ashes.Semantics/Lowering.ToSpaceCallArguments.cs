@@ -5,7 +5,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool HandedOverFreshSourceReleaseEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_HANDEDOVERFRESHSOURCE") is null;
+        => RuleSwitches.HANDEDOVERFRESHSOURCE;
 
     // The handed-over reference is a retain or a copy of its own, so a fresh source's reference
     // (a call result passed straight on, `makeNode(left)(key)(onHit(value))`) is still the caller's
@@ -28,7 +28,7 @@ public sealed partial class Lowering
     }
 
     private static bool TypeCopyHandedArgumentEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_TYPECOPYHANDEDARGUMENT") is null;
+        => RuleSwitches.TYPECOPYHANDEDARGUMENT;
 
     // The generic roots of calls routed to a type copy, by the name the routed root is bound under.
     private readonly Dictionary<string, Expr> _typeCopyRootOrigins = new(StringComparer.Ordinal);
@@ -106,23 +106,38 @@ public sealed partial class Lowering
             return (lent, true);
         }
 
+        // Borrowed from a reference kept behind the result, as the persistent copy was lent.
+        if (KeepsGenericArgumentBehindResult(resolved, functionType, remainingArguments))
+        {
+            return (EmitGenericArgumentBehindResult(argument, argumentTemp, resolved), true);
+        }
+
         if (PassesGenericParameterPartString(argument, resolved, functionType, remainingArguments))
         {
             return (argumentTemp, false);
         }
 
+        return CopyGenericArgumentToSpace(argument, argumentTemp, resolved, consumedRuntimeArguments);
+    }
+
+    private (int Temp, bool CopiedToSpace) CopyGenericArgumentToSpace(
+        Expr argument,
+        int argumentTemp,
+        TypeRef resolved,
+        List<ConsumedRuntimeArgument> consumedRuntimeArguments)
+    {
         bool freshOwnedSource = IsFreshRuntimeArgument(argument, argumentTemp);
         int copied = GenericNullaryArgumentEnabled && IsSoleNullaryConstructorType(resolved)
             ? EmitSharedNullaryArgument()
             : EmitDeepCopyToSpace(argumentTemp, resolved);
-        bool converted = copied != argumentTemp;
+        bool converted = _preparedArgumentDeepCopied = copied != argumentTemp;
         if (converted && freshOwnedSource
-            && string.IsNullOrEmpty(Environment.GetEnvironmentVariable("GRC_NO_TOSPACEARGUMENTREPRESENTATION")))
+            && RuleSwitches.TOSPACEARGUMENTREPRESENTATION)
         {
             // The copy-safety proof covers every child. The callee receives only the
             // independent copy; the fresh source reference remains ours to release.
             consumedRuntimeArguments.Add(new ConsumedRuntimeArgument(
-                argumentTemp, resolved, PreserveEscapedChildren: false));
+                argumentTemp, resolved, PreserveEscapedChildren: false, ToSpaceCopied: true));
         }
 
         return (copied, converted);
@@ -132,7 +147,7 @@ public sealed partial class Lowering
     // program's shared immortal cell for it, which no reset or release reclaims, instead of a
     // persistent copy per call.
     private static bool GenericNullaryArgumentEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_GENERICNULLARYARG") is null;
+        => RuleSwitches.GENERICNULLARYARG;
 
     private int EmitSharedNullaryArgument()
     {
@@ -149,19 +164,30 @@ public sealed partial class Lowering
         Expr rootExpr,
         int closureTemp,
         int argumentTemp,
-        bool needsResultOwnership,
+        (bool NeedsResultOwnership, bool AsksArenaUnlessOwned) resultOwnership,
         bool requestsArenaResult,
         int[]? tupleResultParts,
+        (KeptOwnerContract Contract, TypeRef ResultType)? keptOwners,
         ref int runtimeManagedResultFlagTemp)
     {
         CheckClosureCapturesLiveAtApplication(rootExpr, closureTemp);
-        if (needsResultOwnership)
+        if (resultOwnership.NeedsResultOwnership)
         {
             runtimeManagedResultFlagTemp = EmitClosureReturnsRuntimeManagedFlag(closureTemp);
         }
 
+        // A result the header reads as an arena value is asked for in the arena, so a generic stage
+        // forwarding a trait method's counted result copies it there (RequestsArenaShallowUnlessOwned).
+        int ownershipWordTemp = EmitArenaRequestUnlessOwnedWord(
+            -1, runtimeManagedResultFlagTemp, resultOwnership.AsksArenaUnlessOwned && !requestsArenaResult && tupleResultParts is null);
         int target = NewTemp();
-        EmitClosureCall(target, closureTemp, argumentTemp, borrowsArgument: true,
+        if (keptOwners is { } asked)
+        {
+            EmitToSpaceArgumentCallAskingKeptOwners(target, closureTemp, argumentTemp, ownershipWordTemp, requestsArenaResult, tupleResultParts, asked);
+            return target;
+        }
+
+        EmitClosureCall(target, closureTemp, argumentTemp, borrowsArgument: true, ownershipWordTemp,
             requestsArenaResult: requestsArenaResult, tupleResultParts: tupleResultParts);
         return target;
     }

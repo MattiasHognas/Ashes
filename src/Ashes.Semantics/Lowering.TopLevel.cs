@@ -551,6 +551,7 @@ public sealed partial class Lowering
         var (sharedCaptures, sharedEnvPtrTemp) = LowerRecursiveGroupSharedEnv(bindings, groupNames);
         RecursiveGroupSetup setup = CreateRecursiveGroupSetup(
             group, recordTypes, signatures, sharedCaptures, sharedEnvPtrTemp);
+        AwaitHolderMembers(bindings, recordTypes, setup.Labels, evidence.UsesDictionary);
 
         IReadOnlyList<TraitConstraint>[] inferredRequirements = LowerRecursiveGroupMembers(
             bindings,
@@ -727,7 +728,7 @@ public sealed partial class Lowering
     }
 
     private static bool EarlyDictionaryMemberSignatureEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_EARLYDICTIONARYMEMBERSIGNATURE") is null;
+        => RuleSwitches.EARLYDICTIONARYMEMBERSIGNATURE;
 
     // A dictionary-taking member's own type: its source signature behind one fresh parameter per
     // hidden dictionary. Unified before the members are lowered, as a member without dictionaries
@@ -882,6 +883,7 @@ public sealed partial class Lowering
         needsLateTraitTypeHints = new bool[bindings.Count];
         for (int i = 0; i < bindings.Count; i++)
         {
+            _awaitedHolderMembers.Remove(labels[i]);
             if (usesTraitDictionary[i])
             {
                 BindTraitDictionaryParameterConstraints(
@@ -1090,7 +1092,8 @@ public sealed partial class Lowering
         {
             if (!MutualRecursionTcoTryAssignPositionSlots(position, paramTypes, arities, slotTypes, slotOf))
             {
-                return false;
+                layout = AlignedMutualRecursionSlots(paramTypes, arities);
+                return layout is not null;
             }
         }
 
@@ -1219,7 +1222,7 @@ public sealed partial class Lowering
     private TcoContext CreateDispatchTcoContext(RecursiveGroupExpr group, Expr.Lambda dispatchLambda, string dispatchName, int paramCount)
     {
         List<string> parameterNames = CollectLambdaParams(dispatchLambda);
-        if (Environment.GetEnvironmentVariable("GRC_NO_DISPATCHFACTS") is not null
+        if (!RuleSwitches.DISPATCHFACTS
             || RegisterSynthesizedLoopFunction(dispatchLambda, dispatchName, _maFunctionOrigins[GetRecursiveGroupMemberKey(group, 0)], GetRecursiveGroupMemberKey(group, 0)) is not { } key)
         {
             return new TcoContext(dispatchName, paramCount, parameterNames) { InTailPosition = false };
@@ -1266,18 +1269,19 @@ public sealed partial class Lowering
             new Binding.Local(dispatchSlot, dispatchRecursiveType));
         _scopes.Push(dispatchScope);
 
+        RecordOrPinDispatchSlotTypes(group, layout.SlotTypes);
         int paramCount = layout.SlotCount + 1; // the dispatch tag plus the parameter slots
         var savedTcoCtx = _tcoCtx;
         _tcoCtx = HasTailSelfCalls(GetInnermostBody(dispatchLambda), dispatchName, paramCount)
             ? CreateDispatchTcoContext(group, dispatchLambda, dispatchName, paramCount)
             : null;
-        var (dispatchTemp, dispatchType) = LowerLambdaCore(
+        var (dispatchTemp, dispatchType) = LowerMutualRecursionDispatch(dispatchLambda, layout.SlotTypes, () => LowerLambdaCore(
             dispatchLambda,
             dispatchName,
             dispatchRecursiveType,
             stackAllocateClosure: false,
             forcedLabel: dispatchName,
-            originSeed: CreateMutualRecursionDispatchOriginSeed(group, bindings, layout.SlotCount));
+            originSeed: CreateMutualRecursionDispatchOriginSeed(group, bindings, layout.SlotCount)));
         _tcoCtx = savedTcoCtx;
         Unify(dispatchRecursiveType, dispatchType);
         Emit(new IrInst.StoreLocal(dispatchSlot, dispatchTemp));

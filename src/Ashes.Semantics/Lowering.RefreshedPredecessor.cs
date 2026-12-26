@@ -5,14 +5,19 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool RefreshedPredecessorRuleEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_REFRESHEDPREDECESSOR") is null;
+        RuleSwitches.REFRESHEDPREDECESSOR;
 
     // The `let` whose value a loop body's call result becomes (an arm of the match that is the let's
     // value), noted while the call is lowered and taken by the owned slot keeping its result.
     private Expr.Let? _pendingRefreshLet;
+    private Expr.Call? _pendingRefreshCall;
 
-    // Per owned call-result slot of a loop, that `let`.
-    private readonly Dictionary<int, (TcoContext? Loop, Expr.Let Let)> _refreshLetsByOwnedSlot = [];
+    // Per loop and owned call-result slot, that `let`. It is read when the deferred back edges are
+    // resolved, after every function is lowered, so a slot number alone would name the let of the
+    // last loop using it.
+    private readonly Dictionary<(object? Function, int Slot), (TcoContext? Loop, Expr.Let Let)> _refreshLetsByOwnedSlot = [];
+
+    private static object? RefreshLetKey(TcoContext? loop) => FunctionScopedStateEnabled ? loop : null;
 
     // Per back edge, the names in scope at its self call.
     private readonly Dictionary<int, System.Collections.Immutable.ImmutableSortedDictionary<string, Binding>> _backEdgeScopes = [];
@@ -27,6 +32,7 @@ public sealed partial class Lowering
 
     private IReadOnlyList<int>? WithRefreshLetNoted(Expr.Call call, IReadOnlyList<int>? arenaSuccessorParameters)
     {
+        _pendingRefreshCall = call;
         _pendingRefreshLet = RefreshedPredecessorRuleEnabled && _tcoCtx is { Body: { } body }
             ? FindLetWithResult(body, call)
             : null;
@@ -37,7 +43,8 @@ public sealed partial class Lowering
     {
         if (_pendingRefreshLet is { } let)
         {
-            _refreshLetsByOwnedSlot[ownedSlot] = (_tcoCtx, let);
+            _refreshLetsByOwnedSlot[(RefreshLetKey(_tcoCtx), ownedSlot)] = (_tcoCtx, let);
+            NoteRefreshCall(let, _pendingRefreshCall);
             _pendingRefreshLet = null;
         }
     }
@@ -90,7 +97,7 @@ public sealed partial class Lowering
     private void TryEmitRefreshedPredecessorDrop(PendingTcoReset info, GeneralRcOwnedSlot predecessor)
     {
         if (!RefreshedPredecessorRuleEnabled
-            || !_refreshLetsByOwnedSlot.TryGetValue(predecessor.Origin, out (TcoContext? Loop, Expr.Let Let) noted)
+            || !_refreshLetsByOwnedSlot.TryGetValue((RefreshLetKey(info.Tco), predecessor.Origin), out (TcoContext? Loop, Expr.Let Let) noted)
             || !ReferenceEquals(noted.Loop, info.Tco)
             || info.ArgExpressions.Length == 0
             || info.Tco.Body is not { } body
@@ -104,12 +111,21 @@ public sealed partial class Lowering
             return;
         }
 
+        // A successor that is a part of the let's value needs no kept reference: the drop does not
+        // wait on the kept successor's flag for it (GRC_NO_PROJECTIONBEFOREKEPTFLAG). A flag set
+        // for good by an arena value on an earlier iteration otherwise kept every later
+        // predecessor, and the predecessor slot was overwritten from the third call on.
+        bool projectionFirst = RuleSwitches.PROJECTIONBEFOREKEPTFLAG;
+        List<int> keptFlagSlots = [];
         for (int index = 0; index < info.ArgTypes.Length; index++)
         {
+            bool projected = info.ArgExpressions[index] is Expr.Var variable && projections.Contains(variable.Name);
             if (!CanArenaReset(Prune(info.ArgTypes[index]))
                 && !SuccessorPredatesTheLoop(info, index)
                 && !SuccessorWalksItsParameter(info, index)
-                && !(info.ArgExpressions[index] is Expr.Var variable && projections.Contains(variable.Name)))
+                && !(projectionFirst && projected)
+                && !IsKeptNamedSuccessor(info.Tco, index, keptFlagSlots)
+                && !projected)
             {
                 return;
             }
@@ -131,8 +147,50 @@ public sealed partial class Lowering
         int sameTemp = NewTemp();
         Emit(new IrInst.CmpIntEq(sameTemp, letTemp, ownedTemp));
         Emit(new IrInst.JumpIfFalse(sameTemp, skipLabel));
+        EmitJumpWhenNamedSuccessorUnkept(keptFlagSlots, skipLabel);
         EmitGeneralRcOwnedSlotDrops([predecessor]);
         Emit(new IrInst.Label(skipLabel));
+    }
+
+    private void NoteRefreshCall(Expr.Let let, Expr.Call? call)
+    {
+        if (call is null)
+        {
+            return;
+        }
+
+        if (!_refreshCallsByLet.TryGetValue(let, out List<Expr.Call>? calls))
+        {
+            calls = [];
+            _refreshCallsByLet[let] = calls;
+        }
+
+        calls.Add(call);
+    }
+
+    private bool IsKeptNamedSuccessor(TcoContext tco, int index, List<int> flagSlots)
+    {
+        if (KeptNamedSuccessorOf(tco, index) is not { } kept)
+        {
+            return false;
+        }
+
+        flagSlots.Add(kept.FlagSlot);
+        return true;
+    }
+
+    private void EmitJumpWhenNamedSuccessorUnkept(List<int> flagSlots, string target)
+    {
+        foreach (int flagSlot in flagSlots)
+        {
+            int flagTemp = NewTemp();
+            Emit(new IrInst.LoadLocal(flagTemp, flagSlot));
+            int zeroTemp = NewTemp();
+            Emit(new IrInst.LoadConstInt(zeroTemp, 0));
+            int clearTemp = NewTemp();
+            Emit(new IrInst.CmpIntEq(clearTemp, flagTemp, zeroTemp));
+            Emit(new IrInst.JumpIfFalse(clearTemp, target));
+        }
     }
 
     // The let's name and the names matched or let-bound out of it, transitively, as plain reads

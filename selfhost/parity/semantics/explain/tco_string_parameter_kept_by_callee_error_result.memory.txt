@@ -5,11 +5,11 @@ Function: describe
   ownership
     result: consumed, move-safe yes
     result fresh: yes
-  perceus [lambda_16]
+  perceus [lambda_17]
     dup:                  0
     drop:                 1
     uniqueness checks:    0
-  representation [lambda_16]
+  representation [lambda_17]
     conservative unknown: 21
     region:               11
     runtime rc:           4
@@ -18,15 +18,19 @@ Function: run
   ownership
     dependency: consumed, move-safe yes
     result fresh: no
-  perceus [lambda_17]
+  perceus [lambda_18]
     dup:                  0
+    drop:                 2
+    uniqueness checks:    0
+  perceus [lambda_18$env_normalize]
+    dup:                  1
     drop:                 0
     uniqueness checks:    0
-  perceus [lambda_17__scalarenv0]
+  perceus [lambda_18__scalarenv0]
     dup:                  0
-    drop:                 0
+    drop:                 2
     uniqueness checks:    0
-  representation [lambda_17]
+  representation [lambda_18]
     conservative unknown: 11
     region:               6
     runtime rc:           1
@@ -38,9 +42,9 @@ Function: validateAll
     paths: consumed, move-safe yes
     result fresh: no
   perceus [lambda_7]
-    dup:                  16
-    drop:                 17
-    uniqueness checks:    3
+    dup:                  17
+    drop:                 30
+    uniqueness checks:    6
   perceus [lambda_7$env_normalize]
     dup:                  3
     drop:                 0
@@ -62,9 +66,9 @@ Function: validateAll
     drop:                 0
     uniqueness checks:    0
   representation [lambda_7]
-    conservative unknown: 21
-    region:               20
-    runtime rc:           49
+    conservative unknown: 23
+    region:               24
+    runtime rc:           55
   representation [lambda_6]
     conservative unknown: 2
     region:               2
@@ -89,16 +93,16 @@ Function: validateName
     drop:                 0
     uniqueness checks:    0
   perceus [lambda_1]
-    dup:                  0
-    drop:                 0
+    dup:                  2
+    drop:                 2
     uniqueness checks:    0
   perceus [lambda_1$env_normalize]
     dup:                  1
     drop:                 0
     uniqueness checks:    0
   perceus [lambda_0]
-    dup:                  0
-    drop:                 0
+    dup:                  1
+    drop:                 2
     uniqueness checks:    0
   representation [lambda_2]
     conservative unknown: 6
@@ -106,10 +110,8 @@ Function: validateName
     copy value:           1
   representation [lambda_1]
     conservative unknown: 1
-    region:               2
-    runtime rc:           6
+    runtime rc:           16
   representation [lambda_0]
     conservative unknown: 1
-    region:               2
-    runtime rc:           3
+    runtime rc:           10
 

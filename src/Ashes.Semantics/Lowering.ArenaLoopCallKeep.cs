@@ -5,7 +5,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool ArenaLoopCallKeepRuleEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_ARENALOOPCALLKEEP") is null;
+        RuleSwitches.ARENALOOPCALLKEEP;
 
     // A loop body's match on a call's result whose arm hands a binder of that result, or a name
     // let-bound from one, to a successor the loop keeps in the arena: the arena successor borrows
@@ -39,6 +39,10 @@ public sealed partial class Lowering
                 CollectArenaSuccessorsNamingLetValue(matchLet, tco, ordinals);
             }
         }
+        else
+        {
+            CollectArenaSuccessorsNamingLetBoundCall(body, call, tco, ordinals);
+        }
 
         return ordinals.Count > 0 ? ordinals : null;
     }
@@ -53,7 +57,7 @@ public sealed partial class Lowering
     };
 
     private static bool LetBoundCallKeepRuleEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_LETBOUNDCALLKEEP") is null;
+        RuleSwitches.LETBOUNDCALLKEEP;
 
     // A scrutinee whose match is a `let`'s value, with arms building that value from its binders
     // (`let lowered = match find(name)(fields) with | None -> unchanged(state) | Some(e) -> state
@@ -151,6 +155,13 @@ public sealed partial class Lowering
         return null;
     }
 
+    // A loop's parameter types are recorded by the parameter's position, not by the slot it lives in.
+    // Asked by slot, a successor is judged by another parameter's type: a state record handed on
+    // beside a list of integers counts as one that cannot hold a part of the result
+    // (GRC_NO_KEEPRULEPARAMETERTYPE).
+    private static int KeepRuleParameterTypeKey(TcoContext tco, int ordinal)
+        => RuleSwitches.KEEPRULEPARAMETERTYPE ? ordinal : tco.ParamSlots[ordinal];
+
     // Whether one of those parameters is of a type that can hold a heap part of the result.
     private bool ArenaSuccessorKeepsPartOfCallResult(IReadOnlyList<int>? ordinals, TypeRef resultType)
     {
@@ -162,7 +173,7 @@ public sealed partial class Lowering
         List<TypeRef>? parts = HeapPartTypes(resultType);
         foreach (int ordinal in ordinals)
         {
-            if (!tco.ParamTypes.TryGetValue(tco.ParamSlots[ordinal], out TypeRef? parameterType))
+            if (!tco.ParamTypes.TryGetValue(KeepRuleParameterTypeKey(tco, ordinal), out TypeRef? parameterType))
             {
                 return true;
             }
@@ -275,13 +286,13 @@ public sealed partial class Lowering
             int slot = tco.ParamSlots[index];
             if (ordinals.Contains(index)
                 || tco.IsRuntimeManagedSlot(slot)
-                || (tco.ParamTypes.TryGetValue(slot, out TypeRef? parameterType) && CanArenaReset(Prune(parameterType))))
+                || (tco.ParamTypes.TryGetValue(KeepRuleParameterTypeKey(tco, index), out TypeRef? parameterType) && CanArenaReset(Prune(parameterType))))
             {
                 continue;
             }
 
             HashSet<string> named = FreeVars(arguments[index], new HashSet<string>(StringComparer.Ordinal));
-            if (named.Overlaps(binders) && (AccumulatesOntoOwnParameter(named, tco, index) || (sources is not null && AccumulatesOntoOwnParameter(sources, tco, index))))
+            if (named.Overlaps(binders) && (AccumulatesOntoOwnParameter(NamedThroughLoopLets(named, tco), tco, index) || (sources is not null && AccumulatesOntoOwnParameter(sources, tco, index))))
             {
                 ordinals.Add(index);
             }

@@ -1,109 +1,41 @@
 IR (lowered)
 ============
 
-function __rcnorm_3  [RuntimeManagedAdtNormalizer]
-  locals=4 temps=10
-    LoadLocal             Target=0 Slot=1   (tco_record_field_read_into_successor.ash:16:1)
-    IsReferenceCounted    Target=1 SourceTemp=0
-    JumpIfFalse           CondTemp=1 Target=rc_representation_copy_11   (tco_record_field_read_into_successor.ash:16:1)
-    RcDup                 Target=2 SourceTemp=0 RuntimeManaged=true
-    StoreLocal            Slot=2 Source=2   (tco_record_field_read_into_successor.ash:16:1)
-    Jump                  Target=rc_representation_done_12   (tco_record_field_read_into_successor.ash:16:1)
-  rc_representation_copy_11:
-    CopyOutArena          DestTemp=3 SrcTemp=0 StaticSizeBytes=16 RuntimeManaged=true Purpose=RcNormalization
-    GetAdtField           Target=4 Ptr=0 FieldIndex=0 Tagless=true   (tco_record_field_read_into_successor.ash:16:1)
-    IsReferenceCounted    Target=5 SourceTemp=4
-    JumpIfFalse           CondTemp=5 Target=rc_representation_copy_13   (tco_record_field_read_into_successor.ash:16:1)
-    RcDup                 Target=6 SourceTemp=4 RuntimeManaged=true
-    StoreLocal            Slot=3 Source=6   (tco_record_field_read_into_successor.ash:16:1)
-    Jump                  Target=rc_representation_done_14   (tco_record_field_read_into_successor.ash:16:1)
-  rc_representation_copy_13:
-    CopyOutArena          DestTemp=7 SrcTemp=4 RuntimeManaged=true Purpose=RcNormalization
-    StoreLocal            Slot=3 Source=7   (tco_record_field_read_into_successor.ash:16:1)
-  rc_representation_done_14:
-    LoadLocal             Target=8 Slot=3   (tco_record_field_read_into_successor.ash:16:1)
-    SetAdtField           Ptr=3 FieldIndex=0 Source=8 Tagless=true   (tco_record_field_read_into_successor.ash:16:1)
-    StoreLocal            Slot=2 Source=3   (tco_record_field_read_into_successor.ash:16:1)
-  rc_representation_done_12:
-    LoadLocal             Target=9 Slot=2   (tco_record_field_read_into_successor.ash:16:1)
-    Return                Source=9   (tco_record_field_read_into_successor.ash:16:1)
-
-function __rcnorm_2  [RuntimeManagedAdtNormalizer]
-  locals=5 temps=19
-    LoadLocal             Target=0 Slot=1   (tco_record_field_read_into_successor.ash:16:1)
-    IsReferenceCounted    Target=1 SourceTemp=0
-    JumpIfFalse           CondTemp=1 Target=rc_representation_copy_7   (tco_record_field_read_into_successor.ash:16:1)
-    RcDup                 Target=2 SourceTemp=0 RuntimeManaged=true
-    StoreLocal            Slot=2 Source=2   (tco_record_field_read_into_successor.ash:16:1)
-    Jump                  Target=rc_representation_done_8   (tco_record_field_read_into_successor.ash:16:1)
-  rc_representation_copy_7:
-    CopyOutArena          DestTemp=3 SrcTemp=0 StaticSizeBytes=16 RuntimeManaged=true Purpose=RcNormalization
-    GetAdtField           Target=4 Ptr=0 FieldIndex=0 Tagless=true   (tco_record_field_read_into_successor.ash:16:1)
-    IsReferenceCounted    Target=5 SourceTemp=4
-    JumpIfFalse           CondTemp=5 Target=rc_representation_copy_9   (tco_record_field_read_into_successor.ash:16:1)
-    RcDup                 Target=6 SourceTemp=4 RuntimeManaged=true
-    StoreLocal            Slot=3 Source=6   (tco_record_field_read_into_successor.ash:16:1)
-    Jump                  Target=rc_representation_done_10   (tco_record_field_read_into_successor.ash:16:1)
-  rc_representation_copy_9:
-    LoadConstInt          Target=8 Value=0   (tco_record_field_read_into_successor.ash:16:1)
-    CallKnown             Target=9 FuncLabel=__rcnorm_3 EnvTemp=8 ArgTemp=4   (tco_record_field_read_into_successor.ash:16:1)
-    StoreLocal            Slot=3 Source=9   (tco_record_field_read_into_successor.ash:16:1)
-  rc_representation_done_10:
-    LoadLocal             Target=10 Slot=3   (tco_record_field_read_into_successor.ash:16:1)
-    SetAdtField           Ptr=3 FieldIndex=0 Source=10 Tagless=true   (tco_record_field_read_into_successor.ash:16:1)
-    GetAdtField           Target=11 Ptr=0 FieldIndex=1 Tagless=true   (tco_record_field_read_into_successor.ash:16:1)
-    IsReferenceCounted    Target=12 SourceTemp=11
-    JumpIfFalse           CondTemp=12 Target=rc_representation_copy_15   (tco_record_field_read_into_successor.ash:16:1)
-    RcDup                 Target=13 SourceTemp=11 RuntimeManaged=true
-    StoreLocal            Slot=4 Source=13   (tco_record_field_read_into_successor.ash:16:1)
-    Jump                  Target=rc_representation_done_16   (tco_record_field_read_into_successor.ash:16:1)
-  rc_representation_copy_15:
-    LoadConstInt          Target=15 Value=0   (tco_record_field_read_into_successor.ash:16:1)
-    CallKnown             Target=16 FuncLabel=__rcnorm_3 EnvTemp=15 ArgTemp=11   (tco_record_field_read_into_successor.ash:16:1)
-    StoreLocal            Slot=4 Source=16   (tco_record_field_read_into_successor.ash:16:1)
-  rc_representation_done_16:
-    LoadLocal             Target=17 Slot=4   (tco_record_field_read_into_successor.ash:16:1)
-    SetAdtField           Ptr=3 FieldIndex=1 Source=17 Tagless=true   (tco_record_field_read_into_successor.ash:16:1)
-    StoreLocal            Slot=2 Source=3   (tco_record_field_read_into_successor.ash:16:1)
-  rc_representation_done_8:
-    LoadLocal             Target=18 Slot=2   (tco_record_field_read_into_successor.ash:16:1)
-    Return                Source=18   (tco_record_field_read_into_successor.ash:16:1)
-
-function __rcdrop_record_5  [RuntimeManagedAdtDropper]
+function __rcdrop_record_3  [RuntimeManagedAdtDropper]
   locals=2 temps=4
     LoadLocal             Target=0 Slot=1   (tco_record_field_read_into_successor.ash:16:1)
     RcIsUnique            Target=1 SourceTemp=0
-    JumpIfFalse           CondTemp=1 Target=rc_drop_shared_22   (tco_record_field_read_into_successor.ash:16:1)
+    JumpIfFalse           CondTemp=1 Target=rc_drop_shared_30   (tco_record_field_read_into_successor.ash:16:1)
     GetAdtField           Target=2 Ptr=0 FieldIndex=0 Tagless=true   (tco_record_field_read_into_successor.ash:16:1)
     RcDrop                SourceTemp=2 TypeName=String RuntimeManaged=true
-  rc_drop_shared_22:
+  rc_drop_shared_30:
     RcDrop                SourceTemp=0 TypeName=State RuntimeManaged=true
     LoadConstInt          Target=3 Value=0   (tco_record_field_read_into_successor.ash:16:1)
     Return                Source=3   (tco_record_field_read_into_successor.ash:16:1)
 
-function __rcdrop_record_4  [RuntimeManagedAdtDropper]
+function __rcdrop_record_2  [RuntimeManagedAdtDropper]
   locals=2 temps=9
     LoadLocal             Target=0 Slot=1   (tco_record_field_read_into_successor.ash:16:1)
     RcIsUnique            Target=1 SourceTemp=0
-    JumpIfFalse           CondTemp=1 Target=rc_drop_shared_21   (tco_record_field_read_into_successor.ash:16:1)
+    JumpIfFalse           CondTemp=1 Target=rc_drop_shared_29   (tco_record_field_read_into_successor.ash:16:1)
     GetAdtField           Target=2 Ptr=0 FieldIndex=0 Tagless=true   (tco_record_field_read_into_successor.ash:16:1)
     LoadConstInt          Target=3 Value=0   (tco_record_field_read_into_successor.ash:16:1)
-    CallKnown             Target=4 FuncLabel=__rcdrop_record_5 EnvTemp=3 ArgTemp=2   (tco_record_field_read_into_successor.ash:16:1)
+    CallKnown             Target=4 FuncLabel=__rcdrop_record_3 EnvTemp=3 ArgTemp=2   (tco_record_field_read_into_successor.ash:16:1)
     GetAdtField           Target=5 Ptr=0 FieldIndex=1 Tagless=true   (tco_record_field_read_into_successor.ash:16:1)
     LoadConstInt          Target=6 Value=0   (tco_record_field_read_into_successor.ash:16:1)
-    CallKnown             Target=7 FuncLabel=__rcdrop_record_5 EnvTemp=6 ArgTemp=5   (tco_record_field_read_into_successor.ash:16:1)
-  rc_drop_shared_21:
+    CallKnown             Target=7 FuncLabel=__rcdrop_record_3 EnvTemp=6 ArgTemp=5   (tco_record_field_read_into_successor.ash:16:1)
+  rc_drop_shared_29:
     RcDrop                SourceTemp=0 TypeName=Pair RuntimeManaged=true
     LoadConstInt          Target=8 Value=0   (tco_record_field_read_into_successor.ash:16:1)
     Return                Source=8   (tco_record_field_read_into_successor.ash:16:1)
 
-function __deepcopy_7  [AdtDeepCopier]
+function __deepcopy_5  [AdtDeepCopier]
   locals=2 temps=7
     LoadLocal             Target=0 Slot=1   (tco_record_field_read_into_successor.ash:16:1)
     LoadEnv               Target=1 Index=0   (tco_record_field_read_into_successor.ash:16:1)
     LoadConstInt          Target=2 Value=0   (tco_record_field_read_into_successor.ash:16:1)
-    SwitchTag             TagTemp=2 Cases=[1] DefaultLabel=__deepcopy_7_default   (tco_record_field_read_into_successor.ash:16:1)
-  __deepcopy_7_c0:
+    SwitchTag             TagTemp=2 Cases=[1] DefaultLabel=__deepcopy_5_default   (tco_record_field_read_into_successor.ash:16:1)
+  __deepcopy_5_c0:
     AllocAdt              Target=3 Tag=0 FieldCount=2 Tagless=true   (tco_record_field_read_into_successor.ash:16:1)
     LoadMemOffset         Target=4 BasePtr=0 OffsetBytes=0   (tco_record_field_read_into_successor.ash:16:1)
     CopyOutArena          DestTemp=5 SrcTemp=4 Purpose=IndependentClone
@@ -111,62 +43,109 @@ function __deepcopy_7  [AdtDeepCopier]
     LoadMemOffset         Target=6 BasePtr=0 OffsetBytes=8   (tco_record_field_read_into_successor.ash:16:1)
     StoreMemOffset        BasePtr=3 OffsetBytes=8 Source=6   (tco_record_field_read_into_successor.ash:16:1)
     Return                Source=3   (tco_record_field_read_into_successor.ash:16:1)
-  __deepcopy_7_default:
+  __deepcopy_5_default:
     Return                Source=0   (tco_record_field_read_into_successor.ash:16:1)
 
-function __deepcopy_6  [AdtDeepCopier]
+function __deepcopy_4  [AdtDeepCopier]
   locals=2 temps=12
     LoadLocal             Target=0 Slot=1   (tco_record_field_read_into_successor.ash:16:1)
     LoadEnv               Target=1 Index=0   (tco_record_field_read_into_successor.ash:16:1)
     LoadConstInt          Target=2 Value=0   (tco_record_field_read_into_successor.ash:16:1)
-    SwitchTag             TagTemp=2 Cases=[1] DefaultLabel=__deepcopy_6_default   (tco_record_field_read_into_successor.ash:16:1)
-  __deepcopy_6_c0:
+    SwitchTag             TagTemp=2 Cases=[1] DefaultLabel=__deepcopy_4_default   (tco_record_field_read_into_successor.ash:16:1)
+  __deepcopy_4_c0:
     AllocAdt              Target=3 Tag=0 FieldCount=2 Tagless=true   (tco_record_field_read_into_successor.ash:16:1)
     LoadMemOffset         Target=4 BasePtr=0 OffsetBytes=0   (tco_record_field_read_into_successor.ash:16:1)
     Alloc                 Target=5 SizeBytes=8   (tco_record_field_read_into_successor.ash:16:1)
-    MakeClosure           Target=6 FuncLabel=__deepcopy_7 EnvPtrTemp=5 EnvSizeBytes=8   (tco_record_field_read_into_successor.ash:16:1)
+    MakeClosure           Target=6 FuncLabel=__deepcopy_5 EnvPtrTemp=5 EnvSizeBytes=8   (tco_record_field_read_into_successor.ash:16:1)
     StoreMemOffset        BasePtr=5 OffsetBytes=0 Source=6   (tco_record_field_read_into_successor.ash:16:1)
     CallClosure           Target=7 ClosureTemp=6 ArgTemp=4   (tco_record_field_read_into_successor.ash:16:1)
     StoreMemOffset        BasePtr=3 OffsetBytes=0 Source=7   (tco_record_field_read_into_successor.ash:16:1)
     LoadMemOffset         Target=8 BasePtr=0 OffsetBytes=8   (tco_record_field_read_into_successor.ash:16:1)
     Alloc                 Target=9 SizeBytes=8   (tco_record_field_read_into_successor.ash:16:1)
-    MakeClosure           Target=10 FuncLabel=__deepcopy_7 EnvPtrTemp=9 EnvSizeBytes=8   (tco_record_field_read_into_successor.ash:16:1)
+    MakeClosure           Target=10 FuncLabel=__deepcopy_5 EnvPtrTemp=9 EnvSizeBytes=8   (tco_record_field_read_into_successor.ash:16:1)
     StoreMemOffset        BasePtr=9 OffsetBytes=0 Source=10   (tco_record_field_read_into_successor.ash:16:1)
     CallClosure           Target=11 ClosureTemp=10 ArgTemp=8   (tco_record_field_read_into_successor.ash:16:1)
     StoreMemOffset        BasePtr=3 OffsetBytes=8 Source=11   (tco_record_field_read_into_successor.ash:16:1)
     Return                Source=3   (tco_record_field_read_into_successor.ash:16:1)
-  __deepcopy_6_default:
+  __deepcopy_4_default:
     Return                Source=0   (tco_record_field_read_into_successor.ash:16:1)
 
 function lambda_1  [ClosureHelper from walk]
-  locals=22 temps=96
+  locals=32 temps=141
     LoadEnv               Target=0 Index=0   (tco_record_field_read_into_successor.ash:16:1)
     StoreLocal            Slot=2 Source=0   (tco_record_field_read_into_successor.ash:16:1)
     LoadLocal             Target=24 Slot=1   (tco_record_field_read_into_successor.ash:16:1)
     LoadArgumentOwnership Target=25   (tco_record_field_read_into_successor.ash:16:1)
     LoadConstInt          Target=26 Value=1   (tco_record_field_read_into_successor.ash:16:1)
     AndInt                Target=27 Left=25 Right=26   (tco_record_field_read_into_successor.ash:16:1)
-    JumpIfFalse           CondTemp=27 Target=rc_arg_normalize_copy_3   (tco_record_field_read_into_successor.ash:16:1)
+    JumpIfFalse           CondTemp=27 Target=rc_arg_normalize_copy_5   (tco_record_field_read_into_successor.ash:16:1)
     StoreLocal            Slot=14 Source=24   (tco_record_field_read_into_successor.ash:16:1)
-    Jump                  Target=rc_arg_normalize_done_4   (tco_record_field_read_into_successor.ash:16:1)
-  rc_arg_normalize_copy_3:
+    Jump                  Target=rc_arg_normalize_done_6   (tco_record_field_read_into_successor.ash:16:1)
+  rc_arg_normalize_copy_5:
     IsReferenceCounted    Target=28 SourceTemp=24
-    JumpIfFalse           CondTemp=28 Target=rc_representation_copy_5   (tco_record_field_read_into_successor.ash:16:1)
+    JumpIfFalse           CondTemp=28 Target=rc_representation_copy_7   (tco_record_field_read_into_successor.ash:16:1)
     RcDup                 Target=29 SourceTemp=24 RuntimeManaged=true
     StoreLocal            Slot=15 Source=29   (tco_record_field_read_into_successor.ash:16:1)
-    Jump                  Target=rc_representation_done_6   (tco_record_field_read_into_successor.ash:16:1)
-  rc_representation_copy_5:
-    LoadConstInt          Target=32 Value=0   (tco_record_field_read_into_successor.ash:16:1)
-    CallKnown             Target=33 FuncLabel=__rcnorm_2 EnvTemp=32 ArgTemp=24   (tco_record_field_read_into_successor.ash:16:1)
-    StoreLocal            Slot=15 Source=33   (tco_record_field_read_into_successor.ash:16:1)
-  rc_representation_done_6:
-    LoadLocal             Target=34 Slot=15   (tco_record_field_read_into_successor.ash:16:1)
-    StoreLocal            Slot=14 Source=34   (tco_record_field_read_into_successor.ash:16:1)
-  rc_arg_normalize_done_4:
-    LoadLocal             Target=35 Slot=14   (tco_record_field_read_into_successor.ash:16:1)
-    StoreLocal            Slot=1 Source=35   (tco_record_field_read_into_successor.ash:16:1)
-    LoadConstInt          Target=36 Value=1   (tco_record_field_read_into_successor.ash:16:1)
-    StoreLocal            Slot=8 Source=36   (tco_record_field_read_into_successor.ash:16:1)
+    Jump                  Target=rc_representation_done_8   (tco_record_field_read_into_successor.ash:16:1)
+  rc_representation_copy_7:
+    CopyOutArena          DestTemp=32 SrcTemp=24 StaticSizeBytes=16 RuntimeManaged=true Purpose=RcNormalization
+    GetAdtField           Target=33 Ptr=24 FieldIndex=0 Tagless=true   (tco_record_field_read_into_successor.ash:16:1)
+    IsReferenceCounted    Target=34 SourceTemp=33
+    JumpIfFalse           CondTemp=34 Target=rc_representation_copy_9   (tco_record_field_read_into_successor.ash:16:1)
+    RcDup                 Target=35 SourceTemp=33 RuntimeManaged=true
+    StoreLocal            Slot=16 Source=35   (tco_record_field_read_into_successor.ash:16:1)
+    Jump                  Target=rc_representation_done_10   (tco_record_field_read_into_successor.ash:16:1)
+  rc_representation_copy_9:
+    CopyOutArena          DestTemp=37 SrcTemp=33 StaticSizeBytes=16 RuntimeManaged=true Purpose=RcNormalization
+    GetAdtField           Target=38 Ptr=33 FieldIndex=0 Tagless=true   (tco_record_field_read_into_successor.ash:16:1)
+    IsReferenceCounted    Target=39 SourceTemp=38
+    JumpIfFalse           CondTemp=39 Target=rc_representation_copy_11   (tco_record_field_read_into_successor.ash:16:1)
+    RcDup                 Target=40 SourceTemp=38 RuntimeManaged=true
+    StoreLocal            Slot=17 Source=40   (tco_record_field_read_into_successor.ash:16:1)
+    Jump                  Target=rc_representation_done_12   (tco_record_field_read_into_successor.ash:16:1)
+  rc_representation_copy_11:
+    CopyOutArena          DestTemp=41 SrcTemp=38 RuntimeManaged=true Purpose=RcNormalization
+    StoreLocal            Slot=17 Source=41   (tco_record_field_read_into_successor.ash:16:1)
+  rc_representation_done_12:
+    LoadLocal             Target=42 Slot=17   (tco_record_field_read_into_successor.ash:16:1)
+    SetAdtField           Ptr=37 FieldIndex=0 Source=42 Tagless=true   (tco_record_field_read_into_successor.ash:16:1)
+    StoreLocal            Slot=16 Source=37   (tco_record_field_read_into_successor.ash:16:1)
+  rc_representation_done_10:
+    LoadLocal             Target=43 Slot=16   (tco_record_field_read_into_successor.ash:16:1)
+    SetAdtField           Ptr=32 FieldIndex=0 Source=43 Tagless=true   (tco_record_field_read_into_successor.ash:16:1)
+    GetAdtField           Target=44 Ptr=24 FieldIndex=1 Tagless=true   (tco_record_field_read_into_successor.ash:16:1)
+    IsReferenceCounted    Target=45 SourceTemp=44
+    JumpIfFalse           CondTemp=45 Target=rc_representation_copy_13   (tco_record_field_read_into_successor.ash:16:1)
+    RcDup                 Target=46 SourceTemp=44 RuntimeManaged=true
+    StoreLocal            Slot=18 Source=46   (tco_record_field_read_into_successor.ash:16:1)
+    Jump                  Target=rc_representation_done_14   (tco_record_field_read_into_successor.ash:16:1)
+  rc_representation_copy_13:
+    CopyOutArena          DestTemp=48 SrcTemp=44 StaticSizeBytes=16 RuntimeManaged=true Purpose=RcNormalization
+    GetAdtField           Target=49 Ptr=44 FieldIndex=0 Tagless=true   (tco_record_field_read_into_successor.ash:16:1)
+    IsReferenceCounted    Target=50 SourceTemp=49
+    JumpIfFalse           CondTemp=50 Target=rc_representation_copy_15   (tco_record_field_read_into_successor.ash:16:1)
+    RcDup                 Target=51 SourceTemp=49 RuntimeManaged=true
+    StoreLocal            Slot=19 Source=51   (tco_record_field_read_into_successor.ash:16:1)
+    Jump                  Target=rc_representation_done_16   (tco_record_field_read_into_successor.ash:16:1)
+  rc_representation_copy_15:
+    CopyOutArena          DestTemp=52 SrcTemp=49 RuntimeManaged=true Purpose=RcNormalization
+    StoreLocal            Slot=19 Source=52   (tco_record_field_read_into_successor.ash:16:1)
+  rc_representation_done_16:
+    LoadLocal             Target=53 Slot=19   (tco_record_field_read_into_successor.ash:16:1)
+    SetAdtField           Ptr=48 FieldIndex=0 Source=53 Tagless=true   (tco_record_field_read_into_successor.ash:16:1)
+    StoreLocal            Slot=18 Source=48   (tco_record_field_read_into_successor.ash:16:1)
+  rc_representation_done_14:
+    LoadLocal             Target=54 Slot=18   (tco_record_field_read_into_successor.ash:16:1)
+    SetAdtField           Ptr=32 FieldIndex=1 Source=54 Tagless=true   (tco_record_field_read_into_successor.ash:16:1)
+    StoreLocal            Slot=15 Source=32   (tco_record_field_read_into_successor.ash:16:1)
+  rc_representation_done_8:
+    LoadLocal             Target=55 Slot=15   (tco_record_field_read_into_successor.ash:16:1)
+    StoreLocal            Slot=14 Source=55   (tco_record_field_read_into_successor.ash:16:1)
+  rc_arg_normalize_done_6:
+    LoadLocal             Target=56 Slot=14   (tco_record_field_read_into_successor.ash:16:1)
+    StoreLocal            Slot=1 Source=56   (tco_record_field_read_into_successor.ash:16:1)
+    LoadConstInt          Target=57 Value=1   (tco_record_field_read_into_successor.ash:16:1)
+    StoreLocal            Slot=8 Source=57   (tco_record_field_read_into_successor.ash:16:1)
     SaveArenaState        CursorLocalSlot=3 EndLocalSlot=4
     LoadConstInt          Target=1 Value=0   (tco_record_field_read_into_successor.ash:16:1)
     StoreLocal            Slot=5 Source=1   (tco_record_field_read_into_successor.ash:16:1)
@@ -178,11 +157,11 @@ function lambda_1  [ClosureHelper from walk]
     LoadLocal             Target=2 Slot=2   (tco_record_field_read_into_successor.ash:17:8)
     LoadConstInt          Target=3 Value=0   (tco_record_field_read_into_successor.ash:17:13)
     CmpIntEq              Target=4 Left=2 Right=3   (tco_record_field_read_into_successor.ash:17:8)
-    JumpIfFalse           CondTemp=4 Target=else_0   (tco_record_field_read_into_successor.ash:17:5)
+    JumpIfFalse           CondTemp=4 Target=else_2   (tco_record_field_read_into_successor.ash:17:5)
     LoadLocal             Target=5 Slot=1   (tco_record_field_read_into_successor.ash:18:10)
     StoreLocal            Slot=12 Source=5   (tco_record_field_read_into_successor.ash:17:5)
-    Jump                  Target=endif_1   (tco_record_field_read_into_successor.ash:17:5)
-  else_0:
+    Jump                  Target=endif_3   (tco_record_field_read_into_successor.ash:17:5)
+  else_2:
     LoadLocal             Target=6 Slot=2   (tco_record_field_read_into_successor.ash:19:15)
     LoadConstInt          Target=7 Value=1   (tco_record_field_read_into_successor.ash:19:19)
     SubInt                Target=8 Left=6 Right=7   (tco_record_field_read_into_successor.ash:19:15)
@@ -191,10 +170,10 @@ function lambda_1  [ClosureHelper from walk]
     LoadLocal             Target=11 Slot=2   (tco_record_field_read_into_successor.ash:19:83)
     LoadConstInt          Target=12 Value=0   (tco_record_field_read_into_successor.ash:19:38)
     StoreLocal            Slot=13 Source=11   (tco_record_field_read_into_successor.ash:19:38)
-    JumpIfFalse           CondTemp=12 Target=rc_constructor_field_not_retained_2   (tco_record_field_read_into_successor.ash:19:38)
+    JumpIfFalse           CondTemp=12 Target=rc_constructor_field_not_retained_4   (tco_record_field_read_into_successor.ash:19:38)
     RcDup                 Target=13 SourceTemp=11 RuntimeManaged=true MayBeEmpty=true
     StoreLocal            Slot=13 Source=13   (tco_record_field_read_into_successor.ash:19:38)
-  rc_constructor_field_not_retained_2:
+  rc_constructor_field_not_retained_4:
     LoadLocal             Target=14 Slot=13   (tco_record_field_read_into_successor.ash:19:38)
     AllocAdt              Target=15 Tag=0 FieldCount=2 Tagless=true   (tco_record_field_read_into_successor.ash:19:38)
     SetAdtField           Ptr=15 FieldIndex=0 Source=10 Tagless=true   (tco_record_field_read_into_successor.ash:19:38)
@@ -209,118 +188,177 @@ function lambda_1  [ClosureHelper from walk]
     LoadLocal             Target=21 Slot=1   (tco_record_field_read_into_successor.ash:19:10)
     StoreLocal            Slot=2 Source=8   (tco_record_field_read_into_successor.ash:19:10)
     StoreLocal            Slot=1 Source=19   (tco_record_field_read_into_successor.ash:19:10)
-    IsReferenceCounted    Target=66 SourceTemp=19
-    JumpIfFalse           CondTemp=66 Target=rc_representation_copy_45
-    RcDup                 Target=67 SourceTemp=19 RuntimeManaged=true
-    StoreLocal            Slot=19 Source=67
-    Jump                  Target=rc_representation_done_46
-  rc_representation_copy_45:
-    CopyOutArena          DestTemp=70 SrcTemp=19 StaticSizeBytes=16 RuntimeManaged=true Purpose=RcNormalization
-    GetAdtField           Target=71 Ptr=19 FieldIndex=0 Tagless=true
-    IsReferenceCounted    Target=72 SourceTemp=71
-    JumpIfFalse           CondTemp=72 Target=rc_representation_copy_47
-    RcDup                 Target=73 SourceTemp=71 RuntimeManaged=true
-    StoreLocal            Slot=20 Source=73
-    Jump                  Target=rc_representation_done_48
-  rc_representation_copy_47:
-    LoadConstInt          Target=75 Value=0
-    CallKnown             Target=76 FuncLabel=__rcnorm_3 EnvTemp=75 ArgTemp=71
-    StoreLocal            Slot=20 Source=76
-  rc_representation_done_48:
-    LoadLocal             Target=77 Slot=20
-    SetAdtField           Ptr=70 FieldIndex=0 Source=77 Tagless=true
-    GetAdtField           Target=78 Ptr=19 FieldIndex=1 Tagless=true
-    IsReferenceCounted    Target=79 SourceTemp=78
-    JumpIfFalse           CondTemp=79 Target=rc_representation_copy_49
-    RcDup                 Target=80 SourceTemp=78 RuntimeManaged=true
-    StoreLocal            Slot=21 Source=80
-    Jump                  Target=rc_representation_done_50
-  rc_representation_copy_49:
-    LoadConstInt          Target=82 Value=0
-    CallKnown             Target=83 FuncLabel=__rcnorm_3 EnvTemp=82 ArgTemp=78
-    StoreLocal            Slot=21 Source=83
-  rc_representation_done_50:
-    LoadLocal             Target=84 Slot=21
-    SetAdtField           Ptr=70 FieldIndex=1 Source=84 Tagless=true
-    GetAdtField           Target=85 Ptr=71 FieldIndex=0 Tagless=true
-    IsReferenceCounted    Target=86 SourceTemp=85
-    JumpIfFalse           CondTemp=86 Target=rc_source_child_in_arena_51
-    RcDrop                SourceTemp=85 TypeName=String RuntimeManaged=true
-  rc_source_child_in_arena_51:
-    IsReferenceCounted    Target=87 SourceTemp=78
-    JumpIfFalse           CondTemp=87 Target=rc_source_child_in_arena_52
-    LoadConstInt          Target=88 Value=0
-    CallKnown             Target=89 FuncLabel=__rcdrop_record_5 EnvTemp=88 ArgTemp=78
-  rc_source_child_in_arena_52:
-    StoreLocal            Slot=19 Source=70
-  rc_representation_done_46:
-    LoadLocal             Target=90 Slot=19
-    LoadLocal             Target=91 Slot=8
-    JumpIfFalse           CondTemp=91 Target=rc_tco_drop_inactive_53
-    LoadConstInt          Target=92 Value=0
-    CallKnown             Target=93 FuncLabel=__rcdrop_record_4 EnvTemp=92 ArgTemp=21
-  rc_tco_drop_inactive_53:
-    RestoreArenaState     CursorLocalSlot=3 EndLocalSlot=4 PreRestoreEndSlot=18
-    LoadConstInt          Target=94 Value=0
-    StoreLocal            Slot=6 Source=94
-    StoreLocal            Slot=7 Source=94
-    StoreLocal            Slot=1 Source=90
-    LoadConstInt          Target=95 Value=1
-    StoreLocal            Slot=8 Source=95
-    ReclaimArenaChunks    SavedEndSlot=4 PreRestoreEndSlot=18
+    IsReferenceCounted    Target=108 SourceTemp=19
+    JumpIfFalse           CondTemp=108 Target=rc_representation_copy_123
+    RcDup                 Target=109 SourceTemp=19 RuntimeManaged=true
+    StoreLocal            Slot=27 Source=109
+    Jump                  Target=rc_representation_done_124
+  rc_representation_copy_123:
+    CopyOutArena          DestTemp=112 SrcTemp=19 StaticSizeBytes=16 RuntimeManaged=true Purpose=RcNormalization
+    GetAdtField           Target=113 Ptr=19 FieldIndex=0 Tagless=true
+    IsReferenceCounted    Target=114 SourceTemp=113
+    JumpIfFalse           CondTemp=114 Target=rc_representation_copy_125
+    RcDup                 Target=115 SourceTemp=113 RuntimeManaged=true
+    StoreLocal            Slot=28 Source=115
+    Jump                  Target=rc_representation_done_126
+  rc_representation_copy_125:
+    CopyOutArena          DestTemp=117 SrcTemp=113 StaticSizeBytes=16 RuntimeManaged=true Purpose=RcNormalization
+    GetAdtField           Target=118 Ptr=113 FieldIndex=0 Tagless=true
+    IsReferenceCounted    Target=119 SourceTemp=118
+    JumpIfFalse           CondTemp=119 Target=rc_representation_copy_127
+    RcDup                 Target=120 SourceTemp=118 RuntimeManaged=true
+    StoreLocal            Slot=29 Source=120
+    Jump                  Target=rc_representation_done_128
+  rc_representation_copy_127:
+    CopyOutArena          DestTemp=121 SrcTemp=118 RuntimeManaged=true Purpose=RcNormalization
+    StoreLocal            Slot=29 Source=121
+  rc_representation_done_128:
+    LoadLocal             Target=122 Slot=29
+    SetAdtField           Ptr=117 FieldIndex=0 Source=122 Tagless=true
+    StoreLocal            Slot=28 Source=117
+  rc_representation_done_126:
+    LoadLocal             Target=123 Slot=28
+    SetAdtField           Ptr=112 FieldIndex=0 Source=123 Tagless=true
+    GetAdtField           Target=124 Ptr=19 FieldIndex=1 Tagless=true
+    IsReferenceCounted    Target=125 SourceTemp=124
+    JumpIfFalse           CondTemp=125 Target=rc_representation_copy_129
+    RcDup                 Target=126 SourceTemp=124 RuntimeManaged=true
+    StoreLocal            Slot=30 Source=126
+    Jump                  Target=rc_representation_done_130
+  rc_representation_copy_129:
+    CopyOutArena          DestTemp=128 SrcTemp=124 StaticSizeBytes=16 RuntimeManaged=true Purpose=RcNormalization
+    GetAdtField           Target=129 Ptr=124 FieldIndex=0 Tagless=true
+    IsReferenceCounted    Target=130 SourceTemp=129
+    JumpIfFalse           CondTemp=130 Target=rc_representation_copy_131
+    RcDup                 Target=131 SourceTemp=129 RuntimeManaged=true
+    StoreLocal            Slot=31 Source=131
+    Jump                  Target=rc_representation_done_132
+  rc_representation_copy_131:
+    CopyOutArena          DestTemp=132 SrcTemp=129 RuntimeManaged=true Purpose=RcNormalization
+    StoreLocal            Slot=31 Source=132
+  rc_representation_done_132:
+    LoadLocal             Target=133 Slot=31
+    SetAdtField           Ptr=128 FieldIndex=0 Source=133 Tagless=true
+    StoreLocal            Slot=30 Source=128
+  rc_representation_done_130:
+    LoadLocal             Target=134 Slot=30
+    SetAdtField           Ptr=112 FieldIndex=1 Source=134 Tagless=true
+    StoreLocal            Slot=27 Source=112
+  rc_representation_done_124:
+    LoadLocal             Target=135 Slot=27
+    LoadLocal             Target=136 Slot=8
+    JumpIfFalse           CondTemp=136 Target=rc_tco_drop_inactive_133
+    LoadConstInt          Target=137 Value=0
+    CallKnown             Target=138 FuncLabel=__rcdrop_record_2 EnvTemp=137 ArgTemp=21
+  rc_tco_drop_inactive_133:
+    RestoreArenaState     CursorLocalSlot=3 EndLocalSlot=4 PreRestoreEndSlot=26
+    LoadConstInt          Target=139 Value=0
+    StoreLocal            Slot=6 Source=139
+    StoreLocal            Slot=7 Source=139
+    StoreLocal            Slot=1 Source=135
+    LoadConstInt          Target=140 Value=1
+    StoreLocal            Slot=8 Source=140
+    ReclaimArenaChunks    SavedEndSlot=4 PreRestoreEndSlot=26
     RestoreStackPointer   Slot=11   (tco_record_field_read_into_successor.ash:19:10)
     Jump                  Target=lambda_1_body   (tco_record_field_read_into_successor.ash:19:10)
     LoadConstInt          Target=22 Value=0   (tco_record_field_read_into_successor.ash:19:10)
     StoreLocal            Slot=12 Source=22   (tco_record_field_read_into_successor.ash:17:5)
-  endif_1:
+  endif_3:
     LoadLocal             Target=23 Slot=12   (tco_record_field_read_into_successor.ash:17:5)
-    IsReferenceCounted    Target=37 SourceTemp=23
-    JumpIfFalse           CondTemp=37 Target=rc_representation_copy_17   (tco_record_field_read_into_successor.ash:16:1)
-    RcDup                 Target=38 SourceTemp=23 RuntimeManaged=true
-    StoreLocal            Slot=16 Source=38   (tco_record_field_read_into_successor.ash:16:1)
+    IsReferenceCounted    Target=58 SourceTemp=23
+    JumpIfFalse           CondTemp=58 Target=rc_representation_copy_17   (tco_record_field_read_into_successor.ash:16:1)
+    RcDup                 Target=59 SourceTemp=23 RuntimeManaged=true
+    StoreLocal            Slot=20 Source=59   (tco_record_field_read_into_successor.ash:16:1)
     Jump                  Target=rc_representation_done_18   (tco_record_field_read_into_successor.ash:16:1)
   rc_representation_copy_17:
-    LoadConstInt          Target=40 Value=0   (tco_record_field_read_into_successor.ash:16:1)
-    CallKnown             Target=41 FuncLabel=__rcnorm_2 EnvTemp=40 ArgTemp=23   (tco_record_field_read_into_successor.ash:16:1)
-    StoreLocal            Slot=16 Source=41   (tco_record_field_read_into_successor.ash:16:1)
+    CopyOutArena          DestTemp=61 SrcTemp=23 StaticSizeBytes=16 RuntimeManaged=true Purpose=RcNormalization
+    GetAdtField           Target=62 Ptr=23 FieldIndex=0 Tagless=true   (tco_record_field_read_into_successor.ash:16:1)
+    IsReferenceCounted    Target=63 SourceTemp=62
+    JumpIfFalse           CondTemp=63 Target=rc_representation_copy_19   (tco_record_field_read_into_successor.ash:16:1)
+    RcDup                 Target=64 SourceTemp=62 RuntimeManaged=true
+    StoreLocal            Slot=21 Source=64   (tco_record_field_read_into_successor.ash:16:1)
+    Jump                  Target=rc_representation_done_20   (tco_record_field_read_into_successor.ash:16:1)
+  rc_representation_copy_19:
+    CopyOutArena          DestTemp=66 SrcTemp=62 StaticSizeBytes=16 RuntimeManaged=true Purpose=RcNormalization
+    GetAdtField           Target=67 Ptr=62 FieldIndex=0 Tagless=true   (tco_record_field_read_into_successor.ash:16:1)
+    IsReferenceCounted    Target=68 SourceTemp=67
+    JumpIfFalse           CondTemp=68 Target=rc_representation_copy_21   (tco_record_field_read_into_successor.ash:16:1)
+    RcDup                 Target=69 SourceTemp=67 RuntimeManaged=true
+    StoreLocal            Slot=22 Source=69   (tco_record_field_read_into_successor.ash:16:1)
+    Jump                  Target=rc_representation_done_22   (tco_record_field_read_into_successor.ash:16:1)
+  rc_representation_copy_21:
+    CopyOutArena          DestTemp=70 SrcTemp=67 RuntimeManaged=true Purpose=RcNormalization
+    StoreLocal            Slot=22 Source=70   (tco_record_field_read_into_successor.ash:16:1)
+  rc_representation_done_22:
+    LoadLocal             Target=71 Slot=22   (tco_record_field_read_into_successor.ash:16:1)
+    SetAdtField           Ptr=66 FieldIndex=0 Source=71 Tagless=true   (tco_record_field_read_into_successor.ash:16:1)
+    StoreLocal            Slot=21 Source=66   (tco_record_field_read_into_successor.ash:16:1)
+  rc_representation_done_20:
+    LoadLocal             Target=72 Slot=21   (tco_record_field_read_into_successor.ash:16:1)
+    SetAdtField           Ptr=61 FieldIndex=0 Source=72 Tagless=true   (tco_record_field_read_into_successor.ash:16:1)
+    GetAdtField           Target=73 Ptr=23 FieldIndex=1 Tagless=true   (tco_record_field_read_into_successor.ash:16:1)
+    IsReferenceCounted    Target=74 SourceTemp=73
+    JumpIfFalse           CondTemp=74 Target=rc_representation_copy_23   (tco_record_field_read_into_successor.ash:16:1)
+    RcDup                 Target=75 SourceTemp=73 RuntimeManaged=true
+    StoreLocal            Slot=23 Source=75   (tco_record_field_read_into_successor.ash:16:1)
+    Jump                  Target=rc_representation_done_24   (tco_record_field_read_into_successor.ash:16:1)
+  rc_representation_copy_23:
+    CopyOutArena          DestTemp=77 SrcTemp=73 StaticSizeBytes=16 RuntimeManaged=true Purpose=RcNormalization
+    GetAdtField           Target=78 Ptr=73 FieldIndex=0 Tagless=true   (tco_record_field_read_into_successor.ash:16:1)
+    IsReferenceCounted    Target=79 SourceTemp=78
+    JumpIfFalse           CondTemp=79 Target=rc_representation_copy_25   (tco_record_field_read_into_successor.ash:16:1)
+    RcDup                 Target=80 SourceTemp=78 RuntimeManaged=true
+    StoreLocal            Slot=24 Source=80   (tco_record_field_read_into_successor.ash:16:1)
+    Jump                  Target=rc_representation_done_26   (tco_record_field_read_into_successor.ash:16:1)
+  rc_representation_copy_25:
+    CopyOutArena          DestTemp=81 SrcTemp=78 RuntimeManaged=true Purpose=RcNormalization
+    StoreLocal            Slot=24 Source=81   (tco_record_field_read_into_successor.ash:16:1)
+  rc_representation_done_26:
+    LoadLocal             Target=82 Slot=24   (tco_record_field_read_into_successor.ash:16:1)
+    SetAdtField           Ptr=77 FieldIndex=0 Source=82 Tagless=true   (tco_record_field_read_into_successor.ash:16:1)
+    StoreLocal            Slot=23 Source=77   (tco_record_field_read_into_successor.ash:16:1)
+  rc_representation_done_24:
+    LoadLocal             Target=83 Slot=23   (tco_record_field_read_into_successor.ash:16:1)
+    SetAdtField           Ptr=61 FieldIndex=1 Source=83 Tagless=true   (tco_record_field_read_into_successor.ash:16:1)
+    StoreLocal            Slot=20 Source=61   (tco_record_field_read_into_successor.ash:16:1)
   rc_representation_done_18:
-    LoadLocal             Target=42 Slot=16   (tco_record_field_read_into_successor.ash:16:1)
-    LoadArgumentOwnership Target=43   (tco_record_field_read_into_successor.ash:16:1)
-    LoadConstInt          Target=44 Value=2   (tco_record_field_read_into_successor.ash:16:1)
-    ShrInt                Target=45 Left=43 Right=44   (tco_record_field_read_into_successor.ash:16:1)
-    LoadConstInt          Target=46 Value=1   (tco_record_field_read_into_successor.ash:16:1)
-    AndInt                Target=47 Left=45 Right=46   (tco_record_field_read_into_successor.ash:16:1)
-    JumpIfFalse           CondTemp=47 Target=independent_result_not_requested_19   (tco_record_field_read_into_successor.ash:16:1)
-    LoadArgumentOwnership Target=48   (tco_record_field_read_into_successor.ash:16:1)
-    LoadConstInt          Target=49 Value=-8   (tco_record_field_read_into_successor.ash:16:1)
-    AndInt                Target=50 Left=48 Right=49   (tco_record_field_read_into_successor.ash:16:1)
-    LoadConstInt          Target=51 Value=2305843009213693952   (tco_record_field_read_into_successor.ash:16:1)
-    StoreMemOffset        BasePtr=50 OffsetBytes=0 Source=51   (tco_record_field_read_into_successor.ash:16:1)
-  independent_result_not_requested_19:
-    LoadLocal             Target=52 Slot=1   (tco_record_field_read_into_successor.ash:16:1)
-    LoadLocal             Target=53 Slot=8   (tco_record_field_read_into_successor.ash:16:1)
-    JumpIfFalse           CondTemp=53 Target=rc_tco_exit_drop_inactive_20   (tco_record_field_read_into_successor.ash:16:1)
-    LoadConstInt          Target=54 Value=0   (tco_record_field_read_into_successor.ash:16:1)
-    CallKnown             Target=55 FuncLabel=__rcdrop_record_4 EnvTemp=54 ArgTemp=52   (tco_record_field_read_into_successor.ash:16:1)
-  rc_tco_exit_drop_inactive_20:
-    LoadArgumentOwnership Target=56   (tco_record_field_read_into_successor.ash:16:1)
-    LoadConstInt          Target=57 Value=1   (tco_record_field_read_into_successor.ash:16:1)
-    ShrInt                Target=58 Left=56 Right=57   (tco_record_field_read_into_successor.ash:16:1)
-    AndInt                Target=59 Left=58 Right=57   (tco_record_field_read_into_successor.ash:16:1)
-    JumpIfFalse           CondTemp=59 Target=rc_result_owned_23   (tco_record_field_read_into_successor.ash:16:1)
-    Alloc                 Target=60 SizeBytes=8   (tco_record_field_read_into_successor.ash:16:1)
-    MakeClosure           Target=61 FuncLabel=__deepcopy_6 EnvPtrTemp=60 EnvSizeBytes=8   (tco_record_field_read_into_successor.ash:16:1)
-    StoreMemOffset        BasePtr=60 OffsetBytes=0 Source=61   (tco_record_field_read_into_successor.ash:16:1)
-    CallClosure           Target=62 ClosureTemp=61 ArgTemp=42   (tco_record_field_read_into_successor.ash:16:1)
-    LoadConstInt          Target=63 Value=0   (tco_record_field_read_into_successor.ash:16:1)
-    CallKnown             Target=64 FuncLabel=__rcdrop_record_4 EnvTemp=63 ArgTemp=42   (tco_record_field_read_into_successor.ash:16:1)
-    StoreLocal            Slot=17 Source=62   (tco_record_field_read_into_successor.ash:16:1)
-    Jump                  Target=rc_result_done_24   (tco_record_field_read_into_successor.ash:16:1)
-  rc_result_owned_23:
-    StoreLocal            Slot=17 Source=42   (tco_record_field_read_into_successor.ash:16:1)
-  rc_result_done_24:
-    LoadLocal             Target=65 Slot=17   (tco_record_field_read_into_successor.ash:16:1)
-    Return                Source=65   (tco_record_field_read_into_successor.ash:16:1)
+    LoadLocal             Target=84 Slot=20   (tco_record_field_read_into_successor.ash:16:1)
+    LoadArgumentOwnership Target=85   (tco_record_field_read_into_successor.ash:16:1)
+    LoadConstInt          Target=86 Value=2   (tco_record_field_read_into_successor.ash:16:1)
+    ShrInt                Target=87 Left=85 Right=86   (tco_record_field_read_into_successor.ash:16:1)
+    LoadConstInt          Target=88 Value=1   (tco_record_field_read_into_successor.ash:16:1)
+    AndInt                Target=89 Left=87 Right=88   (tco_record_field_read_into_successor.ash:16:1)
+    JumpIfFalse           CondTemp=89 Target=independent_result_not_requested_27   (tco_record_field_read_into_successor.ash:16:1)
+    LoadArgumentOwnership Target=90   (tco_record_field_read_into_successor.ash:16:1)
+    LoadConstInt          Target=91 Value=72057594037927928   (tco_record_field_read_into_successor.ash:16:1)
+    AndInt                Target=92 Left=90 Right=91   (tco_record_field_read_into_successor.ash:16:1)
+    LoadConstInt          Target=93 Value=2305843009213693952   (tco_record_field_read_into_successor.ash:16:1)
+    StoreMemOffset        BasePtr=92 OffsetBytes=0 Source=93   (tco_record_field_read_into_successor.ash:16:1)
+  independent_result_not_requested_27:
+    LoadLocal             Target=94 Slot=1   (tco_record_field_read_into_successor.ash:16:1)
+    LoadLocal             Target=95 Slot=8   (tco_record_field_read_into_successor.ash:16:1)
+    JumpIfFalse           CondTemp=95 Target=rc_tco_exit_drop_inactive_28   (tco_record_field_read_into_successor.ash:16:1)
+    LoadConstInt          Target=96 Value=0   (tco_record_field_read_into_successor.ash:16:1)
+    CallKnown             Target=97 FuncLabel=__rcdrop_record_2 EnvTemp=96 ArgTemp=94   (tco_record_field_read_into_successor.ash:16:1)
+  rc_tco_exit_drop_inactive_28:
+    LoadArgumentOwnership Target=98   (tco_record_field_read_into_successor.ash:16:1)
+    LoadConstInt          Target=99 Value=1   (tco_record_field_read_into_successor.ash:16:1)
+    ShrInt                Target=100 Left=98 Right=99   (tco_record_field_read_into_successor.ash:16:1)
+    AndInt                Target=101 Left=100 Right=99   (tco_record_field_read_into_successor.ash:16:1)
+    JumpIfFalse           CondTemp=101 Target=rc_result_owned_31   (tco_record_field_read_into_successor.ash:16:1)
+    Alloc                 Target=102 SizeBytes=8   (tco_record_field_read_into_successor.ash:16:1)
+    MakeClosure           Target=103 FuncLabel=__deepcopy_4 EnvPtrTemp=102 EnvSizeBytes=8   (tco_record_field_read_into_successor.ash:16:1)
+    StoreMemOffset        BasePtr=102 OffsetBytes=0 Source=103   (tco_record_field_read_into_successor.ash:16:1)
+    CallClosure           Target=104 ClosureTemp=103 ArgTemp=84   (tco_record_field_read_into_successor.ash:16:1)
+    LoadConstInt          Target=105 Value=0   (tco_record_field_read_into_successor.ash:16:1)
+    CallKnown             Target=106 FuncLabel=__rcdrop_record_2 EnvTemp=105 ArgTemp=84   (tco_record_field_read_into_successor.ash:16:1)
+    StoreLocal            Slot=25 Source=104   (tco_record_field_read_into_successor.ash:16:1)
+    Jump                  Target=rc_result_done_32   (tco_record_field_read_into_successor.ash:16:1)
+  rc_result_owned_31:
+    StoreLocal            Slot=25 Source=84   (tco_record_field_read_into_successor.ash:16:1)
+  rc_result_done_32:
+    LoadLocal             Target=107 Slot=25   (tco_record_field_read_into_successor.ash:16:1)
+    Return                Source=107   (tco_record_field_read_into_successor.ash:16:1)
 
 function lambda_1$env_normalize  [ClosureEnvironmentNormalizer from walk]
   locals=2 temps=4
@@ -332,75 +370,165 @@ function lambda_1$env_normalize  [ClosureEnvironmentNormalizer from walk]
     Return                Source=3   (tco_record_field_read_into_successor.ash:16:1)
 
 function lambda_0  [SourceFunction from walk]
-  locals=2 temps=5
-    Alloc                 Target=0 SizeBytes=8   (tco_record_field_read_into_successor.ash:16:1)
+  locals=4 temps=28
+    Alloc                 Target=0 SizeBytes=8 RuntimeManaged=true   (tco_record_field_read_into_successor.ash:16:1)
     LoadLocal             Target=1 Slot=1   (tco_record_field_read_into_successor.ash:16:1)
     StoreMemOffset        BasePtr=0 OffsetBytes=0 Source=1   (tco_record_field_read_into_successor.ash:16:1)
-    MakeClosure           Target=4 FuncLabel=lambda_1 EnvPtrTemp=0 EnvSizeBytes=8 ReturnsRuntimeManaged=true AcceptsRuntimeManagedArgument=true ReturnsGeneralRcOwned=true   (tco_record_field_read_into_successor.ash:16:1)
-    Return                Source=4   (tco_record_field_read_into_successor.ash:16:1)
+    MakeClosure           Target=8 FuncLabel=lambda_1 EnvPtrTemp=0 EnvSizeBytes=8 RuntimeManaged=true ReturnsRuntimeManaged=true AcceptsRuntimeManagedArgument=true ReturnsGeneralRcOwned=true   (tco_record_field_read_into_successor.ash:16:1)
+    StoreLocal            Slot=3 Source=8   (tco_record_field_read_into_successor.ash:16:1)
+    LoadArgumentOwnership Target=9   (tco_record_field_read_into_successor.ash:16:1)
+    LoadConstInt          Target=10 Value=2   (tco_record_field_read_into_successor.ash:16:1)
+    ShrInt                Target=11 Left=9 Right=10   (tco_record_field_read_into_successor.ash:16:1)
+    LoadConstInt          Target=12 Value=1   (tco_record_field_read_into_successor.ash:16:1)
+    AndInt                Target=13 Left=11 Right=12   (tco_record_field_read_into_successor.ash:16:1)
+    JumpIfFalse           CondTemp=13 Target=fresh_closure_result_not_requested_33   (tco_record_field_read_into_successor.ash:16:1)
+    CopyOutClosure        DestTemp=14 SrcTemp=8 RuntimeManaged=true Purpose=RcNormalization   (tco_record_field_read_into_successor.ash:16:1)
+    LoadMemOffset         Target=15 BasePtr=14 OffsetBytes=24   (tco_record_field_read_into_successor.ash:16:1)
+    LoadConstInt          Target=16 Value=0   (tco_record_field_read_into_successor.ash:16:1)
+    CmpIntEq              Target=17 Left=15 Right=16   (tco_record_field_read_into_successor.ash:16:1)
+    JumpIfFalse           CondTemp=17 Target=closure_copy_owns_captures_34   (tco_record_field_read_into_successor.ash:16:1)
+    LoadMemOffset         Target=18 BasePtr=14 OffsetBytes=16   (tco_record_field_read_into_successor.ash:16:1)
+    LoadConstInt          Target=19 Value=288230376151711743   (tco_record_field_read_into_successor.ash:16:1)
+    AndInt                Target=20 Left=18 Right=19   (tco_record_field_read_into_successor.ash:16:1)
+    CmpIntEq              Target=21 Left=20 Right=16   (tco_record_field_read_into_successor.ash:16:1)
+    JumpIfFalse           CondTemp=21 Target=closure_copy_shares_captures_35   (tco_record_field_read_into_successor.ash:16:1)
+    Jump                  Target=closure_copy_owns_captures_34   (tco_record_field_read_into_successor.ash:16:1)
+  closure_copy_shares_captures_35:
+    RcDrop                SourceTemp=14 TypeName=Function RuntimeManaged=true
+    Jump                  Target=fresh_closure_result_not_requested_33   (tco_record_field_read_into_successor.ash:16:1)
+  closure_copy_owns_captures_34:
+    RcDrop                SourceTemp=8 TypeName=Function RuntimeManaged=true
+    StoreLocal            Slot=3 Source=14   (tco_record_field_read_into_successor.ash:16:1)
+    LoadArgumentOwnership Target=22   (tco_record_field_read_into_successor.ash:16:1)
+    LoadConstInt          Target=23 Value=72057594037927928   (tco_record_field_read_into_successor.ash:16:1)
+    AndInt                Target=24 Left=22 Right=23   (tco_record_field_read_into_successor.ash:16:1)
+    LoadConstInt          Target=25 Value=4611686018427387904   (tco_record_field_read_into_successor.ash:16:1)
+    StoreMemOffset        BasePtr=24 OffsetBytes=0 Source=25   (tco_record_field_read_into_successor.ash:16:1)
+  fresh_closure_result_not_requested_33:
+    LoadLocal             Target=26 Slot=3   (tco_record_field_read_into_successor.ash:16:1)
+    LoadConstInt          Target=27 Value=0   (tco_record_field_read_into_successor.ash:16:1)
+    Return                Source=26   (tco_record_field_read_into_successor.ash:16:1)
 
-function lambda_10  [ClosureHelper from carry]
-  locals=26 temps=137
+function lambda_8  [ClosureHelper from carry]
+  locals=37 temps=186
     LoadEnv               Target=0 Index=0   (tco_record_field_read_into_successor.ash:21:1)
     StoreLocal            Slot=2 Source=0   (tco_record_field_read_into_successor.ash:21:1)
     LoadEnv               Target=1 Index=1   (tco_record_field_read_into_successor.ash:21:1)
     StoreLocal            Slot=3 Source=1   (tco_record_field_read_into_successor.ash:21:1)
     LoadLocal             Target=28 Slot=3   (tco_record_field_read_into_successor.ash:21:1)
     IsReferenceCounted    Target=29 SourceTemp=28
-    JumpIfFalse           CondTemp=29 Target=rc_representation_copy_27   (tco_record_field_read_into_successor.ash:21:1)
+    JumpIfFalse           CondTemp=29 Target=rc_representation_copy_46   (tco_record_field_read_into_successor.ash:21:1)
     RcDup                 Target=30 SourceTemp=28 RuntimeManaged=true
     StoreLocal            Slot=15 Source=30   (tco_record_field_read_into_successor.ash:21:1)
-    Jump                  Target=rc_representation_done_28   (tco_record_field_read_into_successor.ash:21:1)
-  rc_representation_copy_27:
-    LoadConstInt          Target=33 Value=0   (tco_record_field_read_into_successor.ash:21:1)
-    CallKnown             Target=34 FuncLabel=__rcnorm_3 EnvTemp=33 ArgTemp=28   (tco_record_field_read_into_successor.ash:21:1)
-    StoreLocal            Slot=15 Source=34   (tco_record_field_read_into_successor.ash:21:1)
-  rc_representation_done_28:
-    LoadLocal             Target=35 Slot=15   (tco_record_field_read_into_successor.ash:21:1)
-    StoreLocal            Slot=3 Source=35   (tco_record_field_read_into_successor.ash:21:1)
-    LoadConstInt          Target=36 Value=1   (tco_record_field_read_into_successor.ash:21:1)
-    StoreLocal            Slot=9 Source=36   (tco_record_field_read_into_successor.ash:21:1)
-    LoadLocal             Target=37 Slot=1   (tco_record_field_read_into_successor.ash:21:1)
-    LoadArgumentOwnership Target=38   (tco_record_field_read_into_successor.ash:21:1)
-    LoadConstInt          Target=39 Value=1   (tco_record_field_read_into_successor.ash:21:1)
-    AndInt                Target=40 Left=38 Right=39   (tco_record_field_read_into_successor.ash:21:1)
-    JumpIfFalse           CondTemp=40 Target=rc_arg_normalize_copy_29   (tco_record_field_read_into_successor.ash:21:1)
+    Jump                  Target=rc_representation_done_47   (tco_record_field_read_into_successor.ash:21:1)
+  rc_representation_copy_46:
+    CopyOutArena          DestTemp=33 SrcTemp=28 StaticSizeBytes=16 RuntimeManaged=true Purpose=RcNormalization
+    GetAdtField           Target=34 Ptr=28 FieldIndex=0 Tagless=true   (tco_record_field_read_into_successor.ash:21:1)
+    IsReferenceCounted    Target=35 SourceTemp=34
+    JumpIfFalse           CondTemp=35 Target=rc_representation_copy_48   (tco_record_field_read_into_successor.ash:21:1)
+    RcDup                 Target=36 SourceTemp=34 RuntimeManaged=true
+    StoreLocal            Slot=16 Source=36   (tco_record_field_read_into_successor.ash:21:1)
+    Jump                  Target=rc_representation_done_49   (tco_record_field_read_into_successor.ash:21:1)
+  rc_representation_copy_48:
+    CopyOutArena          DestTemp=37 SrcTemp=34 RuntimeManaged=true Purpose=RcNormalization
     StoreLocal            Slot=16 Source=37   (tco_record_field_read_into_successor.ash:21:1)
-    Jump                  Target=rc_arg_normalize_done_30   (tco_record_field_read_into_successor.ash:21:1)
-  rc_arg_normalize_copy_29:
-    IsReferenceCounted    Target=41 SourceTemp=37
-    JumpIfFalse           CondTemp=41 Target=rc_representation_copy_31   (tco_record_field_read_into_successor.ash:21:1)
-    RcDup                 Target=42 SourceTemp=37 RuntimeManaged=true
-    StoreLocal            Slot=17 Source=42   (tco_record_field_read_into_successor.ash:21:1)
-    Jump                  Target=rc_representation_done_32   (tco_record_field_read_into_successor.ash:21:1)
-  rc_representation_copy_31:
-    LoadConstInt          Target=45 Value=0   (tco_record_field_read_into_successor.ash:21:1)
-    CallKnown             Target=46 FuncLabel=__rcnorm_2 EnvTemp=45 ArgTemp=37   (tco_record_field_read_into_successor.ash:21:1)
-    StoreLocal            Slot=17 Source=46   (tco_record_field_read_into_successor.ash:21:1)
-  rc_representation_done_32:
-    LoadLocal             Target=47 Slot=17   (tco_record_field_read_into_successor.ash:21:1)
-    StoreLocal            Slot=16 Source=47   (tco_record_field_read_into_successor.ash:21:1)
-  rc_arg_normalize_done_30:
-    LoadLocal             Target=48 Slot=16   (tco_record_field_read_into_successor.ash:21:1)
-    StoreLocal            Slot=1 Source=48   (tco_record_field_read_into_successor.ash:21:1)
-    LoadConstInt          Target=49 Value=1   (tco_record_field_read_into_successor.ash:21:1)
-    StoreLocal            Slot=10 Source=49   (tco_record_field_read_into_successor.ash:21:1)
+  rc_representation_done_49:
+    LoadLocal             Target=38 Slot=16   (tco_record_field_read_into_successor.ash:21:1)
+    SetAdtField           Ptr=33 FieldIndex=0 Source=38 Tagless=true   (tco_record_field_read_into_successor.ash:21:1)
+    StoreLocal            Slot=15 Source=33   (tco_record_field_read_into_successor.ash:21:1)
+  rc_representation_done_47:
+    LoadLocal             Target=39 Slot=15   (tco_record_field_read_into_successor.ash:21:1)
+    StoreLocal            Slot=3 Source=39   (tco_record_field_read_into_successor.ash:21:1)
+    LoadConstInt          Target=40 Value=1   (tco_record_field_read_into_successor.ash:21:1)
+    StoreLocal            Slot=9 Source=40   (tco_record_field_read_into_successor.ash:21:1)
+    LoadLocal             Target=41 Slot=1   (tco_record_field_read_into_successor.ash:21:1)
+    LoadArgumentOwnership Target=42   (tco_record_field_read_into_successor.ash:21:1)
+    LoadConstInt          Target=43 Value=1   (tco_record_field_read_into_successor.ash:21:1)
+    AndInt                Target=44 Left=42 Right=43   (tco_record_field_read_into_successor.ash:21:1)
+    JumpIfFalse           CondTemp=44 Target=rc_arg_normalize_copy_50   (tco_record_field_read_into_successor.ash:21:1)
+    StoreLocal            Slot=17 Source=41   (tco_record_field_read_into_successor.ash:21:1)
+    Jump                  Target=rc_arg_normalize_done_51   (tco_record_field_read_into_successor.ash:21:1)
+  rc_arg_normalize_copy_50:
+    IsReferenceCounted    Target=45 SourceTemp=41
+    JumpIfFalse           CondTemp=45 Target=rc_representation_copy_52   (tco_record_field_read_into_successor.ash:21:1)
+    RcDup                 Target=46 SourceTemp=41 RuntimeManaged=true
+    StoreLocal            Slot=18 Source=46   (tco_record_field_read_into_successor.ash:21:1)
+    Jump                  Target=rc_representation_done_53   (tco_record_field_read_into_successor.ash:21:1)
+  rc_representation_copy_52:
+    CopyOutArena          DestTemp=49 SrcTemp=41 StaticSizeBytes=16 RuntimeManaged=true Purpose=RcNormalization
+    GetAdtField           Target=50 Ptr=41 FieldIndex=0 Tagless=true   (tco_record_field_read_into_successor.ash:21:1)
+    IsReferenceCounted    Target=51 SourceTemp=50
+    JumpIfFalse           CondTemp=51 Target=rc_representation_copy_54   (tco_record_field_read_into_successor.ash:21:1)
+    RcDup                 Target=52 SourceTemp=50 RuntimeManaged=true
+    StoreLocal            Slot=19 Source=52   (tco_record_field_read_into_successor.ash:21:1)
+    Jump                  Target=rc_representation_done_55   (tco_record_field_read_into_successor.ash:21:1)
+  rc_representation_copy_54:
+    CopyOutArena          DestTemp=54 SrcTemp=50 StaticSizeBytes=16 RuntimeManaged=true Purpose=RcNormalization
+    GetAdtField           Target=55 Ptr=50 FieldIndex=0 Tagless=true   (tco_record_field_read_into_successor.ash:21:1)
+    IsReferenceCounted    Target=56 SourceTemp=55
+    JumpIfFalse           CondTemp=56 Target=rc_representation_copy_56   (tco_record_field_read_into_successor.ash:21:1)
+    RcDup                 Target=57 SourceTemp=55 RuntimeManaged=true
+    StoreLocal            Slot=20 Source=57   (tco_record_field_read_into_successor.ash:21:1)
+    Jump                  Target=rc_representation_done_57   (tco_record_field_read_into_successor.ash:21:1)
+  rc_representation_copy_56:
+    CopyOutArena          DestTemp=58 SrcTemp=55 RuntimeManaged=true Purpose=RcNormalization
+    StoreLocal            Slot=20 Source=58   (tco_record_field_read_into_successor.ash:21:1)
+  rc_representation_done_57:
+    LoadLocal             Target=59 Slot=20   (tco_record_field_read_into_successor.ash:21:1)
+    SetAdtField           Ptr=54 FieldIndex=0 Source=59 Tagless=true   (tco_record_field_read_into_successor.ash:21:1)
+    StoreLocal            Slot=19 Source=54   (tco_record_field_read_into_successor.ash:21:1)
+  rc_representation_done_55:
+    LoadLocal             Target=60 Slot=19   (tco_record_field_read_into_successor.ash:21:1)
+    SetAdtField           Ptr=49 FieldIndex=0 Source=60 Tagless=true   (tco_record_field_read_into_successor.ash:21:1)
+    GetAdtField           Target=61 Ptr=41 FieldIndex=1 Tagless=true   (tco_record_field_read_into_successor.ash:21:1)
+    IsReferenceCounted    Target=62 SourceTemp=61
+    JumpIfFalse           CondTemp=62 Target=rc_representation_copy_58   (tco_record_field_read_into_successor.ash:21:1)
+    RcDup                 Target=63 SourceTemp=61 RuntimeManaged=true
+    StoreLocal            Slot=21 Source=63   (tco_record_field_read_into_successor.ash:21:1)
+    Jump                  Target=rc_representation_done_59   (tco_record_field_read_into_successor.ash:21:1)
+  rc_representation_copy_58:
+    CopyOutArena          DestTemp=65 SrcTemp=61 StaticSizeBytes=16 RuntimeManaged=true Purpose=RcNormalization
+    GetAdtField           Target=66 Ptr=61 FieldIndex=0 Tagless=true   (tco_record_field_read_into_successor.ash:21:1)
+    IsReferenceCounted    Target=67 SourceTemp=66
+    JumpIfFalse           CondTemp=67 Target=rc_representation_copy_60   (tco_record_field_read_into_successor.ash:21:1)
+    RcDup                 Target=68 SourceTemp=66 RuntimeManaged=true
+    StoreLocal            Slot=22 Source=68   (tco_record_field_read_into_successor.ash:21:1)
+    Jump                  Target=rc_representation_done_61   (tco_record_field_read_into_successor.ash:21:1)
+  rc_representation_copy_60:
+    CopyOutArena          DestTemp=69 SrcTemp=66 RuntimeManaged=true Purpose=RcNormalization
+    StoreLocal            Slot=22 Source=69   (tco_record_field_read_into_successor.ash:21:1)
+  rc_representation_done_61:
+    LoadLocal             Target=70 Slot=22   (tco_record_field_read_into_successor.ash:21:1)
+    SetAdtField           Ptr=65 FieldIndex=0 Source=70 Tagless=true   (tco_record_field_read_into_successor.ash:21:1)
+    StoreLocal            Slot=21 Source=65   (tco_record_field_read_into_successor.ash:21:1)
+  rc_representation_done_59:
+    LoadLocal             Target=71 Slot=21   (tco_record_field_read_into_successor.ash:21:1)
+    SetAdtField           Ptr=49 FieldIndex=1 Source=71 Tagless=true   (tco_record_field_read_into_successor.ash:21:1)
+    StoreLocal            Slot=18 Source=49   (tco_record_field_read_into_successor.ash:21:1)
+  rc_representation_done_53:
+    LoadLocal             Target=72 Slot=18   (tco_record_field_read_into_successor.ash:21:1)
+    StoreLocal            Slot=17 Source=72   (tco_record_field_read_into_successor.ash:21:1)
+  rc_arg_normalize_done_51:
+    LoadLocal             Target=73 Slot=17   (tco_record_field_read_into_successor.ash:21:1)
+    StoreLocal            Slot=1 Source=73   (tco_record_field_read_into_successor.ash:21:1)
+    LoadConstInt          Target=74 Value=1   (tco_record_field_read_into_successor.ash:21:1)
+    StoreLocal            Slot=10 Source=74   (tco_record_field_read_into_successor.ash:21:1)
     SaveArenaState        CursorLocalSlot=4 EndLocalSlot=5
     LoadConstInt          Target=2 Value=0   (tco_record_field_read_into_successor.ash:21:1)
     StoreLocal            Slot=6 Source=2   (tco_record_field_read_into_successor.ash:21:1)
     StoreLocal            Slot=7 Source=2   (tco_record_field_read_into_successor.ash:21:1)
     StoreLocal            Slot=8 Source=2   (tco_record_field_read_into_successor.ash:21:1)
-  lambda_10_body:
+  lambda_8_body:
     SaveArenaState        CursorLocalSlot=11 EndLocalSlot=12
     SaveStackPointer      Slot=13   (tco_record_field_read_into_successor.ash:21:1)
     LoadLocal             Target=3 Slot=2   (tco_record_field_read_into_successor.ash:22:8)
     LoadConstInt          Target=4 Value=0   (tco_record_field_read_into_successor.ash:22:13)
     CmpIntEq              Target=5 Left=3 Right=4   (tco_record_field_read_into_successor.ash:22:8)
-    JumpIfFalse           CondTemp=5 Target=else_25   (tco_record_field_read_into_successor.ash:22:5)
+    JumpIfFalse           CondTemp=5 Target=else_44   (tco_record_field_read_into_successor.ash:22:5)
     LoadLocal             Target=6 Slot=1   (tco_record_field_read_into_successor.ash:23:10)
     StoreLocal            Slot=14 Source=6   (tco_record_field_read_into_successor.ash:22:5)
-    Jump                  Target=endif_26   (tco_record_field_read_into_successor.ash:22:5)
-  else_25:
+    Jump                  Target=endif_45   (tco_record_field_read_into_successor.ash:22:5)
+  else_44:
     LoadLocal             Target=7 Slot=2   (tco_record_field_read_into_successor.ash:24:16)
     LoadConstInt          Target=8 Value=1   (tco_record_field_read_into_successor.ash:24:20)
     SubInt                Target=9 Left=7 Right=8   (tco_record_field_read_into_successor.ash:24:16)
@@ -427,216 +555,344 @@ function lambda_10  [ClosureHelper from carry]
     StoreLocal            Slot=2 Source=9   (tco_record_field_read_into_successor.ash:24:10)
     StoreLocal            Slot=3 Source=16   (tco_record_field_read_into_successor.ash:24:10)
     StoreLocal            Slot=1 Source=22   (tco_record_field_read_into_successor.ash:24:10)
-    IsReferenceCounted    Target=90 SourceTemp=16
-    JumpIfFalse           CondTemp=90 Target=rc_representation_copy_54
-    RcDup                 Target=91 SourceTemp=16 RuntimeManaged=true
-    StoreLocal            Slot=21 Source=91
-    Jump                  Target=rc_representation_done_55
-  rc_representation_copy_54:
-    CopyOutArena          DestTemp=94 SrcTemp=16 StaticSizeBytes=16 RuntimeManaged=true Purpose=RcNormalization
-    GetAdtField           Target=95 Ptr=16 FieldIndex=0 Tagless=true
-    IsReferenceCounted    Target=96 SourceTemp=95
-    JumpIfFalse           CondTemp=96 Target=rc_representation_copy_56
-    RcDup                 Target=97 SourceTemp=95 RuntimeManaged=true
-    StoreLocal            Slot=22 Source=97
-    Jump                  Target=rc_representation_done_57
-  rc_representation_copy_56:
-    CopyOutArena          DestTemp=98 SrcTemp=95 RuntimeManaged=true Purpose=RcNormalization
-    StoreLocal            Slot=22 Source=98
-  rc_representation_done_57:
-    LoadLocal             Target=99 Slot=22
-    SetAdtField           Ptr=94 FieldIndex=0 Source=99 Tagless=true
-    IsReferenceCounted    Target=100 SourceTemp=95
-    JumpIfFalse           CondTemp=100 Target=rc_source_child_in_arena_58
-    RcDrop                SourceTemp=95 TypeName=String RuntimeManaged=true
-  rc_source_child_in_arena_58:
-    StoreLocal            Slot=21 Source=94
-  rc_representation_done_55:
-    LoadLocal             Target=101 Slot=21
-    IsReferenceCounted    Target=102 SourceTemp=22
-    JumpIfFalse           CondTemp=102 Target=rc_representation_copy_59
-    RcDup                 Target=103 SourceTemp=22 RuntimeManaged=true
-    StoreLocal            Slot=23 Source=103
-    Jump                  Target=rc_representation_done_60
-  rc_representation_copy_59:
-    CopyOutArena          DestTemp=106 SrcTemp=22 StaticSizeBytes=16 RuntimeManaged=true Purpose=RcNormalization
-    GetAdtField           Target=107 Ptr=22 FieldIndex=0 Tagless=true
-    IsReferenceCounted    Target=108 SourceTemp=107
-    JumpIfFalse           CondTemp=108 Target=rc_representation_copy_61
-    RcDup                 Target=109 SourceTemp=107 RuntimeManaged=true
-    StoreLocal            Slot=24 Source=109
-    Jump                  Target=rc_representation_done_62
-  rc_representation_copy_61:
-    LoadConstInt          Target=111 Value=0
-    CallKnown             Target=112 FuncLabel=__rcnorm_3 EnvTemp=111 ArgTemp=107
-    StoreLocal            Slot=24 Source=112
-  rc_representation_done_62:
-    LoadLocal             Target=113 Slot=24
-    SetAdtField           Ptr=106 FieldIndex=0 Source=113 Tagless=true
-    GetAdtField           Target=114 Ptr=22 FieldIndex=1 Tagless=true
-    IsReferenceCounted    Target=115 SourceTemp=114
-    JumpIfFalse           CondTemp=115 Target=rc_representation_copy_63
-    RcDup                 Target=116 SourceTemp=114 RuntimeManaged=true
-    StoreLocal            Slot=25 Source=116
-    Jump                  Target=rc_representation_done_64
-  rc_representation_copy_63:
-    LoadConstInt          Target=118 Value=0
-    CallKnown             Target=119 FuncLabel=__rcnorm_3 EnvTemp=118 ArgTemp=114
-    StoreLocal            Slot=25 Source=119
-  rc_representation_done_64:
-    LoadLocal             Target=120 Slot=25
-    SetAdtField           Ptr=106 FieldIndex=1 Source=120 Tagless=true
-    IsReferenceCounted    Target=121 SourceTemp=107
-    JumpIfFalse           CondTemp=121 Target=rc_source_child_in_arena_65
-    LoadConstInt          Target=122 Value=0
-    CallKnown             Target=123 FuncLabel=__rcdrop_record_5 EnvTemp=122 ArgTemp=107
-  rc_source_child_in_arena_65:
-    IsReferenceCounted    Target=124 SourceTemp=114
-    JumpIfFalse           CondTemp=124 Target=rc_source_child_in_arena_66
-    LoadConstInt          Target=125 Value=0
-    CallKnown             Target=126 FuncLabel=__rcdrop_record_5 EnvTemp=125 ArgTemp=114
-  rc_source_child_in_arena_66:
-    StoreLocal            Slot=23 Source=106
-  rc_representation_done_60:
-    LoadLocal             Target=127 Slot=23
-    LoadLocal             Target=128 Slot=9
-    JumpIfFalse           CondTemp=128 Target=rc_tco_drop_inactive_67
-    LoadConstInt          Target=129 Value=0
-    CallKnown             Target=130 FuncLabel=__rcdrop_record_5 EnvTemp=129 ArgTemp=24
-  rc_tco_drop_inactive_67:
-    LoadLocal             Target=131 Slot=10
-    JumpIfFalse           CondTemp=131 Target=rc_tco_drop_inactive_68
-    LoadConstInt          Target=132 Value=0
-    CallKnown             Target=133 FuncLabel=__rcdrop_record_4 EnvTemp=132 ArgTemp=25
-  rc_tco_drop_inactive_68:
-    RestoreArenaState     CursorLocalSlot=4 EndLocalSlot=5 PreRestoreEndSlot=20
-    LoadConstInt          Target=134 Value=0
-    StoreLocal            Slot=7 Source=134
-    StoreLocal            Slot=8 Source=134
-    StoreLocal            Slot=3 Source=101
-    LoadConstInt          Target=135 Value=1
-    StoreLocal            Slot=9 Source=135
-    StoreLocal            Slot=1 Source=127
-    LoadConstInt          Target=136 Value=1
-    StoreLocal            Slot=10 Source=136
-    ReclaimArenaChunks    SavedEndSlot=5 PreRestoreEndSlot=20
+    IsReferenceCounted    Target=136 SourceTemp=16
+    JumpIfFalse           CondTemp=136 Target=rc_representation_copy_134
+    RcDup                 Target=137 SourceTemp=16 RuntimeManaged=true
+    StoreLocal            Slot=30 Source=137
+    Jump                  Target=rc_representation_done_135
+  rc_representation_copy_134:
+    CopyOutArena          DestTemp=140 SrcTemp=16 StaticSizeBytes=16 RuntimeManaged=true Purpose=RcNormalization
+    GetAdtField           Target=141 Ptr=16 FieldIndex=0 Tagless=true
+    IsReferenceCounted    Target=142 SourceTemp=141
+    JumpIfFalse           CondTemp=142 Target=rc_representation_copy_136
+    RcDup                 Target=143 SourceTemp=141 RuntimeManaged=true
+    StoreLocal            Slot=31 Source=143
+    Jump                  Target=rc_representation_done_137
+  rc_representation_copy_136:
+    CopyOutArena          DestTemp=144 SrcTemp=141 RuntimeManaged=true Purpose=RcNormalization
+    StoreLocal            Slot=31 Source=144
+  rc_representation_done_137:
+    LoadLocal             Target=145 Slot=31
+    SetAdtField           Ptr=140 FieldIndex=0 Source=145 Tagless=true
+    StoreLocal            Slot=30 Source=140
+  rc_representation_done_135:
+    LoadLocal             Target=146 Slot=30
+    IsReferenceCounted    Target=147 SourceTemp=22
+    JumpIfFalse           CondTemp=147 Target=rc_representation_copy_138
+    RcDup                 Target=148 SourceTemp=22 RuntimeManaged=true
+    StoreLocal            Slot=32 Source=148
+    Jump                  Target=rc_representation_done_139
+  rc_representation_copy_138:
+    CopyOutArena          DestTemp=151 SrcTemp=22 StaticSizeBytes=16 RuntimeManaged=true Purpose=RcNormalization
+    GetAdtField           Target=152 Ptr=22 FieldIndex=0 Tagless=true
+    IsReferenceCounted    Target=153 SourceTemp=152
+    JumpIfFalse           CondTemp=153 Target=rc_representation_copy_140
+    RcDup                 Target=154 SourceTemp=152 RuntimeManaged=true
+    StoreLocal            Slot=33 Source=154
+    Jump                  Target=rc_representation_done_141
+  rc_representation_copy_140:
+    CopyOutArena          DestTemp=156 SrcTemp=152 StaticSizeBytes=16 RuntimeManaged=true Purpose=RcNormalization
+    GetAdtField           Target=157 Ptr=152 FieldIndex=0 Tagless=true
+    IsReferenceCounted    Target=158 SourceTemp=157
+    JumpIfFalse           CondTemp=158 Target=rc_representation_copy_142
+    RcDup                 Target=159 SourceTemp=157 RuntimeManaged=true
+    StoreLocal            Slot=34 Source=159
+    Jump                  Target=rc_representation_done_143
+  rc_representation_copy_142:
+    CopyOutArena          DestTemp=160 SrcTemp=157 RuntimeManaged=true Purpose=RcNormalization
+    StoreLocal            Slot=34 Source=160
+  rc_representation_done_143:
+    LoadLocal             Target=161 Slot=34
+    SetAdtField           Ptr=156 FieldIndex=0 Source=161 Tagless=true
+    CmpIntNe              Target=162 Left=152 Right=16
+    JumpIfFalse           CondTemp=162 Target=rc_source_cell_shared_144
+  rc_source_cell_shared_144:
+    StoreLocal            Slot=33 Source=156
+  rc_representation_done_141:
+    LoadLocal             Target=163 Slot=33
+    SetAdtField           Ptr=151 FieldIndex=0 Source=163 Tagless=true
+    GetAdtField           Target=164 Ptr=22 FieldIndex=1 Tagless=true
+    IsReferenceCounted    Target=165 SourceTemp=164
+    JumpIfFalse           CondTemp=165 Target=rc_representation_copy_145
+    RcDup                 Target=166 SourceTemp=164 RuntimeManaged=true
+    StoreLocal            Slot=35 Source=166
+    Jump                  Target=rc_representation_done_146
+  rc_representation_copy_145:
+    CopyOutArena          DestTemp=168 SrcTemp=164 StaticSizeBytes=16 RuntimeManaged=true Purpose=RcNormalization
+    GetAdtField           Target=169 Ptr=164 FieldIndex=0 Tagless=true
+    IsReferenceCounted    Target=170 SourceTemp=169
+    JumpIfFalse           CondTemp=170 Target=rc_representation_copy_147
+    RcDup                 Target=171 SourceTemp=169 RuntimeManaged=true
+    StoreLocal            Slot=36 Source=171
+    Jump                  Target=rc_representation_done_148
+  rc_representation_copy_147:
+    CopyOutArena          DestTemp=172 SrcTemp=169 RuntimeManaged=true Purpose=RcNormalization
+    StoreLocal            Slot=36 Source=172
+  rc_representation_done_148:
+    LoadLocal             Target=173 Slot=36
+    SetAdtField           Ptr=168 FieldIndex=0 Source=173 Tagless=true
+    CmpIntNe              Target=174 Left=164 Right=16
+    JumpIfFalse           CondTemp=174 Target=rc_source_cell_shared_149
+  rc_source_cell_shared_149:
+    StoreLocal            Slot=35 Source=168
+  rc_representation_done_146:
+    LoadLocal             Target=175 Slot=35
+    SetAdtField           Ptr=151 FieldIndex=1 Source=175 Tagless=true
+    StoreLocal            Slot=32 Source=151
+  rc_representation_done_139:
+    LoadLocal             Target=176 Slot=32
+    LoadLocal             Target=177 Slot=9
+    JumpIfFalse           CondTemp=177 Target=rc_tco_drop_inactive_150
+    LoadConstInt          Target=178 Value=0
+    CallKnown             Target=179 FuncLabel=__rcdrop_record_3 EnvTemp=178 ArgTemp=24
+  rc_tco_drop_inactive_150:
+    LoadLocal             Target=180 Slot=10
+    JumpIfFalse           CondTemp=180 Target=rc_tco_drop_inactive_151
+    LoadConstInt          Target=181 Value=0
+    CallKnown             Target=182 FuncLabel=__rcdrop_record_2 EnvTemp=181 ArgTemp=25
+  rc_tco_drop_inactive_151:
+    RestoreArenaState     CursorLocalSlot=4 EndLocalSlot=5 PreRestoreEndSlot=29
+    LoadConstInt          Target=183 Value=0
+    StoreLocal            Slot=7 Source=183
+    StoreLocal            Slot=8 Source=183
+    StoreLocal            Slot=3 Source=146
+    LoadConstInt          Target=184 Value=1
+    StoreLocal            Slot=9 Source=184
+    StoreLocal            Slot=1 Source=176
+    LoadConstInt          Target=185 Value=1
+    StoreLocal            Slot=10 Source=185
+    ReclaimArenaChunks    SavedEndSlot=5 PreRestoreEndSlot=29
     RestoreStackPointer   Slot=13   (tco_record_field_read_into_successor.ash:24:10)
-    Jump                  Target=lambda_10_body   (tco_record_field_read_into_successor.ash:24:10)
+    Jump                  Target=lambda_8_body   (tco_record_field_read_into_successor.ash:24:10)
     LoadConstInt          Target=26 Value=0   (tco_record_field_read_into_successor.ash:24:10)
     StoreLocal            Slot=14 Source=26   (tco_record_field_read_into_successor.ash:22:5)
-  endif_26:
+  endif_45:
     LoadLocal             Target=27 Slot=14   (tco_record_field_read_into_successor.ash:22:5)
-    IsReferenceCounted    Target=50 SourceTemp=27
-    JumpIfFalse           CondTemp=50 Target=rc_representation_copy_33   (tco_record_field_read_into_successor.ash:21:1)
-    RcDup                 Target=51 SourceTemp=27 RuntimeManaged=true
-    StoreLocal            Slot=18 Source=51   (tco_record_field_read_into_successor.ash:21:1)
-    Jump                  Target=rc_representation_done_34   (tco_record_field_read_into_successor.ash:21:1)
-  rc_representation_copy_33:
-    LoadConstInt          Target=53 Value=0   (tco_record_field_read_into_successor.ash:21:1)
-    CallKnown             Target=54 FuncLabel=__rcnorm_2 EnvTemp=53 ArgTemp=27   (tco_record_field_read_into_successor.ash:21:1)
-    StoreLocal            Slot=18 Source=54   (tco_record_field_read_into_successor.ash:21:1)
-  rc_representation_done_34:
-    LoadLocal             Target=55 Slot=18   (tco_record_field_read_into_successor.ash:21:1)
-    LoadArgumentOwnership Target=56   (tco_record_field_read_into_successor.ash:21:1)
-    LoadConstInt          Target=57 Value=2   (tco_record_field_read_into_successor.ash:21:1)
-    ShrInt                Target=58 Left=56 Right=57   (tco_record_field_read_into_successor.ash:21:1)
-    LoadConstInt          Target=59 Value=1   (tco_record_field_read_into_successor.ash:21:1)
-    AndInt                Target=60 Left=58 Right=59   (tco_record_field_read_into_successor.ash:21:1)
-    JumpIfFalse           CondTemp=60 Target=independent_result_not_requested_35   (tco_record_field_read_into_successor.ash:21:1)
-    LoadArgumentOwnership Target=61   (tco_record_field_read_into_successor.ash:21:1)
-    LoadConstInt          Target=62 Value=-8   (tco_record_field_read_into_successor.ash:21:1)
-    AndInt                Target=63 Left=61 Right=62   (tco_record_field_read_into_successor.ash:21:1)
-    LoadConstInt          Target=64 Value=2305843009213693952   (tco_record_field_read_into_successor.ash:21:1)
-    StoreMemOffset        BasePtr=63 OffsetBytes=0 Source=64   (tco_record_field_read_into_successor.ash:21:1)
-  independent_result_not_requested_35:
-    LoadLocal             Target=65 Slot=3   (tco_record_field_read_into_successor.ash:21:1)
-    LoadLocal             Target=66 Slot=9   (tco_record_field_read_into_successor.ash:21:1)
-    JumpIfFalse           CondTemp=66 Target=rc_tco_exit_drop_inactive_36   (tco_record_field_read_into_successor.ash:21:1)
-    LoadConstInt          Target=67 Value=0   (tco_record_field_read_into_successor.ash:21:1)
-    CallKnown             Target=68 FuncLabel=__rcdrop_record_5 EnvTemp=67 ArgTemp=65   (tco_record_field_read_into_successor.ash:21:1)
-  rc_tco_exit_drop_inactive_36:
-    LoadLocal             Target=69 Slot=1   (tco_record_field_read_into_successor.ash:21:1)
-    LoadLocal             Target=70 Slot=10   (tco_record_field_read_into_successor.ash:21:1)
-    JumpIfFalse           CondTemp=70 Target=rc_tco_exit_drop_inactive_37   (tco_record_field_read_into_successor.ash:21:1)
-    LoadConstInt          Target=71 Value=0   (tco_record_field_read_into_successor.ash:21:1)
-    CallKnown             Target=72 FuncLabel=__rcdrop_record_4 EnvTemp=71 ArgTemp=69   (tco_record_field_read_into_successor.ash:21:1)
-  rc_tco_exit_drop_inactive_37:
-    LoadArgumentOwnership Target=73   (tco_record_field_read_into_successor.ash:21:1)
-    LoadConstInt          Target=74 Value=1   (tco_record_field_read_into_successor.ash:21:1)
-    ShrInt                Target=75 Left=73 Right=74   (tco_record_field_read_into_successor.ash:21:1)
-    AndInt                Target=76 Left=75 Right=74   (tco_record_field_read_into_successor.ash:21:1)
-    JumpIfFalse           CondTemp=76 Target=rc_result_owned_38   (tco_record_field_read_into_successor.ash:21:1)
-    Alloc                 Target=77 SizeBytes=8   (tco_record_field_read_into_successor.ash:21:1)
-    MakeClosure           Target=78 FuncLabel=__deepcopy_6 EnvPtrTemp=77 EnvSizeBytes=8   (tco_record_field_read_into_successor.ash:21:1)
-    StoreMemOffset        BasePtr=77 OffsetBytes=0 Source=78   (tco_record_field_read_into_successor.ash:21:1)
-    CallClosure           Target=79 ClosureTemp=78 ArgTemp=55   (tco_record_field_read_into_successor.ash:21:1)
-    LoadConstInt          Target=80 Value=0   (tco_record_field_read_into_successor.ash:21:1)
-    CallKnown             Target=81 FuncLabel=__rcdrop_record_4 EnvTemp=80 ArgTemp=55   (tco_record_field_read_into_successor.ash:21:1)
-    StoreLocal            Slot=19 Source=79   (tco_record_field_read_into_successor.ash:21:1)
-    Jump                  Target=rc_result_done_39   (tco_record_field_read_into_successor.ash:21:1)
-  rc_result_owned_38:
-    StoreLocal            Slot=19 Source=55   (tco_record_field_read_into_successor.ash:21:1)
-  rc_result_done_39:
-    LoadLocal             Target=82 Slot=19   (tco_record_field_read_into_successor.ash:21:1)
-    LoadEnv               Target=83 Index=2   (tco_record_field_read_into_successor.ash:21:1)
-    JumpIfFalse           CondTemp=83 Target=adoption_record_not_taken_over_40   (tco_record_field_read_into_successor.ash:21:1)
-    LoadEnv               Target=84 Index=1   (tco_record_field_read_into_successor.ash:21:1)
-    LoadConstInt          Target=85 Value=0   (tco_record_field_read_into_successor.ash:21:1)
-    CmpIntNe              Target=86 Left=84 Right=85   (tco_record_field_read_into_successor.ash:21:1)
-    JumpIfFalse           CondTemp=86 Target=adoption_record_not_taken_over_40   (tco_record_field_read_into_successor.ash:21:1)
-    IsReferenceCounted    Target=87 SourceTemp=84
-    JumpIfFalse           CondTemp=87 Target=adoption_record_not_taken_over_40   (tco_record_field_read_into_successor.ash:21:1)
-    LoadConstInt          Target=88 Value=0   (tco_record_field_read_into_successor.ash:21:1)
-    CallKnown             Target=89 FuncLabel=__rcdrop_record_5 EnvTemp=88 ArgTemp=84   (tco_record_field_read_into_successor.ash:21:1)
-  adoption_record_not_taken_over_40:
-    Return                Source=82   (tco_record_field_read_into_successor.ash:21:1)
+    IsReferenceCounted    Target=75 SourceTemp=27
+    JumpIfFalse           CondTemp=75 Target=rc_representation_copy_62   (tco_record_field_read_into_successor.ash:21:1)
+    RcDup                 Target=76 SourceTemp=27 RuntimeManaged=true
+    StoreLocal            Slot=23 Source=76   (tco_record_field_read_into_successor.ash:21:1)
+    Jump                  Target=rc_representation_done_63   (tco_record_field_read_into_successor.ash:21:1)
+  rc_representation_copy_62:
+    CopyOutArena          DestTemp=78 SrcTemp=27 StaticSizeBytes=16 RuntimeManaged=true Purpose=RcNormalization
+    GetAdtField           Target=79 Ptr=27 FieldIndex=0 Tagless=true   (tco_record_field_read_into_successor.ash:21:1)
+    IsReferenceCounted    Target=80 SourceTemp=79
+    JumpIfFalse           CondTemp=80 Target=rc_representation_copy_64   (tco_record_field_read_into_successor.ash:21:1)
+    RcDup                 Target=81 SourceTemp=79 RuntimeManaged=true
+    StoreLocal            Slot=24 Source=81   (tco_record_field_read_into_successor.ash:21:1)
+    Jump                  Target=rc_representation_done_65   (tco_record_field_read_into_successor.ash:21:1)
+  rc_representation_copy_64:
+    CopyOutArena          DestTemp=83 SrcTemp=79 StaticSizeBytes=16 RuntimeManaged=true Purpose=RcNormalization
+    GetAdtField           Target=84 Ptr=79 FieldIndex=0 Tagless=true   (tco_record_field_read_into_successor.ash:21:1)
+    IsReferenceCounted    Target=85 SourceTemp=84
+    JumpIfFalse           CondTemp=85 Target=rc_representation_copy_66   (tco_record_field_read_into_successor.ash:21:1)
+    RcDup                 Target=86 SourceTemp=84 RuntimeManaged=true
+    StoreLocal            Slot=25 Source=86   (tco_record_field_read_into_successor.ash:21:1)
+    Jump                  Target=rc_representation_done_67   (tco_record_field_read_into_successor.ash:21:1)
+  rc_representation_copy_66:
+    CopyOutArena          DestTemp=87 SrcTemp=84 RuntimeManaged=true Purpose=RcNormalization
+    StoreLocal            Slot=25 Source=87   (tco_record_field_read_into_successor.ash:21:1)
+  rc_representation_done_67:
+    LoadLocal             Target=88 Slot=25   (tco_record_field_read_into_successor.ash:21:1)
+    SetAdtField           Ptr=83 FieldIndex=0 Source=88 Tagless=true   (tco_record_field_read_into_successor.ash:21:1)
+    StoreLocal            Slot=24 Source=83   (tco_record_field_read_into_successor.ash:21:1)
+  rc_representation_done_65:
+    LoadLocal             Target=89 Slot=24   (tco_record_field_read_into_successor.ash:21:1)
+    SetAdtField           Ptr=78 FieldIndex=0 Source=89 Tagless=true   (tco_record_field_read_into_successor.ash:21:1)
+    GetAdtField           Target=90 Ptr=27 FieldIndex=1 Tagless=true   (tco_record_field_read_into_successor.ash:21:1)
+    IsReferenceCounted    Target=91 SourceTemp=90
+    JumpIfFalse           CondTemp=91 Target=rc_representation_copy_68   (tco_record_field_read_into_successor.ash:21:1)
+    RcDup                 Target=92 SourceTemp=90 RuntimeManaged=true
+    StoreLocal            Slot=26 Source=92   (tco_record_field_read_into_successor.ash:21:1)
+    Jump                  Target=rc_representation_done_69   (tco_record_field_read_into_successor.ash:21:1)
+  rc_representation_copy_68:
+    CopyOutArena          DestTemp=94 SrcTemp=90 StaticSizeBytes=16 RuntimeManaged=true Purpose=RcNormalization
+    GetAdtField           Target=95 Ptr=90 FieldIndex=0 Tagless=true   (tco_record_field_read_into_successor.ash:21:1)
+    IsReferenceCounted    Target=96 SourceTemp=95
+    JumpIfFalse           CondTemp=96 Target=rc_representation_copy_70   (tco_record_field_read_into_successor.ash:21:1)
+    RcDup                 Target=97 SourceTemp=95 RuntimeManaged=true
+    StoreLocal            Slot=27 Source=97   (tco_record_field_read_into_successor.ash:21:1)
+    Jump                  Target=rc_representation_done_71   (tco_record_field_read_into_successor.ash:21:1)
+  rc_representation_copy_70:
+    CopyOutArena          DestTemp=98 SrcTemp=95 RuntimeManaged=true Purpose=RcNormalization
+    StoreLocal            Slot=27 Source=98   (tco_record_field_read_into_successor.ash:21:1)
+  rc_representation_done_71:
+    LoadLocal             Target=99 Slot=27   (tco_record_field_read_into_successor.ash:21:1)
+    SetAdtField           Ptr=94 FieldIndex=0 Source=99 Tagless=true   (tco_record_field_read_into_successor.ash:21:1)
+    StoreLocal            Slot=26 Source=94   (tco_record_field_read_into_successor.ash:21:1)
+  rc_representation_done_69:
+    LoadLocal             Target=100 Slot=26   (tco_record_field_read_into_successor.ash:21:1)
+    SetAdtField           Ptr=78 FieldIndex=1 Source=100 Tagless=true   (tco_record_field_read_into_successor.ash:21:1)
+    StoreLocal            Slot=23 Source=78   (tco_record_field_read_into_successor.ash:21:1)
+  rc_representation_done_63:
+    LoadLocal             Target=101 Slot=23   (tco_record_field_read_into_successor.ash:21:1)
+    LoadArgumentOwnership Target=102   (tco_record_field_read_into_successor.ash:21:1)
+    LoadConstInt          Target=103 Value=2   (tco_record_field_read_into_successor.ash:21:1)
+    ShrInt                Target=104 Left=102 Right=103   (tco_record_field_read_into_successor.ash:21:1)
+    LoadConstInt          Target=105 Value=1   (tco_record_field_read_into_successor.ash:21:1)
+    AndInt                Target=106 Left=104 Right=105   (tco_record_field_read_into_successor.ash:21:1)
+    JumpIfFalse           CondTemp=106 Target=independent_result_not_requested_72   (tco_record_field_read_into_successor.ash:21:1)
+    LoadArgumentOwnership Target=107   (tco_record_field_read_into_successor.ash:21:1)
+    LoadConstInt          Target=108 Value=72057594037927928   (tco_record_field_read_into_successor.ash:21:1)
+    AndInt                Target=109 Left=107 Right=108   (tco_record_field_read_into_successor.ash:21:1)
+    LoadConstInt          Target=110 Value=2305843009213693952   (tco_record_field_read_into_successor.ash:21:1)
+    StoreMemOffset        BasePtr=109 OffsetBytes=0 Source=110   (tco_record_field_read_into_successor.ash:21:1)
+  independent_result_not_requested_72:
+    LoadLocal             Target=111 Slot=3   (tco_record_field_read_into_successor.ash:21:1)
+    LoadLocal             Target=112 Slot=9   (tco_record_field_read_into_successor.ash:21:1)
+    JumpIfFalse           CondTemp=112 Target=rc_tco_exit_drop_inactive_73   (tco_record_field_read_into_successor.ash:21:1)
+    LoadConstInt          Target=113 Value=0   (tco_record_field_read_into_successor.ash:21:1)
+    CallKnown             Target=114 FuncLabel=__rcdrop_record_3 EnvTemp=113 ArgTemp=111   (tco_record_field_read_into_successor.ash:21:1)
+  rc_tco_exit_drop_inactive_73:
+    LoadLocal             Target=115 Slot=1   (tco_record_field_read_into_successor.ash:21:1)
+    LoadLocal             Target=116 Slot=10   (tco_record_field_read_into_successor.ash:21:1)
+    JumpIfFalse           CondTemp=116 Target=rc_tco_exit_drop_inactive_74   (tco_record_field_read_into_successor.ash:21:1)
+    LoadConstInt          Target=117 Value=0   (tco_record_field_read_into_successor.ash:21:1)
+    CallKnown             Target=118 FuncLabel=__rcdrop_record_2 EnvTemp=117 ArgTemp=115   (tco_record_field_read_into_successor.ash:21:1)
+  rc_tco_exit_drop_inactive_74:
+    LoadArgumentOwnership Target=119   (tco_record_field_read_into_successor.ash:21:1)
+    LoadConstInt          Target=120 Value=1   (tco_record_field_read_into_successor.ash:21:1)
+    ShrInt                Target=121 Left=119 Right=120   (tco_record_field_read_into_successor.ash:21:1)
+    AndInt                Target=122 Left=121 Right=120   (tco_record_field_read_into_successor.ash:21:1)
+    JumpIfFalse           CondTemp=122 Target=rc_result_owned_75   (tco_record_field_read_into_successor.ash:21:1)
+    Alloc                 Target=123 SizeBytes=8   (tco_record_field_read_into_successor.ash:21:1)
+    MakeClosure           Target=124 FuncLabel=__deepcopy_4 EnvPtrTemp=123 EnvSizeBytes=8   (tco_record_field_read_into_successor.ash:21:1)
+    StoreMemOffset        BasePtr=123 OffsetBytes=0 Source=124   (tco_record_field_read_into_successor.ash:21:1)
+    CallClosure           Target=125 ClosureTemp=124 ArgTemp=101   (tco_record_field_read_into_successor.ash:21:1)
+    LoadConstInt          Target=126 Value=0   (tco_record_field_read_into_successor.ash:21:1)
+    CallKnown             Target=127 FuncLabel=__rcdrop_record_2 EnvTemp=126 ArgTemp=101   (tco_record_field_read_into_successor.ash:21:1)
+    StoreLocal            Slot=28 Source=125   (tco_record_field_read_into_successor.ash:21:1)
+    Jump                  Target=rc_result_done_76   (tco_record_field_read_into_successor.ash:21:1)
+  rc_result_owned_75:
+    StoreLocal            Slot=28 Source=101   (tco_record_field_read_into_successor.ash:21:1)
+  rc_result_done_76:
+    LoadLocal             Target=128 Slot=28   (tco_record_field_read_into_successor.ash:21:1)
+    LoadEnv               Target=129 Index=2   (tco_record_field_read_into_successor.ash:21:1)
+    JumpIfFalse           CondTemp=129 Target=adoption_record_not_taken_over_77   (tco_record_field_read_into_successor.ash:21:1)
+    LoadEnv               Target=130 Index=1   (tco_record_field_read_into_successor.ash:21:1)
+    LoadConstInt          Target=131 Value=0   (tco_record_field_read_into_successor.ash:21:1)
+    CmpIntNe              Target=132 Left=130 Right=131   (tco_record_field_read_into_successor.ash:21:1)
+    JumpIfFalse           CondTemp=132 Target=adoption_record_not_taken_over_77   (tco_record_field_read_into_successor.ash:21:1)
+    IsReferenceCounted    Target=133 SourceTemp=130
+    JumpIfFalse           CondTemp=133 Target=adoption_record_not_taken_over_77   (tco_record_field_read_into_successor.ash:21:1)
+    LoadConstInt          Target=134 Value=0   (tco_record_field_read_into_successor.ash:21:1)
+    CallKnown             Target=135 FuncLabel=__rcdrop_record_3 EnvTemp=134 ArgTemp=130   (tco_record_field_read_into_successor.ash:21:1)
+  adoption_record_not_taken_over_77:
+    Return                Source=128   (tco_record_field_read_into_successor.ash:21:1)
 
-function __rc_cdrop_11  [RuntimeManagedClosureDropper]
+function __rc_cdrop_9  [RuntimeManagedClosureDropper]
   locals=2 temps=5
     LoadLocal             Target=0 Slot=1   (tco_record_field_read_into_successor.ash:21:1)
     LoadMemOffset         Target=1 BasePtr=0 OffsetBytes=8   (tco_record_field_read_into_successor.ash:21:1)
     LoadConstInt          Target=2 Value=0   (tco_record_field_read_into_successor.ash:21:1)
-    CallKnown             Target=3 FuncLabel=__rcdrop_record_5 EnvTemp=2 ArgTemp=1   (tco_record_field_read_into_successor.ash:21:1)
+    CallKnown             Target=3 FuncLabel=__rcdrop_record_3 EnvTemp=2 ArgTemp=1   (tco_record_field_read_into_successor.ash:21:1)
     LoadConstInt          Target=4 Value=0   (tco_record_field_read_into_successor.ash:21:1)
     Return                Source=4   (tco_record_field_read_into_successor.ash:21:1)
 
-function lambda_10$env_normalize  [ClosureEnvironmentNormalizer from carry]
-  locals=3 temps=12
+function lambda_8$env_normalize  [ClosureEnvironmentNormalizer from carry]
+  locals=4 temps=16
     LoadLocal             Target=0 Slot=0   (tco_record_field_read_into_successor.ash:21:1)
     LoadLocal             Target=1 Slot=1   (tco_record_field_read_into_successor.ash:21:1)
     LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (tco_record_field_read_into_successor.ash:21:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=2   (tco_record_field_read_into_successor.ash:21:1)
     LoadMemOffset         Target=3 BasePtr=0 OffsetBytes=8   (tco_record_field_read_into_successor.ash:21:1)
     IsReferenceCounted    Target=4 SourceTemp=3
-    JumpIfFalse           CondTemp=4 Target=rc_representation_copy_41   (tco_record_field_read_into_successor.ash:21:1)
+    JumpIfFalse           CondTemp=4 Target=rc_representation_copy_78   (tco_record_field_read_into_successor.ash:21:1)
     RcDup                 Target=5 SourceTemp=3 RuntimeManaged=true
     StoreLocal            Slot=2 Source=5   (tco_record_field_read_into_successor.ash:21:1)
-    Jump                  Target=rc_representation_done_42   (tco_record_field_read_into_successor.ash:21:1)
-  rc_representation_copy_41:
-    LoadConstInt          Target=7 Value=0   (tco_record_field_read_into_successor.ash:21:1)
-    CallKnown             Target=8 FuncLabel=__rcnorm_3 EnvTemp=7 ArgTemp=3   (tco_record_field_read_into_successor.ash:21:1)
-    StoreLocal            Slot=2 Source=8   (tco_record_field_read_into_successor.ash:21:1)
-  rc_representation_done_42:
-    LoadLocal             Target=9 Slot=2   (tco_record_field_read_into_successor.ash:21:1)
-    StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=9   (tco_record_field_read_into_successor.ash:21:1)
-    LoadMemOffset         Target=10 BasePtr=0 OffsetBytes=16   (tco_record_field_read_into_successor.ash:21:1)
-    StoreMemOffset        BasePtr=1 OffsetBytes=16 Source=10   (tco_record_field_read_into_successor.ash:21:1)
-    LoadFuncAddr          Target=11 FuncLabel=__rc_cdrop_11   (tco_record_field_read_into_successor.ash:21:1)
-    Return                Source=11   (tco_record_field_read_into_successor.ash:21:1)
+    Jump                  Target=rc_representation_done_79   (tco_record_field_read_into_successor.ash:21:1)
+  rc_representation_copy_78:
+    CopyOutArena          DestTemp=7 SrcTemp=3 StaticSizeBytes=16 RuntimeManaged=true Purpose=RcNormalization
+    GetAdtField           Target=8 Ptr=3 FieldIndex=0 Tagless=true   (tco_record_field_read_into_successor.ash:21:1)
+    IsReferenceCounted    Target=9 SourceTemp=8
+    JumpIfFalse           CondTemp=9 Target=rc_representation_copy_80   (tco_record_field_read_into_successor.ash:21:1)
+    RcDup                 Target=10 SourceTemp=8 RuntimeManaged=true
+    StoreLocal            Slot=3 Source=10   (tco_record_field_read_into_successor.ash:21:1)
+    Jump                  Target=rc_representation_done_81   (tco_record_field_read_into_successor.ash:21:1)
+  rc_representation_copy_80:
+    CopyOutArena          DestTemp=11 SrcTemp=8 RuntimeManaged=true Purpose=RcNormalization
+    StoreLocal            Slot=3 Source=11   (tco_record_field_read_into_successor.ash:21:1)
+  rc_representation_done_81:
+    LoadLocal             Target=12 Slot=3   (tco_record_field_read_into_successor.ash:21:1)
+    SetAdtField           Ptr=7 FieldIndex=0 Source=12 Tagless=true   (tco_record_field_read_into_successor.ash:21:1)
+    StoreLocal            Slot=2 Source=7   (tco_record_field_read_into_successor.ash:21:1)
+  rc_representation_done_79:
+    LoadLocal             Target=13 Slot=2   (tco_record_field_read_into_successor.ash:21:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=13   (tco_record_field_read_into_successor.ash:21:1)
+    LoadMemOffset         Target=14 BasePtr=0 OffsetBytes=16   (tco_record_field_read_into_successor.ash:21:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=16 Source=14   (tco_record_field_read_into_successor.ash:21:1)
+    LoadFuncAddr          Target=15 FuncLabel=__rc_cdrop_9   (tco_record_field_read_into_successor.ash:21:1)
+    Return                Source=15   (tco_record_field_read_into_successor.ash:21:1)
 
-function lambda_9  [ClosureHelper from carry]
-  locals=2 temps=6
-    Alloc                 Target=0 SizeBytes=24   (tco_record_field_read_into_successor.ash:21:1)
+function lambda_7  [ClosureHelper from carry]
+  locals=6 temps=40
+    Alloc                 Target=0 SizeBytes=24 RuntimeManaged=true   (tco_record_field_read_into_successor.ash:21:1)
     LoadEnv               Target=1 Index=0   (tco_record_field_read_into_successor.ash:21:1)
     StoreMemOffset        BasePtr=0 OffsetBytes=0 Source=1   (tco_record_field_read_into_successor.ash:21:1)
-    LoadLocal             Target=3 Slot=1   (tco_record_field_read_into_successor.ash:21:1)
-    StoreMemOffset        BasePtr=0 OffsetBytes=8 Source=3   (tco_record_field_read_into_successor.ash:21:1)
-    LoadConstInt          Target=4 Value=0   (tco_record_field_read_into_successor.ash:21:1)
-    StoreMemOffset        BasePtr=0 OffsetBytes=16 Source=4   (tco_record_field_read_into_successor.ash:21:1)
-    MakeClosure           Target=5 FuncLabel=lambda_10 EnvPtrTemp=0 EnvSizeBytes=24 ReturnsRuntimeManaged=true AcceptsRuntimeManagedArgument=true ReturnsGeneralRcOwned=true   (tco_record_field_read_into_successor.ash:21:1)
-    Return                Source=5   (tco_record_field_read_into_successor.ash:21:1)
+    LoadLocal             Target=7 Slot=1   (tco_record_field_read_into_successor.ash:21:1)
+    IsReferenceCounted    Target=8 SourceTemp=7
+    JumpIfFalse           CondTemp=8 Target=rc_representation_copy_40   (tco_record_field_read_into_successor.ash:21:1)
+    RcDup                 Target=9 SourceTemp=7 RuntimeManaged=true
+    StoreLocal            Slot=3 Source=9   (tco_record_field_read_into_successor.ash:21:1)
+    Jump                  Target=rc_representation_done_41   (tco_record_field_read_into_successor.ash:21:1)
+  rc_representation_copy_40:
+    CopyOutArena          DestTemp=11 SrcTemp=7 StaticSizeBytes=16 RuntimeManaged=true Purpose=RcNormalization
+    GetAdtField           Target=12 Ptr=7 FieldIndex=0 Tagless=true   (tco_record_field_read_into_successor.ash:21:1)
+    IsReferenceCounted    Target=13 SourceTemp=12
+    JumpIfFalse           CondTemp=13 Target=rc_representation_copy_42   (tco_record_field_read_into_successor.ash:21:1)
+    RcDup                 Target=14 SourceTemp=12 RuntimeManaged=true
+    StoreLocal            Slot=4 Source=14   (tco_record_field_read_into_successor.ash:21:1)
+    Jump                  Target=rc_representation_done_43   (tco_record_field_read_into_successor.ash:21:1)
+  rc_representation_copy_42:
+    CopyOutArena          DestTemp=15 SrcTemp=12 RuntimeManaged=true Purpose=RcNormalization
+    StoreLocal            Slot=4 Source=15   (tco_record_field_read_into_successor.ash:21:1)
+  rc_representation_done_43:
+    LoadLocal             Target=16 Slot=4   (tco_record_field_read_into_successor.ash:21:1)
+    SetAdtField           Ptr=11 FieldIndex=0 Source=16 Tagless=true   (tco_record_field_read_into_successor.ash:21:1)
+    StoreLocal            Slot=3 Source=11   (tco_record_field_read_into_successor.ash:21:1)
+  rc_representation_done_41:
+    LoadLocal             Target=17 Slot=3   (tco_record_field_read_into_successor.ash:21:1)
+    StoreMemOffset        BasePtr=0 OffsetBytes=8 Source=17   (tco_record_field_read_into_successor.ash:21:1)
+    LoadConstInt          Target=18 Value=0   (tco_record_field_read_into_successor.ash:21:1)
+    StoreMemOffset        BasePtr=0 OffsetBytes=16 Source=18   (tco_record_field_read_into_successor.ash:21:1)
+    MakeClosure           Target=19 FuncLabel=lambda_8 EnvPtrTemp=0 EnvSizeBytes=24 RuntimeManaged=true ReturnsRuntimeManaged=true AcceptsRuntimeManagedArgument=true ReturnsGeneralRcOwned=true   (tco_record_field_read_into_successor.ash:21:1)
+    LoadFuncAddr          Target=20 FuncLabel=__rc_cdrop_9   (tco_record_field_read_into_successor.ash:21:1)
+    StoreMemOffset        BasePtr=19 OffsetBytes=24 Source=20   (tco_record_field_read_into_successor.ash:21:1)
+    StoreLocal            Slot=5 Source=19   (tco_record_field_read_into_successor.ash:21:1)
+    LoadArgumentOwnership Target=21   (tco_record_field_read_into_successor.ash:21:1)
+    LoadConstInt          Target=22 Value=2   (tco_record_field_read_into_successor.ash:21:1)
+    ShrInt                Target=23 Left=21 Right=22   (tco_record_field_read_into_successor.ash:21:1)
+    LoadConstInt          Target=24 Value=1   (tco_record_field_read_into_successor.ash:21:1)
+    AndInt                Target=25 Left=23 Right=24   (tco_record_field_read_into_successor.ash:21:1)
+    JumpIfFalse           CondTemp=25 Target=fresh_closure_result_not_requested_82   (tco_record_field_read_into_successor.ash:21:1)
+    CopyOutClosure        DestTemp=26 SrcTemp=19 RuntimeManaged=true Purpose=RcNormalization   (tco_record_field_read_into_successor.ash:21:1)
+    LoadMemOffset         Target=27 BasePtr=26 OffsetBytes=24   (tco_record_field_read_into_successor.ash:21:1)
+    LoadConstInt          Target=28 Value=0   (tco_record_field_read_into_successor.ash:21:1)
+    CmpIntEq              Target=29 Left=27 Right=28   (tco_record_field_read_into_successor.ash:21:1)
+    JumpIfFalse           CondTemp=29 Target=closure_copy_owns_captures_83   (tco_record_field_read_into_successor.ash:21:1)
+    LoadMemOffset         Target=30 BasePtr=26 OffsetBytes=16   (tco_record_field_read_into_successor.ash:21:1)
+    LoadConstInt          Target=31 Value=288230376151711743   (tco_record_field_read_into_successor.ash:21:1)
+    AndInt                Target=32 Left=30 Right=31   (tco_record_field_read_into_successor.ash:21:1)
+    CmpIntEq              Target=33 Left=32 Right=28   (tco_record_field_read_into_successor.ash:21:1)
+    JumpIfFalse           CondTemp=33 Target=closure_copy_shares_captures_84   (tco_record_field_read_into_successor.ash:21:1)
+    Jump                  Target=closure_copy_owns_captures_83   (tco_record_field_read_into_successor.ash:21:1)
+  closure_copy_shares_captures_84:
+    RcDrop                SourceTemp=26 TypeName=Function RuntimeManaged=true
+    Jump                  Target=fresh_closure_result_not_requested_82   (tco_record_field_read_into_successor.ash:21:1)
+  closure_copy_owns_captures_83:
+    RcDrop                SourceTemp=19 TypeName=Function RuntimeManaged=true
+    StoreLocal            Slot=5 Source=26   (tco_record_field_read_into_successor.ash:21:1)
+    LoadArgumentOwnership Target=34   (tco_record_field_read_into_successor.ash:21:1)
+    LoadConstInt          Target=35 Value=72057594037927928   (tco_record_field_read_into_successor.ash:21:1)
+    AndInt                Target=36 Left=34 Right=35   (tco_record_field_read_into_successor.ash:21:1)
+    LoadConstInt          Target=37 Value=4611686018427387904   (tco_record_field_read_into_successor.ash:21:1)
+    StoreMemOffset        BasePtr=36 OffsetBytes=0 Source=37   (tco_record_field_read_into_successor.ash:21:1)
+  fresh_closure_result_not_requested_82:
+    LoadLocal             Target=38 Slot=5   (tco_record_field_read_into_successor.ash:21:1)
+    LoadConstInt          Target=39 Value=0   (tco_record_field_read_into_successor.ash:21:1)
+    Return                Source=38   (tco_record_field_read_into_successor.ash:21:1)
 
-function lambda_9$env_normalize  [ClosureEnvironmentNormalizer from carry]
+function lambda_7$env_normalize  [ClosureEnvironmentNormalizer from carry]
   locals=2 temps=4
     LoadLocal             Target=0 Slot=0   (tco_record_field_read_into_successor.ash:21:1)
     LoadLocal             Target=1 Slot=1   (tco_record_field_read_into_successor.ash:21:1)
@@ -645,138 +901,415 @@ function lambda_9$env_normalize  [ClosureEnvironmentNormalizer from carry]
     LoadConstInt          Target=3 Value=0   (tco_record_field_read_into_successor.ash:21:1)
     Return                Source=3   (tco_record_field_read_into_successor.ash:21:1)
 
-function lambda_8  [SourceFunction from carry]
-  locals=2 temps=5
-    Alloc                 Target=0 SizeBytes=8   (tco_record_field_read_into_successor.ash:21:1)
+function lambda_6  [SourceFunction from carry]
+  locals=4 temps=28
+    Alloc                 Target=0 SizeBytes=8 RuntimeManaged=true   (tco_record_field_read_into_successor.ash:21:1)
     LoadLocal             Target=1 Slot=1   (tco_record_field_read_into_successor.ash:21:1)
     StoreMemOffset        BasePtr=0 OffsetBytes=0 Source=1   (tco_record_field_read_into_successor.ash:21:1)
-    MakeClosure           Target=4 FuncLabel=lambda_9 EnvPtrTemp=0 EnvSizeBytes=8 TakesOverHandedArgument=true   (tco_record_field_read_into_successor.ash:21:1)
-    Return                Source=4   (tco_record_field_read_into_successor.ash:21:1)
+    MakeClosure           Target=8 FuncLabel=lambda_7 EnvPtrTemp=0 EnvSizeBytes=8 RuntimeManaged=true ReturnsRuntimeManaged=true   (tco_record_field_read_into_successor.ash:21:1)
+    StoreLocal            Slot=3 Source=8   (tco_record_field_read_into_successor.ash:21:1)
+    LoadArgumentOwnership Target=9   (tco_record_field_read_into_successor.ash:21:1)
+    LoadConstInt          Target=10 Value=2   (tco_record_field_read_into_successor.ash:21:1)
+    ShrInt                Target=11 Left=9 Right=10   (tco_record_field_read_into_successor.ash:21:1)
+    LoadConstInt          Target=12 Value=1   (tco_record_field_read_into_successor.ash:21:1)
+    AndInt                Target=13 Left=11 Right=12   (tco_record_field_read_into_successor.ash:21:1)
+    JumpIfFalse           CondTemp=13 Target=fresh_closure_result_not_requested_85   (tco_record_field_read_into_successor.ash:21:1)
+    CopyOutClosure        DestTemp=14 SrcTemp=8 RuntimeManaged=true Purpose=RcNormalization   (tco_record_field_read_into_successor.ash:21:1)
+    LoadMemOffset         Target=15 BasePtr=14 OffsetBytes=24   (tco_record_field_read_into_successor.ash:21:1)
+    LoadConstInt          Target=16 Value=0   (tco_record_field_read_into_successor.ash:21:1)
+    CmpIntEq              Target=17 Left=15 Right=16   (tco_record_field_read_into_successor.ash:21:1)
+    JumpIfFalse           CondTemp=17 Target=closure_copy_owns_captures_86   (tco_record_field_read_into_successor.ash:21:1)
+    LoadMemOffset         Target=18 BasePtr=14 OffsetBytes=16   (tco_record_field_read_into_successor.ash:21:1)
+    LoadConstInt          Target=19 Value=288230376151711743   (tco_record_field_read_into_successor.ash:21:1)
+    AndInt                Target=20 Left=18 Right=19   (tco_record_field_read_into_successor.ash:21:1)
+    CmpIntEq              Target=21 Left=20 Right=16   (tco_record_field_read_into_successor.ash:21:1)
+    JumpIfFalse           CondTemp=21 Target=closure_copy_shares_captures_87   (tco_record_field_read_into_successor.ash:21:1)
+    Jump                  Target=closure_copy_owns_captures_86   (tco_record_field_read_into_successor.ash:21:1)
+  closure_copy_shares_captures_87:
+    RcDrop                SourceTemp=14 TypeName=Function RuntimeManaged=true
+    Jump                  Target=fresh_closure_result_not_requested_85   (tco_record_field_read_into_successor.ash:21:1)
+  closure_copy_owns_captures_86:
+    RcDrop                SourceTemp=8 TypeName=Function RuntimeManaged=true
+    StoreLocal            Slot=3 Source=14   (tco_record_field_read_into_successor.ash:21:1)
+    LoadArgumentOwnership Target=22   (tco_record_field_read_into_successor.ash:21:1)
+    LoadConstInt          Target=23 Value=72057594037927928   (tco_record_field_read_into_successor.ash:21:1)
+    AndInt                Target=24 Left=22 Right=23   (tco_record_field_read_into_successor.ash:21:1)
+    LoadConstInt          Target=25 Value=4611686018427387904   (tco_record_field_read_into_successor.ash:21:1)
+    StoreMemOffset        BasePtr=24 OffsetBytes=0 Source=25   (tco_record_field_read_into_successor.ash:21:1)
+  fresh_closure_result_not_requested_85:
+    LoadLocal             Target=26 Slot=3   (tco_record_field_read_into_successor.ash:21:1)
+    LoadConstInt          Target=27 Value=0   (tco_record_field_read_into_successor.ash:21:1)
+    Return                Source=26   (tco_record_field_read_into_successor.ash:21:1)
+
+function __rc_stage_release_10  [StructuralOwnerDropper]
+  locals=2 temps=3
+    LoadLocal             Target=0 Slot=1   (tco_record_field_read_into_successor.ash:30:15)
+    IsReferenceCounted    Target=1 SourceTemp=0
+    JumpIfFalse           CondTemp=1 Target=rc_stage_closure_arena_117   (tco_record_field_read_into_successor.ash:30:15)
+    RcDrop                SourceTemp=0 TypeName=Function RuntimeManaged=true
+  rc_stage_closure_arena_117:
+    LoadConstInt          Target=2 Value=0   (tco_record_field_read_into_successor.ash:30:15)
+    Return                Source=2   (tco_record_field_read_into_successor.ash:30:15)
 
 function _start_main  [ProgramEntry]
-  locals=30 temps=70
+  locals=55 temps=187
     LoadConstInt          Target=0 Value=0   (tco_record_field_read_into_successor.ash:16:1)
-    MakeClosure           Target=1 FuncLabel=lambda_0 EnvPtrTemp=0 EnvSizeBytes=0   (tco_record_field_read_into_successor.ash:16:1)
+    MakeClosure           Target=1 FuncLabel=lambda_0 EnvPtrTemp=0 EnvSizeBytes=0 ReturnsRuntimeManaged=true   (tco_record_field_read_into_successor.ash:16:1)
     StoreLocal            Slot=0 Source=1   (tco_record_field_read_into_successor.ash:16:1)
     LoadConstInt          Target=2 Value=0   (tco_record_field_read_into_successor.ash:21:1)
-    MakeClosure           Target=3 FuncLabel=lambda_8 EnvPtrTemp=2 EnvSizeBytes=0   (tco_record_field_read_into_successor.ash:21:1)
+    MakeClosure           Target=3 FuncLabel=lambda_6 EnvPtrTemp=2 EnvSizeBytes=0 ReturnsRuntimeManaged=true   (tco_record_field_read_into_successor.ash:21:1)
     StoreLocal            Slot=1 Source=3   (tco_record_field_read_into_successor.ash:21:1)
     SaveArenaState        CursorLocalSlot=2 EndLocalSlot=3
     SaveArenaState        CursorLocalSlot=4 EndLocalSlot=5
+    SaveArenaState        CursorLocalSlot=6 EndLocalSlot=7
     LoadLocal             Target=4 Slot=0   (tco_record_field_read_into_successor.ash:26:14)
     LoadConstInt          Target=5 Value=200000   (tco_record_field_read_into_successor.ash:26:19)
     CallClosure           Target=6 ClosureTemp=4 ArgTemp=5   (tco_record_field_read_into_successor.ash:26:14)
-    LoadConstStr          Target=7 StrLabel=str_0   (tco_record_field_read_into_successor.ash:26:57)
-    LoadConstInt          Target=8 Value=0   (tco_record_field_read_into_successor.ash:26:70)
-    AllocAdt              Target=9 Tag=0 FieldCount=2 Tagless=true   (tco_record_field_read_into_successor.ash:26:43)
-    SetAdtField           Ptr=9 FieldIndex=0 Source=7 Tagless=true   (tco_record_field_read_into_successor.ash:26:43)
-    SetAdtField           Ptr=9 FieldIndex=1 Source=8 Tagless=true   (tco_record_field_read_into_successor.ash:26:43)
-    LoadConstStr          Target=10 StrLabel=str_1   (tco_record_field_read_into_successor.ash:26:98)
-    LoadConstInt          Target=11 Value=0   (tco_record_field_read_into_successor.ash:26:111)
-    AllocAdt              Target=12 Tag=0 FieldCount=2 Tagless=true   (tco_record_field_read_into_successor.ash:26:84)
-    SetAdtField           Ptr=12 FieldIndex=0 Source=10 Tagless=true   (tco_record_field_read_into_successor.ash:26:84)
-    SetAdtField           Ptr=12 FieldIndex=1 Source=11 Tagless=true   (tco_record_field_read_into_successor.ash:26:84)
-    AllocAdt              Target=13 Tag=0 FieldCount=2 Tagless=true   (tco_record_field_read_into_successor.ash:26:27)
-    SetAdtField           Ptr=13 FieldIndex=0 Source=9 Tagless=true   (tco_record_field_read_into_successor.ash:26:27)
-    SetAdtField           Ptr=13 FieldIndex=1 Source=12 Tagless=true   (tco_record_field_read_into_successor.ash:26:27)
-    CallClosure           Target=14 ClosureTemp=6 ArgTemp=13   (tco_record_field_read_into_successor.ash:26:14)
-    StoreLocal            Slot=7 Source=14   (tco_record_field_read_into_successor.ash:26:14)
-    RestoreArenaState     CursorLocalSlot=4 EndLocalSlot=5 PreRestoreEndSlot=6
-    ReclaimArenaChunks    SavedEndSlot=5 PreRestoreEndSlot=6
-    LoadLocal             Target=15 Slot=7   (tco_record_field_read_into_successor.ash:26:14)
-    StoreLocal            Slot=8 Source=15   (tco_record_field_read_into_successor.ash:26:1)
-    SaveArenaState        CursorLocalSlot=9 EndLocalSlot=10
-    LoadLocal             Target=16 Slot=8   (tco_record_field_read_into_successor.ash:28:15)
-    GetAdtField           Target=17 Ptr=16 FieldIndex=1 Tagless=true   (tco_record_field_read_into_successor.ash:28:15)
-    RcDrop                SourceTemp=15 TypeName=Pair OwnerSlot=8
-    StoreLocal            Slot=11 Source=17   (tco_record_field_read_into_successor.ash:28:1)
-    SaveArenaState        CursorLocalSlot=12 EndLocalSlot=13
-    SaveArenaState        CursorLocalSlot=14 EndLocalSlot=15
-    LoadLocal             Target=18 Slot=1   (tco_record_field_read_into_successor.ash:30:15)
-    LoadConstInt          Target=19 Value=200000   (tco_record_field_read_into_successor.ash:30:21)
-    CallClosure           Target=20 ClosureTemp=18 ArgTemp=19   (tco_record_field_read_into_successor.ash:30:15)
-    LoadConstStr          Target=21 StrLabel=str_2   (tco_record_field_read_into_successor.ash:30:43)
-    LoadConstInt          Target=22 Value=0   (tco_record_field_read_into_successor.ash:30:59)
-    AllocAdt              Target=23 Tag=0 FieldCount=2 Tagless=true   (tco_record_field_read_into_successor.ash:30:29)
-    SetAdtField           Ptr=23 FieldIndex=0 Source=21 Tagless=true   (tco_record_field_read_into_successor.ash:30:29)
-    SetAdtField           Ptr=23 FieldIndex=1 Source=22 Tagless=true   (tco_record_field_read_into_successor.ash:30:29)
-    CallClosure           Target=24 ClosureTemp=20 ArgTemp=23   (tco_record_field_read_into_successor.ash:30:15)
-    LoadConstStr          Target=25 StrLabel=str_3   (tco_record_field_read_into_successor.ash:30:93)
-    LoadConstInt          Target=26 Value=0   (tco_record_field_read_into_successor.ash:30:106)
-    AllocAdt              Target=27 Tag=0 FieldCount=2 Tagless=true   (tco_record_field_read_into_successor.ash:30:79)
-    SetAdtField           Ptr=27 FieldIndex=0 Source=25 Tagless=true   (tco_record_field_read_into_successor.ash:30:79)
-    SetAdtField           Ptr=27 FieldIndex=1 Source=26 Tagless=true   (tco_record_field_read_into_successor.ash:30:79)
-    LoadConstStr          Target=28 StrLabel=str_4   (tco_record_field_read_into_successor.ash:30:134)
-    LoadConstInt          Target=29 Value=0   (tco_record_field_read_into_successor.ash:30:147)
-    AllocAdt              Target=30 Tag=0 FieldCount=2 Tagless=true   (tco_record_field_read_into_successor.ash:30:120)
-    SetAdtField           Ptr=30 FieldIndex=0 Source=28 Tagless=true   (tco_record_field_read_into_successor.ash:30:120)
-    SetAdtField           Ptr=30 FieldIndex=1 Source=29 Tagless=true   (tco_record_field_read_into_successor.ash:30:120)
-    AllocAdt              Target=31 Tag=0 FieldCount=2 Tagless=true   (tco_record_field_read_into_successor.ash:30:63)
-    SetAdtField           Ptr=31 FieldIndex=0 Source=27 Tagless=true   (tco_record_field_read_into_successor.ash:30:63)
-    SetAdtField           Ptr=31 FieldIndex=1 Source=30 Tagless=true   (tco_record_field_read_into_successor.ash:30:63)
-    CallClosure           Target=32 ClosureTemp=24 ArgTemp=31   (tco_record_field_read_into_successor.ash:30:15)
-    StoreLocal            Slot=17 Source=32   (tco_record_field_read_into_successor.ash:30:15)
-    RestoreArenaState     CursorLocalSlot=14 EndLocalSlot=15 PreRestoreEndSlot=16
-    ReclaimArenaChunks    SavedEndSlot=15 PreRestoreEndSlot=16
-    LoadLocal             Target=33 Slot=17   (tco_record_field_read_into_successor.ash:30:15)
-    StoreLocal            Slot=18 Source=33   (tco_record_field_read_into_successor.ash:30:1)
-    SaveArenaState        CursorLocalSlot=19 EndLocalSlot=20
-    LoadLocal             Target=34 Slot=18   (tco_record_field_read_into_successor.ash:32:16)
-    GetAdtField           Target=35 Ptr=34 FieldIndex=0 Tagless=true   (tco_record_field_read_into_successor.ash:32:16)
-    RcDrop                SourceTemp=33 TypeName=Pair OwnerSlot=18
-    StoreLocal            Slot=21 Source=35   (tco_record_field_read_into_successor.ash:32:1)
-    LoadLocal             Target=36 Slot=11   (tco_record_field_read_into_successor.ash:34:16)
-    GetAdtField           Target=37 Ptr=36 FieldIndex=0 Tagless=true   (tco_record_field_read_into_successor.ash:34:16)
-    RcDrop                SourceTemp=17 TypeName=State OwnerSlot=11
-    LoadConstStr          Target=38 StrLabel=str_5   (tco_record_field_read_into_successor.ash:34:32)
-    ConcatStr             Target=39 Left=37 Right=38   (tco_record_field_read_into_successor.ash:34:16)
-    LoadLocal             Target=40 Slot=21   (tco_record_field_read_into_successor.ash:34:38)
-    GetAdtField           Target=41 Ptr=40 FieldIndex=0 Tagless=true   (tco_record_field_read_into_successor.ash:34:38)
-    ConcatStr             Target=42 Left=39 Right=41   (tco_record_field_read_into_successor.ash:34:16)
-    LoadConstStr          Target=43 StrLabel=str_5   (tco_record_field_read_into_successor.ash:34:55)
-    ConcatStr             Target=44 Left=42 Right=43   (tco_record_field_read_into_successor.ash:34:16)
-    LoadLocal             Target=45 Slot=21   (tco_record_field_read_into_successor.ash:34:80)
-    GetAdtField           Target=46 Ptr=45 FieldIndex=1 Tagless=true   (tco_record_field_read_into_successor.ash:34:80)
-    RcDrop                SourceTemp=35 TypeName=State OwnerSlot=21
-    TextFromInt           Target=47 ValueTemp=46   (tco_record_field_read_into_successor.ash:34:61)
-    ConcatStr             Target=48 Left=44 Right=47   (tco_record_field_read_into_successor.ash:34:16)
-    PrintStr              Source=48   (tco_record_field_read_into_successor.ash:34:1)
-    AllocAdt              Target=49 Tag=0 FieldCount=0   (tco_record_field_read_into_successor.ash:34:1)
-    StoreLocal            Slot=22 Source=49   (tco_record_field_read_into_successor.ash:32:1)
-    RestoreArenaState     CursorLocalSlot=19 EndLocalSlot=20 PreRestoreEndSlot=23
-    AllocAdt              Target=51 Tag=0 FieldCount=0 RuntimeManaged=true   (tco_record_field_read_into_successor.ash:32:1)
-    ReclaimArenaChunks    SavedEndSlot=20 PreRestoreEndSlot=23
-    StoreLocal            Slot=24 Source=51   (tco_record_field_read_into_successor.ash:30:1)
-    RestoreArenaState     CursorLocalSlot=12 EndLocalSlot=13 PreRestoreEndSlot=25
-    ReclaimArenaChunks    SavedEndSlot=13 PreRestoreEndSlot=25
-    LoadLocal             Target=53 Slot=24   (tco_record_field_read_into_successor.ash:30:1)
-    StoreLocal            Slot=26 Source=53   (tco_record_field_read_into_successor.ash:28:1)
-    RestoreArenaState     CursorLocalSlot=9 EndLocalSlot=10 PreRestoreEndSlot=27
-    ReclaimArenaChunks    SavedEndSlot=10 PreRestoreEndSlot=27
-    LoadLocal             Target=55 Slot=26   (tco_record_field_read_into_successor.ash:28:1)
-    StoreLocal            Slot=28 Source=55   (tco_record_field_read_into_successor.ash:26:1)
-    RestoreArenaState     CursorLocalSlot=2 EndLocalSlot=3 PreRestoreEndSlot=29
-    ReclaimArenaChunks    SavedEndSlot=3 PreRestoreEndSlot=29
-    LoadLocal             Target=57 Slot=28   (tco_record_field_read_into_successor.ash:26:1)
-    LoadLocal             Target=58 Slot=7
-    LoadConstInt          Target=59 Value=0
-    CmpIntNe              Target=60 Left=58 Right=59
-    JumpIfFalse           CondTemp=60 Target=general_rc_owned_absent_43
-    IsReferenceCounted    Target=61 SourceTemp=58
-    JumpIfFalse           CondTemp=61 Target=general_rc_owned_absent_43
-    LoadConstInt          Target=62 Value=0
-    CallKnown             Target=63 FuncLabel=__rcdrop_record_4 EnvTemp=62 ArgTemp=58
-    StoreLocal            Slot=7 Source=59
-  general_rc_owned_absent_43:
-    LoadLocal             Target=64 Slot=17
-    LoadConstInt          Target=65 Value=0
-    CmpIntNe              Target=66 Left=64 Right=65
-    JumpIfFalse           CondTemp=66 Target=general_rc_owned_absent_44
-    IsReferenceCounted    Target=67 SourceTemp=64
-    JumpIfFalse           CondTemp=67 Target=general_rc_owned_absent_44
-    LoadConstInt          Target=68 Value=0
-    CallKnown             Target=69 FuncLabel=__rcdrop_record_4 EnvTemp=68 ArgTemp=64
-    StoreLocal            Slot=17 Source=65
-  general_rc_owned_absent_44:
-    Return                Source=57
+    RestoreArenaState     CursorLocalSlot=6 EndLocalSlot=7 PreRestoreEndSlot=8
+    ReclaimArenaChunks    SavedEndSlot=7 PreRestoreEndSlot=8
+    StoreLocal            Slot=9 Source=6   (tco_record_field_read_into_successor.ash:26:14)
+    SaveArenaState        CursorLocalSlot=10 EndLocalSlot=11
+    LoadLocal             Target=7 Slot=9   (tco_record_field_read_into_successor.ash:26:14)
+    Borrow                Target=8 SourceTemp=7
+    LoadConstStr          Target=9 StrLabel=str_0   (tco_record_field_read_into_successor.ash:26:57)
+    LoadConstInt          Target=10 Value=0   (tco_record_field_read_into_successor.ash:26:70)
+    AllocAdt              Target=11 Tag=0 FieldCount=2 Tagless=true   (tco_record_field_read_into_successor.ash:26:43)
+    SetAdtField           Ptr=11 FieldIndex=0 Source=9 Tagless=true   (tco_record_field_read_into_successor.ash:26:43)
+    SetAdtField           Ptr=11 FieldIndex=1 Source=10 Tagless=true   (tco_record_field_read_into_successor.ash:26:43)
+    LoadConstStr          Target=12 StrLabel=str_1   (tco_record_field_read_into_successor.ash:26:98)
+    LoadConstInt          Target=13 Value=0   (tco_record_field_read_into_successor.ash:26:111)
+    AllocAdt              Target=14 Tag=0 FieldCount=2 Tagless=true   (tco_record_field_read_into_successor.ash:26:84)
+    SetAdtField           Ptr=14 FieldIndex=0 Source=12 Tagless=true   (tco_record_field_read_into_successor.ash:26:84)
+    SetAdtField           Ptr=14 FieldIndex=1 Source=13 Tagless=true   (tco_record_field_read_into_successor.ash:26:84)
+    AllocAdt              Target=15 Tag=0 FieldCount=2 Tagless=true   (tco_record_field_read_into_successor.ash:26:27)
+    SetAdtField           Ptr=15 FieldIndex=0 Source=11 Tagless=true   (tco_record_field_read_into_successor.ash:26:27)
+    SetAdtField           Ptr=15 FieldIndex=1 Source=14 Tagless=true   (tco_record_field_read_into_successor.ash:26:27)
+    AllocStack            Target=17 SizeBytes=8 HandOverMaskCell=true   (tco_record_field_read_into_successor.ash:26:14)
+    LoadConstInt          Target=18 Value=0   (tco_record_field_read_into_successor.ash:26:14)
+    StoreMemOffset        BasePtr=17 OffsetBytes=0 Source=18   (tco_record_field_read_into_successor.ash:26:14)
+    LoadConstInt          Target=19 Value=4   (tco_record_field_read_into_successor.ash:26:14)
+    OrInt                 Target=20 Left=19 Right=17   (tco_record_field_read_into_successor.ash:26:14)
+    CallClosure           Target=16 ClosureTemp=8 ArgTemp=15 RuntimeManagedArgumentFlagTemp=20   (tco_record_field_read_into_successor.ash:26:14)
+    LoadMemOffset         Target=21 BasePtr=8 OffsetBytes=16   (tco_record_field_read_into_successor.ash:26:14)
+    LoadConstInt          Target=22 Value=60   (tco_record_field_read_into_successor.ash:26:14)
+    ShrInt                Target=23 Left=21 Right=22   (tco_record_field_read_into_successor.ash:26:14)
+    LoadConstInt          Target=24 Value=1   (tco_record_field_read_into_successor.ash:26:14)
+    AndInt                Target=25 Left=23 Right=24   (tco_record_field_read_into_successor.ash:26:14)
+    StoreLocal            Slot=13 Source=16   (tco_record_field_read_into_successor.ash:26:14)
+    RestoreArenaState     CursorLocalSlot=10 EndLocalSlot=11 PreRestoreEndSlot=12
+    JumpIfFalse           CondTemp=25 Target=general_rc_result_normalize_89   (tco_record_field_read_into_successor.ash:26:14)
+    Jump                  Target=general_rc_result_owned_88   (tco_record_field_read_into_successor.ash:26:14)
+  general_rc_result_normalize_89:
+    LoadMemOffset         Target=26 BasePtr=17 OffsetBytes=0   (tco_record_field_read_into_successor.ash:26:14)
+    LoadConstInt          Target=27 Value=4611686018427387904   (tco_record_field_read_into_successor.ash:26:14)
+    AndInt                Target=28 Left=26 Right=27   (tco_record_field_read_into_successor.ash:26:14)
+    LoadConstInt          Target=29 Value=0   (tco_record_field_read_into_successor.ash:26:14)
+    CmpIntNe              Target=30 Left=28 Right=29   (tco_record_field_read_into_successor.ash:26:14)
+    JumpIfFalse           CondTemp=30 Target=whole_result_not_handed_over_90   (tco_record_field_read_into_successor.ash:26:14)
+    Jump                  Target=general_rc_result_owned_88   (tco_record_field_read_into_successor.ash:26:14)
+  whole_result_not_handed_over_90:
+    LoadConstInt          Target=31 Value=2305843009213693952   (tco_record_field_read_into_successor.ash:26:14)
+    AndInt                Target=32 Left=26 Right=31   (tco_record_field_read_into_successor.ash:26:14)
+    LoadConstInt          Target=33 Value=0   (tco_record_field_read_into_successor.ash:26:14)
+    CmpIntNe              Target=34 Left=32 Right=33   (tco_record_field_read_into_successor.ash:26:14)
+    JumpIfFalse           CondTemp=34 Target=independent_result_not_counted_91   (tco_record_field_read_into_successor.ash:26:14)
+    IsReferenceCounted    Target=35 SourceTemp=16
+    JumpIfFalse           CondTemp=35 Target=independent_result_not_counted_91   (tco_record_field_read_into_successor.ash:26:14)
+    Jump                  Target=general_rc_result_owned_88   (tco_record_field_read_into_successor.ash:26:14)
+  independent_result_not_counted_91:
+    IsReferenceCounted    Target=36 SourceTemp=16
+    JumpIfFalse           CondTemp=36 Target=rc_representation_copy_92   (tco_record_field_read_into_successor.ash:26:14)
+    RcDup                 Target=37 SourceTemp=16 RuntimeManaged=true
+    StoreLocal            Slot=14 Source=37   (tco_record_field_read_into_successor.ash:26:14)
+    Jump                  Target=rc_representation_done_93   (tco_record_field_read_into_successor.ash:26:14)
+  rc_representation_copy_92:
+    CopyOutArena          DestTemp=39 SrcTemp=16 StaticSizeBytes=16 RuntimeManaged=true Purpose=RcNormalization
+    GetAdtField           Target=40 Ptr=16 FieldIndex=0 Tagless=true   (tco_record_field_read_into_successor.ash:26:14)
+    IsReferenceCounted    Target=41 SourceTemp=40
+    JumpIfFalse           CondTemp=41 Target=rc_representation_copy_94   (tco_record_field_read_into_successor.ash:26:14)
+    RcDup                 Target=42 SourceTemp=40 RuntimeManaged=true
+    StoreLocal            Slot=15 Source=42   (tco_record_field_read_into_successor.ash:26:14)
+    Jump                  Target=rc_representation_done_95   (tco_record_field_read_into_successor.ash:26:14)
+  rc_representation_copy_94:
+    CopyOutArena          DestTemp=44 SrcTemp=40 StaticSizeBytes=16 RuntimeManaged=true Purpose=RcNormalization
+    GetAdtField           Target=45 Ptr=40 FieldIndex=0 Tagless=true   (tco_record_field_read_into_successor.ash:26:14)
+    IsReferenceCounted    Target=46 SourceTemp=45
+    JumpIfFalse           CondTemp=46 Target=rc_representation_copy_96   (tco_record_field_read_into_successor.ash:26:14)
+    RcDup                 Target=47 SourceTemp=45 RuntimeManaged=true
+    StoreLocal            Slot=16 Source=47   (tco_record_field_read_into_successor.ash:26:14)
+    Jump                  Target=rc_representation_done_97   (tco_record_field_read_into_successor.ash:26:14)
+  rc_representation_copy_96:
+    CopyOutArena          DestTemp=48 SrcTemp=45 RuntimeManaged=true Purpose=RcNormalization
+    StoreLocal            Slot=16 Source=48   (tco_record_field_read_into_successor.ash:26:14)
+  rc_representation_done_97:
+    LoadLocal             Target=49 Slot=16   (tco_record_field_read_into_successor.ash:26:14)
+    SetAdtField           Ptr=44 FieldIndex=0 Source=49 Tagless=true   (tco_record_field_read_into_successor.ash:26:14)
+    StoreLocal            Slot=15 Source=44   (tco_record_field_read_into_successor.ash:26:14)
+  rc_representation_done_95:
+    LoadLocal             Target=50 Slot=15   (tco_record_field_read_into_successor.ash:26:14)
+    SetAdtField           Ptr=39 FieldIndex=0 Source=50 Tagless=true   (tco_record_field_read_into_successor.ash:26:14)
+    GetAdtField           Target=51 Ptr=16 FieldIndex=1 Tagless=true   (tco_record_field_read_into_successor.ash:26:14)
+    IsReferenceCounted    Target=52 SourceTemp=51
+    JumpIfFalse           CondTemp=52 Target=rc_representation_copy_98   (tco_record_field_read_into_successor.ash:26:14)
+    RcDup                 Target=53 SourceTemp=51 RuntimeManaged=true
+    StoreLocal            Slot=17 Source=53   (tco_record_field_read_into_successor.ash:26:14)
+    Jump                  Target=rc_representation_done_99   (tco_record_field_read_into_successor.ash:26:14)
+  rc_representation_copy_98:
+    CopyOutArena          DestTemp=55 SrcTemp=51 StaticSizeBytes=16 RuntimeManaged=true Purpose=RcNormalization
+    GetAdtField           Target=56 Ptr=51 FieldIndex=0 Tagless=true   (tco_record_field_read_into_successor.ash:26:14)
+    IsReferenceCounted    Target=57 SourceTemp=56
+    JumpIfFalse           CondTemp=57 Target=rc_representation_copy_100   (tco_record_field_read_into_successor.ash:26:14)
+    RcDup                 Target=58 SourceTemp=56 RuntimeManaged=true
+    StoreLocal            Slot=18 Source=58   (tco_record_field_read_into_successor.ash:26:14)
+    Jump                  Target=rc_representation_done_101   (tco_record_field_read_into_successor.ash:26:14)
+  rc_representation_copy_100:
+    CopyOutArena          DestTemp=59 SrcTemp=56 RuntimeManaged=true Purpose=RcNormalization
+    StoreLocal            Slot=18 Source=59   (tco_record_field_read_into_successor.ash:26:14)
+  rc_representation_done_101:
+    LoadLocal             Target=60 Slot=18   (tco_record_field_read_into_successor.ash:26:14)
+    SetAdtField           Ptr=55 FieldIndex=0 Source=60 Tagless=true   (tco_record_field_read_into_successor.ash:26:14)
+    StoreLocal            Slot=17 Source=55   (tco_record_field_read_into_successor.ash:26:14)
+  rc_representation_done_99:
+    LoadLocal             Target=61 Slot=17   (tco_record_field_read_into_successor.ash:26:14)
+    SetAdtField           Ptr=39 FieldIndex=1 Source=61 Tagless=true   (tco_record_field_read_into_successor.ash:26:14)
+    StoreLocal            Slot=14 Source=39   (tco_record_field_read_into_successor.ash:26:14)
+  rc_representation_done_93:
+    LoadLocal             Target=62 Slot=14   (tco_record_field_read_into_successor.ash:26:14)
+    StoreLocal            Slot=13 Source=62   (tco_record_field_read_into_successor.ash:26:14)
+  general_rc_result_owned_88:
+    ReclaimArenaChunks    SavedEndSlot=11 PreRestoreEndSlot=12
+    LoadLocal             Target=63 Slot=13   (tco_record_field_read_into_successor.ash:26:14)
+    StoreLocal            Slot=20 Source=63   (tco_record_field_read_into_successor.ash:26:1)
+    SaveArenaState        CursorLocalSlot=21 EndLocalSlot=22
+    LoadLocal             Target=64 Slot=20   (tco_record_field_read_into_successor.ash:28:15)
+    GetAdtField           Target=65 Ptr=64 FieldIndex=1 Tagless=true   (tco_record_field_read_into_successor.ash:28:15)
+    RcDrop                SourceTemp=63 TypeName=Pair OwnerSlot=20
+    StoreLocal            Slot=23 Source=65   (tco_record_field_read_into_successor.ash:28:1)
+    SaveArenaState        CursorLocalSlot=24 EndLocalSlot=25
+    SaveArenaState        CursorLocalSlot=26 EndLocalSlot=27
+    SaveArenaState        CursorLocalSlot=28 EndLocalSlot=29
+    LoadLocal             Target=66 Slot=1   (tco_record_field_read_into_successor.ash:30:15)
+    LoadConstInt          Target=67 Value=200000   (tco_record_field_read_into_successor.ash:30:21)
+    CallClosure           Target=68 ClosureTemp=66 ArgTemp=67   (tco_record_field_read_into_successor.ash:30:15)
+    RestoreArenaState     CursorLocalSlot=28 EndLocalSlot=29 PreRestoreEndSlot=30
+    ReclaimArenaChunks    SavedEndSlot=29 PreRestoreEndSlot=30
+    StoreLocal            Slot=31 Source=68   (tco_record_field_read_into_successor.ash:30:15)
+    SaveArenaState        CursorLocalSlot=32 EndLocalSlot=33
+    LoadLocal             Target=69 Slot=31   (tco_record_field_read_into_successor.ash:30:15)
+    Borrow                Target=70 SourceTemp=69
+    LoadConstStr          Target=71 StrLabel=str_2   (tco_record_field_read_into_successor.ash:30:43)
+    LoadConstInt          Target=72 Value=0   (tco_record_field_read_into_successor.ash:30:59)
+    AllocAdt              Target=73 Tag=0 FieldCount=2 Tagless=true   (tco_record_field_read_into_successor.ash:30:29)
+    SetAdtField           Ptr=73 FieldIndex=0 Source=71 Tagless=true   (tco_record_field_read_into_successor.ash:30:29)
+    SetAdtField           Ptr=73 FieldIndex=1 Source=72 Tagless=true   (tco_record_field_read_into_successor.ash:30:29)
+    Alloc                 Target=75 SizeBytes=8   (tco_record_field_read_into_successor.ash:30:15)
+    LoadConstInt          Target=76 Value=0   (tco_record_field_read_into_successor.ash:30:15)
+    StoreMemOffset        BasePtr=75 OffsetBytes=0 Source=76   (tco_record_field_read_into_successor.ash:30:15)
+    LoadConstInt          Target=77 Value=4   (tco_record_field_read_into_successor.ash:30:15)
+    OrInt                 Target=78 Left=77 Right=75   (tco_record_field_read_into_successor.ash:30:15)
+    CallClosure           Target=74 ClosureTemp=70 ArgTemp=73 RuntimeManagedArgumentFlagTemp=78   (tco_record_field_read_into_successor.ash:30:15)
+    LoadMemOffset         Target=79 BasePtr=75 OffsetBytes=0   (tco_record_field_read_into_successor.ash:30:15)
+    LoadConstInt          Target=80 Value=0   (tco_record_field_read_into_successor.ash:30:15)
+    StoreLocal            Slot=34 Source=80   (tco_record_field_read_into_successor.ash:30:15)
+    LoadConstInt          Target=81 Value=4611686018427387904   (tco_record_field_read_into_successor.ash:30:15)
+    AndInt                Target=82 Left=79 Right=81   (tco_record_field_read_into_successor.ash:30:15)
+    CmpIntNe              Target=83 Left=82 Right=80   (tco_record_field_read_into_successor.ash:30:15)
+    JumpIfFalse           CondTemp=83 Target=closure_result_not_handed_over_102   (tco_record_field_read_into_successor.ash:30:15)
+    StoreLocal            Slot=34 Source=74   (tco_record_field_read_into_successor.ash:30:15)
+  closure_result_not_handed_over_102:
+    LoadConstStr          Target=84 StrLabel=str_3   (tco_record_field_read_into_successor.ash:30:93)
+    LoadConstInt          Target=85 Value=0   (tco_record_field_read_into_successor.ash:30:106)
+    AllocAdt              Target=86 Tag=0 FieldCount=2 Tagless=true   (tco_record_field_read_into_successor.ash:30:79)
+    SetAdtField           Ptr=86 FieldIndex=0 Source=84 Tagless=true   (tco_record_field_read_into_successor.ash:30:79)
+    SetAdtField           Ptr=86 FieldIndex=1 Source=85 Tagless=true   (tco_record_field_read_into_successor.ash:30:79)
+    LoadConstStr          Target=87 StrLabel=str_4   (tco_record_field_read_into_successor.ash:30:134)
+    LoadConstInt          Target=88 Value=0   (tco_record_field_read_into_successor.ash:30:147)
+    AllocAdt              Target=89 Tag=0 FieldCount=2 Tagless=true   (tco_record_field_read_into_successor.ash:30:120)
+    SetAdtField           Ptr=89 FieldIndex=0 Source=87 Tagless=true   (tco_record_field_read_into_successor.ash:30:120)
+    SetAdtField           Ptr=89 FieldIndex=1 Source=88 Tagless=true   (tco_record_field_read_into_successor.ash:30:120)
+    AllocAdt              Target=90 Tag=0 FieldCount=2 Tagless=true   (tco_record_field_read_into_successor.ash:30:63)
+    SetAdtField           Ptr=90 FieldIndex=0 Source=86 Tagless=true   (tco_record_field_read_into_successor.ash:30:63)
+    SetAdtField           Ptr=90 FieldIndex=1 Source=89 Tagless=true   (tco_record_field_read_into_successor.ash:30:63)
+    AllocStack            Target=92 SizeBytes=8 HandOverMaskCell=true   (tco_record_field_read_into_successor.ash:30:15)
+    LoadConstInt          Target=93 Value=0   (tco_record_field_read_into_successor.ash:30:15)
+    StoreMemOffset        BasePtr=92 OffsetBytes=0 Source=93   (tco_record_field_read_into_successor.ash:30:15)
+    LoadConstInt          Target=94 Value=4   (tco_record_field_read_into_successor.ash:30:15)
+    OrInt                 Target=95 Left=94 Right=92   (tco_record_field_read_into_successor.ash:30:15)
+    CallClosure           Target=91 ClosureTemp=74 ArgTemp=90 RuntimeManagedArgumentFlagTemp=95   (tco_record_field_read_into_successor.ash:30:15)
+    LoadMemOffset         Target=96 BasePtr=74 OffsetBytes=16   (tco_record_field_read_into_successor.ash:30:15)
+    LoadConstInt          Target=97 Value=60   (tco_record_field_read_into_successor.ash:30:15)
+    ShrInt                Target=98 Left=96 Right=97   (tco_record_field_read_into_successor.ash:30:15)
+    LoadConstInt          Target=99 Value=1   (tco_record_field_read_into_successor.ash:30:15)
+    AndInt                Target=100 Left=98 Right=99   (tco_record_field_read_into_successor.ash:30:15)
+    StoreLocal            Slot=36 Source=91   (tco_record_field_read_into_successor.ash:30:15)
+    RestoreArenaState     CursorLocalSlot=32 EndLocalSlot=33 PreRestoreEndSlot=35
+    JumpIfFalse           CondTemp=100 Target=general_rc_result_normalize_104   (tco_record_field_read_into_successor.ash:30:15)
+    Jump                  Target=general_rc_result_owned_103   (tco_record_field_read_into_successor.ash:30:15)
+  general_rc_result_normalize_104:
+    LoadMemOffset         Target=101 BasePtr=92 OffsetBytes=0   (tco_record_field_read_into_successor.ash:30:15)
+    LoadConstInt          Target=102 Value=4611686018427387904   (tco_record_field_read_into_successor.ash:30:15)
+    AndInt                Target=103 Left=101 Right=102   (tco_record_field_read_into_successor.ash:30:15)
+    LoadConstInt          Target=104 Value=0   (tco_record_field_read_into_successor.ash:30:15)
+    CmpIntNe              Target=105 Left=103 Right=104   (tco_record_field_read_into_successor.ash:30:15)
+    JumpIfFalse           CondTemp=105 Target=whole_result_not_handed_over_105   (tco_record_field_read_into_successor.ash:30:15)
+    Jump                  Target=general_rc_result_owned_103   (tco_record_field_read_into_successor.ash:30:15)
+  whole_result_not_handed_over_105:
+    LoadConstInt          Target=106 Value=2305843009213693952   (tco_record_field_read_into_successor.ash:30:15)
+    AndInt                Target=107 Left=101 Right=106   (tco_record_field_read_into_successor.ash:30:15)
+    LoadConstInt          Target=108 Value=0   (tco_record_field_read_into_successor.ash:30:15)
+    CmpIntNe              Target=109 Left=107 Right=108   (tco_record_field_read_into_successor.ash:30:15)
+    JumpIfFalse           CondTemp=109 Target=independent_result_not_counted_106   (tco_record_field_read_into_successor.ash:30:15)
+    IsReferenceCounted    Target=110 SourceTemp=91
+    JumpIfFalse           CondTemp=110 Target=independent_result_not_counted_106   (tco_record_field_read_into_successor.ash:30:15)
+    Jump                  Target=general_rc_result_owned_103   (tco_record_field_read_into_successor.ash:30:15)
+  independent_result_not_counted_106:
+    IsReferenceCounted    Target=111 SourceTemp=91
+    JumpIfFalse           CondTemp=111 Target=rc_representation_copy_107   (tco_record_field_read_into_successor.ash:30:15)
+    RcDup                 Target=112 SourceTemp=91 RuntimeManaged=true
+    StoreLocal            Slot=37 Source=112   (tco_record_field_read_into_successor.ash:30:15)
+    Jump                  Target=rc_representation_done_108   (tco_record_field_read_into_successor.ash:30:15)
+  rc_representation_copy_107:
+    CopyOutArena          DestTemp=114 SrcTemp=91 StaticSizeBytes=16 RuntimeManaged=true Purpose=RcNormalization
+    GetAdtField           Target=115 Ptr=91 FieldIndex=0 Tagless=true   (tco_record_field_read_into_successor.ash:30:15)
+    IsReferenceCounted    Target=116 SourceTemp=115
+    JumpIfFalse           CondTemp=116 Target=rc_representation_copy_109   (tco_record_field_read_into_successor.ash:30:15)
+    RcDup                 Target=117 SourceTemp=115 RuntimeManaged=true
+    StoreLocal            Slot=38 Source=117   (tco_record_field_read_into_successor.ash:30:15)
+    Jump                  Target=rc_representation_done_110   (tco_record_field_read_into_successor.ash:30:15)
+  rc_representation_copy_109:
+    CopyOutArena          DestTemp=119 SrcTemp=115 StaticSizeBytes=16 RuntimeManaged=true Purpose=RcNormalization
+    GetAdtField           Target=120 Ptr=115 FieldIndex=0 Tagless=true   (tco_record_field_read_into_successor.ash:30:15)
+    IsReferenceCounted    Target=121 SourceTemp=120
+    JumpIfFalse           CondTemp=121 Target=rc_representation_copy_111   (tco_record_field_read_into_successor.ash:30:15)
+    RcDup                 Target=122 SourceTemp=120 RuntimeManaged=true
+    StoreLocal            Slot=39 Source=122   (tco_record_field_read_into_successor.ash:30:15)
+    Jump                  Target=rc_representation_done_112   (tco_record_field_read_into_successor.ash:30:15)
+  rc_representation_copy_111:
+    CopyOutArena          DestTemp=123 SrcTemp=120 RuntimeManaged=true Purpose=RcNormalization
+    StoreLocal            Slot=39 Source=123   (tco_record_field_read_into_successor.ash:30:15)
+  rc_representation_done_112:
+    LoadLocal             Target=124 Slot=39   (tco_record_field_read_into_successor.ash:30:15)
+    SetAdtField           Ptr=119 FieldIndex=0 Source=124 Tagless=true   (tco_record_field_read_into_successor.ash:30:15)
+    StoreLocal            Slot=38 Source=119   (tco_record_field_read_into_successor.ash:30:15)
+  rc_representation_done_110:
+    LoadLocal             Target=125 Slot=38   (tco_record_field_read_into_successor.ash:30:15)
+    SetAdtField           Ptr=114 FieldIndex=0 Source=125 Tagless=true   (tco_record_field_read_into_successor.ash:30:15)
+    GetAdtField           Target=126 Ptr=91 FieldIndex=1 Tagless=true   (tco_record_field_read_into_successor.ash:30:15)
+    IsReferenceCounted    Target=127 SourceTemp=126
+    JumpIfFalse           CondTemp=127 Target=rc_representation_copy_113   (tco_record_field_read_into_successor.ash:30:15)
+    RcDup                 Target=128 SourceTemp=126 RuntimeManaged=true
+    StoreLocal            Slot=40 Source=128   (tco_record_field_read_into_successor.ash:30:15)
+    Jump                  Target=rc_representation_done_114   (tco_record_field_read_into_successor.ash:30:15)
+  rc_representation_copy_113:
+    CopyOutArena          DestTemp=130 SrcTemp=126 StaticSizeBytes=16 RuntimeManaged=true Purpose=RcNormalization
+    GetAdtField           Target=131 Ptr=126 FieldIndex=0 Tagless=true   (tco_record_field_read_into_successor.ash:30:15)
+    IsReferenceCounted    Target=132 SourceTemp=131
+    JumpIfFalse           CondTemp=132 Target=rc_representation_copy_115   (tco_record_field_read_into_successor.ash:30:15)
+    RcDup                 Target=133 SourceTemp=131 RuntimeManaged=true
+    StoreLocal            Slot=41 Source=133   (tco_record_field_read_into_successor.ash:30:15)
+    Jump                  Target=rc_representation_done_116   (tco_record_field_read_into_successor.ash:30:15)
+  rc_representation_copy_115:
+    CopyOutArena          DestTemp=134 SrcTemp=131 RuntimeManaged=true Purpose=RcNormalization
+    StoreLocal            Slot=41 Source=134   (tco_record_field_read_into_successor.ash:30:15)
+  rc_representation_done_116:
+    LoadLocal             Target=135 Slot=41   (tco_record_field_read_into_successor.ash:30:15)
+    SetAdtField           Ptr=130 FieldIndex=0 Source=135 Tagless=true   (tco_record_field_read_into_successor.ash:30:15)
+    StoreLocal            Slot=40 Source=130   (tco_record_field_read_into_successor.ash:30:15)
+  rc_representation_done_114:
+    LoadLocal             Target=136 Slot=40   (tco_record_field_read_into_successor.ash:30:15)
+    SetAdtField           Ptr=114 FieldIndex=1 Source=136 Tagless=true   (tco_record_field_read_into_successor.ash:30:15)
+    StoreLocal            Slot=37 Source=114   (tco_record_field_read_into_successor.ash:30:15)
+  rc_representation_done_108:
+    LoadLocal             Target=137 Slot=37   (tco_record_field_read_into_successor.ash:30:15)
+    StoreLocal            Slot=36 Source=137   (tco_record_field_read_into_successor.ash:30:15)
+  general_rc_result_owned_103:
+    ReclaimArenaChunks    SavedEndSlot=33 PreRestoreEndSlot=35
+    LoadLocal             Target=138 Slot=36   (tco_record_field_read_into_successor.ash:30:15)
+    StoreLocal            Slot=43 Source=138   (tco_record_field_read_into_successor.ash:30:1)
+    SaveArenaState        CursorLocalSlot=44 EndLocalSlot=45
+    LoadLocal             Target=139 Slot=43   (tco_record_field_read_into_successor.ash:32:16)
+    GetAdtField           Target=140 Ptr=139 FieldIndex=0 Tagless=true   (tco_record_field_read_into_successor.ash:32:16)
+    RcDrop                SourceTemp=138 TypeName=Pair OwnerSlot=43
+    StoreLocal            Slot=46 Source=140   (tco_record_field_read_into_successor.ash:32:1)
+    LoadLocal             Target=141 Slot=23   (tco_record_field_read_into_successor.ash:34:16)
+    GetAdtField           Target=142 Ptr=141 FieldIndex=0 Tagless=true   (tco_record_field_read_into_successor.ash:34:16)
+    RcDrop                SourceTemp=65 TypeName=State OwnerSlot=23
+    LoadConstStr          Target=143 StrLabel=str_5   (tco_record_field_read_into_successor.ash:34:32)
+    ConcatStr             Target=144 Left=142 Right=143   (tco_record_field_read_into_successor.ash:34:16)
+    LoadLocal             Target=145 Slot=46   (tco_record_field_read_into_successor.ash:34:38)
+    GetAdtField           Target=146 Ptr=145 FieldIndex=0 Tagless=true   (tco_record_field_read_into_successor.ash:34:38)
+    ConcatStr             Target=147 Left=144 Right=146   (tco_record_field_read_into_successor.ash:34:16)
+    LoadConstStr          Target=148 StrLabel=str_5   (tco_record_field_read_into_successor.ash:34:55)
+    ConcatStr             Target=149 Left=147 Right=148   (tco_record_field_read_into_successor.ash:34:16)
+    LoadLocal             Target=150 Slot=46   (tco_record_field_read_into_successor.ash:34:80)
+    GetAdtField           Target=151 Ptr=150 FieldIndex=1 Tagless=true   (tco_record_field_read_into_successor.ash:34:80)
+    RcDrop                SourceTemp=140 TypeName=State OwnerSlot=46
+    TextFromInt           Target=152 ValueTemp=151   (tco_record_field_read_into_successor.ash:34:61)
+    ConcatStr             Target=153 Left=149 Right=152   (tco_record_field_read_into_successor.ash:34:16)
+    PrintStr              Source=153   (tco_record_field_read_into_successor.ash:34:1)
+    AllocAdt              Target=154 Tag=0 FieldCount=0   (tco_record_field_read_into_successor.ash:34:1)
+    StoreLocal            Slot=47 Source=154   (tco_record_field_read_into_successor.ash:32:1)
+    RestoreArenaState     CursorLocalSlot=44 EndLocalSlot=45 PreRestoreEndSlot=48
+    AllocAdt              Target=156 Tag=0 FieldCount=0 RuntimeManaged=true   (tco_record_field_read_into_successor.ash:32:1)
+    ReclaimArenaChunks    SavedEndSlot=45 PreRestoreEndSlot=48
+    StoreLocal            Slot=49 Source=156   (tco_record_field_read_into_successor.ash:30:1)
+    RestoreArenaState     CursorLocalSlot=24 EndLocalSlot=25 PreRestoreEndSlot=50
+    ReclaimArenaChunks    SavedEndSlot=25 PreRestoreEndSlot=50
+    LoadLocal             Target=158 Slot=49   (tco_record_field_read_into_successor.ash:30:1)
+    StoreLocal            Slot=51 Source=158   (tco_record_field_read_into_successor.ash:28:1)
+    RestoreArenaState     CursorLocalSlot=21 EndLocalSlot=22 PreRestoreEndSlot=52
+    ReclaimArenaChunks    SavedEndSlot=22 PreRestoreEndSlot=52
+    LoadLocal             Target=160 Slot=51   (tco_record_field_read_into_successor.ash:28:1)
+    StoreLocal            Slot=53 Source=160   (tco_record_field_read_into_successor.ash:26:1)
+    RestoreArenaState     CursorLocalSlot=2 EndLocalSlot=3 PreRestoreEndSlot=54
+    ReclaimArenaChunks    SavedEndSlot=3 PreRestoreEndSlot=54
+    LoadLocal             Target=162 Slot=53   (tco_record_field_read_into_successor.ash:26:1)
+    LoadLocal             Target=163 Slot=13
+    LoadConstInt          Target=164 Value=0
+    CmpIntNe              Target=165 Left=163 Right=164
+    JumpIfFalse           CondTemp=165 Target=general_rc_owned_absent_118
+    IsReferenceCounted    Target=166 SourceTemp=163
+    JumpIfFalse           CondTemp=166 Target=general_rc_owned_absent_118
+    LoadConstInt          Target=167 Value=0
+    CallKnown             Target=168 FuncLabel=__rcdrop_record_2 EnvTemp=167 ArgTemp=163
+    StoreLocal            Slot=13 Source=164
+  general_rc_owned_absent_118:
+    LoadLocal             Target=169 Slot=9
+    LoadConstInt          Target=170 Value=0
+    CmpIntNe              Target=171 Left=169 Right=170
+    JumpIfFalse           CondTemp=171 Target=general_rc_owned_absent_119
+    IsReferenceCounted    Target=172 SourceTemp=169
+    JumpIfFalse           CondTemp=172 Target=general_rc_owned_absent_119
+    RcDrop                SourceTemp=169 TypeName=Function RuntimeManaged=true
+    StoreLocal            Slot=9 Source=170
+  general_rc_owned_absent_119:
+    LoadLocal             Target=173 Slot=34
+    LoadConstInt          Target=174 Value=0
+    CmpIntNe              Target=175 Left=173 Right=174
+    JumpIfFalse           CondTemp=175 Target=general_rc_owned_absent_120
+    IsReferenceCounted    Target=176 SourceTemp=173
+    JumpIfFalse           CondTemp=176 Target=general_rc_owned_absent_120
+    RcDrop                SourceTemp=173 TypeName=Function RuntimeManaged=true
+    StoreLocal            Slot=34 Source=174
+  general_rc_owned_absent_120:
+    LoadLocal             Target=177 Slot=36
+    LoadConstInt          Target=178 Value=0
+    CmpIntNe              Target=179 Left=177 Right=178
+    JumpIfFalse           CondTemp=179 Target=general_rc_owned_absent_121
+    IsReferenceCounted    Target=180 SourceTemp=177
+    JumpIfFalse           CondTemp=180 Target=general_rc_owned_absent_121
+    LoadConstInt          Target=181 Value=0
+    CallKnown             Target=182 FuncLabel=__rcdrop_record_2 EnvTemp=181 ArgTemp=177
+    StoreLocal            Slot=36 Source=178
+  general_rc_owned_absent_121:
+    LoadLocal             Target=183 Slot=31
+    LoadConstInt          Target=184 Value=0
+    CmpIntNe              Target=185 Left=183 Right=184
+    JumpIfFalse           CondTemp=185 Target=general_rc_owned_absent_122
+    IsReferenceCounted    Target=186 SourceTemp=183
+    JumpIfFalse           CondTemp=186 Target=general_rc_owned_absent_122
+    RcDrop                SourceTemp=183 TypeName=Function RuntimeManaged=true
+    StoreLocal            Slot=31 Source=184
+  general_rc_owned_absent_122:
+    Return                Source=162
 

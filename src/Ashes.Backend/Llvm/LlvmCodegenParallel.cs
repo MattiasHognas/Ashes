@@ -1,4 +1,5 @@
 using Ashes.Backend.Llvm.Interop;
+using Ashes.Semantics;
 
 namespace Ashes.Backend.Llvm;
 
@@ -445,8 +446,8 @@ internal static partial class LlvmCodegen
         // Cap: a fixed --parallel-workers value or the machine's detected core count, narrowed by
         // any active withWorkers override (min(override, compiledMax)).
         LlvmValueHandle capValue = EmitEffectiveWorkerCap(state, "par_cap");
-        LlvmValueHandle canSpawn = LlvmApi.BuildICmp(builder, LlvmIntPredicate.Slt,
-            prevActive, capValue, "par_can_spawn");
+        LlvmValueHandle canSpawn = EmitCellOwnersAllowWorkers(state, LlvmApi.BuildICmp(builder, LlvmIntPredicate.Slt,
+            prevActive, capValue, "par_can_spawn"), "par_can_spawn");
 
         var spawnBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "par_spawn");
         var inlineBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "par_inline");
@@ -524,7 +525,7 @@ internal static partial class LlvmCodegen
     // its reference-counted original.
     private static LlvmValueHandle ParallelRightThunkOwnershipWord(LlvmCodegenState state)
         => LlvmApi.ConstInt(state.I64,
-            Environment.GetEnvironmentVariable("GRC_NO_PARALLELRIGHTARENARESULT") is null ? 2UL : 0UL, 0);
+            RuleSwitches.PARALLELRIGHTARENARESULT ? 2UL : 0UL, 0);
 
     /// <summary>Runs the right thunk inline and records its result + done flag in the descriptor.</summary>
     private static void EmitParallelForkInline(LlvmCodegenState state, LlvmValueHandle desc, LlvmValueHandle rightClosure)
@@ -721,7 +722,7 @@ internal static partial class LlvmCodegen
         LlvmValueHandle curSize = LlvmApi.BuildSub(builder,
             LlvmApi.BuildAdd(builder, curEnd, LlvmApi.ConstInt(state.I64, ChunkFooterBytes, 0), "par_free_cur_top"),
             base_, "par_free_cur_size");
-        EmitFreeOsMemory(state, base_, curSize, "par_free_chunk");
+        EmitFreeArenaChunk(state, base_, curSize, "par_free_chunk");
         LlvmValueHandle isFirst = LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq, prevEnd, LlvmApi.ConstInt(state.I64, 0, 0), "par_free_is_first");
         LlvmApi.BuildStore(builder, prevEnd, curEndSlot);
         LlvmApi.BuildCondBr(builder, isFirst, doneBlock, loopBlock);
@@ -755,6 +756,20 @@ internal static partial class LlvmCodegen
         LlvmValueHandle asm = LlvmApi.GetInlineAsm(fnType, "lock xaddq $0, ($2)", "=&r,0,r,~{memory}", true, false);
         return LlvmApi.BuildCall2(builder, fnType, asm,
             [delta, addr], name);
+    }
+
+    /// <summary>Atomic <c>old = *addr; if (old == expected) *addr = replacement; return old</c>.</summary>
+    private static LlvmValueHandle EmitAtomicCompareExchange(LlvmCodegenState state, LlvmValueHandle addr, LlvmValueHandle expected, LlvmValueHandle replacement, string name)
+    {
+        LlvmTypeHandle fnType = LlvmApi.FunctionType(state.I64, [state.I64, state.I64, state.I64]);
+        LlvmValueHandle asm = IsArm64Flavor(state.Flavor)
+            // $0 = old (result), $1 = expected, $2 = replacement, $3 = address; w10 holds the store status.
+            ? LlvmApi.GetInlineAsm(fnType,
+                "1:\n\tldaxr $0, [$3]\n\tcmp $0, $1\n\tb.ne 2f\n\tstlxr w10, $2, [$3]\n\tcbnz w10, 1b\n2:",
+                "=&r,r,r,r,~{x10},~{memory},~{cc}", true, false)
+            // $0 = old in rax, $1 = expected in the same register, $2 = replacement, $3 = address.
+            : LlvmApi.GetInlineAsm(fnType, "lock cmpxchgq $2, ($3)", "={rax},{rax},r,r,~{memory},~{cc}", true, false);
+        return LlvmApi.BuildCall2(state.Target.Builder, fnType, asm, [expected, replacement, addr], name);
     }
 
     /// <summary>
@@ -1609,7 +1624,8 @@ internal static partial class LlvmCodegen
 
         LlvmApi.PositionBuilderAtEnd(builder, spawnTry);
         LlvmValueHandle prevActive = EmitAtomicFetchAdd(state, counterAddr, 1, "parq_claim");
-        LlvmValueHandle canSpawn = LlvmApi.BuildICmp(builder, LlvmIntPredicate.Slt, prevActive, region.CapValue, "parq_can_spawn");
+        LlvmValueHandle canSpawn = EmitCellOwnersAllowWorkers(state,
+            LlvmApi.BuildICmp(builder, LlvmIntPredicate.Slt, prevActive, region.CapValue, "parq_can_spawn"), "parq_can_spawn");
         LlvmApi.BuildCondBr(builder, canSpawn, spawnBody, spawnAbort);
 
         LlvmApi.PositionBuilderAtEnd(builder, spawnAbort);

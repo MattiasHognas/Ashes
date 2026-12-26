@@ -15,7 +15,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool UnreachableArgumentPartsEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_UNREACHABLEARGUMENTPARTS") is null;
+        => RuleSwitches.UNREACHABLEARGUMENTPARTS;
 
     private void ReleaseConsumedArgumentsTheResultCannotHold(TypeRef resultType, List<ConsumedRuntimeArgument> consumedRuntimeArguments)
     {
@@ -67,7 +67,7 @@ public sealed partial class Lowering
             }
         }
 
-        if (pruned is not TypeRef.TNamedType named || !expandedTypeNames.Add(named.Symbol.Name))
+        if (pruned is not TypeRef.TNamedType named || !expandedTypeNames.Add(ExpandedInstanceName(named)))
         {
             return false;
         }

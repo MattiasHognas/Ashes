@@ -18,7 +18,7 @@ public sealed partial class Lowering
         int transferSelectedSlot)
     {
         if (!tco.IsRuntimeManagedClosureSlot(slot)
-            || Environment.GetEnvironmentVariable("GRC_NO_BORROWEDCLOSUREEXITRETAIN") is not null)
+            || !RuleSwitches.BORROWEDCLOSUREEXITRETAIN)
         {
             return;
         }
@@ -62,6 +62,16 @@ public sealed partial class Lowering
         Emit(new IrInst.Label(skipLabel));
     }
 
+    // The copy a function makes of a closure result takes a closure that already is counted as it is:
+    // in a loop that may be a counted parameter (`match names with | [] -> f | _ :: rest -> let g =
+    // given (k) -> .. rest .. in if i == 0 then g else now(rest)(g)(i - 1)`), whose release at the
+    // exit then freed the closure returned (GRC_NO_CLOSURECOPYMAYBEPARAMETER).
+    private bool ClosureCopyMayBeLoopParameter(TcoContext tco, int bodyTemp)
+        => RuleSwitches.CLOSURECOPYMAYBEPARAMETER
+            && DefinitionOf(bodyTemp) is { } definition
+            && _stageClosureResultCopies.Contains(definition)
+            && tco.RuntimeManagedSlotsInOrder.Any(tco.IsRuntimeManagedClosureSlot);
+
     private Expr.Lambda? _borrowedResultFunction;
 
     private TcoContext? _borrowedResultLoop;
@@ -73,17 +83,16 @@ public sealed partial class Lowering
     // a counted result the caller takes over as its own that is, at run time, a closure the function
     // only borrows (a parameter, or a closure captured from an enclosing scope, returned as it is
     // or through a generic identity) and that no owned slot of the function holds is retained first.
-    private void RetainBorrowedClosureStageResult(int resultTemp)
+    private void RetainBorrowedClosureStageResult(int resultTemp, bool answersCaller)
     {
         if (_borrowedResultFunction is not { } function
-            || Environment.GetEnvironmentVariable("GRC_NO_BORROWEDCLOSUREEXITRETAIN") is not null)
+            || !RuleSwitches.BORROWEDCLOSUREEXITRETAIN)
         {
             return;
         }
 
         Dictionary<string, Func<int>> sources = new(StringComparer.Ordinal);
-        List<Expr> exits = [];
-        CollectLoopExitLeaves(function.Body, _borrowedResultLoop?.SelfName ?? string.Empty, exits, 0);
+        List<Expr> exits = BorrowedResultExits(function);
         foreach (Expr exit in exits)
         {
             AddBorrowedClosureResultSource(function, StripGenericIdentityCalls(exit), sources);
@@ -116,8 +125,21 @@ public sealed partial class Lowering
         Emit(new IrInst.Jump(skipLabel));
         Emit(new IrInst.Label(retainLabel));
         Emit(new IrInst.RcDup(NewTemp(), resultTemp, RuntimeManaged: true));
+        if (answersCaller && BorrowedClosureResultAnswerEnabled)
+        {
+            AnswerCallerWithClosureCopy();
+        }
+
         Emit(new IrInst.Label(skipLabel));
     }
+
+    // The function's own call asks for its closure (`let r = loop(i + 1)(n)(cl(tx(i))) in r`), and the
+    // exit returning the parameter as it was given retained it for the caller without a word: the
+    // closure stayed behind with all it captures. It answers as the exits beside it do, and the
+    // caller then holds the closure twice, by the argument it passed and by the result, of which its
+    // own result takes one (GRC_NO_BORROWEDCLOSURERESULTANSWER).
+    private static bool BorrowedClosureResultAnswerEnabled
+        => RuleSwitches.BORROWEDCLOSURERESULTANSWER;
 
     private int WithBorrowedResultFunction(Expr.Lambda function, TcoContext? loop, Func<int> finish)
     {

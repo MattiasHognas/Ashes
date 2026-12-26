@@ -15,7 +15,15 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool LetBoundLiteralTupleEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_LETBOUNDLITERALTUPLE") is null;
+        => RuleSwitches.LETBOUNDLITERALTUPLE;
+
+    // A literal a lambda of the let's body captures is admitted too: the string copies live in the
+    // window the literal's own arena tuples live in, and a closure leaving that window is copied
+    // with its environment (strings included) like any closure over an arena value
+    // (`GRC_NO_CAPTUREDLETBOUNDLITERAL`). Declined before the forwarder's result-ownership bits
+    // (GRC_NO_FORWARDERRESULTBITS), when the closure's leaked result hid the copies' cost.
+    private static bool CapturedLetBoundLiteralEnabled
+        => RuleSwitches.CAPTUREDLETBOUNDLITERAL;
 
     // The list literal a sequential let binds, while its value is lowered.
     private Expr.ListLit? _letBoundLiteral;
@@ -23,7 +31,7 @@ public sealed partial class Lowering
     private Expr.ListLit? EnterLetBoundLiteral(Expr.Let let)
     {
         Expr.ListLit? outer = _letBoundLiteral;
-        _letBoundLiteral = LetBoundLiteralTupleEnabled && GeneralRcEnabled && _tcoCtx is not null && !IsCapturedByNestedLambda(let.Name, let.Body)
+        _letBoundLiteral = LetBoundLiteralTupleEnabled && GeneralRcEnabled && _tcoCtx is not null && (CapturedLetBoundLiteralEnabled || !IsCapturedByNestedLambda(let.Name, let.Body))
             ? StripOrSelf(let.Value) as Expr.ListLit
             : null;
         return outer;
@@ -41,8 +49,14 @@ public sealed partial class Lowering
         bool runtimeManaged,
         bool copiedSuccessor)
     {
-        if (runtimeManaged || copiedSuccessor || !IsLetBoundLiteralElementTuple(tuple))
+        if (!IsLetBoundLiteralElementTuple(tuple))
         {
+            return;
+        }
+
+        if (runtimeManaged || copiedSuccessor)
+        {
+            _letBoundLiteralRetainsBuilding?.Declined = true;
             return;
         }
 
@@ -51,6 +65,10 @@ public sealed partial class Lowering
             if (Prune(type) is TypeRef.TStr or TypeRef.TBytes)
             {
                 DeferArenaCopyOfPatternPartDuplicate(temp, type);
+            }
+            else
+            {
+                HoldLetBoundLiteralTuplePartRetain(temp, type);
             }
         }
     }

@@ -1,17 +1,7 @@
 RC report
 =========
 
-Function: __rcnorm_1
-  Operations
-    dup:                  3
-    drop:                 0
-    uniqueness checks:    0
-    allocations:          0
-    reused allocations:   0
-    reuse tokens:         0
-    copies:               3
-
-Function: __rcdrop_record_2
+Function: __rcdrop_record_1
   Operations
     dup:                  0
     drop:                 4
@@ -23,15 +13,15 @@ Function: __rcdrop_record_2
 
 Function: getNodeNames
   Operations
-    dup:                  4
+    dup:                  7
     drop:                 10
     uniqueness checks:    4
-    allocations:          2
+    allocations:          3
     reused allocations:   0
     reuse tokens:         0
-    copies:               2
+    copies:               4
 
-Function: __rcdrop_structural_4
+Function: __rcdrop_structural_3
   Operations
     dup:                  0
     drop:                 2
@@ -43,15 +33,15 @@ Function: __rcdrop_structural_4
 
 Function: allDeps
   Operations
-    dup:                  4
+    dup:                  7
     drop:                 11
     uniqueness checks:    5
-    allocations:          2
+    allocations:          3
     reused allocations:   0
     reuse tokens:         0
-    copies:               2
+    copies:               4
 
-Function: countNames [lambda_6]
+Function: countNames [lambda_5]
   Operations
     dup:                  2
     drop:                 9
@@ -61,7 +51,7 @@ Function: countNames [lambda_6]
     reuse tokens:         0
     copies:               1
 
-Function: __rc_cdrop_7
+Function: __rc_cdrop_6
   Operations
     dup:                  0
     drop:                 3
@@ -71,7 +61,7 @@ Function: __rc_cdrop_7
     reuse tokens:         0
     copies:               0
 
-Function: countNames [lambda_6$env_normalize]
+Function: countNames [lambda_5$env_normalize]
   Operations
     dup:                  1
     drop:                 0
@@ -83,15 +73,15 @@ Function: countNames [lambda_6$env_normalize]
 
 Function: countNames
   Operations
-    dup:                  0
-    drop:                 0
+    dup:                  1
+    drop:                 2
     uniqueness checks:    0
     allocations:          1
     reused allocations:   0
     reuse tokens:         0
-    copies:               0
+    copies:               1
 
-Function: countLists [lambda_9]
+Function: countLists [lambda_8]
   Operations
     dup:                  2
     drop:                 12
@@ -101,7 +91,7 @@ Function: countLists [lambda_9]
     reuse tokens:         0
     copies:               1
 
-Function: __rc_cdrop_10
+Function: __rc_cdrop_9
   Operations
     dup:                  0
     drop:                 4
@@ -111,7 +101,7 @@ Function: __rc_cdrop_10
     reuse tokens:         0
     copies:               0
 
-Function: countLists [lambda_9$env_normalize]
+Function: countLists [lambda_8$env_normalize]
   Operations
     dup:                  1
     drop:                 0
@@ -123,30 +113,10 @@ Function: countLists [lambda_9$env_normalize]
 
 Function: countLists
   Operations
-    dup:                  0
-    drop:                 0
+    dup:                  1
+    drop:                 2
     uniqueness checks:    0
     allocations:          1
-    reused allocations:   0
-    reuse tokens:         0
-    copies:               0
-
-Function: countNames [lambda_6__scalarenv0]
-  Operations
-    dup:                  2
-    drop:                 9
-    uniqueness checks:    3
-    allocations:          0
-    reused allocations:   0
-    reuse tokens:         0
-    copies:               1
-
-Function: countLists [lambda_9__scalarenv1]
-  Operations
-    dup:                  2
-    drop:                 12
-    uniqueness checks:    6
-    allocations:          0
     reused allocations:   0
     reuse tokens:         0
     copies:               1
@@ -154,7 +124,7 @@ Function: countLists [lambda_9__scalarenv1]
 Function: _start_main
   Operations
     dup:                  2
-    drop:                 7
+    drop:                 9
     uniqueness checks:    3
     allocations:          12
     reused allocations:   0

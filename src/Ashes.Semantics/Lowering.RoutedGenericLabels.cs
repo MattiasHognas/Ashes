@@ -127,21 +127,20 @@ public sealed partial class Lowering
     }
 
     private static bool StaticGenericFunctionCaptureEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_STATICGENERICFUNCTIONCAPTURE") is null;
+        => RuleSwitches.STATICGENERICFUNCTIONCAPTURE;
 
     // A captured partial-only candidate, a top-level function of a still-quantified type whose
     // closure has an empty environment: every value of the binding is that closure, which a copy
-    // owns without the closure data admission its type could never get.
+    // owns without the closure data admission its type could never get. So is a generic local function
+    // lifted to the top level (the `go` inside List.length).
     private bool IsStaticGenericFunctionCapture(string name, Binding binding, TypeRef type)
         => StaticGenericFunctionCaptureEnabled
             && type is TypeRef.TFun
             && binding is not Binding.Self
             && ValueTypeRemainsAbstract(type)
             && TryResolveKnownFunctionLabel(name, out string label)
-            && _partialCopyGenericLabels.Contains(label)
-            && _closureLayoutsByLabel.TryGetValue(label, out var layout)
-            && layout.Captures.Count == 0
-            && layout.Records == 0;
+            && (_partialCopyGenericLabels.Contains(label) || IsLiftedStaticFunction(name))
+            && IsStaticClosureLabel(label);
 }
 
 // A constrained candidate's dictionary-taking closure is the generic function itself: when every read
@@ -161,7 +160,7 @@ public sealed partial class Lowering
     private int _constrainedRoutingDepth;
 
     private static bool ConstrainedNeverAppliedEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_CONSTRAINEDNEVERAPPLIED") is null;
+        => RuleSwitches.CONSTRAINEDNEVERAPPLIED;
 
     // The dictionary-taking closure just lowered for the candidate's own declaration.
     private void NoteConstrainedDictionaryLabel(string name, ConstrainedSpecializationCandidate candidate)

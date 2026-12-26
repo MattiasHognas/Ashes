@@ -77,7 +77,8 @@ public sealed partial class Lowering
             var resolvedCtorReference = LowerConstructorReference(
                 qualifiedCtorSym,
                 ResolveSourceLocation(AstSpans.GetOrDefault(qv)),
-                request);
+                request,
+                qv);
             RecordHoverType(GetSpan(qv), $"{resolvedModule}.{qv.Name}", resolvedCtorReference.Item2);
             return resolvedCtorReference;
         }
@@ -91,15 +92,30 @@ public sealed partial class Lowering
     private bool TryGetExportedQualifiedBindingName(Expr.QualifiedVar reference, out string exportedBindingName)
     {
         exportedBindingName = "";
-        if (Environment.GetEnvironmentVariable("GRC_NO_QUALIFIEDCALLEELABEL") is not null
-            || TryGetTraitMethod(reference, out _, out _)
-            || _capabilitySymbols.ContainsKey(reference.Module))
+        if (!RuleSwitches.QUALIFIEDCALLEELABEL
+            || BuiltinRegistry.TryGetModule(ResolveModuleAlias(reference.Module), out _))
         {
             return false;
         }
 
-        string resolvedModule = ResolveModuleAlias(reference.Module);
-        if (BuiltinRegistry.TryGetModule(resolvedModule, out _))
+        return TryGetStitchedBindingName(reference, out exportedBindingName);
+    }
+
+    // The binding a qualified reference to a function of a library module written in Ashes
+    // (`Ashes.Collection.List.map`) lowers to, a member the compiler provides itself excepted.
+    private bool TryGetLibraryBindingName(Expr.QualifiedVar reference, out string bindingName)
+    {
+        bindingName = "";
+        return BuiltinRegistry.TryGetModule(ResolveModuleAlias(reference.Module), out BuiltinRegistry.BuiltinModule? module)
+            && !module.Members.ContainsKey(reference.Name)
+            && TryGetStitchedBindingName(reference, out bindingName);
+    }
+
+    private bool TryGetStitchedBindingName(Expr.QualifiedVar reference, out string exportedBindingName)
+    {
+        exportedBindingName = "";
+        if (TryGetTraitMethod(reference, out _, out _)
+            || _capabilitySymbols.ContainsKey(reference.Module))
         {
             return false;
         }
@@ -358,6 +374,7 @@ public sealed partial class Lowering
         Emit(new IrInst.GetAdtField(fieldTemp, baseTemp, fieldIdx, IsTaglessConstructor(ctor)));
         var fieldType = InstantiateConstructorParameterType(ctor, fieldIdx, namedRecordType);
         RecordHoverType(GetSpan(qv), $"{qv.Module}.{qv.Name}", fieldType);
+        _recordFieldReadTypes[(_inst, fieldTemp)] = fieldType;
         return (fieldTemp, fieldType);
     }
 
@@ -639,6 +656,11 @@ public sealed partial class Lowering
         Expr value,
         Action<Expr, Expr>? recordRebuiltBinder = null)
     {
+        if (value is not Expr.Let { Value: Expr.Var })
+        {
+            return value;
+        }
+
         var renames = new Dictionary<string, string>(StringComparer.Ordinal);
         Expr body = value;
         while (body is Expr.Let { Value: Expr.Var aliasTarget } aliasLet)

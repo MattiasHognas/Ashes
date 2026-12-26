@@ -1,27 +1,7 @@
 RC report
 =========
 
-Function: __rcnorm_3
-  Operations
-    dup:                  2
-    drop:                 0
-    uniqueness checks:    0
-    allocations:          0
-    reused allocations:   0
-    reuse tokens:         0
-    copies:               2
-
-Function: __rcnorm_2
-  Operations
-    dup:                  3
-    drop:                 0
-    uniqueness checks:    0
-    allocations:          0
-    reused allocations:   0
-    reuse tokens:         0
-    copies:               1
-
-Function: __rcdrop_record_5
+Function: __rcdrop_record_3
   Operations
     dup:                  0
     drop:                 2
@@ -31,7 +11,7 @@ Function: __rcdrop_record_5
     reuse tokens:         0
     copies:               0
 
-Function: __rcdrop_record_4
+Function: __rcdrop_record_2
   Operations
     dup:                  0
     drop:                 1
@@ -41,7 +21,7 @@ Function: __rcdrop_record_4
     reuse tokens:         0
     copies:               0
 
-Function: __deepcopy_7
+Function: __deepcopy_5
   Operations
     dup:                  0
     drop:                 0
@@ -51,7 +31,7 @@ Function: __deepcopy_7
     reuse tokens:         0
     copies:               1
 
-Function: __deepcopy_6
+Function: __deepcopy_4
   Operations
     dup:                  0
     drop:                 0
@@ -63,81 +43,81 @@ Function: __deepcopy_6
 
 Function: walk [lambda_1]
   Operations
-    dup:                  7
-    drop:                 1
+    dup:                  17
+    drop:                 0
     uniqueness checks:    0
     allocations:          3
     reused allocations:   0
     reuse tokens:         0
-    copies:               1
+    copies:               15
 
 Function: walk
   Operations
     dup:                  0
-    drop:                 0
+    drop:                 2
     uniqueness checks:    0
     allocations:          1
     reused allocations:   0
     reuse tokens:         0
     copies:               0
 
-Function: carry [lambda_10]
+Function: carry [lambda_8]
   Operations
-    dup:                  10
-    drop:                 1
+    dup:                  21
+    drop:                 0
     uniqueness checks:    0
     allocations:          3
     reused allocations:   0
     reuse tokens:         0
-    copies:               3
+    copies:               19
 
-Function: carry [lambda_10$env_normalize]
+Function: carry [lambda_8$env_normalize]
   Operations
-    dup:                  1
+    dup:                  2
     drop:                 0
+    uniqueness checks:    0
+    allocations:          0
+    reused allocations:   0
+    reuse tokens:         0
+    copies:               2
+
+Function: carry [lambda_7]
+  Operations
+    dup:                  2
+    drop:                 2
+    uniqueness checks:    0
+    allocations:          1
+    reused allocations:   0
+    reuse tokens:         0
+    copies:               2
+
+Function: carry
+  Operations
+    dup:                  0
+    drop:                 2
+    uniqueness checks:    0
+    allocations:          1
+    reused allocations:   0
+    reuse tokens:         0
+    copies:               0
+
+Function: __rc_stage_release_10
+  Operations
+    dup:                  0
+    drop:                 1
     uniqueness checks:    0
     allocations:          0
     reused allocations:   0
     reuse tokens:         0
     copies:               0
 
-Function: carry [lambda_9]
-  Operations
-    dup:                  0
-    drop:                 0
-    uniqueness checks:    0
-    allocations:          1
-    reused allocations:   0
-    reuse tokens:         0
-    copies:               0
-
-Function: carry
-  Operations
-    dup:                  0
-    drop:                 0
-    uniqueness checks:    0
-    allocations:          1
-    reused allocations:   0
-    reuse tokens:         0
-    copies:               0
-
-Function: walk [lambda_1__scalarenv0]
-  Operations
-    dup:                  7
-    drop:                 1
-    uniqueness checks:    0
-    allocations:          3
-    reused allocations:   0
-    reuse tokens:         0
-    copies:               1
-
 Function: _start_main
   Operations
-    dup:                  0
-    drop:                 0
+    dup:                  10
+    drop:                 3
     uniqueness checks:    0
-    allocations:          9
+    allocations:          10
     reused allocations:   0
     reuse tokens:         0
-    copies:               0
+    copies:               10
 

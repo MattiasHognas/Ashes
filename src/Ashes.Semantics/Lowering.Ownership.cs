@@ -46,6 +46,7 @@ public sealed partial class Lowering
             TypeRef.TFun => "Function",
             TypeRef.TNamedType named => RuntimeManagedAdtTypeName(named),
             TypeRef.TOpaque opaque when _externalResourceTypes.ContainsKey(opaque.Name) => opaque.Name,
+            TypeRef.TResourceKeeper => ResourceKeeperTypeName,
             _ => null // Copy types (Int, Float, Bool), TNever, TVar, TTypeParam
         };
     }
@@ -176,12 +177,44 @@ public sealed partial class Lowering
     /// </summary>
     private void MarkResourceArgMoved(Expr arg)
     {
-        if (arg is Expr.Var v
-            && LookupOwnedValue(v.Name) is { IsDropped: false } info
-            && (info.IsResource || info.IsResourceBearing))
+        if (MarkResourceFieldMoved(arg) || arg is not Expr.Var v)
+        {
+            return;
+        }
+
+        if (LookupOwnedValue(v.Name) is not { } info)
+        {
+            ReleaseOwnersBehindChoice(v.Name);
+            return;
+        }
+
+        if (!(info.IsResource || info.IsResourceBearing))
+        {
+            return;
+        }
+
+        if (info.IsDropped)
+        {
+            NoteLaterRelease(info);
+        }
+        else
         {
             info.ReleaseKind = ResourceReleaseKind.Moved;
         }
+    }
+
+    // The same for a value stored into an aggregate, whose owner closes the resource from then on.
+    private void MarkResourceStored(Expr stored)
+    {
+        if (stored is Expr.Var variable
+            && Lookup(variable.Name) is { } binding
+            && (GetResourceTypeName(Prune(binding.Type)) is not null || (SecondStoreEnabled && HoldsResource(binding.Type))))
+        {
+            CheckSecondStore(variable);
+            NoteCertainRelease(variable.Name, ResourceReleaseKind.Moved);
+        }
+
+        MarkResourceArgMoved(stored);
     }
 
     private int DuplicatePerceusPatternOwnerForAggregate(Expr argument, int argumentTemp)
@@ -195,7 +228,7 @@ public sealed partial class Lowering
         {
             Expr.Var variable => variable.Name,
             Expr.QualifiedVar qualified when IsHeapTemp(argumentTemp) => qualified.Module,
-            _ => null,
+            _ => VariableBehindLetChain(argument),
         };
         if (ownerName is null
             || LookupOwnedValue(ownerName) is not
@@ -234,7 +267,7 @@ public sealed partial class Lowering
     private readonly HashSet<int> _sharedReleasedPatternOwnerDuplicates = [];
 
     private static bool PatternOwnerDuplicatesPerFunction
-        => Environment.GetEnvironmentVariable("GRC_NO_FUNCTIONSCOPEDOWNERDUPS") is null;
+        => RuleSwitches.FUNCTIONSCOPEDOWNERDUPS;
 
     private HashSet<int> PatternOwnerAggregateDuplicates
         => PatternOwnerDuplicatesPerFunction ? PatternOwnerDuplicateSet(_patternOwnerAggregateDuplicatesByFunction) : _sharedPatternOwnerAggregateDuplicates;
@@ -262,7 +295,7 @@ public sealed partial class Lowering
 
     private void ReleaseNormalizedPatternOwnerDuplicate(int elementTemp, TypeRef elementType)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_SUPERSEDEDOWNERDUP") is null
+        if (RuleSwitches.SUPERSEDEDOWNERDUP
             && PatternOwnerAggregateDuplicates.Contains(elementTemp)
             && ReleasedPatternOwnerDuplicates.Add(elementTemp))
         {
@@ -304,11 +337,13 @@ public sealed partial class Lowering
                     && !TryGetTraitMethod(qualified, out _, out _)
                     && !_capabilitySymbols.ContainsKey(qualified.Module)
                 => qualified.Module,
-            _ => null,
+            _ => VariableBehindLetChain(argument),
         };
-        if (ownerName is null
-            || LookupOwnedValue(ownerName) is not
-            { RuntimeManaged: true, IsDropped: false, PerceusPatternOwner: false })
+        bool readsPart = !CanArenaReset(Prune(argumentType)) && LiveOwnerOfPart(argument) is not null;
+        if (!readsPart
+            && (ownerName is null
+                || LookupOwnedValue(ownerName) is not { RuntimeManaged: true, PerceusPatternOwner: false } owner
+                || owner.IsDropped && !IsHeldByCountedClosure(owner)))
         {
             RetainBorrowedRuntimeOwnersOfAlias(argument, argumentTemp, keepOwned: true);
             return argumentTemp;
@@ -316,7 +351,8 @@ public sealed partial class Lowering
 
         if (StoresArenaCopyForKeptSuccessor(argumentType))
         {
-            return EmitArenaCopyOfReferenceCounted(argumentTemp, Prune(argumentType), releasesSource: false);
+            return RetainParkedForKeptSuccessor(argumentTemp, argumentType)
+                ?? EmitArenaCopyOfReferenceCounted(argumentTemp, Prune(argumentType), releasesSource: false);
         }
 
         if (MayUseEmptyListRepresentation(Prune(argumentType)))
@@ -329,6 +365,16 @@ public sealed partial class Lowering
         MarkRuntimeManagedTemp(duplicatedTemp);
         return duplicatedTemp;
     }
+
+    // An owner a reference-counted closure of its scope took over (`(given (x) -> f(names), names)`):
+    // the one reference it had is the closure environment's, released with the closure, so another
+    // aggregate storing the value takes a reference of its own, as a second closure capturing it
+    // does (TakesOverMovedCapture). Stored without one, the value was released by both
+    // (GRC_NO_CLOSUREHELDOWNERRETAIN).
+    private static bool IsHeldByCountedClosure(OwnershipInfo owner)
+        => owner is { RuntimeManaged: true, CapturedByClosure: true, ReleaseKind: ResourceReleaseKind.Moved, IsResource: false, IsResourceBearing: false }
+            && EscapingClosureOwnsCapturesEnabled
+            && RuleSwitches.CLOSUREHELDOWNERRETAIN;
 
     // The runtime-managed owners an aggregate literal borrows a child of: a read of such an
     // owner, whole or by field, or a read of a binding that borrows one, at any depth of the
@@ -371,6 +417,9 @@ public sealed partial class Lowering
                 break;
             case Expr.Var or Expr.QualifiedVar:
                 CollectBorrowedRuntimeOwnersOfRead(expression, ref owners);
+                break;
+            case Expr.Call when ThroughTextReadAsBytes(expression) is Expr.Var text:
+                CollectBorrowedRuntimeOwnersOfRead(text, ref owners);
                 break;
             default:
                 if (TryDescribeConstructorExpression(expression, out _, out List<Expr>? arguments, out _)
@@ -424,9 +473,9 @@ public sealed partial class Lowering
     // nothing is retained for it: an owner reference taken there has no release anywhere. The
     // owner's graph is shared with the copy either way, so its release no longer assumes it
     // is unique.
-    private void RetainBorrowedRuntimeOwnersOfAlias(Expr argument, int storedTemp, bool keepOwned = false)
+    private void RetainBorrowedRuntimeOwnersOfAlias(Expr argument, int storedTemp, bool keepOwned = false, TypeRef? callResultType = null)
     {
-        if (argument is not Expr.Var variable
+        if (AliasOrItsFieldRead(argument, storedTemp) is not { } variable
             || LookupOwnedValue(variable.Name) is not
             { RuntimeManaged: false, IsDropped: false, BorrowedRuntimeOwners: { Count: > 0 } borrowed })
         {
@@ -463,7 +512,7 @@ public sealed partial class Lowering
 
             if (keepOwned)
             {
-                KeepAliasOwnerRetainOwned(ownerTemp, duplicatedTemp, owner.Type, storedTemp);
+                KeepAliasOwnerRetainOwned(ownerTemp, duplicatedTemp, owner.Type, storedTemp, variable.Name, callResultType);
             }
         }
     }
@@ -473,39 +522,56 @@ public sealed partial class Lowering
     // again. It is recorded for the call it is an argument of, or goes to an owned slot released
     // once the function's result holds references of its own. The slot remembers the alias it keeps
     // the owner alive for: a result reaching the alias reaches the slot.
-    private void KeepAliasOwnerRetainOwned(int ownerTemp, int retainedTemp, TypeRef? ownerType, int aliasTemp)
+    private void KeepAliasOwnerRetainOwned(int ownerTemp, int retainedTemp, TypeRef? ownerType, int aliasTemp, string aliasName, TypeRef? callResultType)
     {
         if (!GeneralRcEnabled
-            || Environment.GetEnvironmentVariable("GRC_NO_ALIASOWNERSLOT") is not null
+            || !RuleSwitches.ALIASOWNERSLOT
             || ownerType is null
             || CanArenaReset(Prune(ownerType))
             || ContainsUnresolvedLayoutType(Prune(ownerType), [])
             || _inst.Count == 0
             || _inst[^1] is not IrInst.RcDup { RuntimeManaged: true } retain
             || retain.Target != retainedTemp
-            || RecordCallArgumentArenaRetain(ownerTemp, retainedTemp, ownerType))
+            || RecordCallArgumentArenaRetain(ownerTemp, retainedTemp, ownerType)
+            || KeepsReferenceOfNonRegularLoopAccumulator(retainedTemp, Prune(ownerType), aliasTemp))
         {
             return;
         }
 
         int ownedSlot = NewLocal();
-        int predecessorSlot = AliasOwnerPredecessorEnabled ? SaveGeneralRcOwnedPredecessor(ownedSlot) : -1;
+        bool keepsEveryRound = KeepsAliasOwnerOfEveryRound(aliasName, ownerType, callResultType);
+        int predecessorSlot = AliasOwnerPredecessorEnabled ? SaveGeneralRcOwnedPredecessor(ownedSlot, ownerType, replacedFieldType: keepsEveryRound ? ownerType : null) : -1;
         Emit(new IrInst.StoreLocal(ownedSlot, retainedTemp));
         GeneralRcOwnedSlot owned = RegisterGeneralRcOwnedSlot(ownedSlot, Prune(ownerType));
         if (AliasOwnerReachRuleEnabled)
         {
             owned = owned with { AliasTemp = aliasTemp };
             _generalRcOwnedSlots[^1] = owned;
+            _ = _aliasOwnerSlots.Add((_inst, ownedSlot));
         }
 
         RegisterGeneralRcOwnedPredecessor(predecessorSlot, Prune(ownerType), owned.Binders, ownedSlot);
+        NoteAliasOwnerPredecessor(predecessorSlot, aliasName);
+        if (keepsEveryRound && predecessorSlot >= 0)
+        {
+            _ = _replacedCellFieldSlots.Add((_inst, ownedSlot));
+            _ = _replacedCellFieldSlots.Add((_inst, predecessorSlot));
+        }
+        else
+        {
+            NotePendingCellAliasOwner(owned);
+            if ((_tcoCtx ?? _generalRcBackEdgeLoop) is null && LookupOwnedValue(aliasName)?.Type is { } aliasType)
+            {
+                NoteViewedOwnerOfArenaHolder(ownedSlot, aliasType);
+            }
+        }
     }
 
     // Inside a loop the alias owner's slot is stored once per iteration: the reference an earlier
     // iteration's alias kept moves to a predecessor slot, which the back edge releases once no
     // successor can reach it, instead of being overwritten unreleased.
     private static bool AliasOwnerPredecessorEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_ALIASOWNERPREDECESSOR") is null;
+        => RuleSwitches.ALIASOWNERPREDECESSOR;
 
     // A reference-counted value the lowering produced or took a reference to, rather than a
     // borrowed read of a slot someone else releases.
@@ -519,13 +585,14 @@ public sealed partial class Lowering
     /// first as a transferred runtime-managed owned binding, otherwise as a runtime-managed loop
     /// parameter, which is not an ownership-scope entry (the loop's back edge and exit release it) and
     /// so never enters <see cref="DuplicateRuntimeManagedOwnedValueForTransfer"/>.
+    /// An element is strictly held by a tuple or as a list's head; a cell's tail is a list itself.
     /// </summary>
-    private int RetainRuntimeManagedAggregateChild(Expr element, int elementTemp, TypeRef elementType)
+    private int RetainRuntimeManagedAggregateChild(Expr element, int elementTemp, TypeRef elementType, bool strictlyHeld = false, bool inCountedTuple = false)
     {
         int retainedTemp = DuplicateRuntimeManagedOwnedValueForTransfer(element, elementTemp, elementType);
         return retainedTemp != elementTemp
             ? retainedTemp
-            : DuplicateRuntimeManagedTcoParameterForAggregate(element, elementTemp, elementType);
+            : DuplicateRuntimeManagedTcoParameterForAggregate(element, elementTemp, elementType, strictlyHeld, inCountedTuple);
     }
 
     /// <summary>
@@ -543,7 +610,7 @@ public sealed partial class Lowering
     /// parameter's own binding rather than a module, a trait, or a capability). A field read is a
     /// borrow of a child the parameter owns, so only a heap-typed field counts.
     /// </summary>
-    private Binding.Local? TryResolveTcoParameterRead(Expr element, TypeRef elementType, out bool isFieldRead)
+    private Binding.Local? TryResolveTcoParameterRead(Expr element, TypeRef elementType, out bool isFieldRead, bool throughLetChain = false)
     {
         isFieldRead = false;
         if (_tcoCtx is not { } tco)
@@ -559,7 +626,7 @@ public sealed partial class Lowering
                     && !TryGetTraitMethod(qualified, out _, out _)
                     && !_capabilitySymbols.ContainsKey(qualified.Module)
                 => qualified.Module,
-            _ => null,
+            _ => throughLetChain ? VariableBehindLetChain(element) : null,
         };
         if (ownerName is null
             || Lookup(ownerName) is not Binding.Local local
@@ -584,10 +651,13 @@ public sealed partial class Lowering
     // included: the back edge copies the successor's children and releases the dying successor's
     // references to them, and then releases the old parameter's own children through its
     // structural walk, so a borrowed child would be freed twice.
-    private int DuplicateRuntimeManagedTcoParameterForAggregate(Expr element, int elementTemp, TypeRef elementType)
+    private int DuplicateRuntimeManagedTcoParameterForAggregate(Expr element, int elementTemp, TypeRef elementType, bool strictlyHeld, bool inCountedTuple)
     {
-        if (TryResolveTcoParameterRead(element, elementType, out bool isFieldRead) is not { } local
+        bool isFieldRead = false;
+        if ((RenamedClosureLoopParameter(element, elementType) ?? TryResolveTcoParameterRead(element, elementType, out isFieldRead, throughLetChain: true)) is not { } local
             || !isFieldRead && _loweringTcoBackEdgeArguments && local.Slot == _loweringTcoBackEdgeArgumentSlot
+                && !HoldsOwnParameterOutsideSuccessor(elementType, strictlyHeld)
+                && !(inCountedTuple && OwnParameterInCountedTupleRuleEnabled)
             || IsParameterReadNormalizationCopy(elementTemp))
         {
             return elementTemp;
@@ -596,8 +666,41 @@ public sealed partial class Lowering
         return DuplicateTcoParameterReadForAggregate(local, elementTemp, elementType);
     }
 
+    // `loop(i + 1)(use((st, i)))`: the pair is built for a call inside `st`'s successor and is no part
+    // of the successor, whether the call is made or its body written out in its place. The back edge
+    // moves nothing into the pair and releases the old `st` itself, and whoever releases the pair
+    // releases its parts: without a reference of its own the text was released twice. An aggregate
+    // holding a value is part of a value of the same type only when that type is recursive; for
+    // such a type the aggregate must be a call's argument (GRC_NO_OWNPARAMETERINNESTEDAGGREGATE).
+    private bool HoldsOwnParameterOutsideSuccessor(TypeRef elementType, bool strictlyHeld)
+        => RuleSwitches.OWNPARAMETERINNESTEDAGGREGATE
+            && (InArgumentOfCallInsideLoop
+                || strictlyHeld && !MayHoldValueOfItself(elementType, new HashSet<TypeSymbol>(ReferenceEqualityComparer.Instance)));
+
+    // `type P = Z(Str) | P((Str, P))`, `loop(i - 1)(P((t, s)))`: a counted tuple holding the loop's own
+    // parameter is never the successor, whose type no tuple of it can be, but a part of the cell
+    // that is. The cell is built in the arena, and its copy at the back edge takes a reference to the
+    // tuple while the round releases its own, so the tuple releases `s` some day although the back
+    // edge has released the parameter: it takes a reference (GRC_NO_OWNPARAMETERINCOUNTEDTUPLE).
+    private static bool OwnParameterInCountedTupleRuleEnabled
+        => RuleSwitches.OWNPARAMETERINCOUNTEDTUPLE;
+
+    // Whether a named type is met twice among the types a value of the type is made of. Answers true
+    // for a type merely used twice as well.
+    private bool MayHoldValueOfItself(TypeRef type, HashSet<TypeSymbol> met)
+        => Prune(type) switch
+        {
+            TypeRef.TList list => MayHoldValueOfItself(list.Element, met),
+            TypeRef.TTuple tuple => tuple.Elements.Any(element => MayHoldValueOfItself(element, met)),
+            TypeRef.TNamedType named => !met.Add(named.Symbol)
+                || named.Symbol.Constructors.Any(constructor => Enumerable.Range(0, constructor.Arity)
+                    .Any(index => MayHoldValueOfItself(InstantiateConstructorParameterType(constructor, index, named), met))),
+            TypeRef.TVar => true,
+            _ => false,
+        };
+
     private static bool NormalizedParameterCopyKeptRuleEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_NORMALIZEDPARAMETERCOPYKEPT") is null;
+        => RuleSwitches.NORMALIZEDPARAMETERCOPYKEPT;
 
     // A parameter read the aggregate's field normalization copied onto the reference-counted heap:
     // the value is the copy instruction's own result, which no slot or parameter holds, so the
@@ -607,6 +710,11 @@ public sealed partial class Lowering
     // parameter left in the arena) is not that copy and keeps its retain.
     private bool IsParameterReadNormalizationCopy(int elementTemp)
     {
+        if (IsNormalizedClosureHead(elementTemp))
+        {
+            return true;
+        }
+
         if (!NormalizedParameterCopyKeptRuleEnabled || !IsNewlyProducedRcTemp(elementTemp))
         {
             return false;
@@ -657,7 +765,7 @@ public sealed partial class Lowering
     // them, then releases the old parameter's own children, so a borrowed field would be freed
     // twice. An update handed to a call instead is an arena aggregate built as a call argument: its
     // retains are released after the call once the call's result holds its own references.
-    private int RetainUnchangedRecordUpdateField(Binding.Local? targetParameter, int loadedTemp, TypeRef fieldType)
+    private int RetainUnchangedRecordUpdateField(Binding.Local? targetParameter, int loadedTemp, TypeRef fieldType, TypeRef recordType)
     {
         if (targetParameter is null || CanArenaReset(Prune(fieldType)))
         {
@@ -666,13 +774,14 @@ public sealed partial class Lowering
 
         int retainedTemp = DuplicateTcoParameterReadForAggregate(targetParameter, loadedTemp, fieldType);
         bool collected = RecordCallArgumentArenaRetain(loadedTemp, retainedTemp, fieldType, targetParameter.Slot);
+        collected = collected || KeepCallCellUpdateFieldRetain(loadedTemp, retainedTemp, fieldType, recordType);
         KeepLoopResultUpdateFieldDuplicateOwned(loadedTemp, retainedTemp, fieldType);
         KeepIterationUpdateFieldDuplicateOwned(loadedTemp, retainedTemp, fieldType, collected);
         return retainedTemp;
     }
 
     private static bool IterationUpdateFieldDuplicateRuleEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_ITERATIONUPDATEFIELDDUP") is null;
+        RuleSwitches.ITERATIONUPDATEFIELDDUP;
 
     // An unchanged field of a loop parameter retained into an arena record that a record update
     // builds inside the loop's body but not as the loop's result, its successor or a constructor's
@@ -703,17 +812,17 @@ public sealed partial class Lowering
         RegisterGeneralRcOwnedSlot(ownedSlot, Prune(fieldType));
         if (!dup.RuntimeManaged)
         {
-            _markerIterationUpdateFieldOwners.Add((retainedTemp, ownedSlot));
+            _markerIterationUpdateFieldOwners.Add((TempNoteScopeKey, retainedTemp, ownedSlot));
         }
     }
 
     private static bool MarkerIterationUpdateFieldRuleEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_MARKERITERATIONUPDATEFIELD") is null;
+        RuleSwitches.MARKERITERATIONUPDATEFIELD;
 
     // Owned slots holding a retain that is still an RcDup marker of a loop parameter whose
     // placement is not known yet: FinalizeTcoParameterAggregateRetains erases the slot's store when
     // the parameter stays in the arena, so the slot stays empty and its release is skipped.
-    private readonly List<(int DupTemp, int OwnedSlot)> _markerIterationUpdateFieldOwners = [];
+    private readonly List<(object Function, int DupTemp, int OwnedSlot)> _markerIterationUpdateFieldOwners = [];
 
     private bool IsPendingTcoParameterAggregateRetain(int dupTemp)
         => MarkerIterationUpdateFieldRuleEnabled
@@ -723,7 +832,7 @@ public sealed partial class Lowering
     // its store becomes a dead constant and the slot stays empty.
     private void EraseMarkerIterationUpdateFieldOwner(int dupTemp)
     {
-        int ownerIndex = _markerIterationUpdateFieldOwners.FindIndex(owner => owner.DupTemp == dupTemp);
+        int ownerIndex = _markerIterationUpdateFieldOwners.FindIndex(owner => owner.DupTemp == dupTemp && ReferenceEquals(owner.Function, TempNoteScopeKey));
         if (ownerIndex < 0)
         {
             return;
@@ -750,7 +859,7 @@ public sealed partial class Lowering
     {
         if (retainedTemp == loadedTemp
             || !GeneralRcEnabled
-            || Environment.GetEnvironmentVariable("GRC_NO_LOOPRESULTUPDATEFIELDDUP") is not null
+            || !RuleSwitches.LOOPRESULTUPDATEFIELDDUP
             || _tcoCtx?.InTailPosition != true
             || ContainsUnresolvedLayoutType(Prune(fieldType), []))
         {
@@ -768,7 +877,7 @@ public sealed partial class Lowering
     private bool KeepLoopResultConstructorFieldRetainOwned(int retainedTemp, TypeRef fieldType)
     {
         if (!GeneralRcEnabled
-            || Environment.GetEnvironmentVariable("GRC_NO_LOOPRESULTCTORFIELDRETAIN") is not null
+            || !RuleSwitches.LOOPRESULTCTORFIELDRETAIN
             || _tcoCtx?.InTailPosition != true
             || _backEdgeArgumentPosition is not null
             || _tcoArgumentDestination is not null
@@ -779,7 +888,7 @@ public sealed partial class Lowering
 
         int ownedSlot = NewLocal();
         Emit(new IrInst.StoreLocal(ownedSlot, retainedTemp));
-        RegisterGeneralRcOwnedSlot(ownedSlot, Prune(fieldType));
+        NoteLoopResultFieldHandOverSlot(RegisterGeneralRcOwnedSlot(ownedSlot, Prune(fieldType)));
         return true;
     }
 
@@ -799,7 +908,7 @@ public sealed partial class Lowering
     {
         if (retainedTemp == elementTemp
             || !GeneralRcEnabled
-            || Environment.GetEnvironmentVariable("GRC_NO_ARENAPARAMCOPY") is not null
+            || !RuleSwitches.ARENAPARAMCOPY
             || _tcoCtx is not { } tco
             || !ContainsUnresolvedLayoutType(Prune(elementType), [])
             || _inst.Count == 0
@@ -821,7 +930,7 @@ public sealed partial class Lowering
     private void DeferArenaCopyOfPendingLoopResultParameter(Expr element, TypeRef elementType, int sourceTemp, int retainedTemp)
     {
         if (!GeneralRcEnabled
-            || Environment.GetEnvironmentVariable("GRC_NO_PENDINGLOOPRESULTPARAMCOPY") is not null
+            || !RuleSwitches.PENDINGLOOPRESULTPARAMCOPY
             || _tcoCtx is not { InTailPosition: true } tco
             || _backEdgeArgumentPosition is not null
             || _tcoArgumentDestination is not null
@@ -871,8 +980,11 @@ public sealed partial class Lowering
     // copy.
     private int FinishLoopFunctionResult(string label, int bodyTemp, TypeRef bodyType, bool closesProducerChain, TcoContext? loopTco)
     {
+        ForgetCountedResultOfMixedClosureLoop(loopTco, bodyTemp, bodyType);
         int resultTemp = FinishGeneralRcFunctionResult(label, bodyTemp, bodyType, closesProducerChain, loopTco);
+        DeferArenaCopiesOfCellsReachedThroughLet(bodyTemp, resultTemp, bodyType, loopTco);
         FinalizeArenaParameterCopies(loopTco);
+        NoteRetainedResultFunction(label, resultTemp);
         return resultTemp;
     }
 
@@ -1100,7 +1212,7 @@ public sealed partial class Lowering
             {
                 if (directValues[i].PerceusPatternOwner)
                 {
-                    return directValues[i];
+                    return IsOwnerOfAnotherBinding(name, directValues[i]) ? null : directValues[i];
                 }
             }
         }
@@ -1108,7 +1220,8 @@ public sealed partial class Lowering
         var resolved = ResolveOwnershipAlias(name);
         if (_ownedValuesByName.TryGetValue(resolved, out List<OwnershipInfo>? resolvedValues)
             && resolvedValues.Count > 0
-            && !OwnerOfShadowingFrame(name, resolvedValues[^1])
+            && !(OwnerOfShadowingFrame(name, resolvedValues[^1]) && !IsPartOfCapturedValue(name, resolved))
+            && !IsOwnerOfAnotherBinding(name, resolvedValues[^1])
             && !IsArenaCopiedCaptureView(resolvedValues[^1]))
         {
             return resolvedValues[^1];
@@ -1122,8 +1235,18 @@ public sealed partial class Lowering
     // frame; a captured name still finds the owner of the value its environment holds.
     private bool OwnerOfShadowingFrame(string name, OwnershipInfo owner)
         => owner.FrameDepth != _lambdaDepth
-            && Environment.GetEnvironmentVariable("GRC_NO_FRAMEOWNERLOOKUP") is null
+            && RuleSwitches.FRAMEOWNERLOOKUP
             && Lookup(name) is Binding.Local or Binding.Scheme;
+
+    // A binder that is a part of a captured value (`given (v) -> match pair with | (a, _) -> a`) is a
+    // local itself, but the owner found for it is the captured value's, in the enclosing frame: taken
+    // for unowned, the part was returned with no reference. The name the binder stands for has to be
+    // a capture of the function being lowered. One that is not visible in it, or a local of its own,
+    // leads to an owner whose slot belongs to another frame (GRC_NO_FRAMEOWNEROFRESOLVEDNAME).
+    private bool IsPartOfCapturedValue(string name, string resolved)
+        => RuleSwitches.FRAMEOWNEROFRESOLVEDNAME
+            && !string.Equals(name, resolved, StringComparison.Ordinal)
+            && Lookup(resolved) is Binding.Env or Binding.EnvScheme;
 
     /// <summary>
     /// Marks an owned value as dropped (explicitly closed / released).
@@ -1134,14 +1257,18 @@ public sealed partial class Lowering
     /// </summary>
     private bool TryMarkDropped(string name)
     {
+        DisarmResourceKeeperOf(name);
+        NoteCertainRelease(name, ResourceReleaseKind.Closed);
         var info = LookupOwnedValue(name); // already resolves aliases
         if (info is null)
         {
+            ReleaseOwnersBehindChoice(name);
             return true; // not a tracked owned value — no action needed, returns true to indicate no error
         }
 
         if (info.IsDropped)
         {
+            NoteLaterRelease(info);
             return false; // already dropped — double-drop
         }
 
@@ -1167,7 +1294,7 @@ public sealed partial class Lowering
     {
         if (resultTemp < 0
             || _ownershipScopes.Count == 0
-            || !_closureResourceCaptures.TryGetValue(resultTemp, out var captures))
+            || !_closureResourceCaptures.TryGetValue((TempNoteScopeKey, resultTemp), out var captures))
         {
             return;
         }
@@ -1176,7 +1303,7 @@ public sealed partial class Lowering
         var escaping = new List<(int EnvOffset, TypeRef Type)>();
         foreach (var (envOffset, name, type) in captures)
         {
-            if (scope.TryGetValue(name, out var info) && info.IsResource && !info.IsDropped)
+            if (scope.TryGetValue(name, out var info) && info is { IsResource: true, IsDropped: false, KeeperName: null })
             {
                 // The resource is owned by this exiting scope and captured by its escaping result
                 // closure, so after this scope it is reachable only through the closure: move it in.
@@ -1226,6 +1353,17 @@ public sealed partial class Lowering
 
             foreach (var (_, info) in scope)
             {
+                EmitDropWhereStillOwned(info);
+
+                // A coroutine loop's turn owners are released by their scope-end releases, which
+                // lifetime placement moves in front of the back edge. The release of a value the
+                // scope's result may view is not placed, nor is one that walks the value's parts:
+                // those are the back edge's.
+                if (tco.CoroutineLoopFollowsContract && IsReleasedAtScopeEndOfTurn(info))
+                {
+                    continue;
+                }
+
                 // Runtime-managed values must release before the jump because their lexical drop is
                 // unreachable on this path. Resources and resource-bearing values retain the same
                 // deterministic cleanup behavior.
@@ -1267,15 +1405,13 @@ public sealed partial class Lowering
 
         if (info.PerceusPatternOwner)
         {
-            string typeName = info.Type is null
-                ? info.TypeName
-                : GetOwnedTypeName(Prune(info.Type)) ?? info.TypeName;
-            Emit(new IrInst.RcDrop(loadTemp, typeName, info.Slot));
+            EmitPerceusOwnerDrop(info, loadTemp);
             return;
         }
 
         if (TryEmitRuntimeManagedTupleDrop(info, loadTemp))
         {
+            ClearSlotOfReleasedTurnGraph(info);
             return;
         }
 
@@ -1312,6 +1448,19 @@ public sealed partial class Lowering
         {
             EmitSimpleOwnedValueDrop(info, loadTemp);
         }
+
+        ClearSlotOfReleasedTurnGraph(info);
+    }
+
+    // A Perceus-pattern owner releases its slot beside the cell it was placed in: one placeable
+    // RcDrop, which the pattern-owner promotion enriches with the type's structural dropper label
+    // when the release reaches past the cell's own allocation.
+    private void EmitPerceusOwnerDrop(OwnershipInfo info, int loadTemp)
+    {
+        string typeName = info.Type is null
+            ? info.TypeName
+            : GetOwnedTypeName(Prune(info.Type)) ?? info.TypeName;
+        Emit(new IrInst.RcDrop(loadTemp, typeName, info.Slot));
     }
 
     private void EmitOwnedConstructorDrop(OwnershipInfo info, int valueTemp, TypeRef.TNamedType type, ConstructorSymbol constructor)
@@ -1350,7 +1499,15 @@ public sealed partial class Lowering
         }
         else if (info.IsResource)
         {
-            EmitResourceCleanup(loadTemp, info.TypeName);
+            // A kept resource is closed by its keeper, whose reference this scope releases beside it.
+            if (info.KeeperName is null)
+            {
+                EmitResourceCleanup(loadTemp, info.TypeName);
+            }
+        }
+        else if (info is { RuntimeManaged: true, Type: TypeRef.TResourceKeeper keeper })
+        {
+            EmitResourceKeeperDrop(loadTemp, keeper);
         }
         else
         {
@@ -1361,7 +1518,8 @@ public sealed partial class Lowering
                 loadTemp,
                 info.TypeName,
                 info.ResultMayViewValue ? -1 : info.Slot,
-                info.RuntimeManaged));
+                info.RuntimeManaged,
+                MayBeEmpty: info.MayBeAbsent));
         }
     }
 
@@ -1373,10 +1531,11 @@ public sealed partial class Lowering
 
     private void EmitFunctionDrop(int loadTemp, OwnershipInfo info)
     {
-        Emit(new IrInst.CleanupResource(loadTemp, info.TypeName));
+        Emit(ClosureOwnerCleanup(loadTemp, info));
         if (info.RuntimeManaged)
         {
-            Emit(new IrInst.RcDrop(loadTemp, info.TypeName, info.Slot, RuntimeManaged: true));
+            // A pinned release stays here, as EmitSimpleOwnedValueDrop places one.
+            Emit(new IrInst.RcDrop(loadTemp, info.TypeName, _ownersKeptAtBackEdge.Contains(info) ? -1 : info.Slot, RuntimeManaged: true));
         }
     }
 
@@ -1403,6 +1562,14 @@ public sealed partial class Lowering
     /// both head and tail ownership and is only decremented.
     /// </summary>
     private void EmitRuntimeManagedListDrop(int listTemp, TypeRef elementType)
+    {
+        if (!TryEmitWideDropCall(listTemp, new TypeRef.TList(elementType)))
+        {
+            EmitWrittenOutListDrop(listTemp, elementType);
+        }
+    }
+
+    private void EmitWrittenOutListDrop(int listTemp, TypeRef elementType)
     {
         int currentSlot = NewLocal();
         Emit(new IrInst.StoreLocal(currentSlot, listTemp));
@@ -1495,6 +1662,9 @@ public sealed partial class Lowering
         {
             case TypeRef.TList:
                 EmitRuntimeManagedListSpineDrop(valueTemp);
+                break;
+            case TypeRef.TTuple tuple when ResultHoldsNoPartOfTuple(tuple, resultType):
+                EmitRuntimeManagedChildDrop(valueTemp, pruned);
                 break;
             case TypeRef.TTuple:
                 EmitRuntimeManagedShallowAggregateDrop(valueTemp, "Tuple");
@@ -1644,6 +1814,14 @@ public sealed partial class Lowering
 
     private void EmitRuntimeManagedTupleDrop(int valueTemp, TypeRef.TTuple tuple)
     {
+        if (!TryEmitWideDropCall(valueTemp, tuple))
+        {
+            EmitWrittenOutTupleDrop(valueTemp, tuple);
+        }
+    }
+
+    private void EmitWrittenOutTupleDrop(int valueTemp, TypeRef.TTuple tuple)
+    {
         List<OrdinaryHeapLayoutChild> children =
             GetOwnedOrdinaryHeapChildren(tuple);
 
@@ -1679,6 +1857,14 @@ public sealed partial class Lowering
             case TypeRef.TList list:
                 EmitRuntimeManagedListDrop(valueTemp, list.Element);
                 break;
+            case TypeRef.TNamedType { Symbol.Constructors.Count: 0 } opaque when RuleSwitches.OPAQUECHILDDROP:
+                // An opaque handle (a file, a socket) names no owned children: whoever owns the
+                // resource closes it. The field still takes the plain release the copy side owes —
+                // for a resource handle whose word is shared the region-tolerant drop passes
+                // through untouched, and a task handle copied whole as its struct releases the
+                // cell and what the struct's words name.
+                Emit(new IrInst.RcDrop(valueTemp, RuntimeManagedAdtTypeName(opaque), RuntimeManaged: true));
+                break;
             case TypeRef.TNamedType adt:
                 EmitRuntimeManagedAdtDrop(valueTemp, adt);
                 break;
@@ -1690,6 +1876,9 @@ public sealed partial class Lowering
                 break;
             case TypeRef.TBigInt:
                 Emit(new IrInst.RcDrop(valueTemp, "BigInt", RuntimeManaged: true));
+                break;
+            case TypeRef.TResourceKeeper keeper:
+                EmitResourceKeeperDrop(valueTemp, keeper);
                 break;
             case TypeRef.TFun:
                 // A reference-counted closure child: the release runs the closure's dropper on the
@@ -1720,6 +1909,7 @@ public sealed partial class Lowering
     /// </summary>
     private int EmitRuntimeManagedParentFieldTransfer(OwnershipInfo parent, int childTemp, TypeRef? childType)
     {
+        KeepMatchedFieldsWithTheirWrapper(parent);
         int duplicatedTemp = NewTemp();
         Emit(new IrInst.RcDup(
             duplicatedTemp,
@@ -1748,6 +1938,14 @@ public sealed partial class Lowering
     /// </summary>
     private void EmitRuntimeManagedAdtDrop(int valueTemp, TypeRef.TNamedType named)
     {
+        // An opaque built-in handle type with no declared constructors releases as its plain counted
+        // cell: the handle word names no owned children.
+        if (named.Symbol.Constructors.Count == 0)
+        {
+            Emit(new IrInst.RcDrop(valueTemp, RuntimeManagedAdtTypeName(named), RuntimeManaged: true));
+            return;
+        }
+
         if (IsRuntimeManagedScalarResult(named))
         {
             EmitScalarResultErrorTextDrop(valueTemp, named);
@@ -1774,7 +1972,7 @@ public sealed partial class Lowering
             return;
         }
 
-        if (Environment.GetEnvironmentVariable("GRC_NO_DROPROUTE") is null && NeedsRuntimeManagedAdtNormalizer(named))
+        if (RuleSwitches.DROPROUTE && NeedsRuntimeManagedAdtNormalizer(named))
         {
             EmitGeneralRuntimeManagedAdtDrop(valueTemp, named);
             return;
@@ -1785,6 +1983,17 @@ public sealed partial class Lowering
             return;
         }
 
+        if (ReleasesByLiveConstructor(named))
+        {
+            EmitRecursiveRuntimeManagedAdtDrop(valueTemp, named);
+            return;
+        }
+
+        EmitSoleConstructorRuntimeManagedAdtDrop(valueTemp, named);
+    }
+
+    private void EmitSoleConstructorRuntimeManagedAdtDrop(int valueTemp, TypeRef.TNamedType named)
+    {
         ConstructorSymbol constructor = named.Symbol.Constructors[0];
         List<OrdinaryHeapLayoutChild> childFields =
             GetOwnedOrdinaryHeapChildren(named, constructor);
@@ -1807,6 +2016,19 @@ public sealed partial class Lowering
 
         Emit(new IrInst.RcDrop(valueTemp, RuntimeManagedAdtTypeName(named), RuntimeManaged: true));
     }
+
+    // A cell of a type with more than one constructor holds the fields of the constructor its tag
+    // names: its release switches on the tag (the synthesized dropper) whenever any constructor owns
+    // a heap child. Reading the first constructor's fields from every cell released a `Jobs(list)`
+    // cell as an `Act(closure)` one (GRC_NO_ADTDROPLIVECONSTRUCTOR).
+    private static bool AdtDropLiveConstructorEnabled =>
+        RuleSwitches.ADTDROPLIVECONSTRUCTOR;
+
+    private bool ReleasesByLiveConstructor(TypeRef.TNamedType named)
+        => AdtDropLiveConstructorEnabled
+            && named.Symbol.Constructors.Count > 1
+            && !IsNonRegularRecursiveType(named)
+            && named.Symbol.Constructors.Any(constructor => GetOwnedOrdinaryHeapChildren(named, constructor).Count > 0);
 
     private static bool IsRuntimeManagedBigIntParseResult(TypeRef.TNamedType named)
     {
@@ -1872,7 +2094,7 @@ public sealed partial class Lowering
     // static or arena one is left alone (GRC_NO_SCALARRESULTERRORTEXT).
     private void EmitScalarResultErrorTextDrop(int valueTemp, TypeRef.TNamedType named)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_SCALARRESULTERRORTEXT") is not null
+        if (!RuleSwitches.SCALARRESULTERRORTEXT
             || named.Symbol.Constructors.FirstOrDefault(constructor =>
                 string.Equals(constructor.Name, "Error", StringComparison.Ordinal)) is not { Arity: 1 } errorConstructor)
         {
@@ -2086,7 +2308,7 @@ public sealed partial class Lowering
     private string SynthesizeRuntimeManagedAdtDropper(TypeRef.TNamedType named)
     {
         RequireRegularType(named, "reference-counted dropper");
-        string key = Pretty(named);
+        string key = RuntimeManagedHelperKey(named);
         if (_runtimeRcDropperLabels.TryGetValue(key, out string? existing))
         {
             return existing;
@@ -2219,6 +2441,18 @@ public sealed partial class Lowering
         }
     }
 
+    // A type whose field is a parameter (`type Rec(a) = | name: Str | file: a`) is laid out without a
+    // tag, whatever the parameter stands for: read with one, the field was the word behind the cell
+    // (GRC_NO_TAGLESSRESOURCEFIELD).
+    private bool EmitResourceHolderTag(int tagTemp, int valueTemp, TypeRef.TNamedType named)
+    {
+        bool tagless = IsTaglessAdt(named) && RuleSwitches.TAGLESSRESOURCEFIELD;
+        Emit(tagless
+            ? new IrInst.LoadConstInt(tagTemp, GetConstructorTag(named.Symbol.Constructors[0]))
+            : new IrInst.GetAdtTag(tagTemp, valueTemp));
+        return tagless;
+    }
+
     private void EmitAdtResourceDrop(int temp, TypeRef.TNamedType named, HashSet<string> visiting)
     {
         if (named.Symbol.IsZeroCost)
@@ -2257,7 +2491,7 @@ public sealed partial class Lowering
         }
 
         int tagTemp = NewTemp();
-        Emit(new IrInst.GetAdtTag(tagTemp, temp));
+        bool tagless = EmitResourceHolderTag(tagTemp, temp, named);
         Emit(new IrInst.SwitchTag(tagTemp, cases, endLabel));
         foreach (var (label, ctor) in blocks)
         {
@@ -2268,7 +2502,7 @@ public sealed partial class Lowering
                 if (IsResourceBearing(fieldType))
                 {
                     int fieldTemp = NewTemp();
-                    Emit(new IrInst.GetAdtField(fieldTemp, temp, j));
+                    Emit(new IrInst.GetAdtField(fieldTemp, temp, j, tagless));
                     EmitResourceBearingDrop(fieldTemp, fieldType, visiting);
                 }
             }
@@ -2485,7 +2719,7 @@ public sealed partial class Lowering
         int selfTemp = NewTemp();
         Emit(new IrInst.LoadEnv(selfTemp, 0));
         int tagTemp = NewTemp();
-        Emit(new IrInst.GetAdtTag(tagTemp, argTemp));
+        bool tagless = EmitResourceHolderTag(tagTemp, argTemp, named);
 
         var (cases, blocks) = CollectAdtResourceDropCases(named, out var typeParamMap);
         string endLabel = NewLabel("rdrop_end");
@@ -2502,7 +2736,7 @@ public sealed partial class Lowering
                 }
 
                 int fieldTemp = NewTemp();
-                Emit(new IrInst.GetAdtField(fieldTemp, argTemp, j));
+                Emit(new IrInst.GetAdtField(fieldTemp, argTemp, j, tagless));
                 if (string.Equals(Pretty(Prune(fieldType)), rootKey, StringComparison.Ordinal))
                 {
                     int r = NewTemp();
@@ -2554,7 +2788,7 @@ public sealed partial class Lowering
     /// Emits Drop instructions for all alive (not yet dropped) owned values in the current scope.
     /// Called at scope exit.
     /// </summary>
-    private void EmitDropsForCurrentScope()
+    private void EmitDropsForCurrentScope(TypeRef? resultType)
     {
         if (_ownershipScopes.Count == 0)
         {
@@ -2562,10 +2796,17 @@ public sealed partial class Lowering
         }
 
         var scope = _ownershipScopes.Peek();
-        foreach (var (_, info) in scope)
+        foreach (var (name, info) in scope)
         {
             if (info.IsDropped)
             {
+                EmitDropWhereStillOwned(info);
+                continue;
+            }
+
+            if (ScopeResultMayHoldClosure(name, info, resultType))
+            {
+                info.ReleaseKind = ResourceReleaseKind.Moved;
                 continue;
             }
 
@@ -2583,6 +2824,7 @@ public sealed partial class Lowering
                 continue;
             }
 
+            NoteCellRetainsReleasedAtScopeEnd(info);
             EmitOwnedValueDrop(info);
             info.ReleaseKind = ResourceReleaseKind.AutoDropped;
         }
@@ -2644,8 +2886,17 @@ public sealed partial class Lowering
 
     // Points `name` at `target` for as long as the current ownership scope lasts; a null target
     // makes the name stand for itself again, which is what a binding with its own owner needs.
+    // A shadowing alias of the name itself (`let s = s`) is that same owner: the name stands for
+    // itself rather than pointing at itself, which no alias lookup would ever leave
+    // (GRC_NO_SELFOWNERSHIPALIAS).
     private void SetScopedOwnershipAlias(string name, string? target)
     {
+        if (string.Equals(name, target, StringComparison.Ordinal)
+            && RuleSwitches.SELFOWNERSHIPALIAS)
+        {
+            target = null;
+        }
+
         _ownershipAliases.TryGetValue(name, out string? previous);
         if (string.Equals(previous, target, StringComparison.Ordinal))
         {
@@ -2733,7 +2984,7 @@ public sealed partial class Lowering
         SkipDropsForResourcesEscapingViaResult(resultTemp);
         bool hadAliveOwned = HasAliveOwnedValuesInCurrentScope();
         resultTemp = MaterializeScopeResultViews(resultType, resultTemp);
-        EmitDropsForCurrentScope();
+        EmitDropsForCurrentScope(resultType);
 
         var (cursorSlot, endSlot) = _arenaWatermarks.Pop();
 
@@ -2785,8 +3036,8 @@ public sealed partial class Lowering
     // original as the result with its retain, so the release runs on the copy path inside the guard.
     private void ReleaseCopiedRetainedPatternOwnerResult(int resultTemp, TypeRef resultType, bool guardedCopyPath = false)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_COPIEDOWNERRESULT") is not null
-            || guardedCopyPath && Environment.GetEnvironmentVariable("GRC_NO_GUARDEDOWNERRESULT") is not null
+        if (!RuleSwitches.COPIEDOWNERRESULT
+            || guardedCopyPath && !RuleSwitches.GUARDEDOWNERRESULT
             || !_retainedPatternOwnerArmTempsByBody.TryGetValue(_inst, out HashSet<int>? temps)
             || !temps.Contains(resultTemp))
         {
@@ -2884,7 +3135,7 @@ public sealed partial class Lowering
     /// </summary>
     private void ReleaseCellTailRetainAfterCopy(CopyOutKind copyOutKind, TypeRef resultType, int cellTemp)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_SCOPECOPYTAILRELEASE") is null
+        if (RuleSwitches.SCOPECOPYTAILRELEASE
             && copyOutKind == CopyOutKind.List
             && FindLastInstruction(instruction => instruction is IrInst.Alloc allocation && allocation.Target == cellTemp) >= 0
             && ConstructionWordSource(cellTemp, HeapLayouts.List.PayloadWordOffsetBytes(HeapLayouts.ListTailIndex)) is int tail)
@@ -2948,7 +3199,7 @@ public sealed partial class Lowering
     private bool IsOpaqueHandleWord(TypeRef pruned)
         => pruned is TypeRef.TOpaque opaque
             && !_externalResourceTypes.ContainsKey(opaque.Name)
-            && Environment.GetEnvironmentVariable("GRC_NO_OPAQUEHANDLEWORD") is null;
+            && RuleSwitches.OPAQUEHANDLEWORD;
 
     /// <summary>
     /// Whether a call's concrete (post-unification) result type is one the runtime-managed drop/copy
@@ -2979,7 +3230,7 @@ public sealed partial class Lowering
         {
             TypeRef.TStr or TypeRef.TBytes or TypeRef.TBigInt => true,
             TypeRef.TList list => CanRuntimeManageTcoListElement(list.Element),
-            TypeRef.TTuple tuple => CanRuntimeManageOwnedTupleType(tuple),
+            TypeRef.TTuple tuple => CanRuntimeManageOwnedTupleType(tuple) && !TupleHoldsClosure(tuple),
             TypeRef.TNamedType named =>
                 GetOrdinaryHeapLayoutCapability(named).OwnedChildrenDroppable,
             // A closure (TFun) result is deliberately NEVER trusted through this static path, even
@@ -3114,7 +3365,7 @@ public sealed partial class Lowering
         return pruned switch
         {
             TypeRef.TStr or TypeRef.TBytes or TypeRef.TBigInt => true,
-            TypeRef.TList list => CanEmitRuntimeManagedListElementDeepCopy(list.Element),
+            TypeRef.TList list => CanEmitRuntimeManagedListElementDeepCopy(list.Element) || IsCopiedClosureListElement(list.Element),
             TypeRef.TTuple tuple => tuple.Elements.All(CanEmitRuntimeManagedListElementDeepCopy),
             TypeRef.TNamedType named => CanCopyOutAdt(named, out _) || CanRuntimeManageTcoAdt(named),
             _ => false,
@@ -3427,7 +3678,7 @@ public sealed partial class Lowering
     // element): the owner releases the string with itself at the end of the arm, so a parent that
     // outlives the arm keeps a string of its own rather than the borrowed one.
     private bool IsReferenceCountedOwnerPartRead(string name)
-        => Environment.GetEnvironmentVariable("GRC_NO_OWNERPARTCHILD") is null
+        => RuleSwitches.OWNERPARTCHILD
             && !string.Equals(ResolveOwnershipAlias(name), name, StringComparison.Ordinal)
             && LookupOwnedValue(name) is { RuntimeManaged: true, PerceusPatternOwner: false, IsDropped: false };
 
@@ -4033,7 +4284,7 @@ public sealed partial class Lowering
     // owner that stays live past the call, which nothing would release.
     private void MarkDeepCopierArgumentBorrowed(TypeRef type)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_DEEPCOPYBORROW") is null
+        if (RuleSwitches.DEEPCOPYBORROW
             && IsDeepCopyOutSafeType(type)
             && _inst[^1] is IrInst.CallClosure emitted)
         {
@@ -4103,13 +4354,14 @@ public sealed partial class Lowering
 
     private void AttachRuntimeManagedClosureNormalizer(string closureLabel, IReadOnlyList<string> captures, IReadOnlyList<int>? recordOffsets = null)
     {
-        _closureLabelCoverage[closureLabel] = ClosureCoverageDependencies(captures);
+        _closureLabelCoverage[closureLabel] = ClosureCoverageDependencies(closureLabel, captures);
+        RecordClosureCapturesHoldNoClosure(closureLabel, captures);
         if (!TryLookupCaptureBindings(captures, out List<Binding> bindings))
         {
             return;
         }
 
-        bool capturesSelf = CopiesCapturedSelfClosure && bindings.Any(binding => binding is Binding.Self);
+        bool capturesSelf = CopiesCapturedSelfClosure && bindings.Any(binding => binding is Binding.Self) && !OwnsCapturedOwnNames(captures, bindings);
         bool capturesEvidence = captures.Any(name => _borrowedTraitDictionaryBindings.Contains(name)
             || _traitDictionaryParameterMetadata.ContainsKey(name)
             || _selectedTraitMethodBindings.Contains(name));
@@ -4121,14 +4373,16 @@ public sealed partial class Lowering
         bool resultCopyOnly = false;
         for (int index = 0; index < bindings.Count; index++)
         {
-            TypeRef type = Prune(bindings[index].Type);
+            TypeRef type = EvidenceThunkCaptureType(captures[index], bindings[index]);
             switch (ClassifyClosureNormalizerCapture(captures[index], bindings[index], type, capturesSelf, capturesEvidence))
             {
                 case ClosureNormalizerCapture.Rejected:
+                    TraceRejectedNormalizerCapture(closureLabel, captures[index], type);
+                    NotePlansWithoutNormalizer(closureLabel, captures, bindings, capturesSelf || capturesEvidence);
                     return;
                 case ClosureNormalizerCapture.Shared:
                     sharedCaptureOffsets.Add(index * 8);
-                    coversEveryCapture = false;
+                    coversEveryCapture &= IsKeptResource(captures[index]);
                     continue;
                 case ClosureNormalizerCapture.NormalizedForResultCopy:
                     resultCopyOnly = true;
@@ -4137,8 +4391,8 @@ public sealed partial class Lowering
                     coversEveryCapture = false;
                     break;
                 case ClosureNormalizerCapture.NewlyNormalizedClosure:
-                    newlyNormalizedFunctionTypes.Add(type);
-                    capturedFunctionTypes.Add(type);
+                    newlyNormalizedFunctionTypes.Add(CapturedFunctionType(type));
+                    capturedFunctionTypes.Add(CapturedFunctionType(type));
                     break;
                 case ClosureNormalizerCapture.NormalizedClosure:
                     capturedFunctionTypes.Add(type);
@@ -4158,6 +4412,24 @@ public sealed partial class Lowering
         {
             SynthesizeRuntimeManagedClosureNormalizer(closureLabel, normalizableCaptures, sharedCaptureOffsets);
             RecordClosureNormalizerCoverage(closureLabel, coversEveryCapture, capturedFunctionTypes, newlyNormalizedFunctionTypes);
+        }
+    }
+
+    private void NotePlansWithoutNormalizer(string closureLabel, IReadOnlyList<string> captures, List<Binding> bindings, bool capturesSelfOrEvidence)
+    {
+        NoteHolderClosurePlan(closureLabel, captures, bindings, capturesSelfOrEvidence);
+        NoteCapturedClosureOfDeclinedTypePlan(closureLabel, captures, bindings, capturesSelfOrEvidence);
+    }
+
+    // The capture a label the coverage promised a copier for was refused one for, in a lowering that
+    // relies on the admissions.
+    private void TraceRejectedNormalizerCapture(string closureLabel, string capture, TypeRef type)
+    {
+        if (_closureLabelFacts is not null
+            && _closureLabelCoverage[closureLabel] is not null
+            && Environment.GetEnvironmentVariable("ASHES_CLOSURE_DATA_TRACE") is not null)
+        {
+            Console.Error.WriteLine($"closure-data no copier: {closureLabel} captures {capture}: {Pretty(type)}");
         }
     }
 
@@ -4186,17 +4458,31 @@ public sealed partial class Lowering
             return ClosureNormalizerCapture.NormalizedClosure;
         }
 
-        if (!capturesSelf && (CanRuntimeNormalizeClosureCapture(type) || IsContractClosureCapture(type) || IsStaticFunctionCapture(name, binding, type)))
+        if (!capturesSelf && (CanRuntimeNormalizeClosureCapture(type) || IsContractClosureCapture(type) || IsStaticFunctionCapture(name, binding, type) || IsRetainableClosureHolder(type) || Prune(type) is TypeRef.TResourceKeeper))
         {
             return ClosureNormalizerCapture.Normalized;
         }
 
         // A captured closure of a type admitted to reference-counted data is copied as the closure
         // capturing it is: retained when it is reference-counted, otherwise copied through its own
-        // normalizer, and released by the dropper.
-        if (!capturesSelf && type is TypeRef.TFun && CapturedClosureNormalizeEnabled && IsClosureTypeAdmitted(type))
+        // normalizer, and released by the dropper. One of an open type (`f: a -> b` in the stage of
+        // `let app f x = f(x)` applied inside a generic function) is judged as the label's coverage
+        // judges it: refused here, the label lacked the bit its coverage promised, and every
+        // admission of the program was given up for it (GRC_NO_OPENCAPTUREDCLOSURENORMALIZE).
+        if (!capturesSelf
+            && CapturedClosureNormalizeEnabled
+            && (type is TypeRef.TFun
+                ? IsClosureTypeAdmitted(type) || IsOpenCapturedClosureTypeAdmitted(type)
+                : IsListOfOpenAdmittedClosures(type)))
         {
             return ClosureNormalizerCapture.NewlyNormalizedClosure;
+        }
+
+        // A captured closure bound to a let of a lambda literal whose every closure has a complete
+        // counted copy by itself is copied the same way, whatever its type's admission.
+        if (!capturesSelf && !capturesEvidence && CapturedClosureNormalizeEnabled && IsSoundLetLiteralCapture(binding, type))
+        {
+            return ClosureNormalizerCapture.Normalized;
         }
 
         if (!capturesSelf && IsResultCopyOnlyCapture(name, binding, type))
@@ -4204,10 +4490,70 @@ public sealed partial class Lowering
             return ClosureNormalizerCapture.NormalizedForResultCopy;
         }
 
-        return capturesSelf || capturesEvidence && type is TypeRef.TVar
+        return ClassifyUnspecializedCapture(name, type, capturesSelf, capturesEvidence);
+    }
+
+    // The classification of a capture no closure-specific branch claimed. A word-level foreign
+    // value and a bare function value share their word with the environment; any other capture
+    // that can hold a heap pointer is deep-copied into the copy's own value; the standing rule
+    // then decides what is left — shared when the closure itself, trait evidence, or a kept
+    // resource holds it, refused (no normalizer synthesized) otherwise.
+    private ClosureNormalizerCapture ClassifyUnspecializedCapture(string name, TypeRef type, bool capturesSelf, bool capturesEvidence)
+    {
+        if (Prune(type) is TypeRef.TOpaque or TypeRef.TPtr or TypeRef.TRow or TypeRef.TCapability)
+        {
+            // A word-level foreign value — an external handle, a pointer, a row or a capability —
+            // names state this environment cannot own a copy of: the capture shares the word
+            // itself. A resource handle's close belongs to its declared destructor machinery, not
+            // to this environment.
+            return ClosureNormalizerCapture.Shared;
+        }
+
+        if (RuleSwitches.RESOURCEHANDLESHARE
+            && Prune(type) is TypeRef.TNamedType named
+            && BuiltinRegistry.IsResourceTypeName(named.Symbol.Name))
+        {
+            // A single-word external handle — a file, socket, process or join handle — is a scalar
+            // word that is never a counted cell: its packed bits (a descriptor number beside a close
+            // count) drift into the reference-counted reservation as a loop keeps opening and closing
+            // the same number, and a representation test would then duplicate a header that does not
+            // exist. The capture shares the word as it stands; the close belongs to the declared
+            // destructor machinery — the resource keeper binding this environment already owns.
+            return ClosureNormalizerCapture.Shared;
+        }
+
+        if (Prune(type) is TypeRef.TFun)
+        {
+            // A captured function value is normalized into a counted copy of the closure it names,
+            // released by the copy's dropper: the captured value may itself live on the counted
+            // heap (a factory result handed in as a parameter), and a raw shared word would leave
+            // that cell to its original owner's release while the copy still points at it. The
+            // copy runs the closure's own normalizer, so its environment's captures normalize too.
+            // Without the rule the capture shares its word with the environment as it stands.
+            return RuleSwitches.FUNCCAPTURENORMALIZE
+                ? ClosureNormalizerCapture.Normalized
+                : ClosureNormalizerCapture.Shared;
+        }
+
+        if (!capturesSelf && !CanArenaReset(Prune(type)))
+        {
+            // A type that can hold a heap pointer is deep-copied into the copy's own value: a
+            // byte-copied environment would share the pointed-to cells with the source, which a
+            // per-round arena reset reclaims. Decided without the admission facts, so a record
+            // with a closure field or an unadmitted aggregate normalizes like any other heap
+            // capture.
+            return ClosureNormalizerCapture.Normalized;
+        }
+
+        return capturesSelf || capturesEvidence && type is TypeRef.TVar || IsKeptResource(name)
             ? ClosureNormalizerCapture.Shared
             : ClosureNormalizerCapture.Rejected;
     }
+
+    private bool IsOpenCapturedClosureTypeAdmitted(TypeRef type)
+        => !_refusesOpenCaptures
+            && RuleSwitches.OPENCAPTUREDCLOSURENORMALIZE
+            && IsCapturedClosureTypeAdmitted(type);
 
     // A label covers every capture when each is normalized into a value the copy owns; a captured
     // closure only when its function type is admitted to reference-counted data, decided once the
@@ -4227,25 +4573,30 @@ public sealed partial class Lowering
         if (newlyNormalizedFunctionTypes.Count > 0)
         {
             _closureLabelNewlyNormalizedFunctionTypes[closureLabel] = newlyNormalizedFunctionTypes;
+            if (!newlyNormalizedFunctionTypes.TrueForAll(IsClosureTypeAdmitted))
+            {
+                _openCaptureCopierLabels.Add(closureLabel);
+            }
         }
     }
 
     private readonly Dictionary<string, List<TypeRef>> _closureLabelNewlyNormalizedFunctionTypes = new(StringComparer.Ordinal);
 
     private static bool CapturedClosureNormalizeEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_CAPTUREDCLOSURENORMALIZE") is null;
+        => RuleSwitches.CAPTUREDCLOSURENORMALIZE;
 
     // A label whose closures' reference-counted copies hold no arena pointer: its normalizer
     // copies every capture, a captured closure's type being admitted to reference-counted data.
     private bool IsEnvironmentOwnedWhenCopiedLabel(string label)
         => _environmentOwnedWhenCopiedLabels.Contains(label)
             && (!_closureLabelCapturedFunctionTypes.TryGetValue(label, out List<TypeRef>? functions)
-                || functions.All(IsClosureTypeAdmitted));
+                || functions.All(IsCapturedClosureTypeAdmitted));
 
     // A label whose normalizer an existing reference-counted copy rule may run: one that copies no
     // captured closure the captured-closure rule added, or whose captured closures are admitted.
     private bool HasSoundClosureNormalizer(string label)
         => _runtimeManagedClosureNormalizerLabels.ContainsKey(label)
+            && !_runTimeDecidedNormalizerLabels.Contains(label)
             && !AppliedResultMayBorrowEnvironment(label)
             && (!_closureLabelNewlyNormalizedFunctionTypes.TryGetValue(label, out List<TypeRef>? functions)
                 || functions.All(IsClosureTypeAdmitted));
@@ -4256,14 +4607,14 @@ public sealed partial class Lowering
     private readonly HashSet<string> _environmentOwnedWhenCopiedLabels = new(StringComparer.Ordinal);
 
     private static bool EnvironmentOwnedWhenCopiedBitEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_ENVOWNEDBIT") is null;
+        => RuleSwitches.ENVOWNEDBIT;
 
     private static bool CopiesCapturedSelfClosure
-        => Environment.GetEnvironmentVariable("GRC_NO_CLOSURECAPTURECOPY") is null;
+        => RuleSwitches.CLOSURECAPTURECOPY;
 
     // A captured list of heap values is copied cell by cell with its heads, as a loop's list is.
     private static bool ListCaptureNormalizeEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_LISTCAPTURENORMALIZE") is null;
+        => RuleSwitches.LISTCAPTURENORMALIZE;
 
     private bool CanRuntimeNormalizeClosureCapture(TypeRef type)
     {
@@ -4275,8 +4626,12 @@ public sealed partial class Lowering
             TypeRef.TList list => CanArenaReset(Prune(list.Element))
                 || ListCaptureNormalizeEnabled && IsRuntimeTcoListElementLayout(list.Element, new HashSet<TypeSymbol>()),
             TypeRef.TTuple tuple => CanRuntimeManageOwnedTupleType(tuple),
+            // An ADT is normalizable as a capture when it can be runtime-managed, or when every field
+            // is admitted to the general reference-counted contract — the latter admits function-typed
+            // fields the older predicates decline, so such a capture is deep-copied into the copy's own
+            // value instead of shared with the source the arena reclaims.
             TypeRef.TNamedType named => !BuiltinRegistry.IsResourceTypeName(named.Symbol.Name)
-                && (CanRuntimeManageAdt(named) || CanRuntimeManageOwnedChildAdt(named)),
+                && (CanRuntimeManageAdt(named) || CanRuntimeManageOwnedChildAdt(named) || IsGeneralRcAdmissible(named)),
             _ => false,
         };
     }
@@ -4310,10 +4665,7 @@ public sealed partial class Lowering
         Emit(new IrInst.LoadLocal(targetEnvTemp, targetEnvSlot));
         foreach ((int envOffset, TypeRef type) in captures)
         {
-            int capturedTemp = NewTemp();
-            Emit(new IrInst.LoadMemOffset(capturedTemp, sourceEnvTemp, envOffset));
-            int normalizedTemp = EmitRuntimeManagedTcoDeepCopy(capturedTemp, type);
-            Emit(new IrInst.StoreMemOffset(targetEnvTemp, envOffset, normalizedTemp));
+            EmitNormalizedClosureCapture(sourceEnvTemp, targetEnvTemp, envOffset, type);
         }
 
         foreach (int envOffset in sharedCaptureOffsets)
@@ -4340,6 +4692,82 @@ public sealed partial class Lowering
         return label;
     }
 
+    // One capture word's normalization into the counted environment cell: an empty word passes
+    // through as it stands (GRC_NO_EMPTYCAPTUREWORD), otherwise the value's counted copy is stored.
+    private void EmitNormalizedClosureCapture(int sourceEnvTemp, int targetEnvTemp, int envOffset, TypeRef type)
+    {
+        int capturedTemp = NewTemp();
+        Emit(new IrInst.LoadMemOffset(capturedTemp, sourceEnvTemp, envOffset));
+        if (!RuleSwitches.EMPTYCAPTUREWORD)
+        {
+            StoreNormalizedClosureCapture(targetEnvTemp, envOffset, capturedTemp, type);
+            return;
+        }
+
+        // An empty capture word — a carrier slot read before it is bound, or an environment left
+        // null — holds no value to normalize: it passes into the counted cell as it stands.
+        int zeroTemp = NewTemp();
+        Emit(new IrInst.LoadConstInt(zeroTemp, 0));
+        int emptyFlagTemp = NewTemp();
+        Emit(new IrInst.CmpIntEq(emptyFlagTemp, capturedTemp, zeroTemp));
+        string normalizedLabel = NewLabel("rc_capture_word_normalized");
+        string wordDoneLabel = NewLabel("rc_capture_word_done");
+        Emit(new IrInst.JumpIfFalse(emptyFlagTemp, normalizedLabel));
+        Emit(new IrInst.StoreMemOffset(targetEnvTemp, envOffset, capturedTemp));
+        Emit(new IrInst.Jump(wordDoneLabel));
+        Emit(new IrInst.Label(normalizedLabel));
+        StoreNormalizedClosureCapture(targetEnvTemp, envOffset, capturedTemp, type);
+        Emit(new IrInst.Label(wordDoneLabel));
+    }
+
+    // The counted copy of one capture: a capture whose type inference never resolved shares the word
+    // (a reference of its own for the counted cell), everything else is deep-copied as its type.
+    private void StoreNormalizedClosureCapture(int targetEnvTemp, int envOffset, int capturedTemp, TypeRef type)
+    {
+        int normalizedTemp = RuleSwitches.UNRESOLVEDCAPTURESHARE && Prune(type) is TypeRef.TVar or TypeRef.TTypeParam
+            ? EmitReferenceOrCopy(capturedTemp, () => capturedTemp)
+            : EmitRuntimeManagedTcoDeepCopy(capturedTemp, type);
+        Emit(new IrInst.StoreMemOffset(targetEnvTemp, envOffset, normalizedTemp));
+    }
+
+    // One capture word's release in a counted closure's dropper: an empty word has nothing to
+    // release and is skipped (GRC_NO_EMPTYCAPTUREWORD); a guarded offset releases only where it
+    // holds a reference-counted value.
+    private void EmitClosureCaptureRelease(int targetEnvTemp, int envOffset, TypeRef type, bool guarded)
+    {
+        int capturedTemp = NewTemp();
+        Emit(new IrInst.LoadMemOffset(capturedTemp, targetEnvTemp, envOffset));
+        string? releaseSkippedLabel = null;
+        if (RuleSwitches.EMPTYCAPTUREWORD)
+        {
+            int zeroTemp = NewTemp();
+            Emit(new IrInst.LoadConstInt(zeroTemp, 0));
+            int presentFlagTemp = NewTemp();
+            Emit(new IrInst.CmpIntNe(presentFlagTemp, capturedTemp, zeroTemp));
+            releaseSkippedLabel = NewLabel("rc_capture_release_skipped");
+            Emit(new IrInst.JumpIfFalse(presentFlagTemp, releaseSkippedLabel));
+        }
+
+        if (guarded)
+        {
+            int countedTemp = NewTemp();
+            string keptLabel = NewLabel("rc_capture_not_counted");
+            Emit(new IrInst.IsReferenceCounted(countedTemp, capturedTemp));
+            Emit(new IrInst.JumpIfFalse(countedTemp, keptLabel));
+            EmitRuntimeManagedClosureCaptureDrop(capturedTemp, type);
+            Emit(new IrInst.Label(keptLabel));
+        }
+        else
+        {
+            EmitRuntimeManagedClosureCaptureDrop(capturedTemp, type);
+        }
+
+        if (releaseSkippedLabel is not null)
+        {
+            Emit(new IrInst.Label(releaseSkippedLabel));
+        }
+    }
+
     private string SynthesizeRuntimeManagedClosureDropper(List<(int EnvOffset, TypeRef Type)> captures, IReadOnlyCollection<int>? guardedOffsets = null)
     {
         string key = string.Join(";", captures.Select(capture => $"{capture.EnvOffset}:{Pretty(capture.Type)}{(guardedOffsets?.Contains(capture.EnvOffset) == true ? "?" : string.Empty)}"));
@@ -4358,20 +4786,7 @@ public sealed partial class Lowering
         Emit(new IrInst.LoadLocal(targetEnvTemp, targetEnvSlot));
         foreach ((int envOffset, TypeRef type) in captures)
         {
-            int capturedTemp = NewTemp();
-            Emit(new IrInst.LoadMemOffset(capturedTemp, targetEnvTemp, envOffset));
-            if (guardedOffsets?.Contains(envOffset) == true)
-            {
-                int countedTemp = NewTemp();
-                string keptLabel = NewLabel("rc_capture_not_counted");
-                Emit(new IrInst.IsReferenceCounted(countedTemp, capturedTemp));
-                Emit(new IrInst.JumpIfFalse(countedTemp, keptLabel));
-                EmitRuntimeManagedClosureCaptureDrop(capturedTemp, type);
-                Emit(new IrInst.Label(keptLabel));
-                continue;
-            }
-
-            EmitRuntimeManagedClosureCaptureDrop(capturedTemp, type);
+            EmitClosureCaptureRelease(targetEnvTemp, envOffset, type, guardedOffsets?.Contains(envOffset) == true);
         }
 
         int resultTemp = NewTemp();
@@ -4406,6 +4821,20 @@ public sealed partial class Lowering
         if (pruned is TypeRef.TNamedType named)
         {
             EmitRuntimeManagedAdtDrop(capturedTemp, named);
+            return;
+        }
+        if (pruned is TypeRef.TResourceKeeper keeper)
+        {
+            EmitResourceKeeperDrop(capturedTemp, keeper);
+            return;
+        }
+
+        // A capture whose type inference never resolved: its copy is a counted cell of the value's
+        // own shape, released generically — a concrete value stored here would have unified the
+        // variable with its type, and an empty one is the null pointer, which the release passes.
+        if (pruned is TypeRef.TVar or TypeRef.TTypeParam)
+        {
+            Emit(new IrInst.RcDrop(capturedTemp, "String", RuntimeManaged: true));
             return;
         }
 
@@ -4500,20 +4929,19 @@ public sealed partial class Lowering
     /// </summary>
     private SynthesizedBodyState BeginSynthesizedBody()
     {
+        (List<IrInst> enclosingInstructions, Dictionary<int, LoweredTempOwnershipFact> enclosingTempFacts) = TakeEnclosingBody();
         var saved = new SynthesizedBodyState(
-            new List<IrInst>(_inst),
+            enclosingInstructions,
             _nextTempSlot,
             _nextLocalSlot,
             new Dictionary<int, string>(_localNames),
             new Dictionary<int, TypeRef>(_localTypes),
-            SnapshotTempOwnershipFacts(),
+            enclosingTempFacts,
             new Dictionary<int, Dictionary<int, (int Slot, int TotalRefs)>>(_reuseTokenFieldBindings),
             new Dictionary<int, int>(_reuseBindingSeenBySlot),
             new Dictionary<int, string>(_reuseTrackedSlotNames),
             _sharedNormalizerEnv);
         _sharedNormalizerEnv = null;
-        _inst.Clear();
-        _tempOwnershipFacts.Clear();
         _nextTempSlot = 0;
         _reuseTokenFieldBindings.Clear();
         _reuseBindingSeenBySlot.Clear();
@@ -4529,10 +4957,8 @@ public sealed partial class Lowering
     /// </summary>
     private void RestoreEnclosingBodyState(SynthesizedBodyState saved)
     {
-        _inst.Clear();
-        _inst.AddRange(saved.Instructions);
+        PutBackEnclosingBody(saved.Instructions, saved.TempOwnershipFacts);
         _sharedNormalizerEnv = saved.SharedNormalizerEnv;
-        RestoreTempOwnershipFacts(saved.TempOwnershipFacts);
         _nextTempSlot = saved.NextTempSlot;
         _reuseTokenFieldBindings.Clear();
         foreach (var kv in saved.ReuseTokenFieldBindings) _reuseTokenFieldBindings[kv.Key] = kv.Value;
@@ -4594,7 +5020,7 @@ public sealed partial class Lowering
 
         _adtCopierInProgress.Add(key);
         string label = $"__deepcopy_{_nextLambdaId++}";
-        _adtCopierLabels[key] = label; // register before the body so self-type fields resolve to it
+        RegisterAdtCopier(key, label, named); // before the body so self-type fields resolve to it
 
         // Build the copier body in isolation (mirrors LowerLambdaCore's state save/restore).
         var saved = BeginSynthesizedBody();
@@ -4729,6 +5155,12 @@ public sealed partial class Lowering
     /// </summary>
     private void EmitListDeepCopierBody(string label, TypeRef elementType)
     {
+        if (ListCopierLoopEnabled)
+        {
+            EmitListDeepCopierLoop(label, elementType);
+            return;
+        }
+
         NewLocal(); // slot 0: env (implicit)
         int argSlot = NewLocal(); // slot 1: the list to copy (implicit)
 
@@ -4902,7 +5334,7 @@ public sealed partial class Lowering
     // each head through the copier itself, so the copy shares nothing with the source
     // (GRC_NO_LISTOFSELFCOPY). ArenaCopySharesNothing admits exactly this field shape.
     private bool IsListOfSelfField(TypeRef field, TypeRef.TNamedType selfType)
-        => Environment.GetEnvironmentVariable("GRC_NO_LISTOFSELFCOPY") is null
+        => RuleSwitches.LISTOFSELFCOPY
             && field is TypeRef.TList list
             && Prune(list.Element) is TypeRef.TNamedType element
             && string.Equals(Pretty(element), Pretty(selfType), StringComparison.Ordinal);
@@ -5290,11 +5722,12 @@ public sealed partial class Lowering
     }
 
     private static bool CapturesScopeViews(TypeRef resultType)
-        => Environment.GetEnvironmentVariable("GRC_NO_CLOSUREVIEWKEEP") is null && resultType is TypeRef.TFun;
+        => RuleSwitches.CLOSUREVIEWKEEP && resultType is TypeRef.TFun;
 
     // Materializes the scope result's views against a backing that is still alive. Only the results
     // the arena deep copy reproduces completely can be copied; for anything else (a result of a
-    // self-recursive type, a coroutine body) the backing is kept instead of released, because a
+    // self-recursive type, a task body outside the ownership contract) the backing is kept instead
+    // of released, because a
     // view left pointing into freed memory is read as whatever the allocator puts there next. The
     // backing then lives as long as the program: a leak is the safe side of a result this pass
     // cannot copy. A reference-counted value of the contract's types never holds a view: its string
@@ -5304,11 +5737,20 @@ public sealed partial class Lowering
     // environment as the value it is, a view staying a view, so the backing is kept alive for it.
     private int MaterializeScopeResultViews(TypeRef? resultType, int resultTemp)
     {
+        ClearViewsOfEscapingLetCopies();
+        if (OwnResultReadThroughClosureCall(resultType, resultTemp) is >= 0 and int ownedTemp)
+        {
+            return ownedTemp;
+        }
+
         if (resultType is null
             || resultTemp < 0
             || !ScopeReleasesViewedValue()
-            || !(TypeCarriesTextBytes(resultType, []) || CapturesScopeViews(Prune(resultType)))
-            || (IsGeneralRcValueType(resultType) && IsRuntimeManagedResultTemp(resultTemp)))
+            || !(TypeCarriesTextBytes(resultType, [])
+                || CapturesScopeViews(Prune(resultType))
+                || (!CanArenaReset(Prune(resultType)) && ScopeResultMayHoldPartOfOwner()))
+            || (IsGeneralRcValueType(resultType) && IsRuntimeManagedResultTemp(resultTemp))
+            || IsViewFreeStageClosureCopy(resultType, resultTemp))
         {
             return resultTemp;
         }
@@ -5318,14 +5760,14 @@ public sealed partial class Lowering
             return resultTemp;
         }
 
-        if (_inCoroutineBody || !CanNormalizeRuntimeManagedResultIntoArena(resultType))
+        if (KeepsViewedBackingsOfTaskBody || !CanNormalizeRuntimeManagedResultIntoArena(resultType))
         {
             if (!_inCoroutineBody && ViewedBackingNormalizeEnabled && IsGeneralRcValueType(resultType))
             {
                 return NormalizeViewingResultBeforeBackings(resultTemp, resultType);
             }
 
-            KeepViewedBackingsAlive();
+            KeepViewedBackingsAlive(resultTemp, resultType);
             return resultTemp;
         }
 
@@ -5342,12 +5784,12 @@ public sealed partial class Lowering
     // heap, or a value just produced there) is replaced by its arena copy, so the copy's source is
     // released once it is copied.
     private bool OwnsReferenceCountedScopeResult(int resultTemp)
-        => Environment.GetEnvironmentVariable("GRC_NO_VIEWCOPYRELEASE") is null
+        => RuleSwitches.VIEWCOPYRELEASE
             && IsRuntimeManagedResultTemp(resultTemp)
             && (IsNormalizedJoinTemp(resultTemp) || IsOwnedScopeJoinTemp(resultTemp) || IsNewlyProducedRcTemp(resultTemp));
 
     private static bool ViewedBackingNormalizeEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_VIEWBACKINGNORMALIZE") is null;
+        RuleSwitches.VIEWBACKINGNORMALIZE;
 
     // A result of the contract's types with no arena copy is normalized onto the reference-counted
     // heap instead: retained when it is already reference-counted, which holds no view, and copied
@@ -5362,12 +5804,17 @@ public sealed partial class Lowering
         return normalizedTemp;
     }
 
-    private void KeepViewedBackingsAlive()
+    private void KeepViewedBackingsAlive(int resultTemp, TypeRef resultType)
     {
         foreach (var (_, info) in _ownershipScopes.Peek())
         {
             if (info is { IsDropped: false, ResultMayViewValue: true })
             {
+                if (!KeepsViewedOwnerBehindDeclinedClosure(info, resultType))
+                {
+                    ParkViewedOwner(info, resultTemp, resultType);
+                }
+
                 info.ReleaseKind = ResourceReleaseKind.Moved;
             }
         }
@@ -5399,7 +5846,7 @@ public sealed partial class Lowering
     /// Tracks owned bindings created by pattern matching.
     /// Scans pattern bindings for owned types and registers them for tracking.
     /// </summary>
-    private void TrackOwnedBindingsInPattern(IReadOnlyDictionary<string, TypeRef> patternBindings)
+    private void TrackOwnedBindingsInPattern(IReadOnlyDictionary<string, TypeRef> patternBindings, Expr matchValue, Expr armBody)
     {
         foreach (var (name, type) in patternBindings)
         {
@@ -5409,13 +5856,18 @@ public sealed partial class Lowering
             }
             var prunedType = Prune(type);
             var ownedTypeName = GetOwnedTypeName(prunedType);
-            if (ownedTypeName is not null)
+            if (ownedTypeName is not null && !NotesBorrowedResourceBinder(name, IsBorrowedResourceBinder(matchValue, name, prunedType, armBody)))
             {
                 // Look up the slot from the current scope
                 if (Lookup(name) is Binding.Local local)
                 {
                     var isResource = GetResourceTypeName(prunedType) is not null;
                     TrackOwnedValue(name, local.Slot, ownedTypeName, isResource, local.DefinitionSpan, prunedType);
+                    NoteReusedResourceValue(name, armBody);
+                    HandBorrowedOwnersToPartOfAlias(name, matchValue);
+                    NotePartOfOwnerField(name, matchValue);
+                    NoteClosureArmBody(name, matchValue, armBody);
+                    NoteArmClosureOwnerProof(name, matchValue);
                 }
             }
         }
@@ -5430,9 +5882,13 @@ public sealed partial class Lowering
         if (expr is Expr.Var v)
         {
             var info = LookupOwnedValue(v.Name);
-            if (info is not null && info.IsResource && info.IsDropped)
+            if (info is not null && info.IsResource && info.IsDropped && !MayStillBeRead(info))
             {
                 ReportResourceUseAfterRelease(GetSpan(expr), v.Name, info);
+            }
+            else if (info is null && IsUnownedResourceClosed(v.Name))
+            {
+                ReportUseOfClosedResource(GetSpan(expr), v.Name);
             }
         }
     }
@@ -5442,8 +5898,11 @@ public sealed partial class Lowering
     /// <c>ASH006</c> when it was closed.
     /// </summary>
     private void ReportResourceUseAfterRelease(TextSpan span, string name, OwnershipInfo info)
+        => ReportReleasedResource(span, name, info.ReleaseKind);
+
+    private void ReportReleasedResource(TextSpan span, string name, ResourceReleaseKind releaseKind)
     {
-        if (info.ReleaseKind == ResourceReleaseKind.Moved)
+        if (releaseKind == ResourceReleaseKind.Moved)
         {
             ReportDiagnostic(span,
                 $"Resource '{name}' has been moved and can no longer be used here. Passing a resource to a function or storing it in a data structure transfers ownership.",
@@ -5451,11 +5910,14 @@ public sealed partial class Lowering
         }
         else
         {
-            ReportDiagnostic(span,
-                $"Resource '{name}' has already been closed. Using a resource after it has been closed is not allowed.",
-                DiagnosticCodes.UseAfterDrop);
+            ReportUseOfClosedResource(span, name);
         }
     }
+
+    private void ReportUseOfClosedResource(TextSpan span, string name)
+        => ReportDiagnostic(span,
+            $"Resource '{name}' has already been closed. Using a resource after it has been closed is not allowed.",
+            DiagnosticCodes.UseAfterDrop);
 
     /// <summary>
     /// A closure literal applied in place (<c>x |> (given (_) -> body)</c>) has its body lowered
@@ -5466,7 +5928,7 @@ public sealed partial class Lowering
     private void CheckClosureCapturesLiveAtApplication(Expr rootExpr, int closureTemp)
     {
         if (rootExpr is not Expr.Lambda
-            || !_closureResourceCaptures.TryGetValue(closureTemp, out var captures))
+            || !_closureResourceCaptures.TryGetValue((TempNoteScopeKey, closureTemp), out var captures))
         {
             return;
         }

@@ -33,35 +33,35 @@ function lambda_1  [ClosureHelper from step]
     LoadLocal             Target=2 Slot=2   (tco_variant_parameter_reused_in_place.ash:12:8)
     LoadConstInt          Target=3 Value=0   (tco_variant_parameter_reused_in_place.ash:12:13)
     CmpIntEq              Target=4 Left=2 Right=3   (tco_variant_parameter_reused_in_place.ash:12:8)
-    JumpIfFalse           CondTemp=4 Target=else_0   (tco_variant_parameter_reused_in_place.ash:12:5)
+    JumpIfFalse           CondTemp=4 Target=else_2   (tco_variant_parameter_reused_in_place.ash:12:5)
     LoadLocal             Target=5 Slot=1   (tco_variant_parameter_reused_in_place.ash:14:15)
     SaveArenaState        CursorLocalSlot=11 EndLocalSlot=12
     LoadConstInt          Target=6 Value=0   (tco_variant_parameter_reused_in_place.ash:14:9)
     CmpIntNe              Target=7 Left=5 Right=6   (tco_variant_parameter_reused_in_place.ash:14:9)
-    JumpIfFalse           CondTemp=7 Target=match_arm_cleanup_5   (tco_variant_parameter_reused_in_place.ash:14:9)
+    JumpIfFalse           CondTemp=7 Target=match_arm_cleanup_7   (tco_variant_parameter_reused_in_place.ash:14:9)
     GetAdtTag             Target=8 Ptr=5   (tco_variant_parameter_reused_in_place.ash:14:9)
     LoadConstInt          Target=10 Value=0   (tco_variant_parameter_reused_in_place.ash:14:9)
     CmpIntEq              Target=9 Left=8 Right=10   (tco_variant_parameter_reused_in_place.ash:14:9)
-    JumpIfFalse           CondTemp=9 Target=match_arm_cleanup_5   (tco_variant_parameter_reused_in_place.ash:14:9)
+    JumpIfFalse           CondTemp=9 Target=match_arm_cleanup_7   (tco_variant_parameter_reused_in_place.ash:14:9)
     DropReuse             Target=11 SourceTemp=5 FieldCount=0
     LoadConstInt          Target=12 Value=0   (tco_variant_parameter_reused_in_place.ash:15:24)
     StoreLocal            Slot=10 Source=12   (tco_variant_parameter_reused_in_place.ash:14:9)
     RestoreArenaState     CursorLocalSlot=11 EndLocalSlot=12 PreRestoreEndSlot=13
     ReclaimArenaChunks    SavedEndSlot=12 PreRestoreEndSlot=13
-    Jump                  Target=match_end_2   (tco_variant_parameter_reused_in_place.ash:14:9)
-  match_arm_cleanup_5:
+    Jump                  Target=match_end_4   (tco_variant_parameter_reused_in_place.ash:14:9)
+  match_arm_cleanup_7:
     RestoreArenaState     CursorLocalSlot=11 EndLocalSlot=12 PreRestoreEndSlot=14
     ReclaimArenaChunks    SavedEndSlot=12 PreRestoreEndSlot=14
-    Jump                  Target=match_next_4   (tco_variant_parameter_reused_in_place.ash:14:9)
-  match_next_4:
+    Jump                  Target=match_next_6   (tco_variant_parameter_reused_in_place.ash:14:9)
+  match_next_6:
     SaveArenaState        CursorLocalSlot=15 EndLocalSlot=16
     LoadConstInt          Target=13 Value=0   (tco_variant_parameter_reused_in_place.ash:14:9)
     CmpIntNe              Target=14 Left=5 Right=13   (tco_variant_parameter_reused_in_place.ash:14:9)
-    JumpIfFalse           CondTemp=14 Target=match_arm_cleanup_6   (tco_variant_parameter_reused_in_place.ash:14:9)
+    JumpIfFalse           CondTemp=14 Target=match_arm_cleanup_8   (tco_variant_parameter_reused_in_place.ash:14:9)
     GetAdtTag             Target=15 Ptr=5   (tco_variant_parameter_reused_in_place.ash:14:9)
     LoadConstInt          Target=17 Value=1   (tco_variant_parameter_reused_in_place.ash:14:9)
     CmpIntEq              Target=16 Left=15 Right=17   (tco_variant_parameter_reused_in_place.ash:14:9)
-    JumpIfFalse           CondTemp=16 Target=match_arm_cleanup_6   (tco_variant_parameter_reused_in_place.ash:14:9)
+    JumpIfFalse           CondTemp=16 Target=match_arm_cleanup_8   (tco_variant_parameter_reused_in_place.ash:14:9)
     GetAdtField           Target=18 Ptr=5 FieldIndex=0   (tco_variant_parameter_reused_in_place.ash:14:9)
     StoreLocal            Slot=17 Source=18   (tco_variant_parameter_reused_in_place.ash:14:9)
     GetAdtField           Target=19 Ptr=5 FieldIndex=1   (tco_variant_parameter_reused_in_place.ash:14:9)
@@ -73,28 +73,28 @@ function lambda_1  [ClosureHelper from step]
     StoreLocal            Slot=10 Source=23   (tco_variant_parameter_reused_in_place.ash:14:9)
     RestoreArenaState     CursorLocalSlot=15 EndLocalSlot=16 PreRestoreEndSlot=19
     ReclaimArenaChunks    SavedEndSlot=16 PreRestoreEndSlot=19
-    Jump                  Target=match_end_2   (tco_variant_parameter_reused_in_place.ash:14:9)
-  match_arm_cleanup_6:
+    Jump                  Target=match_end_4   (tco_variant_parameter_reused_in_place.ash:14:9)
+  match_arm_cleanup_8:
     RestoreArenaState     CursorLocalSlot=15 EndLocalSlot=16 PreRestoreEndSlot=20
     ReclaimArenaChunks    SavedEndSlot=16 PreRestoreEndSlot=20
-    Jump                  Target=match_none_3   (tco_variant_parameter_reused_in_place.ash:14:9)
-  match_none_3:
+    Jump                  Target=match_none_5   (tco_variant_parameter_reused_in_place.ash:14:9)
+  match_none_5:
     LoadConstInt          Target=24 Value=0   (tco_variant_parameter_reused_in_place.ash:14:9)
     StoreLocal            Slot=10 Source=24   (tco_variant_parameter_reused_in_place.ash:14:9)
-  match_end_2:
+  match_end_4:
     LoadLocal             Target=25 Slot=10   (tco_variant_parameter_reused_in_place.ash:14:9)
     StoreLocal            Slot=9 Source=25   (tco_variant_parameter_reused_in_place.ash:12:5)
-    Jump                  Target=endif_1   (tco_variant_parameter_reused_in_place.ash:12:5)
-  else_0:
+    Jump                  Target=endif_3   (tco_variant_parameter_reused_in_place.ash:12:5)
+  else_2:
     LoadLocal             Target=26 Slot=1   (tco_variant_parameter_reused_in_place.ash:18:15)
     SaveArenaState        CursorLocalSlot=22 EndLocalSlot=23
     LoadConstInt          Target=27 Value=0   (tco_variant_parameter_reused_in_place.ash:18:9)
     CmpIntNe              Target=28 Left=26 Right=27   (tco_variant_parameter_reused_in_place.ash:18:9)
-    JumpIfFalse           CondTemp=28 Target=match_arm_cleanup_10   (tco_variant_parameter_reused_in_place.ash:18:9)
+    JumpIfFalse           CondTemp=28 Target=match_arm_cleanup_12   (tco_variant_parameter_reused_in_place.ash:18:9)
     GetAdtTag             Target=29 Ptr=26   (tco_variant_parameter_reused_in_place.ash:18:9)
     LoadConstInt          Target=31 Value=0   (tco_variant_parameter_reused_in_place.ash:18:9)
     CmpIntEq              Target=30 Left=29 Right=31   (tco_variant_parameter_reused_in_place.ash:18:9)
-    JumpIfFalse           CondTemp=30 Target=match_arm_cleanup_10   (tco_variant_parameter_reused_in_place.ash:18:9)
+    JumpIfFalse           CondTemp=30 Target=match_arm_cleanup_12   (tco_variant_parameter_reused_in_place.ash:18:9)
     DropReuse             Target=32 SourceTemp=26 FieldCount=0
     LoadLocal             Target=33 Slot=2   (tco_variant_parameter_reused_in_place.ash:19:29)
     LoadConstInt          Target=34 Value=1   (tco_variant_parameter_reused_in_place.ash:19:33)
@@ -103,10 +103,10 @@ function lambda_1  [ClosureHelper from step]
     LoadConstInt          Target=37 Value=1   (tco_variant_parameter_reused_in_place.ash:19:46)
     LoadConstInt          Target=38 Value=0   (tco_variant_parameter_reused_in_place.ash:19:36)
     StoreLocal            Slot=24 Source=36   (tco_variant_parameter_reused_in_place.ash:19:36)
-    JumpIfFalse           CondTemp=38 Target=rc_constructor_field_not_retained_11   (tco_variant_parameter_reused_in_place.ash:19:36)
+    JumpIfFalse           CondTemp=38 Target=rc_constructor_field_not_retained_13   (tco_variant_parameter_reused_in_place.ash:19:36)
     RcDup                 Target=39 SourceTemp=36 RuntimeManaged=true MayBeEmpty=true
     StoreLocal            Slot=24 Source=39   (tco_variant_parameter_reused_in_place.ash:19:36)
-  rc_constructor_field_not_retained_11:
+  rc_constructor_field_not_retained_13:
     LoadLocal             Target=40 Slot=24   (tco_variant_parameter_reused_in_place.ash:19:36)
     AllocAdt              Target=41 Tag=1 FieldCount=2   (tco_variant_parameter_reused_in_place.ash:19:36)
     SetAdtField           Ptr=41 FieldIndex=0 Source=40   (tco_variant_parameter_reused_in_place.ash:19:36)
@@ -171,20 +171,20 @@ function lambda_1  [ClosureHelper from step]
     StoreLocal            Slot=21 Source=44   (tco_variant_parameter_reused_in_place.ash:18:9)
     RestoreArenaState     CursorLocalSlot=22 EndLocalSlot=23 PreRestoreEndSlot=25
     ReclaimArenaChunks    SavedEndSlot=23 PreRestoreEndSlot=25
-    Jump                  Target=match_end_7   (tco_variant_parameter_reused_in_place.ash:18:9)
-  match_arm_cleanup_10:
+    Jump                  Target=match_end_9   (tco_variant_parameter_reused_in_place.ash:18:9)
+  match_arm_cleanup_12:
     RestoreArenaState     CursorLocalSlot=22 EndLocalSlot=23 PreRestoreEndSlot=26
     ReclaimArenaChunks    SavedEndSlot=23 PreRestoreEndSlot=26
-    Jump                  Target=match_next_9   (tco_variant_parameter_reused_in_place.ash:18:9)
-  match_next_9:
+    Jump                  Target=match_next_11   (tco_variant_parameter_reused_in_place.ash:18:9)
+  match_next_11:
     SaveArenaState        CursorLocalSlot=27 EndLocalSlot=28
     LoadConstInt          Target=45 Value=0   (tco_variant_parameter_reused_in_place.ash:18:9)
     CmpIntNe              Target=46 Left=26 Right=45   (tco_variant_parameter_reused_in_place.ash:18:9)
-    JumpIfFalse           CondTemp=46 Target=match_arm_cleanup_12   (tco_variant_parameter_reused_in_place.ash:18:9)
+    JumpIfFalse           CondTemp=46 Target=match_arm_cleanup_14   (tco_variant_parameter_reused_in_place.ash:18:9)
     GetAdtTag             Target=47 Ptr=26   (tco_variant_parameter_reused_in_place.ash:18:9)
     LoadConstInt          Target=49 Value=1   (tco_variant_parameter_reused_in_place.ash:18:9)
     CmpIntEq              Target=48 Left=47 Right=49   (tco_variant_parameter_reused_in_place.ash:18:9)
-    JumpIfFalse           CondTemp=48 Target=match_arm_cleanup_12   (tco_variant_parameter_reused_in_place.ash:18:9)
+    JumpIfFalse           CondTemp=48 Target=match_arm_cleanup_14   (tco_variant_parameter_reused_in_place.ash:18:9)
     GetAdtField           Target=50 Ptr=26 FieldIndex=0   (tco_variant_parameter_reused_in_place.ash:18:9)
     StoreLocal            Slot=29 Source=50   (tco_variant_parameter_reused_in_place.ash:18:9)
     GetAdtField           Target=51 Ptr=26 FieldIndex=1   (tco_variant_parameter_reused_in_place.ash:18:9)
@@ -200,11 +200,11 @@ function lambda_1  [ClosureHelper from step]
     SubInt                Target=60 Left=56 Right=59   (tco_variant_parameter_reused_in_place.ash:21:32)
     LoadConstInt          Target=61 Value=0   (tco_variant_parameter_reused_in_place.ash:21:44)
     CmpIntEq              Target=62 Left=60 Right=61   (tco_variant_parameter_reused_in_place.ash:21:32)
-    JumpIfFalse           CondTemp=62 Target=else_13   (tco_variant_parameter_reused_in_place.ash:21:29)
+    JumpIfFalse           CondTemp=62 Target=else_15   (tco_variant_parameter_reused_in_place.ash:21:29)
     AllocAdt              Target=63 Tag=0 FieldCount=0   (tco_variant_parameter_reused_in_place.ash:22:22)
     StoreLocal            Slot=31 Source=63   (tco_variant_parameter_reused_in_place.ash:21:29)
-    Jump                  Target=endif_14   (tco_variant_parameter_reused_in_place.ash:21:29)
-  else_13:
+    Jump                  Target=endif_16   (tco_variant_parameter_reused_in_place.ash:21:29)
+  else_15:
     LoadLocal             Target=64 Slot=29   (tco_variant_parameter_reused_in_place.ash:23:29)
     LoadConstInt          Target=65 Value=1   (tco_variant_parameter_reused_in_place.ash:23:33)
     AddInt                Target=66 Left=64 Right=65   (tco_variant_parameter_reused_in_place.ash:23:29)
@@ -215,7 +215,7 @@ function lambda_1  [ClosureHelper from step]
     SetAdtField           Ptr=70 FieldIndex=0 Source=66   (tco_variant_parameter_reused_in_place.ash:23:22)
     SetAdtField           Ptr=70 FieldIndex=1 Source=69   (tco_variant_parameter_reused_in_place.ash:23:22)
     StoreLocal            Slot=31 Source=70   (tco_variant_parameter_reused_in_place.ash:21:29)
-  endif_14:
+  endif_16:
     LoadLocal             Target=71 Slot=31   (tco_variant_parameter_reused_in_place.ash:21:29)
     LoadLocal             Target=72 Slot=2   (tco_variant_parameter_reused_in_place.ash:21:17)
     LoadLocal             Target=73 Slot=1   (tco_variant_parameter_reused_in_place.ash:21:17)
@@ -277,18 +277,18 @@ function lambda_1  [ClosureHelper from step]
     StoreLocal            Slot=21 Source=74   (tco_variant_parameter_reused_in_place.ash:18:9)
     RestoreArenaState     CursorLocalSlot=27 EndLocalSlot=28 PreRestoreEndSlot=32
     ReclaimArenaChunks    SavedEndSlot=28 PreRestoreEndSlot=32
-    Jump                  Target=match_end_7   (tco_variant_parameter_reused_in_place.ash:18:9)
-  match_arm_cleanup_12:
+    Jump                  Target=match_end_9   (tco_variant_parameter_reused_in_place.ash:18:9)
+  match_arm_cleanup_14:
     RestoreArenaState     CursorLocalSlot=27 EndLocalSlot=28 PreRestoreEndSlot=33
     ReclaimArenaChunks    SavedEndSlot=28 PreRestoreEndSlot=33
-    Jump                  Target=match_none_8   (tco_variant_parameter_reused_in_place.ash:18:9)
-  match_none_8:
+    Jump                  Target=match_none_10   (tco_variant_parameter_reused_in_place.ash:18:9)
+  match_none_10:
     LoadConstInt          Target=75 Value=0   (tco_variant_parameter_reused_in_place.ash:18:9)
     StoreLocal            Slot=21 Source=75   (tco_variant_parameter_reused_in_place.ash:18:9)
-  match_end_7:
+  match_end_9:
     LoadLocal             Target=76 Slot=21   (tco_variant_parameter_reused_in_place.ash:18:9)
     StoreLocal            Slot=9 Source=76   (tco_variant_parameter_reused_in_place.ash:12:5)
-  endif_1:
+  endif_3:
     LoadLocal             Target=77 Slot=9   (tco_variant_parameter_reused_in_place.ash:12:5)
     Return                Source=77   (tco_variant_parameter_reused_in_place.ash:11:1)
 
@@ -302,28 +302,74 @@ function lambda_1$env_normalize  [ClosureEnvironmentNormalizer from step]
     Return                Source=3   (tco_variant_parameter_reused_in_place.ash:11:1)
 
 function lambda_0  [SourceFunction from step]
-  locals=2 temps=5
-    Alloc                 Target=0 SizeBytes=8   (tco_variant_parameter_reused_in_place.ash:11:1)
+  locals=4 temps=28
+    Alloc                 Target=0 SizeBytes=8 RuntimeManaged=true   (tco_variant_parameter_reused_in_place.ash:11:1)
     LoadLocal             Target=1 Slot=1   (tco_variant_parameter_reused_in_place.ash:11:1)
     StoreMemOffset        BasePtr=0 OffsetBytes=0 Source=1   (tco_variant_parameter_reused_in_place.ash:11:1)
-    MakeClosure           Target=4 FuncLabel=lambda_1 EnvPtrTemp=0 EnvSizeBytes=8   (tco_variant_parameter_reused_in_place.ash:11:1)
-    Return                Source=4   (tco_variant_parameter_reused_in_place.ash:11:1)
+    MakeClosure           Target=8 FuncLabel=lambda_1 EnvPtrTemp=0 EnvSizeBytes=8 RuntimeManaged=true   (tco_variant_parameter_reused_in_place.ash:11:1)
+    StoreLocal            Slot=3 Source=8   (tco_variant_parameter_reused_in_place.ash:11:1)
+    LoadArgumentOwnership Target=9   (tco_variant_parameter_reused_in_place.ash:11:1)
+    LoadConstInt          Target=10 Value=2   (tco_variant_parameter_reused_in_place.ash:11:1)
+    ShrInt                Target=11 Left=9 Right=10   (tco_variant_parameter_reused_in_place.ash:11:1)
+    LoadConstInt          Target=12 Value=1   (tco_variant_parameter_reused_in_place.ash:11:1)
+    AndInt                Target=13 Left=11 Right=12   (tco_variant_parameter_reused_in_place.ash:11:1)
+    JumpIfFalse           CondTemp=13 Target=fresh_closure_result_not_requested_17   (tco_variant_parameter_reused_in_place.ash:11:1)
+    CopyOutClosure        DestTemp=14 SrcTemp=8 RuntimeManaged=true Purpose=RcNormalization   (tco_variant_parameter_reused_in_place.ash:11:1)
+    LoadMemOffset         Target=15 BasePtr=14 OffsetBytes=24   (tco_variant_parameter_reused_in_place.ash:11:1)
+    LoadConstInt          Target=16 Value=0   (tco_variant_parameter_reused_in_place.ash:11:1)
+    CmpIntEq              Target=17 Left=15 Right=16   (tco_variant_parameter_reused_in_place.ash:11:1)
+    JumpIfFalse           CondTemp=17 Target=closure_copy_owns_captures_18   (tco_variant_parameter_reused_in_place.ash:11:1)
+    LoadMemOffset         Target=18 BasePtr=14 OffsetBytes=16   (tco_variant_parameter_reused_in_place.ash:11:1)
+    LoadConstInt          Target=19 Value=288230376151711743   (tco_variant_parameter_reused_in_place.ash:11:1)
+    AndInt                Target=20 Left=18 Right=19   (tco_variant_parameter_reused_in_place.ash:11:1)
+    CmpIntEq              Target=21 Left=20 Right=16   (tco_variant_parameter_reused_in_place.ash:11:1)
+    JumpIfFalse           CondTemp=21 Target=closure_copy_shares_captures_19   (tco_variant_parameter_reused_in_place.ash:11:1)
+    Jump                  Target=closure_copy_owns_captures_18   (tco_variant_parameter_reused_in_place.ash:11:1)
+  closure_copy_shares_captures_19:
+    RcDrop                SourceTemp=14 TypeName=Function RuntimeManaged=true
+    Jump                  Target=fresh_closure_result_not_requested_17   (tco_variant_parameter_reused_in_place.ash:11:1)
+  closure_copy_owns_captures_18:
+    RcDrop                SourceTemp=8 TypeName=Function RuntimeManaged=true
+    StoreLocal            Slot=3 Source=14   (tco_variant_parameter_reused_in_place.ash:11:1)
+    LoadArgumentOwnership Target=22   (tco_variant_parameter_reused_in_place.ash:11:1)
+    LoadConstInt          Target=23 Value=72057594037927928   (tco_variant_parameter_reused_in_place.ash:11:1)
+    AndInt                Target=24 Left=22 Right=23   (tco_variant_parameter_reused_in_place.ash:11:1)
+    LoadConstInt          Target=25 Value=4611686018427387904   (tco_variant_parameter_reused_in_place.ash:11:1)
+    StoreMemOffset        BasePtr=24 OffsetBytes=0 Source=25   (tco_variant_parameter_reused_in_place.ash:11:1)
+  fresh_closure_result_not_requested_17:
+    LoadLocal             Target=26 Slot=3   (tco_variant_parameter_reused_in_place.ash:11:1)
+    LoadConstInt          Target=27 Value=0   (tco_variant_parameter_reused_in_place.ash:11:1)
+    Return                Source=26   (tco_variant_parameter_reused_in_place.ash:11:1)
 
 function _start_main  [ProgramEntry]
-  locals=4 temps=9
+  locals=12 temps=13
     LoadConstInt          Target=0 Value=0   (tco_variant_parameter_reused_in_place.ash:11:1)
-    MakeClosure           Target=1 FuncLabel=lambda_0 EnvPtrTemp=0 EnvSizeBytes=0   (tco_variant_parameter_reused_in_place.ash:11:1)
+    MakeClosure           Target=1 FuncLabel=lambda_0 EnvPtrTemp=0 EnvSizeBytes=0 ReturnsRuntimeManaged=true   (tco_variant_parameter_reused_in_place.ash:11:1)
     StoreLocal            Slot=0 Source=1   (tco_variant_parameter_reused_in_place.ash:11:1)
     SaveArenaState        CursorLocalSlot=1 EndLocalSlot=2
+    SaveArenaState        CursorLocalSlot=3 EndLocalSlot=4
     LoadLocal             Target=2 Slot=0   (tco_variant_parameter_reused_in_place.ash:25:35)
     LoadConstInt          Target=3 Value=3000000   (tco_variant_parameter_reused_in_place.ash:25:40)
     CallClosure           Target=4 ClosureTemp=2 ArgTemp=3   (tco_variant_parameter_reused_in_place.ash:25:35)
-    AllocAdt              Target=5 Tag=0 FieldCount=0   (tco_variant_parameter_reused_in_place.ash:25:49)
-    CallClosure           Target=6 ClosureTemp=4 ArgTemp=5   (tco_variant_parameter_reused_in_place.ash:25:35)
-    RestoreArenaState     CursorLocalSlot=1 EndLocalSlot=2 PreRestoreEndSlot=3
-    ReclaimArenaChunks    SavedEndSlot=2 PreRestoreEndSlot=3
-    TextFromInt           Target=7 ValueTemp=6   (tco_variant_parameter_reused_in_place.ash:25:16)
-    PrintStr              Source=7   (tco_variant_parameter_reused_in_place.ash:25:1)
-    AllocAdt              Target=8 Tag=0 FieldCount=0   (tco_variant_parameter_reused_in_place.ash:25:1)
-    Return                Source=8
+    RestoreArenaState     CursorLocalSlot=3 EndLocalSlot=4 PreRestoreEndSlot=5
+    ReclaimArenaChunks    SavedEndSlot=4 PreRestoreEndSlot=5
+    StoreLocal            Slot=6 Source=4   (tco_variant_parameter_reused_in_place.ash:25:35)
+    SaveArenaState        CursorLocalSlot=7 EndLocalSlot=8
+    LoadLocal             Target=5 Slot=6   (tco_variant_parameter_reused_in_place.ash:25:35)
+    Borrow                Target=6 SourceTemp=5
+    AllocAdt              Target=7 Tag=0 FieldCount=0   (tco_variant_parameter_reused_in_place.ash:25:49)
+    CallClosure           Target=8 ClosureTemp=6 ArgTemp=7   (tco_variant_parameter_reused_in_place.ash:25:35)
+    RestoreArenaState     CursorLocalSlot=7 EndLocalSlot=8 PreRestoreEndSlot=9
+    ReclaimArenaChunks    SavedEndSlot=8 PreRestoreEndSlot=9
+    StoreLocal            Slot=10 Source=8   (tco_variant_parameter_reused_in_place.ash:25:35)
+    LoadLocal             Target=9 Slot=6   (tco_variant_parameter_reused_in_place.ash:25:35)
+    CleanupResource       SourceTemp=9 TypeName=Function
+    RcDrop                SourceTemp=4 TypeName=Function OwnerSlot=6 RuntimeManaged=true
+    RestoreArenaState     CursorLocalSlot=1 EndLocalSlot=2 PreRestoreEndSlot=11
+    ReclaimArenaChunks    SavedEndSlot=2 PreRestoreEndSlot=11
+    LoadLocal             Target=10 Slot=10   (tco_variant_parameter_reused_in_place.ash:25:35)
+    TextFromInt           Target=11 ValueTemp=10   (tco_variant_parameter_reused_in_place.ash:25:16)
+    PrintStr              Source=11   (tco_variant_parameter_reused_in_place.ash:25:1)
+    AllocAdt              Target=12 Tag=0 FieldCount=0   (tco_variant_parameter_reused_in_place.ash:25:1)
+    Return                Source=12
 

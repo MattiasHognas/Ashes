@@ -1,17 +1,7 @@
 RC report
 =========
 
-Function: __rcnorm_2
-  Operations
-    dup:                  2
-    drop:                 0
-    uniqueness checks:    0
-    allocations:          0
-    reused allocations:   0
-    reuse tokens:         0
-    copies:               2
-
-Function: __rcdrop_record_3
+Function: __rcdrop_record_2
   Operations
     dup:                  0
     drop:                 2
@@ -21,7 +11,7 @@ Function: __rcdrop_record_3
     reuse tokens:         0
     copies:               0
 
-Function: __deepcopy_5
+Function: __deepcopy_4
   Operations
     dup:                  0
     drop:                 0
@@ -31,7 +21,7 @@ Function: __deepcopy_5
     reuse tokens:         0
     copies:               1
 
-Function: __deepcopy_list_4
+Function: __deepcopy_list_3
   Operations
     dup:                  0
     drop:                 0
@@ -43,35 +33,35 @@ Function: __deepcopy_list_4
 
 Function: build [lambda_1]
   Operations
-    dup:                  8
+    dup:                  11
     drop:                 4
     uniqueness checks:    2
     allocations:          6
     reused allocations:   0
     reuse tokens:         0
-    copies:               0
+    copies:               6
 
 Function: build
   Operations
     dup:                  0
-    drop:                 0
+    drop:                 2
     uniqueness checks:    0
     allocations:          1
     reused allocations:   0
     reuse tokens:         0
     copies:               0
 
-Function: findHeavy [lambda_7]
+Function: findHeavy [lambda_6]
   Operations
-    dup:                  7
+    dup:                  10
     drop:                 10
     uniqueness checks:    4
     allocations:          3
     reused allocations:   0
     reuse tokens:         0
-    copies:               0
+    copies:               6
 
-Function: __rc_cdrop_9
+Function: __rc_cdrop_8
   Operations
     dup:                  0
     drop:                 2
@@ -81,67 +71,37 @@ Function: __rc_cdrop_9
     reuse tokens:         0
     copies:               0
 
-Function: findHeavy [lambda_7$env_normalize]
+Function: findHeavy [lambda_6$env_normalize]
   Operations
-    dup:                  4
+    dup:                  5
     drop:                 0
     uniqueness checks:    0
     allocations:          1
     reused allocations:   0
     reuse tokens:         0
-    copies:               0
+    copies:               2
 
 Function: findHeavy
   Operations
-    dup:                  0
-    drop:                 0
-    uniqueness checks:    0
-    allocations:          1
-    reused allocations:   0
-    reuse tokens:         0
-    copies:               0
-
-Function: run [lambda_11]
-  Operations
-    dup:                  0
-    drop:                 8
-    uniqueness checks:    4
-    allocations:          0
-    reused allocations:   0
-    reuse tokens:         0
-    copies:               0
-
-Function: __rc_cdrop_12
-  Operations
-    dup:                  0
+    dup:                  5
     drop:                 2
     uniqueness checks:    0
-    allocations:          0
+    allocations:          2
     reused allocations:   0
     reuse tokens:         0
-    copies:               0
+    copies:               2
 
-Function: run [lambda_11$env_normalize]
+Function: run [lambda_10]
   Operations
-    dup:                  2
-    drop:                 0
-    uniqueness checks:    0
-    allocations:          0
-    reused allocations:   0
-    reuse tokens:         0
-    copies:               0
-
-Function: run
-  Operations
-    dup:                  0
-    drop:                 0
-    uniqueness checks:    0
+    dup:                  7
+    drop:                 18
+    uniqueness checks:    6
     allocations:          1
     reused allocations:   0
     reuse tokens:         0
-    copies:               0
+    copies:               4
 
-Function: __rc_cdrop_13
+Function: __rc_cdrop_11
   Operations
     dup:                  0
     drop:                 2
@@ -161,22 +121,32 @@ Function: run [lambda_10$env_normalize]
     reuse tokens:         0
     copies:               0
 
-Function: build [lambda_1__scalarenv0]
+Function: run
   Operations
-    dup:                  8
-    drop:                 4
-    uniqueness checks:    2
-    allocations:          6
+    dup:                  0
+    drop:                 2
+    uniqueness checks:    0
+    allocations:          1
     reused allocations:   0
     reuse tokens:         0
     copies:               0
 
-Function: findHeavy [lambda_7__scalarenv1]
+Function: __rc_cdrop_12
   Operations
-    dup:                  7
-    drop:                 10
-    uniqueness checks:    4
-    allocations:          3
+    dup:                  0
+    drop:                 2
+    uniqueness checks:    0
+    allocations:          0
+    reused allocations:   0
+    reuse tokens:         0
+    copies:               0
+
+Function: run [lambda_9$env_normalize]
+  Operations
+    dup:                  2
+    drop:                 0
+    uniqueness checks:    0
+    allocations:          0
     reused allocations:   0
     reuse tokens:         0
     copies:               0
@@ -184,7 +154,7 @@ Function: findHeavy [lambda_7__scalarenv1]
 Function: _start_main
   Operations
     dup:                  0
-    drop:                 0
+    drop:                 1
     uniqueness checks:    0
     allocations:          2
     reused allocations:   0

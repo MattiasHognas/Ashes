@@ -1,4 +1,5 @@
 using Ashes.Backend.Llvm.Interop;
+using Ashes.Semantics;
 
 namespace Ashes.Backend.Llvm;
 
@@ -383,10 +384,22 @@ internal static partial class LlvmCodegen
         string prefix)
     {
         LlvmBuilderHandle builder = state.Target.Builder;
-        LlvmValueHandle verifyFlags = LoadMemory(state, connectionHandle, MbedTlsConnectionVerifyFlagsOffset, prefix + "_verify_flags");
         // mbedtls_ssl_get_verify_result returns (uint32_t)-1 when no verification result is
         // available (e.g. the handshake aborted on an internal error before/without completing
-        // verification); every bit is set then, so it must not be read as a real flag word.
+        // verification); every bit is set then, so it must not be read as a real flag word. A
+        // handshake whose connection could not be created (a server given a certificate it cannot
+        // parse) has no connection to read, and no result either.
+        LlvmValueHandle verifyFlagsSlot = EmitEntryScratchSlot(state, state.I64, prefix + "_verify_flags_slot");
+        LlvmApi.BuildStore(builder, LlvmApi.ConstInt(state.I64, 0xFFFFFFFFUL, 0), verifyFlagsSlot);
+        LlvmBasicBlockHandle connectedBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, prefix + "_has_connection");
+        LlvmBasicBlockHandle flagsBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, prefix + "_flags_known");
+        LlvmApi.BuildCondBr(builder, LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq, connectionHandle,
+            LlvmApi.ConstInt(state.I64, 0, 0), prefix + "_no_connection"), flagsBlock, connectedBlock);
+        LlvmApi.PositionBuilderAtEnd(builder, connectedBlock);
+        LlvmApi.BuildStore(builder, LoadMemory(state, connectionHandle, MbedTlsConnectionVerifyFlagsOffset, prefix + "_connection_verify_flags"), verifyFlagsSlot);
+        LlvmApi.BuildBr(builder, flagsBlock);
+        LlvmApi.PositionBuilderAtEnd(builder, flagsBlock);
+        LlvmValueHandle verifyFlags = LlvmApi.BuildLoad2(builder, state.I64, verifyFlagsSlot, prefix + "_verify_flags");
         LlvmValueHandle flagsAvailable = LlvmApi.BuildICmp(
             builder,
             LlvmIntPredicate.Ne,
@@ -575,8 +588,28 @@ internal static partial class LlvmCodegen
         return session;
     }
 
+    // At the start of a step function: a null session, the value handed on for one that was given away
+    // already, or one that is closed completes the task with an error. Returns the task.
+    private static LlvmValueHandle EmitFailOnClosedTlsSession(LlvmCodegenState state, LlvmValueHandle taskPtr, string message)
+    {
+        LlvmBuilderHandle builder = state.Target.Builder;
+        LlvmValueHandle session = LoadMemory(state, taskPtr, TaskStructLayout.IoArg0, "tls_guard_session");
+        LlvmBasicBlockHandle closedBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "tls_guard_closed");
+        LlvmBasicBlockHandle openBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "tls_guard_open");
+        LlvmApi.BuildCondBr(
+            builder,
+            EmitTlsSessionIsClosed(state, session, "tls_guard"),
+            closedBlock,
+            openBlock);
+        LlvmApi.PositionBuilderAtEnd(builder, closedBlock);
+        LlvmApi.BuildRet(builder, EmitCompleteLeafTask(state, taskPtr, EmitResultError(state, EmitHeapStringLiteral(state, message)), "tls_guard_complete"));
+        LlvmApi.PositionBuilderAtEnd(builder, openBlock);
+        return taskPtr;
+    }
+
+    // The number to wait for.
     private static LlvmValueHandle EmitLoadTlsSessionSocket(LlvmCodegenState state, LlvmValueHandle session, string prefix)
-        => LoadMemory(state, session, TlsSessionLayout.Socket, prefix + "_socket");
+        => EmitOpenSocketNumber(state, LoadMemory(state, session, TlsSessionLayout.Socket, prefix + "_socket"));
 
     private static LlvmValueHandle EmitLoadTlsSessionSsl(LlvmCodegenState state, LlvmValueHandle session, string prefix)
         => LoadMemory(state, session, TlsSessionLayout.SslHandle, prefix + "_ssl");
@@ -584,8 +617,50 @@ internal static partial class LlvmCodegen
     private static void EmitCleanupTlsSession(LlvmCodegenState state, LinuxTlsGlobals globals, LlvmValueHandle session, string prefix)
     {
         LlvmBuilderHandle builder = state.Target.Builder;
+        LlvmBasicBlockHandle openBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, prefix + "_open_session");
+        LlvmBasicBlockHandle doneBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, prefix + "_done");
+        LlvmApi.BuildCondBr(builder, EmitTlsSessionIsClosed(state, session, prefix), doneBlock, openBlock);
+
+        // The session has no connection from here on; its socket may have been closed ahead of it by a
+        // cancelled operation.
+        LlvmApi.PositionBuilderAtEnd(builder, openBlock);
         LlvmValueHandle sslHandle = EmitLoadTlsSessionSsl(state, session, prefix + "_load_ssl");
+        if (SocketNumberCountEnabled)
+        {
+            StoreMemory(state, session, TlsSessionLayout.SslHandle, LlvmApi.ConstInt(state.I64, 0, 0), prefix + "_forget_ssl");
+        }
+
         EmitTlsConnectionFree(state, sslHandle, prefix + "_connection_free");
-        _ = EmitTcpClose(state, EmitLoadTlsSessionSocket(state, session, prefix + "_load_socket"));
+        _ = EmitTcpClose(state, LoadMemory(state, session, TlsSessionLayout.Socket, prefix + "_load_socket"));
+        LlvmApi.BuildBr(builder, doneBlock);
+
+        LlvmApi.PositionBuilderAtEnd(builder, doneBlock);
+    }
+
+    // Whether a session was given away (no session at all) or closed (one without a connection): the
+    // connection is freed with the close, and a second one freed it again.
+    private static LlvmValueHandle EmitTlsSessionIsClosed(LlvmCodegenState state, LlvmValueHandle session, string prefix)
+    {
+        LlvmBuilderHandle builder = state.Target.Builder;
+        LlvmValueHandle word = SocketNumberCountEnabled ? EmitTlsSessionConnection(state, session, prefix) : session;
+        return LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq, word, LlvmApi.ConstInt(state.I64, 0, 0), prefix + "_is_closed");
+    }
+
+    // The connection of a session, or zero for no session.
+    private static LlvmValueHandle EmitTlsSessionConnection(LlvmCodegenState state, LlvmValueHandle session, string prefix)
+    {
+        LlvmBuilderHandle builder = state.Target.Builder;
+        LlvmValueHandle zero = LlvmApi.ConstInt(state.I64, 0, 0);
+        LlvmValueHandle isMissing = LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq, session, zero, prefix + "_is_missing");
+        LlvmValueHandle resultSlot = EmitEntryScratchSlot(state, state.I64, prefix + "_closed_slot");
+        LlvmApi.BuildStore(builder, zero, resultSlot);
+        LlvmBasicBlockHandle readBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, prefix + "_read_connection");
+        LlvmBasicBlockHandle knownBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, prefix + "_connection_known");
+        LlvmApi.BuildCondBr(builder, isMissing, knownBlock, readBlock);
+        LlvmApi.PositionBuilderAtEnd(builder, readBlock);
+        LlvmApi.BuildStore(builder, EmitLoadTlsSessionSsl(state, session, prefix + "_closed_connection"), resultSlot);
+        LlvmApi.BuildBr(builder, knownBlock);
+        LlvmApi.PositionBuilderAtEnd(builder, knownBlock);
+        return LlvmApi.BuildLoad2(builder, state.I64, resultSlot, prefix + "_connection");
     }
 }

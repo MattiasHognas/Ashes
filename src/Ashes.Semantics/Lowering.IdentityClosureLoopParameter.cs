@@ -14,9 +14,11 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool IdentityClosureLoopParameterEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_IDENTITYCLOSURELOOPPARAM") is null;
+        => RuleSwitches.IDENTITYCLOSURELOOPPARAM;
 
     private const int IdentityClosureSource = -1;
+
+    private const int MatchedClosureSource = -2;
 
     // Resolved at the tail call, while the body's names are in scope: per argument, the values it
     // may be (IdentityClosureSource for an identity call's result, else a parameter ordinal), or
@@ -68,11 +70,31 @@ public sealed partial class Lowering
                     return CollectIdentityClosureSources(tco, passedValue, found);
                 }
 
+                if (parameter < 0 && IsMatchedClosureOfAdmittedType(variable.Name))
+                {
+                    found.Add(MatchedClosureSource);
+                    return true;
+                }
+
                 return false;
             default:
                 return false;
         }
     }
+
+    // A closure matched out of a list the loop walks (`f :: tail -> last(f)(tail)`): the successor
+    // is retained for the parameter, which released neither its predecessor nor its last value. In a
+    // counted slot the back edge takes the retained reference over, retains a counted closure that
+    // has none, and copies an arena one, which owns its captures only when the type is admitted to
+    // counted data. The name's own reference is already marked as released at the tail call; the
+    // successor is a duplicate of it (GRC_NO_MATCHEDCLOSURELOOPPARAM).
+    private bool IsMatchedClosureOfAdmittedType(string name)
+        => GeneralRcEnabled
+            && RuleSwitches.MATCHEDCLOSURELOOPPARAM
+            && LookupOwnedValue(name) is { PerceusPatternOwner: true, Type: { } type }
+            && Prune(type) is TypeRef.TFun function
+            && !ContainsUnresolvedLayoutType(function, [])
+            && IsClosureDataAdmissible(function);
 
     // After the body is lowered: an argument made only of identity results, the position's own
     // parameter and other accepted closure parameters, with at least one value that is not the
@@ -98,7 +120,8 @@ public sealed partial class Lowering
                 continue;
             }
 
-            if (source != IdentityClosureSource
+            if (source is not (IdentityClosureSource or MatchedClosureSource)
+                && !IsCountedLiteralPositionHandedOn(reset.Tco, source)
                 && (visiting.Contains(source) ? !IdentityClosureCycleEnabled : !IsClosureLoopPositionAccepted(reset.Tco, source, [.. visiting, source])))
             {
                 return false;
@@ -109,6 +132,17 @@ public sealed partial class Lowering
 
         return sawOther || IdentitySelfHandOver(reset, ordinal);
     }
+
+    // A position handed the parameter of a position that is rebuilt as a counted closure literal
+    // (`go(i - 1)(given (k) -> own(k) + t)(f)`, `f` being the literal's parameter): the literal's
+    // slot owns the closure the parameter names, as an accepted position's does. The read of `f` is
+    // not known to be counted while the body is lowered (IsEarlyPlacedClosureParameter), so the
+    // position it goes to stayed in the arena beside the literal's counted one: no back edge reset
+    // the arena, and a loop returning the parameter crashed
+    // (GRC_NO_COUNTEDLITERALPOSITIONHANDEDON).
+    private bool IsCountedLiteralPositionHandedOn(TcoContext tco, int ordinal)
+        => RuleSwitches.COUNTEDLITERALPOSITIONHANDEDON
+            && IsCountedClosureLiteralPosition(tco, ordinal);
 
     // A back edge handing a position its own parameter through an identity (`let o = same(a)` as
     // `a`'s successor) adds nothing to it: it is skipped when the position is decided, and its
@@ -128,11 +162,11 @@ public sealed partial class Lowering
         };
 
     private static bool IdentityClosureCycleEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_IDENTITYCLOSURECYCLE") is null;
+        => RuleSwitches.IDENTITYCLOSURECYCLE;
 
     private static bool IdentityClosureExitHandOverEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_IDENTITYCLOSUREEXITHANDOVER") is null
-            && Environment.GetEnvironmentVariable("GRC_NO_IDENTITYCLOSURERESET") is null;
+        => RuleSwitches.IDENTITYCLOSUREEXITHANDOVER
+            && RuleSwitches.IDENTITYCLOSURERESET;
 
     private bool _identityClosureExitCheckSuspended;
 
@@ -147,6 +181,11 @@ public sealed partial class Lowering
         if (!IdentityClosureExitHandOverEnabled)
         {
             return ExitMayHoldClosureParameter(tco);
+        }
+
+        if (AnyUnadmittedClosurePositionDeclined(tco))
+        {
+            return true;
         }
 
         if (_identityClosureExitCheckSuspended)
@@ -169,13 +208,19 @@ public sealed partial class Lowering
             foreach (int index in closureParameters)
             {
                 string name = tco.ParamNames[index];
-                if (exit is Expr.Var variable && string.Equals(variable.Name, name, StringComparison.Ordinal))
+                if (exit is Expr.Var variable && string.Equals(variable.Name, name, StringComparison.Ordinal)
+                    || IsOwnedTupleOfParametersHolding(tco, exit, name))
                 {
                     handedOn.Add(index);
                 }
                 else if (FlowMentionsName(exit, name, tco.ParamNames, tco.FlowPolicy, 0))
                 {
-                    return true;
+                    if (!ClosureLiteralExitSettlesItsCapture(tco, exit, index))
+                    {
+                        return true;
+                    }
+
+                    handedOn.Add(index);
                 }
             }
         }
@@ -190,6 +235,19 @@ public sealed partial class Lowering
             _identityClosureExitCheckSuspended = false;
         }
     }
+
+    // A closure literal an exit returns over a closure parameter (`given (k) -> best(k) + f(k)`)
+    // holds its capture by itself once the exit has settled it (SettleLoopExitClosureCaptures), so
+    // the parameter is released behind it. Only in a loop none of whose closures came back through
+    // an identity: a parked slot may hold one of those as well.
+    private bool ClosureLiteralExitSettlesItsCapture(TcoContext tco, Expr exit, int ordinal)
+        => exit is Expr.Lambda
+            && LoopExitClosureCaptureEnabled
+            && IsAdmittedOrNoClosureParameter(tco, ordinal)
+            && _pendingTcoResets.Values.Where(reset => ReferenceEquals(reset.Tco, tco)).All(reset =>
+                reset.IdentityClosureSources.All(sources => sources?.Contains(IdentityClosureSource) != true))
+            && _pendingTcoResets.Values.Any(reset => ReferenceEquals(reset.Tco, tco)
+                && reset.IdentityClosureSources.Any(sources => sources?.Contains(MatchedClosureSource) == true));
 
     // A loop whose exit may hand on one of its closure parameters (`then a`): the result's hand-over
     // from such a slot beside a parked slot holding the same closure is not proven, so it declines.
@@ -261,7 +319,7 @@ public sealed partial class Lowering
     // `let older = same(a)` with `a` a closure parameter: by parametricity the let is `a` itself, so
     // it counts as that parameter (GRC_NO_IDENTITYCLOSUREOFPARAMETER).
     private static bool IdentityClosureOfParameterEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_IDENTITYCLOSUREOFPARAMETER") is null;
+        => RuleSwitches.IDENTITYCLOSUREOFPARAMETER;
 
     private static bool IsIdentityScheme(TypeScheme scheme)
         => scheme.Constraints.Count == 0
@@ -286,7 +344,7 @@ public sealed partial class Lowering
     // successors nor releases the predecessors, while the exit still released the slots as counted
     // (GRC_NO_IDENTITYCLOSURERESET).
     private bool IdentityClosureSuccessorResets(PendingTcoReset info, int index, TypeRef argType)
-        => Environment.GetEnvironmentVariable("GRC_NO_IDENTITYCLOSURERESET") is null
+        => RuleSwitches.IDENTITYCLOSURERESET
             && IsIdentityClosureSuccessorReference(info, index, argType);
 
     // At the back edge, once the successors are normalized: a function successor in a

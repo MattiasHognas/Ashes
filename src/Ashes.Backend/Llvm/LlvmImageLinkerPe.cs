@@ -84,19 +84,24 @@ internal static partial class LlvmImageLinker
             ["FindClose"] = "kernel32.dll",
             ["FindFirstFileW"] = "kernel32.dll",
             ["FindNextFileW"] = "kernel32.dll",
+            ["CloseHandle"] = "kernel32.dll",
             ["CreateDirectoryW"] = "kernel32.dll",
+            ["CreateFileW"] = "kernel32.dll",
             ["DeleteFileW"] = "kernel32.dll",
             ["GetFileAttributesW"] = "kernel32.dll",
+            ["GetFileInformationByHandle"] = "kernel32.dll",
+            ["GetFullPathNameW"] = "kernel32.dll",
             ["GetLastError"] = "kernel32.dll",
-            ["GetCurrentDirectoryA"] = "kernel32.dll",
-            ["GetModuleFileNameA"] = "kernel32.dll",
-            ["GetTempPathA"] = "kernel32.dll",
+            ["GetCurrentDirectoryW"] = "kernel32.dll",
+            ["GetEnvironmentVariableW"] = "kernel32.dll",
+            ["GetModuleFileNameW"] = "kernel32.dll",
+            ["GetTempPathW"] = "kernel32.dll",
             ["GetSystemTimeAsFileTime"] = "kernel32.dll",
             ["MoveFileExA"] = "kernel32.dll",
             ["MoveFileExW"] = "kernel32.dll",
             ["MultiByteToWideChar"] = "kernel32.dll",
             ["RemoveDirectoryW"] = "kernel32.dll",
-            ["SHFileOperationW"] = "shell32.dll",
+            ["SetFileAttributesW"] = "kernel32.dll",
             ["WideCharToMultiByte"] = "kernel32.dll",
             ["calloc"] = "msvcrt.dll",
             ["exit"] = "msvcrt.dll",
@@ -181,7 +186,7 @@ internal static partial class LlvmImageLinker
         int WsaRecv, int WsaPoll, int Listen, int Accept, int Sleep, int GetTickCount64,
         int VirtualAlloc, int VirtualFree, int CreateIoCompletionPort, int GetQueuedCompletionStatus,
         int LoadLibrary, int GetProcAddress, int CertOpenSystemStore, int CertEnumCertificatesInStore,
-        int CertCloseStore, int CreatePipe, int CreateProcessA, int TerminateProcess,
+        int CertCloseStore, int CreatePipe, int CreateProcessW, int TerminateProcess,
         int WaitForSingleObject, int GetExitCodeProcess, int CreateThread, int GetSystemInfo,
         int GetConsoleMode, int SetConsoleMode);
 
@@ -235,7 +240,7 @@ internal static partial class LlvmImageLinker
         var externalHintOffsets = WriteWindowsExternalHints(rdataStream, externalImports);
 
         // Group hint offsets by DLL for IAT/ILT construction
-        int[] kernel32Hints = [hintsA.ExitProcess, hintsA.GetStdHandle, hintsA.WriteFile, hintsA.ReadFile, hintsA.CreateFile, hintsA.CloseHandle, hintsA.GetFileAttributes, hintsA.GetCommandLine, hintsA.WideCharToMultiByte, hintsA.LocalFree, hintsB.Sleep, hintsB.VirtualAlloc, hintsB.VirtualFree, hintsB.CreateIoCompletionPort, hintsB.GetQueuedCompletionStatus, hintsB.LoadLibrary, hintsB.GetProcAddress, hintsB.CreatePipe, hintsB.CreateProcessA, hintsB.TerminateProcess, hintsB.WaitForSingleObject, hintsB.GetExitCodeProcess, hintsB.CreateThread, hintsB.GetSystemInfo, hintsB.GetTickCount64, hintsB.GetConsoleMode, hintsB.SetConsoleMode];
+        int[] kernel32Hints = [hintsA.ExitProcess, hintsA.GetStdHandle, hintsA.WriteFile, hintsA.ReadFile, hintsA.CreateFile, hintsA.CloseHandle, hintsA.GetFileAttributes, hintsA.GetCommandLine, hintsA.WideCharToMultiByte, hintsA.LocalFree, hintsB.Sleep, hintsB.VirtualAlloc, hintsB.VirtualFree, hintsB.CreateIoCompletionPort, hintsB.GetQueuedCompletionStatus, hintsB.LoadLibrary, hintsB.GetProcAddress, hintsB.CreatePipe, hintsB.CreateProcessW, hintsB.TerminateProcess, hintsB.WaitForSingleObject, hintsB.GetExitCodeProcess, hintsB.CreateThread, hintsB.GetSystemInfo, hintsB.GetTickCount64, hintsB.GetConsoleMode, hintsB.SetConsoleMode];
         int[] shell32Hints = [hintsA.CommandLineToArgv];
         int[] ws2Hints = [hintsA.WsaStartup, hintsA.Socket, hintsA.Connect, hintsA.Send, hintsA.Recv, hintsA.CloseSocket, hintsA.IoctlSocket, hintsA.WsaGetLastError, hintsA.Bind, hintsA.SetSockOpt, hintsA.WsaIoctl, hintsA.WsaSend, hintsB.WsaRecv, hintsB.WsaPoll, hintsB.Listen, hintsB.Accept];
         int[] crypt32Hints = [hintsB.CertOpenSystemStore, hintsB.CertEnumCertificatesInStore, hintsB.CertCloseStore];
@@ -351,9 +356,9 @@ internal static partial class LlvmImageLinker
             GetStdHandle: WriteHintName(rdataStream, 0, "GetStdHandle"),
             WriteFile: WriteHintName(rdataStream, 0, "WriteFile"),
             ReadFile: WriteHintName(rdataStream, 0, "ReadFile"),
-            CreateFile: WriteHintName(rdataStream, 0, "CreateFileA"),
+            CreateFile: WriteHintName(rdataStream, 0, "CreateFileW"),
             CloseHandle: WriteHintName(rdataStream, 0, "CloseHandle"),
-            GetFileAttributes: WriteHintName(rdataStream, 0, "GetFileAttributesA"),
+            GetFileAttributes: WriteHintName(rdataStream, 0, "GetFileAttributesW"),
             GetCommandLine: WriteHintName(rdataStream, 0, "GetCommandLineW"),
             WideCharToMultiByte: WriteHintName(rdataStream, 0, "WideCharToMultiByte"),
             LocalFree: WriteHintName(rdataStream, 0, "LocalFree"),
@@ -392,7 +397,7 @@ internal static partial class LlvmImageLinker
             CertEnumCertificatesInStore: WriteHintName(rdataStream, 0, "CertEnumCertificatesInStore"),
             CertCloseStore: WriteHintName(rdataStream, 0, "CertCloseStore"),
             CreatePipe: WriteHintName(rdataStream, 0, "CreatePipe"),
-            CreateProcessA: WriteHintName(rdataStream, 0, "CreateProcessA"),
+            CreateProcessW: WriteHintName(rdataStream, 0, "CreateProcessW"),
             TerminateProcess: WriteHintName(rdataStream, 0, "TerminateProcess"),
             WaitForSingleObject: WriteHintName(rdataStream, 0, "WaitForSingleObject"),
             GetExitCodeProcess: WriteHintName(rdataStream, 0, "GetExitCodeProcess"),
@@ -533,7 +538,7 @@ internal static partial class LlvmImageLinker
         ulong CloseHandle, ulong GetFileAttributes, ulong GetCommandLine, ulong WideCharToMultiByte,
         ulong LocalFree, ulong Sleep, ulong VirtualAlloc, ulong VirtualFree, ulong CreateIoCompletionPort,
         ulong GetQueuedCompletionStatus, ulong LoadLibrary, ulong GetProcAddress, ulong CreatePipe,
-        ulong CreateProcessA, ulong TerminateProcess, ulong WaitForSingleObject, ulong GetExitCodeProcess,
+        ulong CreateProcessW, ulong TerminateProcess, ulong WaitForSingleObject, ulong GetExitCodeProcess,
         ulong CreateThread, ulong GetSystemInfo, ulong GetTickCount64, ulong GetConsoleMode, ulong SetConsoleMode);
 
     private readonly record struct WindowsNetIatVas(
@@ -594,7 +599,7 @@ internal static partial class LlvmImageLinker
             LoadLibrary: kernel32IatVa + 15 * 8,
             GetProcAddress: kernel32IatVa + 16 * 8,
             CreatePipe: kernel32IatVa + 17 * 8,
-            CreateProcessA: kernel32IatVa + 18 * 8,
+            CreateProcessW: kernel32IatVa + 18 * 8,
             TerminateProcess: kernel32IatVa + 19 * 8,
             WaitForSingleObject: kernel32IatVa + 20 * 8,
             GetExitCodeProcess: kernel32IatVa + 21 * 8,
@@ -641,9 +646,9 @@ internal static partial class LlvmImageLinker
             ["__imp_GetStdHandle"] = kernel.GetStdHandle,
             ["__imp_WriteFile"] = kernel.WriteFile,
             ["__imp_ReadFile"] = kernel.ReadFile,
-            ["__imp_CreateFileA"] = kernel.CreateFile,
+            ["__imp_CreateFileW"] = kernel.CreateFile,
             ["__imp_CloseHandle"] = kernel.CloseHandle,
-            ["__imp_GetFileAttributesA"] = kernel.GetFileAttributes,
+            ["__imp_GetFileAttributesW"] = kernel.GetFileAttributes,
             ["__imp_GetCommandLineW"] = kernel.GetCommandLine,
             ["__imp_WideCharToMultiByte"] = kernel.WideCharToMultiByte,
             ["__imp_LocalFree"] = kernel.LocalFree,
@@ -676,7 +681,7 @@ internal static partial class LlvmImageLinker
             ["__imp_CertEnumCertificatesInStore"] = net.CertEnumCertificatesInStore,
             ["__imp_CertCloseStore"] = net.CertCloseStore,
             ["__imp_CreatePipe"] = kernel.CreatePipe,
-            ["__imp_CreateProcessA"] = kernel.CreateProcessA,
+            ["__imp_CreateProcessW"] = kernel.CreateProcessW,
             ["__imp_TerminateProcess"] = kernel.TerminateProcess,
             ["__imp_WaitForSingleObject"] = kernel.WaitForSingleObject,
             ["__imp_GetExitCodeProcess"] = kernel.GetExitCodeProcess,

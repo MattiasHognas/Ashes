@@ -13,7 +13,7 @@ public sealed partial class Lowering
     // loop retained into it, a nullary constructor, or its own tail self-call, so every
     // reference-counted direct field of an arena result cell is a reference the cell owns.
     private static bool OwnFieldRecordRuleEnabled =>
-        TakenOverRecordRuleEnabled && Environment.GetEnvironmentVariable("GRC_NO_OWNFIELDRECORD") is null;
+        TakenOverRecordRuleEnabled && RuleSwitches.OWNFIELDRECORD;
 
     // Per loop label: the parameters a cell built in the loop retained outright, and those whose
     // retain waited on the loop's placement (which may leave a borrowed reference in the cell).
@@ -300,13 +300,13 @@ public sealed partial class Lowering
             return;
         }
 
-        int index = _takenOverHeldResults.FindIndex(held => ReferenceEquals(held.Call, valueCall));
+        int index = FindTakenOverHeldResult(valueCall);
         if (index < 0)
         {
             return;
         }
 
-        (Expr.Call call, int temp, TypeRef heldType) = _takenOverHeldResults[index];
+        (Expr.Call call, int temp, TypeRef heldType, _) = _takenOverHeldResults[index];
         if (!OwnFieldResultType(heldType, out TypeRef.TNamedType named))
         {
             return;

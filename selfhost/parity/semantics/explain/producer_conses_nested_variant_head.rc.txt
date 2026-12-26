@@ -1,17 +1,7 @@
 RC report
 =========
 
-Function: __rcnorm_1
-  Operations
-    dup:                  2
-    drop:                 0
-    uniqueness checks:    0
-    allocations:          0
-    reused allocations:   0
-    reuse tokens:         0
-    copies:               2
-
-Function: __rcdrop_record_3
+Function: __rcdrop_record_2
   Operations
     dup:                  0
     drop:                 2
@@ -21,7 +11,7 @@ Function: __rcdrop_record_3
     reuse tokens:         0
     copies:               0
 
-Function: __rcdrop_structural_4
+Function: __rcdrop_structural_3
   Operations
     dup:                  0
     drop:                 3
@@ -31,7 +21,7 @@ Function: __rcdrop_structural_4
     reuse tokens:         0
     copies:               0
 
-Function: __rcdrop_6
+Function: __rcdrop_5
   Operations
     dup:                  0
     drop:                 2
@@ -41,7 +31,7 @@ Function: __rcdrop_6
     reuse tokens:         0
     copies:               0
 
-Function: __rcdrop_7
+Function: __rcdrop_6
   Operations
     dup:                  0
     drop:                 4
@@ -51,7 +41,7 @@ Function: __rcdrop_7
     reuse tokens:         0
     copies:               0
 
-Function: __deepcopy_10
+Function: __deepcopy_9
   Operations
     dup:                  0
     drop:                 0
@@ -61,7 +51,7 @@ Function: __deepcopy_10
     reuse tokens:         0
     copies:               1
 
-Function: __deepcopy_11
+Function: __deepcopy_10
   Operations
     dup:                  0
     drop:                 0
@@ -71,7 +61,7 @@ Function: __deepcopy_11
     reuse tokens:         0
     copies:               1
 
-Function: __deepcopy_9
+Function: __deepcopy_8
   Operations
     dup:                  0
     drop:                 0
@@ -81,7 +71,7 @@ Function: __deepcopy_9
     reuse tokens:         0
     copies:               1
 
-Function: __deepcopy_list_8
+Function: __deepcopy_list_7
   Operations
     dup:                  0
     drop:                 0
@@ -93,25 +83,25 @@ Function: __deepcopy_list_8
 
 Function: bump
   Operations
-    dup:                  25
-    drop:                 26
+    dup:                  32
+    drop:                 27
     uniqueness checks:    10
-    allocations:          11
+    allocations:          13
     reused allocations:   0
     reuse tokens:         0
-    copies:               20
+    copies:               26
 
-Function: count [lambda_13]
+Function: count [lambda_12]
   Operations
-    dup:                  7
+    dup:                  10
     drop:                 6
     uniqueness checks:    3
-    allocations:          1
+    allocations:          2
     reused allocations:   0
     reuse tokens:         0
-    copies:               8
+    copies:               10
 
-Function: __rc_cdrop_14
+Function: __rc_cdrop_13
   Operations
     dup:                  0
     drop:                 2
@@ -121,40 +111,30 @@ Function: __rc_cdrop_14
     reuse tokens:         0
     copies:               0
 
-Function: count [lambda_13$env_normalize]
+Function: count [lambda_12$env_normalize]
   Operations
-    dup:                  8
+    dup:                  11
     drop:                 0
     uniqueness checks:    0
-    allocations:          1
+    allocations:          2
     reused allocations:   0
     reuse tokens:         0
-    copies:               8
+    copies:               10
 
 Function: count
   Operations
-    dup:                  0
-    drop:                 0
+    dup:                  11
+    drop:                 2
     uniqueness checks:    0
-    allocations:          1
+    allocations:          3
     reused allocations:   0
     reuse tokens:         0
-    copies:               0
-
-Function: count [lambda_13__scalarenv0]
-  Operations
-    dup:                  7
-    drop:                 6
-    uniqueness checks:    3
-    allocations:          1
-    reused allocations:   0
-    reuse tokens:         0
-    copies:               8
+    copies:               10
 
 Function: _start_main
   Operations
     dup:                  0
-    drop:                 4
+    drop:                 5
     uniqueness checks:    2
     allocations:          12
     reused allocations:   0

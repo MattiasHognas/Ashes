@@ -3,7 +3,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool BorrowedStringTuplePartsEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_TUPLESTRINGPARTS") is null;
+        RuleSwitches.TUPLESTRINGPARTS;
 
     private bool IsTupleResultPartType(TypeRef type)
         => IsGeneralRcValueType(type)

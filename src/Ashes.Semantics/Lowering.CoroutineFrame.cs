@@ -46,10 +46,10 @@ public sealed partial class Lowering
 
     // The binding a captured name has inside the coroutine body: its frame slot, generalized when the
     // captured binding was.
-    private static Binding CoroutineCaptureBinding(int slot, TypeRef type, int helperArity, TypeScheme? scheme)
+    private static Binding CoroutineCaptureBinding(int slot, TypeRef type, CoroutineHelperShape helper, TypeScheme? scheme)
         => scheme is null
-            ? new Binding.Local(slot, type) { CoroutineHelperArity = helperArity }
-            : new Binding.Scheme(slot, scheme) { CoroutineHelperArity = helperArity };
+            ? new Binding.Local(slot, type) { CoroutineHelper = helper }
+            : new Binding.Scheme(slot, scheme) { CoroutineHelper = helper };
 
     /// <summary>
     /// Takes the task frame's own reference to a captured runtime-managed value. The frame outlives
@@ -67,8 +67,28 @@ public sealed partial class Lowering
             return captureTemp;
         }
 
+        NoteLaterRelease(owner);
         if (owner is not { RuntimeManaged: true, IsDropped: false })
         {
+            // A capture the call protocol hands over — a parameter, or any free name without an
+            // ownership record — is placed on the counted heap when its type admits reference-counted
+            // data (the placement rule normalizes it into a counted cell the cell's owner releases).
+            // A function type is always such data: EmitReferenceOrCopy retains a counted closure and
+            // copies an arena one through its own normalizer. The frame outlives that owner, so it
+            // takes a reference of its own, released by the frame dropper at teardown
+            // (GRC_NO_UNOWNEDCAPTURERETAIN).
+            TypeRef unowned = Prune(captureType);
+            if (RuleSwitches.UNOWNEDCAPTURERETAIN
+                && !ContainsUnresolvedLayoutType(unowned, [])
+                && (unowned is TypeRef.TFun || IsClosureDataAdmissible(unowned) || CanRuntimeNormalizeClosureCapture(unowned)))
+            {
+                int unownedRetainedTemp = EmitReferenceOrCopy(
+                    captureTemp,
+                    () => EmitRuntimeManagedTcoDeepCopyByCopy(captureTemp, unowned, releaseAdtSourceChildren: false, sourceExpression: null));
+                MarkRuntimeManagedTemp(unownedRetainedTemp, LoweredTempOwnershipReason.OwnershipTransfer, type: unowned);
+                return unownedRetainedTemp;
+            }
+
             return captureTemp;
         }
 
@@ -112,6 +132,17 @@ public sealed partial class Lowering
                 CoroutineFrameSlotKind.Capture,
                 i,
                 enclosingTempFacts.GetValueOrDefault(captureTemps[i]));
+            if (BorrowsCapture(described, enclosingTempFacts.GetValueOrDefault(captureTemps[i])))
+            {
+                slots.Add(described with
+                {
+                    Ownership = CoroutineFrameSlotOwnership.NotOwned,
+                    DropKind = OrdinaryHeapChildDropKind.None,
+                    Reason = CoroutineFrameSlotReason.NoOwnershipFact,
+                });
+                continue;
+            }
+
             slots.Add(CaptureSharedWithResult(described, i, resultType, capturesSharedWithResult)
                 ? described with
                 {
@@ -150,6 +181,14 @@ public sealed partial class Lowering
 
         return slots;
     }
+
+    // A capture is the frame's own only by the reference RetainCoroutineCapture took. The parameter of a
+    // loop around the task is counted as well, and an `async` written in the loop captures it as it is:
+    // its frame released the loop's reference when the task ended (GRC_NO_BORROWEDCAPTURE).
+    private static bool BorrowsCapture(CoroutineFrameSlot slot, LoweredTempOwnershipFact? fact)
+        => slot.Ownership == CoroutineFrameSlotOwnership.FrameOwnedRuntimeRc
+            && fact is { Reason: not LoweredTempOwnershipReason.OwnershipTransfer }
+            && RuleSwitches.BORROWEDCAPTURE;
 
     /// <summary>
     /// True when the frame's reference to a capture can be what the task's result holds. Teardown
@@ -193,7 +232,7 @@ public sealed partial class Lowering
     }
 
     private static bool FlatCopyCaptureReachEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_FLATCOPYCAPTUREREACH") is null;
+        RuleSwitches.FLATCOPYCAPTUREREACH;
 
     // The temps a flat copy defines (a string or a big integer copied into fresh bytes): such a
     // copy holds no pointer into the value it was copied from, so a capture read only to be copied
@@ -257,7 +296,7 @@ public sealed partial class Lowering
         LoweredTempOwnershipFact? resolved = null;
         foreach (IrInst instruction in bodyInstructions)
         {
-            if (instruction is not IrInst.StoreLocal store || store.Slot != localSlot)
+            if (instruction is not IrInst.StoreLocal store || store.Slot != localSlot || _releasedOwnerClears.Contains(store.Source) || IsNotedFunctionTemp(_turnGraphClears, store.Source))
             {
                 continue;
             }
@@ -364,6 +403,11 @@ public sealed partial class Lowering
             TypeRef.TList => OrdinaryHeapChildDropKind.List,
             TypeRef.TTuple => OrdinaryHeapChildDropKind.Tuple,
             TypeRef.TNamedType => OrdinaryHeapChildDropKind.Adt,
+            // A function-typed capture is a closure cell like any other counted word: the frame's
+            // reference is retained and released through the closure protocol (GRC_NO_COROUTINEFUNCCAPTUREDROP).
+            TypeRef.TFun => RuleSwitches.COROUTINEFUNCCAPTUREDROP
+                ? OrdinaryHeapChildDropKind.Closure
+                : OrdinaryHeapChildDropKind.None,
             _ => OrdinaryHeapChildDropKind.None,
         };
 
@@ -377,20 +421,22 @@ public sealed partial class Lowering
     private string? SynthesizeCoroutineFrameDropper(
         string coroutineLabel,
         IReadOnlyList<CoroutineFrameSlot> slots,
+        IReadOnlyList<DetachedCapture> detachedCaptures,
         IrFunctionOrigin? coroutineOrigin)
     {
         List<CoroutineFrameSlot> owned = [.. slots
             .Where(slot => slot.Ownership is CoroutineFrameSlotOwnership.FrameOwnedRuntimeRc
                 or CoroutineFrameSlotOwnership.FrameOwnedResource)
+            .Concat(DetachedCaptureOwners(detachedCaptures))
             .OrderBy(slot => slot.OffsetBytes)];
-        if (owned.Count == 0)
+        if (owned.Count == 0 && detachedCaptures.Count == 0)
         {
             return null;
         }
 
         string label = $"{coroutineLabel}_frame_drop";
         SynthesizedBodyState saved = BeginSynthesizedBody();
-        EmitCoroutineFrameDropperBody(owned);
+        EmitCoroutineFrameDropperBody(owned, detachedCaptures, GivenCaptures(slots));
         AddFunction(
             new IrFunction(
                 Label: label,
@@ -412,7 +458,10 @@ public sealed partial class Lowering
         return label;
     }
 
-    private void EmitCoroutineFrameDropperBody(IReadOnlyList<CoroutineFrameSlot> owned)
+    private void EmitCoroutineFrameDropperBody(
+        IReadOnlyList<CoroutineFrameSlot> owned,
+        IReadOnlyList<DetachedCapture> detachedCaptures,
+        List<CoroutineFrameSlot> given)
     {
         int taskSlot = NewLocal(); // slot 0: the task pointer, in the coroutine's own parameter position
         int closingSocketSlot = NewLocal();
@@ -421,12 +470,14 @@ public sealed partial class Lowering
         int zeroTemp = NewTemp();
         Emit(new IrInst.LoadConstInt(zeroTemp, 0));
         int invalidSocket = zeroTemp;
-        if (owned.Any(slot => IsOwnedFrameSocket(slot) && slot.Kind == CoroutineFrameSlotKind.Capture))
+        if (owned.Any(IsOwnedFrameSocket))
         {
             // Capture words are always initialized. Descriptor zero is valid when stdin was closed.
             invalidSocket = NewTemp();
             Emit(new IrInst.LoadConstInt(invalidSocket, -1));
         }
+        EmitGivenCaptureRequests(given, taskTemp, closingSocketSlot, zeroTemp);
+        EmitDetachCaptures(detachedCaptures, taskTemp, closingSocketSlot, zeroTemp);
         EmitCoroutineSocketHandoff(owned, taskTemp, closingSocketSlot, zeroTemp, invalidSocket);
 
         foreach (CoroutineFrameSlot slot in owned)
@@ -438,6 +489,20 @@ public sealed partial class Lowering
             Emit(new IrInst.CmpIntNe(presentTemp, valueTemp, cleared));
             string clearedLabel = NewLabel("frame_slot_cleared");
             Emit(new IrInst.JumpIfFalse(presentTemp, clearedLabel));
+            if (IsOwnedFrameSocket(slot) && cleared == zeroTemp)
+            {
+                int openTemp = NewTemp();
+                Emit(new IrInst.CmpIntNe(openTemp, valueTemp, invalidSocket));
+                Emit(new IrInst.JumpIfFalse(openTemp, clearedLabel));
+            }
+
+            if (slot.GuardOffsetBytes >= 0)
+            {
+                int guardTemp = NewTemp();
+                Emit(new IrInst.LoadMemOffset(guardTemp, taskTemp, slot.GuardOffsetBytes));
+                Emit(new IrInst.JumpIfFalse(guardTemp, clearedLabel));
+            }
+
             EmitCoroutineFrameSlotDrop(slot, valueTemp);
             Emit(new IrInst.StoreMemOffset(taskTemp, slot.OffsetBytes, cleared));
             Emit(new IrInst.Label(clearedLabel));
@@ -470,8 +535,8 @@ public sealed partial class Lowering
             Emit(new IrInst.CmpIntEq(matches, value, socket));
             string next = NewLabel("frame_other_socket");
             Emit(new IrInst.JumpIfFalse(matches, next));
-            int cleared = slot.Kind == CoroutineFrameSlotKind.Capture ? invalidSocket : zeroTemp;
-            Emit(new IrInst.StoreMemOffset(taskTemp, slot.OffsetBytes, cleared));
+            // The body may read the word again: a binding chosen between this socket and another one.
+            Emit(new IrInst.StoreMemOffset(taskTemp, slot.OffsetBytes, invalidSocket));
             Emit(new IrInst.Label(next));
         }
         Emit(new IrInst.Return(zeroTemp));
@@ -488,6 +553,12 @@ public sealed partial class Lowering
         if (slot.Ownership == CoroutineFrameSlotOwnership.FrameOwnedResource && type is not null)
         {
             EmitResourceBearingDrop(valueTemp, type);
+            return;
+        }
+
+        if (slot.Reason == CoroutineFrameSlotReason.ContractOwnedSlot && type is not null)
+        {
+            EmitContractOwnedFrameSlotDrop(valueTemp, type);
             return;
         }
 

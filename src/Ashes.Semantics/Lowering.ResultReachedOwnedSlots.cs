@@ -3,7 +3,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool ResultReachedOwnedSlotsEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_RESULTREACHEDSLOTS") is null;
+        RuleSwitches.RESULTREACHEDSLOTS;
 
     /// <summary>
     /// The owned slots of <paramref name="ownedSlots"/> a function's result cannot point into: no
@@ -23,12 +23,13 @@ public sealed partial class Lowering
         HashSet<int> reached = LocalSlotsReachingTemps([resultTemp], IndependentOwnedSlots(ownedSlots), independentTemps, visitedTemps);
         AddAliasOwnerRetainsOfReachedAliases(reached, visitedTemps, ownedSlots);
         AddPredecessorsOfReachedSlots(reached, ownedSlots);
+        AddOwnedClosureParameterSlotsOfReachedParameters(reached);
         AddKeptListsOfReachedSlots(reached, ownedSlots);
         return [.. ownedSlots.Where(owned => !reached.Contains(owned.Slot) || !ResultTypeMayHoldPartOf(resultType, owned.Type))];
     }
 
     private static bool KeptListReachRuleEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_KEPTLISTREACH") is null;
+        RuleSwitches.KEPTLISTREACH;
 
     // The list keeping a call's results until the function returns (KeepGeneralRcCallResultUntilExit)
     // holds every value its slot was stored: this iteration's, which the reach walk finds in the
@@ -53,7 +54,7 @@ public sealed partial class Lowering
     }
 
     private static bool ReachedPredecessorRuleEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_REACHEDPREDECESSOR") is null;
+        RuleSwitches.REACHEDPREDECESSOR;
 
     // A predecessor slot holds what its owned slot held in an earlier iteration, and that value flowed
     // on the way this iteration's does, through a loop parameter the reach walk does not follow back
@@ -77,17 +78,19 @@ public sealed partial class Lowering
     }
 
     private static bool AliasOwnerReachRuleEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_ALIASOWNERREACH") is null;
+        RuleSwitches.ALIASOWNERREACH;
 
     // The reference an escaping arena alias keeps of an owner it borrows sits in a slot of its own,
     // which no value flowing into the result is read from: the alias points at the owner's value
     // while the slot alone holds it. A result reaching the alias reaches that slot, so the owner is
-    // not released while the result still points into it.
+    // not released while the result still points into it. The owners a callee handed over for its
+    // arena result sit the same way beside that result, which points into them.
     private static void AddAliasOwnerRetainsOfReachedAliases(HashSet<int> reached, HashSet<int> visitedTemps, List<GeneralRcOwnedSlot> ownedSlots)
     {
         foreach (GeneralRcOwnedSlot owned in ownedSlots)
         {
-            if (owned.AliasTemp >= 0 && visitedTemps.Contains(owned.AliasTemp))
+            if ((owned.AliasTemp >= 0 && visitedTemps.Contains(owned.AliasTemp))
+                || (owned.HandedOwnersOf >= 0 && visitedTemps.Contains(owned.HandedOwnersOf)))
             {
                 reached.Add(owned.Slot);
             }
@@ -95,7 +98,7 @@ public sealed partial class Lowering
     }
 
     private static bool IndependentOwnedSlotsEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_INDEPENDENTOWNEDSLOTS") is null;
+        RuleSwitches.INDEPENDENTOWNEDSLOTS;
 
     // The owned slots holding a call result of the contract's types: the value holds references of
     // its own, so what reaches the result through it ends there, and the arguments its call
@@ -106,7 +109,7 @@ public sealed partial class Lowering
             : [];
 
     private static bool OwnedTupleResultEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_OWNEDTUPLERESULT") is null;
+        RuleSwitches.OWNEDTUPLERESULT;
 
     /// <summary>
     /// Whether a tuple result that holds a part of an owned value is placed on the
@@ -122,11 +125,11 @@ public sealed partial class Lowering
             && resultType is TypeRef.TTuple tuple
             && !IsRuntimeManagedResultTemp(bodyTemp)
             && !ContainsUnresolvedLayoutType(tuple, [])
-            && CanRuntimeManageOwnedTupleType(tuple)
+            && CanCopyTupleResultWithItsParts(tuple)
             && OwnedSlotsOutOfResultReach(bodyTemp, resultType, _generalRcOwnedSlots).Count < _generalRcOwnedSlots.Count;
 
     private static bool ArenaTupleChildMoveEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_ARENATUPLECHILDMOVE") is null;
+        RuleSwitches.ARENATUPLECHILDMOVE;
 
     /// <summary>
     /// A result built as an arena tuple whose layout was unresolved when it was built (a phantom
@@ -177,7 +180,7 @@ public sealed partial class Lowering
     }
 
     private static bool ArenaTupleRecordElementMoveEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_ARENATUPLERECORDELEMENTMOVE") is null;
+        RuleSwitches.ARENATUPLERECORDELEMENTMOVE;
 
     // An element of such a tuple built as an arena record of one constructor (`(Record(f = if c then
     // None else owned), state)`): the copy of the tuple copies the record too, retaining its fields,
@@ -191,7 +194,7 @@ public sealed partial class Lowering
     }
 
     private static bool ArenaRecordChildMoveEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_ARENARECORDCHILDMOVE") is null;
+        RuleSwitches.ARENARECORDCHILDMOVE;
 
     /// <summary>
     /// The same move for a result built as an arena record of one constructor: a field joining
@@ -247,13 +250,13 @@ public sealed partial class Lowering
     }
 
     private static bool ArenaRecordJoinMoveEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_ARENARECORDJOINMOVE") is null;
+        RuleSwitches.ARENARECORDJOINMOVE;
 
     // With updates in the join, the record's own reference is released from the record itself, on
     // every arm: an update that copies the field leaves the copy's retain, one that replaces it leaves
     // the field with no holder but the dead arena record.
     private static bool ArenaRecordReplacedFieldEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_ARENARECORDREPLACEDFIELD") is null;
+        RuleSwitches.ARENARECORDREPLACEDFIELD;
 
     // A result joining one arena record with arena record updates of it (`if c then built with
     // { f = v } else built`): the record, and each update, whose fields are read from the record
@@ -291,7 +294,7 @@ public sealed partial class Lowering
             && DefinitionOf(source) is IrInst.GetAdtField);
 
     private static bool ArenaRecordDerivedJoinEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_ARENARECORDDERIVEDJOIN") is null;
+        RuleSwitches.ARENARECORDDERIVEDJOIN;
 
     // A join whose arms are all records built from one let-bound arena record (updates of it, or a
     // record of the type assembled from its fields with one replaced) or fresh records that read
@@ -558,7 +561,7 @@ public sealed partial class Lowering
     /// </summary>
     private HashSet<int> LocalSlotsReachingTemp(int temp) => LocalSlotsReachingTemps([temp]);
 
-    private HashSet<int> LocalSlotsReachingTemps(IEnumerable<int> temps, HashSet<int>? independentSlots = null, HashSet<int>? independentTemps = null, HashSet<int>? visitedTemps = null)
+    private HashSet<int> LocalSlotsReachingTemps(IEnumerable<int> temps, HashSet<int>? independentSlots = null, HashSet<int>? independentTemps = null, HashSet<int>? visitedTemps = null, bool throughDemotedSlots = false)
     {
         var definitions = new Dictionary<int, List<IrInst>>();
         var slotStores = new Dictionary<int, List<int>>();
@@ -568,7 +571,8 @@ public sealed partial class Lowering
             IndexValueFlow(instruction, definitions, slotStores, cellStores);
         }
 
-        HashSet<int> demoted = ArenaDemotedSlots();
+        HashSet<int> frameWords = RemoveCoroutineFrameReads(definitions);
+        HashSet<int> demoted = throughDemotedSlots ? [] : ArenaDemotedSlots();
         foreach (int slot in demoted)
         {
             slotStores.Remove(slot);
@@ -604,12 +608,45 @@ public sealed partial class Lowering
             }
         }
 
-        visitedTemps?.UnionWith(visited);
+        visitedTemps?.UnionWith(visited.Where(temp => !frameWords.Contains(temp)));
         return slots;
     }
 
+    /// <summary>
+    /// In a coroutine every capture, and every local saved across an await, is a word read out of
+    /// the frame. Followed to the frame's pointer, any two of them were made from one value (the
+    /// closure of a call and the function another closure captured), so an owned result was taken
+    /// for a part of every successor and never released. A word is what was stored into it: a saved
+    /// local is reached through the stores of its slot, and a capture is older than every round, so
+    /// two values made with the same captured function have nothing of a round in common. Answers
+    /// the temps that are such words and nothing else; an awaited task's result, one value however
+    /// often it is read, is none of them (GRC_NO_FRAMEWORDISITSOWNVALUE).
+    /// </summary>
+    private HashSet<int> RemoveCoroutineFrameReads(Dictionary<int, List<IrInst>> definitions)
+    {
+        if (!RuleSwitches.FRAMEWORDISITSOWNVALUE)
+        {
+            return [];
+        }
+
+        List<IrInst.Resume> resumes = [.. _inst.OfType<IrInst.Resume>()];
+        HashSet<int> frames = [.. resumes.Select(resume => resume.StateStructTemp)];
+        if (frames.Count == 0)
+        {
+            return [];
+        }
+
+        foreach (List<IrInst> defining in definitions.Values)
+        {
+            defining.RemoveAll(definition => definition is IrInst.LoadMemOffset load && frames.Contains(load.BasePtr));
+        }
+
+        List<int> results = [.. resumes.Select(resume => resume.ResultTemp)];
+        return [.. definitions.Where(defined => defined.Value.Count == 0 && !results.Contains(defined.Key)).Select(defined => defined.Key)];
+    }
+
     private static bool ArenaDemotedSlotsEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_DEMOTEDSLOTREACH") is null;
+        RuleSwitches.DEMOTEDSLOTREACH;
 
     /// <summary>
     /// The slots an element of an arena aggregate is demoted through: the value is stored, and
@@ -619,7 +656,8 @@ public sealed partial class Lowering
     /// </summary>
     private HashSet<int> ArenaDemotedSlots()
     {
-        var demoted = new HashSet<int>();
+        var demoted = new HashSet<int>(SharedEvidenceClosureCopySlots());
+        demoted.UnionWith(_copiedArenaCellSlots.Where(copied => ReferenceEquals(copied.Body, _inst)).Select(copied => copied.Slot));
         if (!ArenaDemotedSlotsEnabled)
         {
             return demoted;
@@ -632,7 +670,8 @@ public sealed partial class Lowering
                 && test.SourceTemp == store.Source
                 && _inst[i + 2] is IrInst.JumpIfFalse jump
                 && jump.CondTemp == test.Target
-                && jump.Target.StartsWith("rc_arena_demote_done", StringComparison.Ordinal))
+                && jump.Target.StartsWith("rc_arena_demote_done", StringComparison.Ordinal)
+                && !MayHoldArenaCellBuiltHere(store.Source))
             {
                 demoted.Add(store.Slot);
             }
@@ -754,6 +793,7 @@ public sealed partial class Lowering
                 && (element is Ashes.Frontend.Expr.RecordLit || IsConstructorExpression(element)))
             {
                 ReleaseOwnedFieldsOfCopiedArenaRecordElement(elementTemps[i], Prune(elements[i].Type));
+                NoteCellCopiedIntoCountedTuple(elementTemps[i]);
             }
         }
     }

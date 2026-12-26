@@ -122,7 +122,7 @@ public sealed partial class Lowering
     private List<(int Temp, TypeRef Type)> RetainsHeldPastTheCopy(int valueTemp, TypeRef.TNamedType named, IReadOnlyCollection<(int Slot, int ActiveSlot)> parameters)
     {
         List<(int Temp, TypeRef Type)> retains = [];
-        if (Environment.GetEnvironmentVariable("GRC_NO_RELEASEAFTERCOPY") is not null)
+        if (!RuleSwitches.RELEASEAFTERCOPY)
         {
             return retains;
         }
@@ -147,7 +147,7 @@ public sealed partial class Lowering
             return;
         }
 
-        bool nestedCells = Environment.GetEnvironmentVariable("GRC_NO_NESTEDHELDRETAINS") is null;
+        bool nestedCells = RuleSwitches.NESTEDHELDRETAINS;
         foreach (IrInst.SetAdtField field in _inst.OfType<IrInst.SetAdtField>().Where(field => field.Ptr == cell))
         {
             TypeRef fieldType = InstantiateConstructorParameterType(constructor, field.FieldIndex, named);
@@ -173,15 +173,15 @@ public sealed partial class Lowering
     /// active flag, or -1. A retain is withdrawn only when the cell holds its sole reference and the
     /// parameter it reads is not released ahead of the loop's end.
     /// </summary>
-    private void WithdrawLoopParameterRetainsOfCopiedCells(int valueTemp, IReadOnlyCollection<(int Slot, int ActiveSlot)> parameters, bool resultCopy = false)
+    private void WithdrawLoopParameterRetainsOfCopiedCells(int valueTemp, IReadOnlyCollection<(int Slot, int ActiveSlot)> parameters, bool resultCopy = false, string? bodyLabel = null)
     {
-        if (parameters.Count == 0 || Environment.GetEnvironmentVariable("GRC_NO_COPIEDCELLRETAINS") is not null)
+        if (parameters.Count == 0 || !RuleSwitches.COPIEDCELLRETAINS)
         {
             return;
         }
 
         HashSet<int> parameterSlots = [.. parameters.Select(parameter => parameter.Slot)];
-        HashSet<int> heldSlots = ParametersHeldToTheEnd(parameters);
+        HashSet<int> heldSlots = ParametersHeldToTheEnd(parameters, bodyLabel);
         var visited = new HashSet<int>();
         foreach (int cell in ArenaCellsCarrying(valueTemp, resultCopy ? ResultCopyCarrierSlots(parameterSlots) : BorrowingCopyCarrierSlots(parameterSlots)))
         {
@@ -194,7 +194,7 @@ public sealed partial class Lowering
     // place is: the copy walks it, and its children's retains are withdrawn the same way
     // (`GRC_NO_LETCARRIEDCELLRETAINS`).
     private static bool LetCarriedCellRetainsEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_LETCARRIEDCELLRETAINS") is null;
+        RuleSwitches.LETCARRIEDCELLRETAINS;
 
     // The cons-cell counterpart of WithdrawLoopParameterRetainsOfCopiedCells: only the head of each
     // arena cell carrying the successor is walked, never its tail. A retain left pending (one the
@@ -218,7 +218,7 @@ public sealed partial class Lowering
                 {
                     WithdrawLoopParameterRetainsOfCell(store.Source, heldSlots, visited, keepPendingRetains: true);
                 }
-                else if (LetBoundConsHeadCell(store.Source, parameterSlots) is int letBoundHead)
+                else if (LetBoundConsHeadCell(store.Source, parameterSlots, BackEdgeCopiedHeadReads(store.Source)) is int letBoundHead)
                 {
                     WithdrawLoopParameterRetainsOfCell(letBoundHead, heldSlots, visited, keepPendingRetains: true);
                 }
@@ -227,7 +227,7 @@ public sealed partial class Lowering
     }
 
     private static bool SuccessorResetFlagClearEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_BACKEDGEFLAGRESET") is null;
+        RuleSwitches.BACKEDGEFLAGRESET;
 
     // The active-flag clears a self call emits for a root it releases while its pattern-bound
     // successor takes the parameter's place, by function body: the back edge stores the retained
@@ -251,21 +251,25 @@ public sealed partial class Lowering
     /// on as the root of a pattern-bound successor is released there and its active flag cleared,
     /// unless the back edge sets it again for the retained successor.
     /// </summary>
-    private HashSet<int> ParametersHeldToTheEnd(IReadOnlyCollection<(int Slot, int ActiveSlot)> parameters)
+    private HashSet<int> ParametersHeldToTheEnd(IReadOnlyCollection<(int Slot, int ActiveSlot)> parameters, string? bodyLabel = null)
     {
         var zeroTemps = new HashSet<int>();
         var clearedSlots = new HashSet<int>();
         HashSet<int> transientClears = SuccessorResetFlagClearEnabled
             ? _successorResetActiveFlagClearsByBody.GetValueOrDefault(_inst) ?? []
             : [];
+        bool inBody = bodyLabel is null;
         foreach (IrInst instruction in _inst)
         {
             switch (instruction)
             {
+                case IrInst.Label label when string.Equals(label.Name, bodyLabel, StringComparison.Ordinal):
+                    inBody = true;
+                    break;
                 case IrInst.LoadConstInt { Value: 0 } zero when !transientClears.Contains(zero.Target):
                     zeroTemps.Add(zero.Target);
                     break;
-                case IrInst.StoreLocal store when zeroTemps.Contains(store.Source):
+                case IrInst.StoreLocal store when inBody && zeroTemps.Contains(store.Source):
                     clearedSlots.Add(store.Slot);
                     break;
             }
@@ -280,6 +284,9 @@ public sealed partial class Lowering
     /// The arena cells built by this function whose value reaches <paramref name="valueTemp"/>: the
     /// cell itself, or one a borrow or a local slot (a `let` binding, the join of a `match`) carries
     /// there. A loop parameter's own slot is not followed, since its stores are other iterations'.
+    /// A fresh aggregate a value was built from carries its children through the construction's own
+    /// stores and its normalized duplicates back to the cells they were made of
+    /// (<c>GRC_NO_CONSTRUCTIONCARRIEDCELLRETAINS</c>).
     /// </summary>
     private List<int> ArenaCellsCarrying(int valueTemp, HashSet<int> parameterSlots)
     {
@@ -303,7 +310,11 @@ public sealed partial class Lowering
 
             int index = FindLastInstruction(instruction =>
                 instruction is IrInst.Borrow borrow && borrow.Target == temp
-                    || instruction is IrInst.LoadLocal load && load.Target == temp);
+                    || instruction is IrInst.LoadLocal load && load.Target == temp
+                    || ConstructionCarriedCellRetainsEnabled
+                        && (instruction is IrInst.Alloc alloc && alloc.Target == temp
+                            || instruction is IrInst.AllocAdt adt && adt.Target == temp
+                            || instruction is IrInst.RcDup duplicate && duplicate.Target == temp));
             switch (index >= 0 ? _inst[index] : null)
             {
                 case IrInst.Borrow borrow:
@@ -319,11 +330,44 @@ public sealed partial class Lowering
                     }
 
                     break;
+                case IrInst.RcDup duplicate when ConstructionCarriedCellRetainsEnabled:
+                    // A normalized copy carries the cell it was made of.
+                    pending.Push(duplicate.SourceTemp);
+                    break;
+                case IrInst.Alloc or IrInst.AllocAdt when ConstructionCarriedCellRetainsEnabled:
+                    PushConstructionChildren(temp, pending);
+                    break;
             }
         }
 
         return cells;
     }
+
+    // A fresh aggregate carries the cells its fields and words store.
+    private void PushConstructionChildren(int cellTemp, Stack<int> pending)
+    {
+        foreach (IrInst instruction in _inst)
+        {
+            if (instruction is IrInst.SetAdtField field && field.Ptr == cellTemp)
+            {
+                pending.Push(field.Source);
+            }
+            else if (instruction is IrInst.StoreMemOffset store && store.BasePtr == cellTemp)
+            {
+                pending.Push(store.Source);
+            }
+        }
+    }
+
+    // A value built as a fresh aggregate carries its arena children through the construction's own
+    // stores, so their loop-parameter retains are collected and withdrawn like a let-carried cell's.
+    private static bool ConstructionCarriedCellRetainsEnabled =>
+        RuleSwitches.CONSTRUCTIONCARRIEDCELLRETAINS;
+
+    // A constructed cell's counted field children are released where the cell is copied: once the
+    // copy carries its own references, the source's die with it (GRC_NO_CONSTRUCTEDFIELDCHILDRETAIN).
+    private static bool ConstructedFieldChildRetainEnabled =>
+        RuleSwitches.CONSTRUCTEDFIELDCHILDRETAIN;
 
     private void WithdrawLoopParameterRetainsOfCell(int cellTemp, HashSet<int> heldSlots, HashSet<int> visited, bool keepPendingRetains = false, HashSet<int>? carrierSlots = null)
     {
@@ -396,7 +440,7 @@ public sealed partial class Lowering
     // promoted to a retain like a loop-parameter read's, and the arena cell releases it just as
     // little; it is withdrawn the same way unless a promoted release was paired with it.
     private bool IsWithdrawablePatternOwnerDuplicate(int storedTemp)
-        => Environment.GetEnvironmentVariable("GRC_NO_SCRUTINEEOWNERDUPWITHDRAW") is null
+        => RuleSwitches.SCRUTINEEOWNERDUPWITHDRAW
             && PatternOwnerAggregateDuplicates.Contains(storedTemp)
             && !ReleasedPatternOwnerDuplicates.Contains(storedTemp);
 
@@ -427,7 +471,7 @@ public sealed partial class Lowering
     private TcoContext? _consHeadWithdrawLoop;
 
     private bool IsLoopParameterAggregateRetain(int temp)
-        => Environment.GetEnvironmentVariable("GRC_NO_CONSHEADPARAMETERRETAIN") is null
+        => RuleSwitches.CONSHEADPARAMETERRETAIN
             && _consHeadWithdrawLoop is { } loop
             && _loopParameterAggregateRetainsByLoop.TryGetValue(loop, out HashSet<int>? temps)
             && temps.Contains(temp);
@@ -453,7 +497,7 @@ public sealed partial class Lowering
 
         if (_inst[index] is IrInst.RcDup duplicate)
         {
-            if (duplicate.RuntimeManaged && !(keepPendingRetains && duplicate.MayBeEmpty && !IsLoopParameterAggregateRetain(storedTemp)) && (ReadsLoopParameter(duplicate.SourceTemp, heldSlots) || IsWithdrawablePatternOwnerDuplicate(storedTemp)) && TempUseCount(storedTemp, index) == 1)
+            if (duplicate.RuntimeManaged && !(keepPendingRetains && duplicate.MayBeEmpty && !IsLoopParameterAggregateRetain(storedTemp)) && (ReadsLoopParameter(duplicate.SourceTemp, heldSlots) || IsWithdrawablePatternOwnerDuplicate(storedTemp)) && TempUseCount(storedTemp, index) == 1 && !FeedsArenaListCellTail(storedTemp))
             {
                 _inst[index] = duplicate with { RuntimeManaged = false, MayBeEmpty = false };
             }
@@ -478,28 +522,63 @@ public sealed partial class Lowering
         return true;
     }
 
+    // True when the value's reads reach an arena list cell's tail word (directly or through the
+    // slot it is stored to): there the cell takes a reference of its own for the tail and
+    // releases it where the iteration ends, so the duplicate is not withdrawn — a bare tail read
+    // would leave the tail without any owner once the arena cell is reclaimed.
+    private bool FeedsArenaListCellTail(int valueTemp)
+    {
+        HashSet<int> values = [valueTemp];
+        HashSet<int> slots = [];
+        bool changed = true;
+        while (changed)
+        {
+            changed = false;
+            foreach (IrInst instruction in _inst)
+            {
+                switch (instruction)
+                {
+                    case IrInst.StoreLocal store when values.Contains(store.Source):
+                        changed |= slots.Add(store.Slot);
+                        break;
+                    case IrInst.LoadLocal load when slots.Contains(load.Slot):
+                        changed |= values.Add(load.Target);
+                        break;
+                    case IrInst.Borrow borrow when values.Contains(borrow.SourceTemp):
+                        changed |= values.Add(borrow.Target);
+                        break;
+                }
+            }
+        }
+
+        int tailOffset = HeapLayouts.List.PayloadWordOffsetBytes(HeapLayouts.ListTailIndex);
+        foreach (IrInst instruction in _inst)
+        {
+            if (instruction is IrInst.StoreMemOffset store
+                && store.OffsetBytes == tailOffset
+                && values.Contains(store.Source)
+                && IsArenaListCellAllocation(store.BasePtr))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /// <summary>
     /// True when <paramref name="temp"/> reads one of <paramref name="parameterSlots"/> or a field,
     /// at any depth, of one: a value that parameter keeps alive. A provisional copy of a tuple
     /// element whose type was unresolved when the tuple was built is a plain read once that type
     /// turns out not to be a string (ResolveDeferredTupleMaterializations makes it one at the end).
+    /// With <paramref name="definitionOf"/> the instructions are asked instead of searched.
     /// </summary>
-    private bool ReadsLoopParameter(int temp, HashSet<int> parameterSlots)
+    private bool ReadsLoopParameter(int temp, HashSet<int> parameterSlots, Func<int, IrInst?>? definitionOf = null)
     {
         for (int hops = 0; hops < 16; hops++)
         {
             int current = temp;
-            int index = FindLastInstruction(instruction => instruction switch
-            {
-                IrInst.Borrow borrow => borrow.Target == current,
-                IrInst.LoadLocal load => load.Target == current,
-                IrInst.GetAdtField field => field.Target == current,
-                IrInst.CopyOutArena { DeferredElementType: { } deferred } copy => copy.DestTemp == current
-                    && Prune(deferred) is not TypeRef.TStr
-                    && Environment.GetEnvironmentVariable("GRC_NO_DEFERREDCOPYREAD") is null,
-                _ => false,
-            });
-            switch (index >= 0 ? _inst[index] : null)
+            switch (definitionOf is null ? LastReadInto(current) : definitionOf(current) is { } read && ReadsInto(read, current) ? read : null)
             {
                 case IrInst.LoadLocal load:
                     return parameterSlots.Contains(load.Slot);
@@ -520,13 +599,31 @@ public sealed partial class Lowering
         return false;
     }
 
+    private IrInst? LastReadInto(int temp)
+    {
+        int index = FindLastInstruction(instruction => ReadsInto(instruction, temp));
+        return index >= 0 ? _inst[index] : null;
+    }
+
+    private bool ReadsInto(IrInst instruction, int temp)
+        => instruction switch
+        {
+            IrInst.Borrow borrow => borrow.Target == temp,
+            IrInst.LoadLocal load => load.Target == temp,
+            IrInst.GetAdtField field => field.Target == temp,
+            IrInst.CopyOutArena { DeferredElementType: { } deferred } copy => copy.DestTemp == temp
+                && Prune(deferred) is not TypeRef.TStr
+                && RuleSwitches.DEFERREDCOPYREAD,
+            _ => false,
+        };
+
     // A pending field retain in the head of a cons successor the back edge copies
     // (`loop(rest)(next)(Slot(annotation = fixed, ..) :: reversed)`, `fixed` a parameter placed on the
     // reference-counted heap only after the cell was built) is no retain a frame settles: nothing but
     // the cell's slot reads it, the copy takes a reference of its own and the arena cell releases
     // nothing, so it is withdrawn like a retain taken outright (`GRC_NO_CONSHEADPENDINGRETAIN`).
     private bool WithdrawsPendingConsHeadRetain(int reloadIndex)
-        => Environment.GetEnvironmentVariable("GRC_NO_CONSHEADPENDINGRETAIN") is null
+        => RuleSwitches.CONSHEADPENDINGRETAIN
             && _consHeadWithdrawLoop is not null
             && TempUseCount(((IrInst.RcDup)_inst[reloadIndex - 3]).Target, reloadIndex - 3) == 1;
 
@@ -557,24 +654,29 @@ public sealed partial class Lowering
     // its own reference to every reference-counted child, and the arena cell never releases the
     // retains its construction took of loop-parameter reads, so they are withdrawn like a
     // borrowed scrutinee's. An arm whose value is itself a join (an `if` whose one arm builds the
-    // cell) hands over the cells that join carries the same way.
+    // cell) hands over the cells that join carries the same way, and so does an arm built inline as
+    // a fresh aggregate (`GRC_NO_CONSTRUCTIONCARRIEDCELLRETAINS`).
     private void RecordJoinCopiedArenaCell(int cellTemp)
     {
         if (_tcoCtx is TcoContext tco
             && (IsArenaCell(cellTemp) || CarriesJoinedArenaCell(cellTemp, tco))
-            && Environment.GetEnvironmentVariable("GRC_NO_JOINCOPYWITHDRAW") is null)
+            && RuleSwitches.JOINCOPYWITHDRAW)
         {
             _borrowedScrutinees.Add(new BorrowedScrutinee(tco, cellTemp));
         }
     }
 
     private bool CarriesJoinedArenaCell(int temp, TcoContext tco)
-        => Environment.GetEnvironmentVariable("GRC_NO_NESTEDJOINCOPYWITHDRAW") is null
-            && FindLastInstruction(instruction => instruction is IrInst.LoadLocal load && load.Target == temp) >= 0
+        => RuleSwitches.NESTEDJOINCOPYWITHDRAW
+            && (FindLastInstruction(instruction => instruction is IrInst.LoadLocal load && load.Target == temp) >= 0
+                || ConstructionCarriedCellRetainsEnabled
+                    && FindLastInstruction(instruction => instruction is IrInst.Alloc alloc && alloc.Target == temp
+                        || instruction is IrInst.AllocAdt adt && adt.Target == temp) >= 0)
             && ArenaCellsCarrying(temp, [.. LoopParametersOf(tco).Select(parameter => parameter.Slot)]).Count > 0;
 
     private void WithdrawBorrowedScrutineeRetains(TcoContext? tco)
     {
+        WithdrawNormalizedElementCellRetains(tco);
         for (int index = _borrowedScrutinees.Count - 1; index >= 0; index--)
         {
             BorrowedScrutinee scrutinee = _borrowedScrutinees[index];
@@ -600,7 +702,7 @@ public sealed partial class Lowering
     {
         if (tco is null
             || !GeneralRcEnabled
-            || Environment.GetEnvironmentVariable("GRC_NO_LETCOPIEDCELLTAILDUP") is not null)
+            || !RuleSwitches.LETCOPIEDCELLTAILDUP)
         {
             return;
         }
@@ -646,7 +748,7 @@ public sealed partial class Lowering
     {
         if (tco is null
             || !GeneralRcEnabled
-            || Environment.GetEnvironmentVariable("GRC_NO_LETCOPIEDAGGREGATEDUP") is not null)
+            || !RuleSwitches.LETCOPIEDAGGREGATEDUP)
         {
             return;
         }
@@ -858,13 +960,13 @@ public sealed partial class Lowering
     // An arm whose every binder is left unread (`(Shape { location = loc }, _)` with `loc` unused)
     // keeps nothing of the scrutinee past the match.
     private static bool BindsOnlyUnusedNames(MatchCase matchCase)
-        => Environment.GetEnvironmentVariable("GRC_NO_UNUSEDSCRUTINEEBINDER") is null
+        => RuleSwitches.UNUSEDSCRUTINEEBINDER
             && PatternBindings(matchCase.Pattern).All(name =>
                 !ExprMentionsName(matchCase.Body, name, 0)
                 && (matchCase.Guard is null || !ExprMentionsName(matchCase.Guard, name, 0)));
 
     private static bool ShapeOnlyPatternsBindNothingEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_SHAPEONLYPATTERN") is null;
+        => RuleSwitches.SHAPEONLYPATTERN;
 
     private static bool BindsNoName(Pattern pattern)
         => pattern switch

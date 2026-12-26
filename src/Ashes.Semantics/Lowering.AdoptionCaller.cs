@@ -16,7 +16,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool AdoptionCallerEnabled =>
-        AdoptionOwnedModeEnabled && Environment.GetEnvironmentVariable("GRC_NO_ADOPTIONCALLER") is null;
+        AdoptionOwnedModeEnabled && RuleSwitches.ADOPTIONCALLER;
 
     // One call's owned-mode state across its applications.
     private sealed class AdoptionCallState
@@ -28,9 +28,9 @@ public sealed partial class Lowering
         public int ModeSlot { get; set; } = -1;
     }
 
-    // The final call results whose callee took a value over in the owned mode, by result temp: the
-    // local holding the mode, read when the result's ownership is settled.
-    private readonly Dictionary<int, int> _adoptionOwnedResultModeSlots = [];
+    // The final call results whose callee took a value over in the owned mode, by function and result
+    // temp: the local holding the mode, read when the result's ownership is settled.
+    private readonly Dictionary<(object Function, int Temp), int> _adoptionOwnedResultModeSlots = [];
 
     /// <summary>
     /// Before the application of the adopting argument: whether the call is in the owned mode. The
@@ -126,17 +126,22 @@ public sealed partial class Lowering
     }
 
     private static bool LocalClosureRouteEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_LOCALCLOSUREROUTE") is null;
+        RuleSwitches.LOCALCLOSUREROUTE;
 
     // A local bound to another local closure (`let step = keep`) or to a conditional choice between
     // them (`let step = if flip then keep else drop`) is followed through its stores to every closure
     // it can hold; off, only a local whose one store is a closure construction resolves.
     private static bool LocalClosureAliasRouteEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_LOCALCLOSUREALIASROUTE") is null;
+        RuleSwitches.LOCALCLOSUREALIASROUTE;
+
+    // A choice between top-level functions reads them from the environment of the function that chooses,
+    // where no closure construction stands to end at: the index of a known function names its label.
+    private static bool CapturedFunctionRouteEnabled =>
+        RuleSwitches.CAPTUREDFUNCTIONROUTE;
 
     // The code labels of the closures a `let` in the function being lowered can hold: every store of
-    // its slot, followed through locals and borrows, must end at a closure construction, so every read
-    // of it is one of those closures.
+    // its slot, followed through locals and borrows, must end at a closure construction or at a known
+    // function of the environment, so every read of it is one of those closures.
     private bool TryResolveLocalClosureLabels(Expr root, List<string> labels)
     {
         int? slot = !LocalClosureRouteEnabled || root is not Expr.Var variable
@@ -161,14 +166,28 @@ public sealed partial class Lowering
 
         foreach (IrInst.StoreLocal store in stores)
         {
+            if (allowManyStores && stores.Count > 1 && StoresNoValueOfUnmatched(store))
+            {
+                continue;
+            }
+
             if (!CollectTempClosureLabels(store.Source, labels, depth))
             {
                 return false;
             }
         }
 
-        return true;
+        return labels.Count > 0;
     }
+
+    private static bool MatchedClosureRouteEnabled =>
+        RuleSwitches.MATCHEDCLOSUREROUTE;
+
+    // Behind its last arm a match stores 0 into the slot its arms join in. The checker lets no value
+    // through to there, so the store stands for no closure.
+    private bool StoresNoValueOfUnmatched(IrInst.StoreLocal store)
+        => MatchedClosureRouteEnabled
+            && _inst.Exists(instruction => instruction is IrInst.LoadConstInt { Value: 0 } none && none.Target == store.Source);
 
     private bool CollectTempClosureLabels(int temp, List<string> labels, int depth)
     {
@@ -184,9 +203,38 @@ public sealed partial class Lowering
                 return CollectTempClosureLabels(borrow.SourceTemp, labels, depth - 1);
             case IrInst.LoadLocal load when depth > 0:
                 return CollectSlotClosureLabels(load.Slot, labels, depth - 1, allowManyStores: true);
+            case IrInst.LoadEnv load when CapturedFunctionRouteEnabled
+                && _knownFunctionLabelsByEnvIndex.TryGetValue(load.Index, out string? captured):
+                labels.Add(captured);
+                return true;
+            case IrInst.CallClosure call when BoundPartialApplicationRouteEnabled && depth > 0:
+                List<string> applied = [];
+                return CollectTempClosureLabels(call.ClosureTemp, applied, depth - 1) && AddReturnedClosureLabels(applied, labels);
+            case IrInst.CallKnown call when BoundPartialApplicationRouteEnabled:
+                return AddReturnedClosureLabels([call.FuncLabel], labels);
             default:
                 return false;
         }
+    }
+
+    // A partial application a `let` binds (`let step = mark(prefix)`) is the closure the applied
+    // function returns.
+    private static bool BoundPartialApplicationRouteEnabled =>
+        RuleSwitches.BOUNDPARTIALAPPLICATIONROUTE;
+
+    private bool AddReturnedClosureLabels(List<string> applied, List<string> labels)
+    {
+        foreach (string label in applied)
+        {
+            if (!_functionReturnedClosureLabels.TryGetValue(label, out string? returned))
+            {
+                return false;
+            }
+
+            labels.Add(returned);
+        }
+
+        return true;
     }
 
     // The mode word gating the final application's arena request, or -1.
@@ -222,7 +270,7 @@ public sealed partial class Lowering
 
         if (index == arguments.Count - 1)
         {
-            _adoptionOwnedResultModeSlots[returnedTemp] = state.ModeSlot;
+            _adoptionOwnedResultModeSlots[(TempNoteScopeKey, returnedTemp)] = state.ModeSlot;
             return;
         }
 
@@ -291,7 +339,7 @@ public sealed partial class Lowering
     // when the hand-over happened.
     private int OrAdoptionOwnedResultFlag(int resultTemp, int flagTemp)
     {
-        if (!_adoptionOwnedResultModeSlots.Remove(resultTemp, out int modeSlot))
+        if (!_adoptionOwnedResultModeSlots.Remove((TempNoteScopeKey, resultTemp), out int modeSlot))
         {
             return flagTemp;
         }

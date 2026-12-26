@@ -38,7 +38,7 @@ public sealed partial class Lowering
     // A handle seeds the live-post analysis only when one of its operation arms can leave a post
     // pending; a handle whose arms all resume in tail position runs each arm as a plain call.
     private static bool PostFreeHandlerGeneralRcEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_POSTFREEHANDLERGENERALRC") is null;
+        RuleSwitches.POSTFREEHANDLERGENERALRC;
 
     private bool AllowsOrdinaryRcPlacement => _ownershipPlacementContext.AllowsOrdinaryRc;
 
@@ -51,9 +51,16 @@ public sealed partial class Lowering
 
     /// <summary>
     /// True when the function being lowered cannot execute as a structured-parallelism worker
-    /// callback. See Lowering.ParallelWorkerEffects.cs.
+    /// callback. See Lowering.ParallelWorkerEffects.cs. Under the owner rule every function
+    /// qualifies: a thread writes only the headers of cells it allocated and takes another thread's
+    /// counted cell for a value to copy, so worker code keeps the placement ordinary code has
+    /// (GRC_NO_WORKEROWNERRULE restores the exclusion, and the backend then emits no owner test).
     /// </summary>
-    private bool AllowsParallelWorkerIndependentRcPlacement => _ownershipPlacementContext.AllowsParallelWorkerIndependentRc;
+    private bool AllowsParallelWorkerIndependentRcPlacement
+        => WorkerOwnerRuleEnabled || _ownershipPlacementContext.AllowsParallelWorkerIndependentRc;
+
+    private static bool WorkerOwnerRuleEnabled
+        => RuleSwitches.WORKEROWNERRULE;
 
     private void ClearHandlerEffectAnalysis()
     {
@@ -85,7 +92,7 @@ public sealed partial class Lowering
         {
             _ownershipPlacementBySource[source] = new OwnershipPlacementContext(
                 _maFunctionsMayExecuteUnderLiveHandlerPost.Contains(function),
-                _maFunctionsMayExecuteInsideCoroutine.Contains(function),
+                !AsyncCalleeContractEnabled && _maFunctionsMayExecuteInsideCoroutine.Contains(function),
                 _maFunctionsMayExecuteAsParallelWorker.Contains(function));
         }
     }

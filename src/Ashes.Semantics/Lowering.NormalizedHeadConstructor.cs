@@ -10,7 +10,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool NormalizedHeadConstructorDuplicateReleaseEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_NORMALIZEDHEADCONSTRUCTORDUP") is null;
+        => RuleSwitches.NORMALIZEDHEADCONSTRUCTORDUP;
 
     // Per function: the retains an arena constructor took for a field escaping with a transferred value.
     private readonly Dictionary<object, Dictionary<int, TypeRef>> _constructorTransferDuplicatesByFunction =
@@ -20,10 +20,10 @@ public sealed partial class Lowering
     {
         get
         {
-            if (!_constructorTransferDuplicatesByFunction.TryGetValue(_tempOwnershipFacts, out Dictionary<int, TypeRef>? temps))
+            if (!_constructorTransferDuplicatesByFunction.TryGetValue(PatternOwnerDuplicateScopeKey, out Dictionary<int, TypeRef>? temps))
             {
                 temps = [];
-                _constructorTransferDuplicatesByFunction[_tempOwnershipFacts] = temps;
+                _constructorTransferDuplicatesByFunction[PatternOwnerDuplicateScopeKey] = temps;
             }
 
             return temps;
@@ -38,9 +38,33 @@ public sealed partial class Lowering
         }
     }
 
-    private void ReleaseNormalizedHeadConstructorDuplicates(int constructorTemp)
+    private static bool NormalizedFieldConstructorDuplicateReleaseEnabled
+        => RuleSwitches.NORMALIZEDFIELDCONSTRUCTORDUP;
+
+    // The same for an arena constructor built as a field of a reference-counted parent
+    // (`Instruction(instruction = Known(label), ..)`): the parent stores the normalized copy, so
+    // the arena constructor's retains are released once the copy is made.
+    private void ReleaseNormalizedFieldConstructorDuplicates(int constructorTemp, int normalizedTemp, TypeRef fieldType)
+    {
+        if (NormalizedFieldConstructorDuplicateReleaseEnabled
+            && normalizedTemp != constructorTemp
+            && Prune(fieldType) is TypeRef.TNamedType)
+        {
+            ReleaseNormalizedHeadConstructorDuplicates(constructorTemp);
+        }
+    }
+
+    // A field's reference that a slot holds too, or will hold once its marker is settled, is
+    // released through that slot at the back edge.
+    private bool IsKeptOutsideCell(int fieldTemp)
+        => _inst.Exists(instruction => instruction is IrInst.StoreLocal store && store.Source == fieldTemp)
+            || _handedOverMarkerSlots.Exists(marker => ReferenceEquals(marker.Body, _inst) && marker.MarkerTemp == fieldTemp);
+
+    // With exceptKept, a retain kept outside the constructor is left to whoever keeps it.
+    private void ReleaseNormalizedHeadConstructorDuplicates(int constructorTemp, bool exceptKept = false)
     {
         if (!NormalizedHeadConstructorDuplicateReleaseEnabled
+            || ReleaseRetainsOfJoinedPart(constructorTemp)
             || DefinitionOf(constructorTemp) is not IrInst.AllocAdt { RuntimeManaged: false }
             || !IsArenaCellConstruction(constructorTemp))
         {
@@ -49,7 +73,16 @@ public sealed partial class Lowering
 
         foreach (IrInst instruction in _inst.ToList())
         {
-            if (instruction is not IrInst.SetAdtField { Ptr: var ptr, Source: var source } || ptr != constructorTemp)
+            if (instruction is not IrInst.SetAdtField { Ptr: var ptr, Source: var source, FieldIndex: var fieldIndex }
+                || ptr != constructorTemp
+                || (exceptKept && IsKeptOutsideCell(source)))
+            {
+                continue;
+            }
+
+            // The successor-copy release behind the copy already settled this field's child, so a
+            // noted duplicate here would release the same reference twice.
+            if (IsFieldReleasedBySuccessorCopy(constructorTemp, fieldIndex))
             {
                 continue;
             }
@@ -66,10 +99,23 @@ public sealed partial class Lowering
             }
             else
             {
+                // An arena constructor stored in this one (`Tagged(label, Known(label))`) was
+                // copied with it, so its own retains are garbage too.
+                if (NormalizedFieldConstructorDuplicateReleaseEnabled && source != constructorTemp)
+                {
+                    ReleaseNormalizedHeadConstructorDuplicates(source, exceptKept);
+                }
+
                 continue;
             }
 
             _lateCopiedCellHeadPartRetainsInProgress?.RemoveAll(retain => retain.Temp == source);
         }
     }
+
+    // True when the release behind a successor's copy already emitted a drop for this cell's field.
+    private bool IsFieldReleasedBySuccessorCopy(int cellTemp, int fieldIndex)
+        => _childrenReleasedBySuccessorCopy.Any(child => ReferenceEquals(child.Function, TempNoteScopeKey)
+            && child.Successor == cellTemp
+            && child.Field == fieldIndex);
 }

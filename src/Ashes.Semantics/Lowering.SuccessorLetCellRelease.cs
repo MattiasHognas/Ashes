@@ -19,21 +19,33 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool SuccessorLetCellReleaseEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_SUCCESSORLETCELLRELEASE") is null;
+        => RuleSwitches.SUCCESSORLETCELLRELEASE;
 
-    private sealed record SuccessorLetCell(Expr.Let Let, int Slot, TypeRef Type);
+    private sealed record SuccessorLetCell(Expr.Let Let, int Slot, TypeRef Type, TcoContext Loop);
+
+    // A function copied for a type is lowered from the same tree as its generic body. The cells found
+    // by a `let` or a call of the tree are those of every lowering so far, and their slots are numbers of
+    // the body that bound them: the copy's back edge released a slot once for each body, a double
+    // release where both numbered it alike (GRC_NO_SUCCESSORLETCELLSOFONEBODY).
+    private static IEnumerable<SuccessorLetCell> CellsBoundByLoop(List<SuccessorLetCell> cells, TcoContext? loop)
+        => !RuleSwitches.SUCCESSORLETCELLSOFONEBODY
+            ? cells
+            : cells.Where(cell => ReferenceEquals(cell.Loop, loop));
 
     private readonly Dictionary<TcoContext, List<SuccessorLetCell>> _successorLetCellsByLoop = new(ReferenceEqualityComparer.Instance);
 
     // By the first argument of a tail self call the `let`'s body ends with.
     private readonly Dictionary<Expr, List<SuccessorLetCell>> _successorLetCellsByTailCall = new(ReferenceEqualityComparer.Instance);
 
-    private readonly Dictionary<Expr.Let, SuccessorLetCell> _successorLetCellsByLet = new(ReferenceEqualityComparer.Instance);
+    private readonly Dictionary<Expr.Let, List<SuccessorLetCell>> _successorLetCellsByLet = new(ReferenceEqualityComparer.Instance);
 
     // The loop whose back edge is being emitted, once its body is lowered.
     private TcoContext? _resolvingBackEdgeLoop;
 
     private bool IsSuccessorLetCellType(TypeRef type)
+        => IsSuccessorLetTupleType(type) || IsSuccessorLetNamedType(type);
+
+    private bool IsSuccessorLetNamedType(TypeRef type)
         => Prune(type) is TypeRef.TNamedType named
             && !CanArenaReset(named)
             && !CanCopyOutAdt(named, out _)
@@ -51,15 +63,27 @@ public sealed partial class Lowering
             return;
         }
 
-        SuccessorLetCell cell = new(let, slot, type);
+        SuccessorLetCell cell = new(let, slot, type, loop);
         if (!_successorLetCellsByLoop.TryGetValue(loop, out List<SuccessorLetCell>? cells))
         {
             cells = [];
             _successorLetCellsByLoop[loop] = cells;
         }
 
+        bool renames = RenamesSuccessorLetCell(slot, cells);
         cells.Add(cell);
-        _successorLetCellsByLet[let] = cell;
+        if (renames)
+        {
+            return;
+        }
+
+        if (!_successorLetCellsByLet.TryGetValue(let, out List<SuccessorLetCell>? bound))
+        {
+            bound = [];
+            _successorLetCellsByLet[let] = bound;
+        }
+
+        bound.Add(cell);
         NoteTailSelfCallsOfSuccessorLet(let.Body, cell, loop);
     }
 
@@ -86,6 +110,12 @@ public sealed partial class Lowering
             case Expr.Let inner when !string.Equals(inner.Name, loop.SelfName, StringComparison.Ordinal):
                 NoteTailSelfCallsOfSuccessorLet(inner.Body, cell, loop);
                 break;
+            // A function the round defines (`let recursive inner j a = .. q .. in loop(i + 1)(n)(inner(0)(st))`)
+            // stands between the `let` and the call (GRC_NO_SUCCESSORLETBEHINDLOCALFUNCTION).
+            case Expr.LetRecursive function when !string.Equals(function.Name, loop.SelfName, StringComparison.Ordinal)
+                && RuleSwitches.SUCCESSORLETBEHINDLOCALFUNCTION:
+                NoteTailSelfCallsOfSuccessorLet(function.Body, cell, loop);
+                break;
             case Expr.Call call:
                 List<Expr> arguments = [];
                 if (CollectCallArgs(call, arguments) is Expr.Var root
@@ -106,9 +136,9 @@ public sealed partial class Lowering
         }
     }
 
-    private SuccessorLetCell[] SuccessorLetCellsOfTailCall(List<Expr> arguments)
+    private SuccessorLetCell[] SuccessorLetCellsOfTailCall(TcoContext tco, List<Expr> arguments)
         => arguments.Count > 0 && _successorLetCellsByTailCall.TryGetValue(arguments[0], out List<SuccessorLetCell>? cells)
-            ? [.. cells]
+            ? [.. CellsBoundByLoop(cells, tco)]
             : [];
 
     // The slots a copy that borrows its cells' children does not follow: a successor `let`'s cell
@@ -131,9 +161,9 @@ public sealed partial class Lowering
         List<SuccessorLetCell> cells = [];
         while (armBody is Expr.Let let)
         {
-            if (_successorLetCellsByLet.TryGetValue(let, out SuccessorLetCell? cell))
+            if (_successorLetCellsByLet.TryGetValue(let, out List<SuccessorLetCell>? bound))
             {
-                cells.Add(cell);
+                cells.AddRange(CellsBoundByLoop(bound, _tcoCtx));
             }
 
             armBody = let.Body;
@@ -141,6 +171,12 @@ public sealed partial class Lowering
 
         return cells;
     }
+
+    // An exit answering a number (`let w = (h, t) in if i > 4 then size(w) else loop(i + 1)(w)`)
+    // has read the cell and keeps nothing of it (GRC_NO_SCALAREXITLETRELEASE).
+    private bool HoldsNoPartOfSuccessorLet(TypeRef resultType)
+        => RuleSwitches.SCALAREXITLETRELEASE
+            && CanArenaReset(Prune(resultType));
 
     // A join left as it is still ends the `let`s of an arm that hands it a reference of its own.
     private void ReleaseSuccessorLetCellsBehindOwnedArms(List<JoinArm> arms)
@@ -152,7 +188,7 @@ public sealed partial class Lowering
 
         foreach (JoinArm arm in arms)
         {
-            if (arm.Store is { } store && arm.Body is Expr.Let && IsOwnedJoinArm(arm))
+            if (arm.Store is { } store && arm.Body is Expr.Let && (IsOwnedJoinArm(arm) || HoldsNoPartOfSuccessorLet(arm.Type)))
             {
                 EmitSuccessorLetCellExitReleases(_inst.FindLastIndex(instruction => ReferenceEquals(instruction, store)), arm.Body);
             }
@@ -166,7 +202,12 @@ public sealed partial class Lowering
         int FlagTemp,
         int CellTemp,
         TypeRef Type,
-        List<(int Temp, TypeRef.TTuple Type)> Tuples);
+        List<(int Temp, TypeRef.TTuple Type)> Tuples,
+        List<(int Temp, TypeRef.TList Type, ArenaConsWords Words)> Lists)
+    {
+        // The further cells the released value may be (Lowering.ArenaTupleConstructorElement.cs).
+        public int[] OtherCells { get; init; } = [];
+    }
 
     private readonly List<PendingSuccessorLetCellRelease> _pendingSuccessorLetCellReleases = [];
 
@@ -192,8 +233,8 @@ public sealed partial class Lowering
     private void ReleaseSuccessorLetCellAtScopeEnd(Expr.Let let, int scopeEndStart, bool ownedResult)
     {
         if (!ownedResult
-            || !_successorLetCellsByLet.TryGetValue(let, out SuccessorLetCell? cell)
-            || !IsSuccessorLetCellType(cell.Type))
+            || !_successorLetCellsByLet.TryGetValue(let, out List<SuccessorLetCell>? bound)
+            || CellsBoundByLoop(bound, _tcoCtx).Where(cell => IsSuccessorLetCellType(cell.Type)).ToList() is not { Count: > 0 } cells)
         {
             return;
         }
@@ -201,7 +242,8 @@ public sealed partial class Lowering
         int restore = _inst.FindIndex(scopeEndStart, instruction => instruction is IrInst.RestoreArenaState);
         if (restore >= 0)
         {
-            EmitSuccessorLetCellExitReleasesAt(restore, [cell]);
+            EmitSuccessorLetCellExitReleasesAt(restore, cells);
+            _letCellsReleasedAtScopeEnd.UnionWith(cells);
         }
     }
 
@@ -213,15 +255,15 @@ public sealed partial class Lowering
         }
 
         int from = _inst.Count;
-        foreach (SuccessorLetCell cell in cells)
+        foreach ((SuccessorLetCell cell, TypeRef type) in cells.SelectMany(cell => TuplePartsApart(cell.Type).Select(type => (cell, type))))
         {
             int flagTemp = NewTemp();
             Emit(new IrInst.LoadConstInt(flagTemp, 1));
             int cellTemp = NewTemp();
             Emit(new IrInst.LoadLocal(cellTemp, cell.Slot));
-            PendingSuccessorLetCellRelease pending = new(loop, flagTemp, cellTemp, cell.Type, []);
+            PendingSuccessorLetCellRelease pending = new(loop, flagTemp, cellTemp, type, [], []);
             _emittingSuccessorLetCellRelease = pending;
-            EmitSuccessorLetCellRelease(cellTemp, (TypeRef.TNamedType)Prune(cell.Type), loop, [], flagTemp);
+            EmitSuccessorLetCellRelease(cellTemp, Prune(type), loop, [], flagTemp);
             _emittingSuccessorLetCellRelease = null;
             _pendingSuccessorLetCellReleases.Add(pending);
         }
@@ -264,8 +306,10 @@ public sealed partial class Lowering
             }
 
             _pendingSuccessorLetCellReleases.RemoveAt(index);
-            if (pending.Tuples.TrueForAll(tuple => ArenaTupleStoresOwnedElements(tuple.Temp, tuple.Type))
-                && SuccessorLetCellsOwnTheirChildren(pending.CellTemp, pending.Type, pending.Tco))
+            if (WithParameterFieldRetains(pending.Tco, () =>
+                pending.Tuples.TrueForAll(tuple => ArenaTupleStoresOwnedElements(tuple.Temp, tuple.Type))
+                && pending.Lists.TrueForAll(list => ArenaConsWordsOf(list.Temp, list.Type, [.. pending.Tco.ParamSlots]) == list.Words)
+                && pending.OtherCells.Prepend(pending.CellTemp).All(cell => SuccessorLetCellsOwnTheirChildren(cell, pending.Type, pending.Tco))))
             {
                 continue;
             }
@@ -284,14 +328,22 @@ public sealed partial class Lowering
         => _emittingSuccessorLetCellRelease is not null
             && FindLastInstruction(instruction => instruction is IrInst.RcDup { RuntimeManaged: false } marker && marker.Target == storedTemp) >= 0;
 
+    private void NoteExitReleaseList(int consTemp, TypeRef.TList list, ArenaConsWords words)
+        => _emittingSuccessorLetCellRelease?.Lists.Add((consTemp, list, words));
+
     private void NoteExitReleaseTuple(int tupleTemp, TypeRef.TTuple tuple)
         => _emittingSuccessorLetCellRelease?.Tuples.Add((tupleTemp, tuple));
 
     // Every value reaching the slot's read is a cell this function built, and each stores, for
     // every heap child, a reference of the cell's own: not a retain left without effect, a bare
-    // read of another value's field, or a borrow.
+    // read of another value's field, a value an owned slot or a let holds, or a borrow.
     private bool SuccessorLetCellsOwnTheirChildren(int cellTemp, TypeRef type, TcoContext loop)
     {
+        if (Prune(type) is TypeRef.TTuple tuple)
+        {
+            return SuccessorTuplesOwnTheirElements(cellTemp, tuple, [.. loop.ParamSlots]);
+        }
+
         if (Prune(type) is not TypeRef.TNamedType named
             || !TryCollectSuccessorCells(cellTemp, [.. loop.ParamSlots], out List<int> cells))
         {
@@ -309,10 +361,7 @@ public sealed partial class Lowering
 
             foreach (OrdinaryHeapLayoutChild child in GetOwnedOrdinaryHeapChildren(named, constructor))
             {
-                if (ConstructionFieldSource(cell, child.Index) is not int stored
-                    || IsUnrealizedConstructionRetain(stored)
-                    || IsBareFieldRead(stored)
-                    || IsDefinedBy<IrInst.Borrow>(stored))
+                if (!CellOwnsChild(cell, child, loop))
                 {
                     return false;
                 }
@@ -320,6 +369,66 @@ public sealed partial class Lowering
         }
 
         return true;
+    }
+
+    private bool CellOwnsChild(int cell, OrdinaryHeapLayoutChild child, TcoContext loop)
+        => ConstructionFieldSource(cell, child.Index) is int stored
+            && !IsUnrealizedConstructionRetain(stored)
+            && !IsBareFieldRead(stored)
+            && !IsHeldByOwnedSlot(stored, loop)
+            && (!IsDefinedBy<IrInst.Borrow>(stored) || IsOwnedLetBoundArenaTupleChild(stored, child.Type, [.. loop.ParamSlots]));
+
+    // The cell a back edge is releasing, and the children of its constructors it only borrows.
+    private (int Cell, HashSet<(int Tag, int Index)> Children)? _borrowedCellChildren;
+
+    // The constructors of a chosen cell hold their children apart from each other: `| Ok(js) ->
+    // Ok("r" :: js) | Error(e) -> Error(e)` takes a reference to the list and only reads the text, and
+    // judged as one the text kept the list from being released. At a back edge, where the retains are
+    // settled, each child is judged by itself and a borrowed one is passed by
+    // (GRC_NO_CELLCHILDRENAPART).
+    private bool SomeCellChildIsOwned(int cellTemp, TypeRef type, TcoContext loop, out HashSet<(int Tag, int Index)> borrowed)
+    {
+        borrowed = [];
+        if (!RuleSwitches.CELLCHILDRENAPART
+            || Prune(type) is not TypeRef.TNamedType named
+            || !TryCollectSuccessorCells(cellTemp, [.. loop.ParamSlots], out List<int> cells))
+        {
+            return false;
+        }
+
+        HashSet<(int Tag, int Index)> owned = [];
+        foreach (int cell in cells)
+        {
+            int allocation = FindLastInstruction(instruction => instruction is IrInst.AllocAdt { RuntimeManaged: false } adt && adt.Target == cell);
+            if (allocation < 0
+                || named.Symbol.Constructors.FirstOrDefault(candidate => GetConstructorTag(candidate) == ((IrInst.AllocAdt)_inst[allocation]).Tag) is not { } constructor)
+            {
+                return false;
+            }
+
+            foreach (OrdinaryHeapLayoutChild child in GetOwnedOrdinaryHeapChildren(named, constructor))
+            {
+                _ = (CellOwnsChild(cell, child, loop) ? owned : borrowed).Add((GetConstructorTag(constructor), child.Index));
+            }
+        }
+
+        owned.ExceptWith(borrowed);
+        return owned.Count > 0;
+    }
+
+    // Releases what the cell a back edge leaves behind owns, all of its children or some.
+    private void ReleaseOwnedPartsOfCell(int valueTemp, int cellTemp, TypeRef type, TcoContext loop, List<int> consumed)
+    {
+        if (SuccessorLetCellsOwnTheirChildren(valueTemp, type, loop))
+        {
+            EmitSuccessorLetCellRelease(cellTemp, Prune(type), loop, consumed, flagTemp: null);
+        }
+        else if (SomeCellChildIsOwned(valueTemp, type, loop, out HashSet<(int Tag, int Index)> borrowed))
+        {
+            _borrowedCellChildren = (cellTemp, borrowed);
+            EmitSuccessorLetCellRelease(cellTemp, Prune(type), loop, consumed, flagTemp: null);
+            _borrowedCellChildren = null;
+        }
     }
 
     // At a back edge, once its successors are copied: the cells of the `let`s the call sits in.
@@ -333,12 +442,14 @@ public sealed partial class Lowering
         List<int> consumed = [];
         for (int index = 0; index < info.ArgTemps.Length; index++)
         {
-            if (Prune(info.ArgTypes[index]) is TypeRef.TNamedType)
+            if (Prune(info.ArgTypes[index]) is TypeRef.TNamedType or TypeRef.TTuple
+                && !IsTupleAnsweredByCall(info.ArgTemps[index], info.ArgTypes[index]))
             {
                 consumed.Add(info.ArgTemps[index]);
             }
         }
 
+        _cellRetainsReleasedOnBackEdge = CellRetainsReleasedByOwners(info, IsArenaCellRetainOwner);
         foreach (SuccessorLetCell cell in info.SuccessorLetCells)
         {
             if (!IsSuccessorLetCellType(cell.Type))
@@ -348,14 +459,16 @@ public sealed partial class Lowering
 
             int cellTemp = NewTemp();
             Emit(new IrInst.LoadLocal(cellTemp, cell.Slot));
-            if (SuccessorLetCellsOwnTheirChildren(cellTemp, cell.Type, info.Tco))
+            foreach (TypeRef type in TuplePartsApart(cell.Type))
             {
-                EmitSuccessorLetCellRelease(cellTemp, (TypeRef.TNamedType)Prune(cell.Type), info.Tco, consumed, flagTemp: null);
+                ReleaseOwnedPartsOfCell(cellTemp, cellTemp, type, info.Tco, consumed);
             }
         }
+
+        _cellRetainsReleasedOnBackEdge = [];
     }
 
-    private void EmitSuccessorLetCellRelease(int cellTemp, TypeRef.TNamedType named, TcoContext loop, List<int> consumedTemps, int? flagTemp)
+    private void EmitSuccessorLetCellRelease(int cellTemp, TypeRef type, TcoContext loop, List<int> consumedTemps, int? flagTemp)
     {
         NoteSuccessorCopyLoop(LoopParametersOf(loop));
         string doneLabel = NewLabel("rc_let_cell_release_done");
@@ -366,7 +479,9 @@ public sealed partial class Lowering
 
         int zeroTemp = NewTemp();
         Emit(new IrInst.LoadConstInt(zeroTemp, 0));
-        foreach (int other in consumedTemps.Prepend(zeroTemp))
+        foreach (int other in consumedTemps
+                     .Where(candidate => !RuleSwitches.CONSUMEDWORDALIAS || !ConsumedTempCarriesCellWord(candidate, cellTemp))
+                     .Prepend(zeroTemp))
         {
             int differsTemp = NewTemp();
             Emit(new IrInst.CmpIntNe(differsTemp, cellTemp, other));
@@ -379,6 +494,58 @@ public sealed partial class Lowering
         Emit(new IrInst.JumpIfFalse(countedTemp, arenaLabel));
         Emit(new IrInst.Jump(doneLabel));
         Emit(new IrInst.Label(arenaLabel));
+        if (type is TypeRef.TTuple tuple)
+        {
+            EmitArenaTupleElementsRelease(cellTemp, tuple);
+        }
+        else if (type is TypeRef.TNamedType named)
+        {
+            EmitSuccessorLetNamedCellRelease(cellTemp, named, doneLabel);
+        }
+
+        Emit(new IrInst.Label(doneLabel));
+    }
+
+    // Whether a consumed temp carries the cell's own word: a back-edge argument is handed on as a
+    // borrow of the cell slot's load, so tracing its word back through borrows lands on a load of
+    // that same slot. Such a temp is not another holder of the children — counting it in the
+    // differs guard would compare the cell against itself and release nothing (GRC_NO_CONSUMEDWORDALIAS).
+    private bool ConsumedTempCarriesCellWord(int other, int cellTemp)
+    {
+        int cellSlot = FindLastInstruction(instruction =>
+            instruction is IrInst.LoadLocal { Target: var loadTarget } && loadTarget == cellTemp) is int index
+                ? ((IrInst.LoadLocal)_inst[index]).Slot
+                : -1;
+
+        var visited = new HashSet<int>();
+        var pending = new Stack<int>();
+        pending.Push(other);
+        while (pending.Count > 0)
+        {
+            int temp = pending.Pop();
+            if (!visited.Add(temp))
+            {
+                continue;
+            }
+
+            int definition = FindLastInstruction(instruction =>
+                instruction is IrInst.Borrow { Target: var borrowTarget } && borrowTarget == temp);
+            if (definition >= 0)
+            {
+                pending.Push(((IrInst.Borrow)_inst[definition]).SourceTemp);
+                continue;
+            }
+
+            definition = FindLastInstruction(instruction =>
+                instruction is IrInst.LoadLocal { Target: var loadTarget } && loadTarget == temp);
+            return definition >= 0 && ((IrInst.LoadLocal)_inst[definition]).Slot == cellSlot;
+        }
+
+        return false;
+    }
+
+    private void EmitSuccessorLetNamedCellRelease(int cellTemp, TypeRef.TNamedType named, string doneLabel)
+    {
         if (named.Symbol.Constructors.Count == 1)
         {
             EmitSuccessorLetCellChildrenRelease(cellTemp, named, named.Symbol.Constructors[0]);
@@ -398,17 +565,22 @@ public sealed partial class Lowering
                 Emit(new IrInst.Jump(doneLabel));
             }
         }
-
-        Emit(new IrInst.Label(doneLabel));
     }
 
     private void EmitSuccessorLetCellChildrenRelease(int cellTemp, TypeRef.TNamedType named, ConstructorSymbol constructor)
     {
         foreach (OrdinaryHeapLayoutChild child in GetOwnedOrdinaryHeapChildren(named, constructor))
         {
+            if (IsCellChildReleasedByOwner(cellTemp, child.Index)
+                || (_borrowedCellChildren is { } partial && partial.Cell == cellTemp && partial.Children.Contains((GetConstructorTag(constructor), child.Index))))
+            {
+                continue;
+            }
+
             int childTemp = NewTemp();
             Emit(new IrInst.GetAdtField(childTemp, cellTemp, child.Index, IsTaglessConstructor(constructor)));
-            if (!TryEmitArenaTupleChildRelease(cellTemp, constructor, child.Index, childTemp, child.Type, namedSuccessor: true))
+            if (!TryEmitArenaTupleChildRelease(cellTemp, constructor, child.Index, childTemp, child.Type, namedSuccessor: true)
+                && !TryEmitArenaListChildRelease(cellTemp, constructor, child.Index, childTemp, child.Type, namedSuccessor: true))
             {
                 EmitRuntimeManagedTcoSourceChildRelease(childTemp, child.Type);
             }

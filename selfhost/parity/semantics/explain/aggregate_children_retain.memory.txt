@@ -62,6 +62,10 @@ Function: prefixed
     dup:                  2
     drop:                 8
     uniqueness checks:    2
+  perceus [lambda_4$env_normalize]
+    dup:                  2
+    drop:                 0
+    uniqueness checks:    0
   representation [lambda_4]
     conservative unknown: 2
     region:               5

@@ -106,6 +106,9 @@ Supported on Linux x64, Linux arm64, and Windows x64.
 
 ### `Ashes.IO.File`
 
+A path is a `Str` in UTF-8 on every platform; on Windows it is converted to UTF-16, so a name outside
+ASCII means the same file whatever the system's code page is.
+
 - `readText(path)` returning `Result(Str, Str)` — UTF-8-validated; caps at 1 MiB.
 - `readAllBytes(path)` returning `Result(Str, Bytes)` — read a whole file into a `Bytes` with no UTF-8
   validation. Uncapped on Linux (the buffer is a standalone `mmap`, so it can exceed one managed chunk);
@@ -117,8 +120,9 @@ Supported on Linux x64, Linux arm64, and Windows x64.
   shared read-only across worker threads. The mapping is program-lifetime, so slices/views into it stay
   valid. On Windows this falls back to the capped `readAllBytes` read. Preferred over `readAllBytes` for
   random-access / chunked processing (e.g. `challenges/1brc/brc.ash`).
-- `writeText(path, text)` returning `Result(Str, Unit)`
-- `writeBytes(path, bytes)` returning `Result(Str, Unit)`
+- `writeText(path, text)` returning `Result(Str, Unit)` — a path that names a pipe whose reader has left
+  answers an `Error`; it does not end the program with a signal
+- `writeBytes(path, bytes)` returning `Result(Str, Unit)` — the same for a pipe
 - `exists(path)` returning `Result(Str, Bool)`
 - `open(path)` returning `Result(Str, FileHandle)` — open a file for reading; the handle is a
   resource type, automatically closed when it goes out of scope.
@@ -137,7 +141,9 @@ Supported on Linux x64, Linux arm64, and Windows x64.
   `destination` on the same filesystem. An existing destination file or symlink is replaced; a
   source or destination directory is an error. A missing source, cross-filesystem move, or other
   collision is an error. The source entry itself is moved: if it is a symlink, the link is moved
-  without following its target. Carries `FileWrite`.
+  without following its target. On Windows a destination that is a link to a directory (a symbolic
+  link or a junction) is an error and stays as it is: the system replaces no directory entry
+  atomically. Carries `FileWrite`.
 - `makeExecutable(path)` returning `Result(Str, Unit)` — prepare an existing regular file for direct
   process execution. On Linux its mode becomes `0755` (`rwxr-xr-x`). On Windows the operation
   validates the path and succeeds without changing metadata. A missing path, directory, or symlink
@@ -214,8 +220,12 @@ Synchronous subprocess control with piped stdin/stdout/stderr.
 `Process` is a resource type; when it goes out of scope, Ashes closes its pipes, terminates the child
 if it is still running, and reaps the child or releases its process handle.
 
-- `spawn(exe)(args)` returning `Result(Str, Process)` — launch `exe` with argument list `args`
-- `writeStdin(proc)(text)` returning `Unit` — write bytes to the process's stdin pipe
+- `spawn(exe)(args)` returning `Result(Str, Process)` — launch `exe` with argument list `args`. Each
+  element reaches the program as one argument, blanks and quotes included. Windows passes a program one
+  text, which it splits itself: `spawn` writes it so that a program that splits it by the rules of
+  `CommandLineToArgvW` gets the list.
+- `writeStdin(proc)(text)` returning `Unit` — write bytes to the process's stdin pipe; the
+  bytes are dropped when the process has exited or closed its input
 - `readStdoutLine(proc)` returning `Maybe(Str)` — read one line from stdout (`None` on EOF)
 - `readStderrLine(proc)` returning `Maybe(Str)` — read one line from stderr (`None` on EOF)
 - `waitForExit(proc)` returning `Int` — block until the process exits, return its exit code
@@ -306,8 +316,10 @@ in match Ashes.Task.run(Ashes.Net.Http.Server.serve(8080)(route)) with
 
 ### `Ashes.Net.Tcp`
 
-- `connect(host)(port)` returning `Task(Str, Socket)`
-- `send(socket)(text)` returning `Task(Str, Int)`
+- `connect(host)(port)` returning `Task(Str, Socket)` — a port outside 1 to 65535 is an `Error`, for
+  `Ashes.Net.Tls.connect` and the client of `Ashes.Net.Http` as well
+- `send(socket)(text)` returning `Task(Str, Int)` — a connection the peer has reset answers an
+  `Error`; it does not end the program with a signal
 - `receive(socket)(maxBytes)` returning `Task(Str, Str)`
 - `close(socket)` returning `Task(Str, Unit)`
 
@@ -316,7 +328,8 @@ in match Ashes.Task.run(Ashes.Net.Http.Server.serve(8080)(route)) with
 TCP server support. `listen`/`accept` are the primitives; `serve` is the combinator built on them.
 
 - `listen(port)` returning `Task(Str, Socket)` — bind `INADDR_ANY:port`, `listen`, and return the
-  listening socket (non-blocking).
+  listening socket (non-blocking). Port 0 takes any free port; a port outside 0 to 65535 is an `Error`,
+  which every `serve` built on `listen` ends with.
 - `accept(listener)` returning `Task(Str, Socket)` — accept one connection, returning the client
   socket. Suspends (parks on the listener) until a connection is ready, so it is used inside `async`.
 - `serve(port)(handler)` returning `Task(Str, Unit)` — the server lifecycle. Binds the port, then
@@ -333,7 +346,8 @@ TCP server support. `listen`/`accept` are the primitives; `serve` is the combina
   graceful-shutdown drain bound. On the first `SIGINT`/`SIGTERM` (console-ctrl on Windows) the
   server stops accepting and lets in-flight handlers finish for up to `drainMs` milliseconds
   (default 10000 for `serve`), then returns `Ok(())`; a second signal exits immediately. A
-  multi-reactor parent forwards the signal to its workers and reaps them before returning.
+  multi-reactor parent forwards the signal to its workers and reaps them before returning. A worker's
+  process ends where its `serve` would return: the program behind `serve` runs once, in the parent.
 - `setDrainTimeout(ms)` returning `Unit` — sets the drain bound for this process (the primitive
   under `serveWithDrainTimeout`; call before `serve` so forked workers inherit it).
 
@@ -350,7 +364,8 @@ stays bounded under sustained load). Because the workers are separate processes 
 connections are genuinely independent — there is no shared mutable state, and equally no cross-worker
 aggregation. The worker count defaults to the online-CPU count and honors the `--parallel-workers`
 compile cap. Multi-core on all three targets: Linux (x64/arm64) forks the workers with a
-`SO_REUSEPORT` listener each; Windows relaunches itself with `CreateProcessA` sharing one inherited
+`SO_REUSEPORT` listener each, the first of them bound before anything is forked, so a port that is
+taken is one `Error` in one process; Windows relaunches itself with `CreateProcessW` sharing one inherited
 listener. `send` / `receive` / `close` from `Ashes.Net.Tcp` operate on the accepted client socket.
 Supported on Linux x64, Linux arm64, and
 Windows x64 (the accept path uses `WSAPoll` on Windows, matching the client).
@@ -373,7 +388,8 @@ in match Ashes.Task.run(Ashes.Net.Tcp.Server.serve(8080)(onClient)) with
 ### `Ashes.Net.Tls`
 
 - `connect(host)(port)` returning `Task(Str, TlsSocket)`
-- `send(socket)(text)` returning `Task(Str, Int)`
+- `send(socket)(text)` returning `Task(Str, Int)` — a connection the peer has reset answers an
+  `Error`; it does not end the program with a signal
 - `receive(socket)(maxBytes)` returning `Task(Str, Str)`
 - `close(socket)` returning `Task(Str, Unit)`
 
@@ -845,7 +861,8 @@ Asynchronous tasks: the `Task(E, A)` values consumed with `await` inside `async(
 - `all(tasks)` returning `Task(E, List(A))` — run all tasks, collect results in order
 - `race(tasks)` returning `Task(E, A)` — first task to complete wins
 - `spawn(task)` returning `Unit` — fire-and-forget a task on the scheduler (used by the
-  socket servers to run one handler per connection)
+  socket servers to run one handler per connection); each `spawn` of a task that was not started is a
+  run of its own
 - `scope(task)` returning `Task(E, A)` — optionally introduce a structured lifetime shorter than the
   enclosing async task
 - `fork(task)` returning `Task(E, JoinHandle(E, A))` — register a child in the nearest active scope
@@ -856,6 +873,10 @@ cannot escape its owning async or explicit nested scope, including through detac
 exit cancels and drains every unjoined child before its own result becomes observable; use `join`
 when the child result is required. Prefer this API for ordinary application concurrency, retaining
 `spawn` only for intentionally detached infrastructure.
+
+Cancelling a task that is waiting on a socket (the loser of a `race`, an unjoined child at scope
+exit) closes that socket: a send or receive cut off part-way leaves the stream in no usable state,
+so later operations on it fail.
 
 Supported on Linux x64, Linux arm64, and Windows x64 (run-queue scheduler on all three).
 

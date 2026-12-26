@@ -5,7 +5,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool LoopOwnedSuccessorCallsRuleEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_LOOPOWNEDSUCCESSORCALLS") is null;
+        RuleSwitches.LOOPOWNEDSUCCESSORCALLS;
 
     // The loop body's calls whose result the loop keeps in an owned call-result slot, whatever the
     // callee (`setInt(i)(label(i))(m)`, a call of the closure `setInt(i)(label(i))` returns): such a

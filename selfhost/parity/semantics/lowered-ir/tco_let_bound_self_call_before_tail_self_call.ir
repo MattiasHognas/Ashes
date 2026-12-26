@@ -24,6 +24,16 @@ function __deepcopy_2  [AdtDeepCopier]
   __deepcopy_2_default:
     Return                Source=0   (tco_let_bound_self_call_before_tail_self_call.ash:5:1)
 
+function __rc_stage_release_3  [StructuralOwnerDropper]
+  locals=2 temps=3
+    LoadLocal             Target=0 Slot=1   (tco_let_bound_self_call_before_tail_self_call.ash:9:29)
+    IsReferenceCounted    Target=1 SourceTemp=0
+    JumpIfFalse           CondTemp=1 Target=rc_stage_closure_arena_8   (tco_let_bound_self_call_before_tail_self_call.ash:9:29)
+    RcDrop                SourceTemp=0 TypeName=Function RuntimeManaged=true
+  rc_stage_closure_arena_8:
+    LoadConstInt          Target=2 Value=0   (tco_let_bound_self_call_before_tail_self_call.ash:9:29)
+    Return                Source=2   (tco_let_bound_self_call_before_tail_self_call.ash:9:29)
+
 function lambda_1  [ClosureHelper from go]
   locals=30 temps=51
     LoadEnv               Target=0 Index=0   (tco_let_bound_self_call_before_tail_self_call.ash:5:1)
@@ -38,30 +48,30 @@ function lambda_1  [ClosureHelper from go]
     SaveArenaState        CursorLocalSlot=10 EndLocalSlot=11
     LoadConstInt          Target=3 Value=0   (tco_let_bound_self_call_before_tail_self_call.ash:6:5)
     CmpIntNe              Target=4 Left=2 Right=3   (tco_let_bound_self_call_before_tail_self_call.ash:6:5)
-    JumpIfFalse           CondTemp=4 Target=match_arm_cleanup_3   (tco_let_bound_self_call_before_tail_self_call.ash:6:5)
+    JumpIfFalse           CondTemp=4 Target=match_arm_cleanup_5   (tco_let_bound_self_call_before_tail_self_call.ash:6:5)
     GetAdtTag             Target=5 Ptr=2   (tco_let_bound_self_call_before_tail_self_call.ash:6:5)
     LoadConstInt          Target=7 Value=0   (tco_let_bound_self_call_before_tail_self_call.ash:6:5)
     CmpIntEq              Target=6 Left=5 Right=7   (tco_let_bound_self_call_before_tail_self_call.ash:6:5)
-    JumpIfFalse           CondTemp=6 Target=match_arm_cleanup_3   (tco_let_bound_self_call_before_tail_self_call.ash:6:5)
+    JumpIfFalse           CondTemp=6 Target=match_arm_cleanup_5   (tco_let_bound_self_call_before_tail_self_call.ash:6:5)
     DropReuse             Target=8 SourceTemp=2 FieldCount=0
     LoadLocal             Target=9 Slot=2   (tco_let_bound_self_call_before_tail_self_call.ash:7:19)
     StoreLocal            Slot=9 Source=9   (tco_let_bound_self_call_before_tail_self_call.ash:6:5)
     RestoreArenaState     CursorLocalSlot=10 EndLocalSlot=11 PreRestoreEndSlot=12
     ReclaimArenaChunks    SavedEndSlot=11 PreRestoreEndSlot=12
-    Jump                  Target=match_end_0   (tco_let_bound_self_call_before_tail_self_call.ash:6:5)
-  match_arm_cleanup_3:
+    Jump                  Target=match_end_2   (tco_let_bound_self_call_before_tail_self_call.ash:6:5)
+  match_arm_cleanup_5:
     RestoreArenaState     CursorLocalSlot=10 EndLocalSlot=11 PreRestoreEndSlot=13
     ReclaimArenaChunks    SavedEndSlot=11 PreRestoreEndSlot=13
-    Jump                  Target=match_next_2   (tco_let_bound_self_call_before_tail_self_call.ash:6:5)
-  match_next_2:
+    Jump                  Target=match_next_4   (tco_let_bound_self_call_before_tail_self_call.ash:6:5)
+  match_next_4:
     SaveArenaState        CursorLocalSlot=14 EndLocalSlot=15
     LoadConstInt          Target=10 Value=0   (tco_let_bound_self_call_before_tail_self_call.ash:6:5)
     CmpIntNe              Target=11 Left=2 Right=10   (tco_let_bound_self_call_before_tail_self_call.ash:6:5)
-    JumpIfFalse           CondTemp=11 Target=match_arm_cleanup_4   (tco_let_bound_self_call_before_tail_self_call.ash:6:5)
+    JumpIfFalse           CondTemp=11 Target=match_arm_cleanup_6   (tco_let_bound_self_call_before_tail_self_call.ash:6:5)
     GetAdtTag             Target=12 Ptr=2   (tco_let_bound_self_call_before_tail_self_call.ash:6:5)
     LoadConstInt          Target=14 Value=1   (tco_let_bound_self_call_before_tail_self_call.ash:6:5)
     CmpIntEq              Target=13 Left=12 Right=14   (tco_let_bound_self_call_before_tail_self_call.ash:6:5)
-    JumpIfFalse           CondTemp=13 Target=match_arm_cleanup_4   (tco_let_bound_self_call_before_tail_self_call.ash:6:5)
+    JumpIfFalse           CondTemp=13 Target=match_arm_cleanup_6   (tco_let_bound_self_call_before_tail_self_call.ash:6:5)
     GetAdtField           Target=15 Ptr=2 FieldIndex=0   (tco_let_bound_self_call_before_tail_self_call.ash:6:5)
     StoreLocal            Slot=16 Source=15   (tco_let_bound_self_call_before_tail_self_call.ash:6:5)
     GetAdtField           Target=16 Ptr=2 FieldIndex=1   (tco_let_bound_self_call_before_tail_self_call.ash:6:5)
@@ -87,10 +97,10 @@ function lambda_1  [ClosureHelper from go]
     LoadConstInt          Target=32 Value=1   (tco_let_bound_self_call_before_tail_self_call.ash:9:29)
     LoadConstInt          Target=33 Value=0   (tco_let_bound_self_call_before_tail_self_call.ash:9:29)
     StoreLocal            Slot=23 Source=28   (tco_let_bound_self_call_before_tail_self_call.ash:9:29)
-    JumpIfFalse           CondTemp=33 Target=rc_call_argument_not_retained_5   (tco_let_bound_self_call_before_tail_self_call.ash:9:29)
+    JumpIfFalse           CondTemp=33 Target=rc_call_argument_not_retained_7   (tco_let_bound_self_call_before_tail_self_call.ash:9:29)
     RcDup                 Target=34 SourceTemp=28 RuntimeManaged=true
     StoreLocal            Slot=23 Source=34   (tco_let_bound_self_call_before_tail_self_call.ash:9:29)
-  rc_call_argument_not_retained_5:
+  rc_call_argument_not_retained_7:
     LoadLocal             Target=35 Slot=23   (tco_let_bound_self_call_before_tail_self_call.ash:9:29)
     LoadConstInt          Target=37 Value=2   (tco_let_bound_self_call_before_tail_self_call.ash:9:29)
     OrInt                 Target=38 Left=33 Right=37   (tco_let_bound_self_call_before_tail_self_call.ash:9:29)
@@ -98,6 +108,7 @@ function lambda_1  [ClosureHelper from go]
     RcDrop                SourceTemp=15 TypeName=T OwnerSlot=16
     RestoreArenaState     CursorLocalSlot=21 EndLocalSlot=22 PreRestoreEndSlot=24
     ReclaimArenaChunks    SavedEndSlot=22 PreRestoreEndSlot=24
+    RcDrop                SourceTemp=26 TypeName=Function RuntimeManaged=true StructuralDropperLabel=__rc_stage_release_3
     StoreLocal            Slot=25 Source=36   (tco_let_bound_self_call_before_tail_self_call.ash:9:13)
     LoadLocal             Target=39 Slot=25   (tco_let_bound_self_call_before_tail_self_call.ash:10:19)
     LoadLocal             Target=40 Slot=17   (tco_let_bound_self_call_before_tail_self_call.ash:10:31)
@@ -117,19 +128,19 @@ function lambda_1  [ClosureHelper from go]
     StoreLocal            Slot=9 Source=46   (tco_let_bound_self_call_before_tail_self_call.ash:6:5)
     RestoreArenaState     CursorLocalSlot=14 EndLocalSlot=15 PreRestoreEndSlot=27
     ReclaimArenaChunks    SavedEndSlot=15 PreRestoreEndSlot=27
-    Jump                  Target=match_end_0   (tco_let_bound_self_call_before_tail_self_call.ash:6:5)
-  match_arm_cleanup_4:
+    Jump                  Target=match_end_2   (tco_let_bound_self_call_before_tail_self_call.ash:6:5)
+  match_arm_cleanup_6:
     RestoreArenaState     CursorLocalSlot=14 EndLocalSlot=15 PreRestoreEndSlot=28
     ReclaimArenaChunks    SavedEndSlot=15 PreRestoreEndSlot=28
-    Jump                  Target=match_none_1   (tco_let_bound_self_call_before_tail_self_call.ash:6:5)
-  match_none_1:
+    Jump                  Target=match_none_3   (tco_let_bound_self_call_before_tail_self_call.ash:6:5)
+  match_none_3:
     LoadConstInt          Target=49 Value=0   (tco_let_bound_self_call_before_tail_self_call.ash:6:5)
     StoreLocal            Slot=9 Source=49   (tco_let_bound_self_call_before_tail_self_call.ash:6:5)
-  match_end_0:
+  match_end_2:
     LoadLocal             Target=50 Slot=9   (tco_let_bound_self_call_before_tail_self_call.ash:6:5)
     Return                Source=50   (tco_let_bound_self_call_before_tail_self_call.ash:5:1)
 
-function __rc_cdrop_3  [RuntimeManagedClosureDropper]
+function __rc_cdrop_4  [RuntimeManagedClosureDropper]
   locals=2 temps=3
     LoadLocal             Target=0 Slot=1   (tco_let_bound_self_call_before_tail_self_call.ash:5:1)
     LoadMemOffset         Target=1 BasePtr=0 OffsetBytes=8   (tco_let_bound_self_call_before_tail_self_call.ash:5:1)
@@ -143,64 +154,122 @@ function lambda_1$env_normalize  [ClosureEnvironmentNormalizer from go]
     LoadLocal             Target=1 Slot=1   (tco_let_bound_self_call_before_tail_self_call.ash:5:1)
     LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=8   (tco_let_bound_self_call_before_tail_self_call.ash:5:1)
     IsReferenceCounted    Target=3 SourceTemp=2
-    JumpIfFalse           CondTemp=3 Target=rc_representation_copy_6   (tco_let_bound_self_call_before_tail_self_call.ash:5:1)
+    JumpIfFalse           CondTemp=3 Target=rc_representation_copy_9   (tco_let_bound_self_call_before_tail_self_call.ash:5:1)
     RcDup                 Target=4 SourceTemp=2 RuntimeManaged=true
     StoreLocal            Slot=2 Source=4   (tco_let_bound_self_call_before_tail_self_call.ash:5:1)
-    Jump                  Target=rc_representation_done_7   (tco_let_bound_self_call_before_tail_self_call.ash:5:1)
-  rc_representation_copy_6:
+    Jump                  Target=rc_representation_done_10   (tco_let_bound_self_call_before_tail_self_call.ash:5:1)
+  rc_representation_copy_9:
     CopyOutClosure        DestTemp=5 SrcTemp=2 RuntimeManaged=true Purpose=RcNormalization   (tco_let_bound_self_call_before_tail_self_call.ash:5:1)
     StoreLocal            Slot=2 Source=5   (tco_let_bound_self_call_before_tail_self_call.ash:5:1)
-  rc_representation_done_7:
+  rc_representation_done_10:
     LoadLocal             Target=6 Slot=2   (tco_let_bound_self_call_before_tail_self_call.ash:5:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=6   (tco_let_bound_self_call_before_tail_self_call.ash:5:1)
     LoadMemOffset         Target=7 BasePtr=0 OffsetBytes=0   (tco_let_bound_self_call_before_tail_self_call.ash:5:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=7   (tco_let_bound_self_call_before_tail_self_call.ash:5:1)
-    LoadFuncAddr          Target=8 FuncLabel=__rc_cdrop_3   (tco_let_bound_self_call_before_tail_self_call.ash:5:1)
+    LoadFuncAddr          Target=8 FuncLabel=__rc_cdrop_4   (tco_let_bound_self_call_before_tail_self_call.ash:5:1)
     Return                Source=8   (tco_let_bound_self_call_before_tail_self_call.ash:5:1)
 
 function lambda_0  [SourceFunction from go]
-  locals=2 temps=5
-    Alloc                 Target=0 SizeBytes=16   (tco_let_bound_self_call_before_tail_self_call.ash:5:1)
+  locals=4 temps=29
+    Alloc                 Target=0 SizeBytes=16 RuntimeManaged=true   (tco_let_bound_self_call_before_tail_self_call.ash:5:1)
     LoadLocal             Target=1 Slot=1   (tco_let_bound_self_call_before_tail_self_call.ash:5:1)
     StoreMemOffset        BasePtr=0 OffsetBytes=0 Source=1   (tco_let_bound_self_call_before_tail_self_call.ash:5:1)
     LoadLocal             Target=3 Slot=0   (tco_let_bound_self_call_before_tail_self_call.ash:5:1)
-    MakeClosure           Target=2 FuncLabel=lambda_0 EnvPtrTemp=3 EnvSizeBytes=0   (tco_let_bound_self_call_before_tail_self_call.ash:5:1)
-    StoreMemOffset        BasePtr=0 OffsetBytes=8 Source=2   (tco_let_bound_self_call_before_tail_self_call.ash:5:1)
-    MakeClosure           Target=4 FuncLabel=lambda_1 EnvPtrTemp=0 EnvSizeBytes=16   (tco_let_bound_self_call_before_tail_self_call.ash:5:1)
-    Return                Source=4   (tco_let_bound_self_call_before_tail_self_call.ash:5:1)
+    MakeClosure           Target=2 FuncLabel=lambda_0 EnvPtrTemp=3 EnvSizeBytes=0 ReturnsRuntimeManaged=true   (tco_let_bound_self_call_before_tail_self_call.ash:5:1)
+    IsReferenceCounted    Target=4 SourceTemp=2
+    JumpIfFalse           CondTemp=4 Target=rc_representation_copy_0   (tco_let_bound_self_call_before_tail_self_call.ash:5:1)
+    RcDup                 Target=5 SourceTemp=2 RuntimeManaged=true
+    StoreLocal            Slot=2 Source=5   (tco_let_bound_self_call_before_tail_self_call.ash:5:1)
+    Jump                  Target=rc_representation_done_1   (tco_let_bound_self_call_before_tail_self_call.ash:5:1)
+  rc_representation_copy_0:
+    CopyOutClosure        DestTemp=6 SrcTemp=2 RuntimeManaged=true Purpose=RcNormalization   (tco_let_bound_self_call_before_tail_self_call.ash:5:1)
+    StoreLocal            Slot=2 Source=6   (tco_let_bound_self_call_before_tail_self_call.ash:5:1)
+  rc_representation_done_1:
+    LoadLocal             Target=7 Slot=2   (tco_let_bound_self_call_before_tail_self_call.ash:5:1)
+    StoreMemOffset        BasePtr=0 OffsetBytes=8 Source=7   (tco_let_bound_self_call_before_tail_self_call.ash:5:1)
+    MakeClosure           Target=8 FuncLabel=lambda_1 EnvPtrTemp=0 EnvSizeBytes=16 RuntimeManaged=true   (tco_let_bound_self_call_before_tail_self_call.ash:5:1)
+    LoadFuncAddr          Target=9 FuncLabel=__rc_cdrop_4   (tco_let_bound_self_call_before_tail_self_call.ash:5:1)
+    StoreMemOffset        BasePtr=8 OffsetBytes=24 Source=9   (tco_let_bound_self_call_before_tail_self_call.ash:5:1)
+    StoreLocal            Slot=3 Source=8   (tco_let_bound_self_call_before_tail_self_call.ash:5:1)
+    LoadArgumentOwnership Target=10   (tco_let_bound_self_call_before_tail_self_call.ash:5:1)
+    LoadConstInt          Target=11 Value=2   (tco_let_bound_self_call_before_tail_self_call.ash:5:1)
+    ShrInt                Target=12 Left=10 Right=11   (tco_let_bound_self_call_before_tail_self_call.ash:5:1)
+    LoadConstInt          Target=13 Value=1   (tco_let_bound_self_call_before_tail_self_call.ash:5:1)
+    AndInt                Target=14 Left=12 Right=13   (tco_let_bound_self_call_before_tail_self_call.ash:5:1)
+    JumpIfFalse           CondTemp=14 Target=fresh_closure_result_not_requested_11   (tco_let_bound_self_call_before_tail_self_call.ash:5:1)
+    CopyOutClosure        DestTemp=15 SrcTemp=8 RuntimeManaged=true Purpose=RcNormalization   (tco_let_bound_self_call_before_tail_self_call.ash:5:1)
+    LoadMemOffset         Target=16 BasePtr=15 OffsetBytes=24   (tco_let_bound_self_call_before_tail_self_call.ash:5:1)
+    LoadConstInt          Target=17 Value=0   (tco_let_bound_self_call_before_tail_self_call.ash:5:1)
+    CmpIntEq              Target=18 Left=16 Right=17   (tco_let_bound_self_call_before_tail_self_call.ash:5:1)
+    JumpIfFalse           CondTemp=18 Target=closure_copy_owns_captures_12   (tco_let_bound_self_call_before_tail_self_call.ash:5:1)
+    LoadMemOffset         Target=19 BasePtr=15 OffsetBytes=16   (tco_let_bound_self_call_before_tail_self_call.ash:5:1)
+    LoadConstInt          Target=20 Value=288230376151711743   (tco_let_bound_self_call_before_tail_self_call.ash:5:1)
+    AndInt                Target=21 Left=19 Right=20   (tco_let_bound_self_call_before_tail_self_call.ash:5:1)
+    CmpIntEq              Target=22 Left=21 Right=17   (tco_let_bound_self_call_before_tail_self_call.ash:5:1)
+    JumpIfFalse           CondTemp=22 Target=closure_copy_shares_captures_13   (tco_let_bound_self_call_before_tail_self_call.ash:5:1)
+    Jump                  Target=closure_copy_owns_captures_12   (tco_let_bound_self_call_before_tail_self_call.ash:5:1)
+  closure_copy_shares_captures_13:
+    RcDrop                SourceTemp=15 TypeName=Function RuntimeManaged=true
+    Jump                  Target=fresh_closure_result_not_requested_11   (tco_let_bound_self_call_before_tail_self_call.ash:5:1)
+  closure_copy_owns_captures_12:
+    RcDrop                SourceTemp=8 TypeName=Function RuntimeManaged=true
+    StoreLocal            Slot=3 Source=15   (tco_let_bound_self_call_before_tail_self_call.ash:5:1)
+    LoadArgumentOwnership Target=23   (tco_let_bound_self_call_before_tail_self_call.ash:5:1)
+    LoadConstInt          Target=24 Value=72057594037927928   (tco_let_bound_self_call_before_tail_self_call.ash:5:1)
+    AndInt                Target=25 Left=23 Right=24   (tco_let_bound_self_call_before_tail_self_call.ash:5:1)
+    LoadConstInt          Target=26 Value=4611686018427387904   (tco_let_bound_self_call_before_tail_self_call.ash:5:1)
+    StoreMemOffset        BasePtr=25 OffsetBytes=0 Source=26   (tco_let_bound_self_call_before_tail_self_call.ash:5:1)
+  fresh_closure_result_not_requested_11:
+    LoadLocal             Target=27 Slot=3   (tco_let_bound_self_call_before_tail_self_call.ash:5:1)
+    LoadConstInt          Target=28 Value=0   (tco_let_bound_self_call_before_tail_self_call.ash:5:1)
+    Return                Source=27   (tco_let_bound_self_call_before_tail_self_call.ash:5:1)
 
 function _start_main  [ProgramEntry]
-  locals=4 temps=17
+  locals=12 temps=21
     LoadConstInt          Target=0 Value=0   (tco_let_bound_self_call_before_tail_self_call.ash:5:1)
-    MakeClosure           Target=1 FuncLabel=lambda_0 EnvPtrTemp=0 EnvSizeBytes=0   (tco_let_bound_self_call_before_tail_self_call.ash:5:1)
+    MakeClosure           Target=1 FuncLabel=lambda_0 EnvPtrTemp=0 EnvSizeBytes=0 ReturnsRuntimeManaged=true   (tco_let_bound_self_call_before_tail_self_call.ash:5:1)
     StoreLocal            Slot=0 Source=1   (tco_let_bound_self_call_before_tail_self_call.ash:5:1)
     SaveArenaState        CursorLocalSlot=1 EndLocalSlot=2
+    SaveArenaState        CursorLocalSlot=3 EndLocalSlot=4
     LoadLocal             Target=2 Slot=0   (tco_let_bound_self_call_before_tail_self_call.ash:15:4)
     LoadConstInt          Target=3 Value=0   (tco_let_bound_self_call_before_tail_self_call.ash:15:7)
     CallClosure           Target=4 ClosureTemp=2 ArgTemp=3   (tco_let_bound_self_call_before_tail_self_call.ash:12:1)
-    AllocAdt              Target=5 Tag=0 FieldCount=0   (tco_let_bound_self_call_before_tail_self_call.ash:14:14)
-    LoadConstInt          Target=6 Value=1   (tco_let_bound_self_call_before_tail_self_call.ash:14:20)
-    AllocAdt              Target=7 Tag=0 FieldCount=0   (tco_let_bound_self_call_before_tail_self_call.ash:14:23)
-    AllocAdt              Target=8 Tag=1 FieldCount=3   (tco_let_bound_self_call_before_tail_self_call.ash:14:9)
-    SetAdtField           Ptr=8 FieldIndex=0 Source=5   (tco_let_bound_self_call_before_tail_self_call.ash:14:9)
-    SetAdtField           Ptr=8 FieldIndex=1 Source=6   (tco_let_bound_self_call_before_tail_self_call.ash:14:9)
-    SetAdtField           Ptr=8 FieldIndex=2 Source=7   (tco_let_bound_self_call_before_tail_self_call.ash:14:9)
-    LoadConstInt          Target=9 Value=2   (tco_let_bound_self_call_before_tail_self_call.ash:14:30)
-    AllocAdt              Target=10 Tag=0 FieldCount=0   (tco_let_bound_self_call_before_tail_self_call.ash:13:9)
-    LoadConstInt          Target=11 Value=3   (tco_let_bound_self_call_before_tail_self_call.ash:13:15)
-    AllocAdt              Target=12 Tag=0 FieldCount=0   (tco_let_bound_self_call_before_tail_self_call.ash:12:1)
-    AllocAdt              Target=13 Tag=1 FieldCount=3   (tco_let_bound_self_call_before_tail_self_call.ash:12:1)
-    SetAdtField           Ptr=13 FieldIndex=0 Source=10   (tco_let_bound_self_call_before_tail_self_call.ash:12:1)
-    SetAdtField           Ptr=13 FieldIndex=1 Source=11   (tco_let_bound_self_call_before_tail_self_call.ash:12:1)
-    SetAdtField           Ptr=13 FieldIndex=2 Source=12   (tco_let_bound_self_call_before_tail_self_call.ash:12:1)
-    AllocAdt              Target=14 Tag=1 FieldCount=3   (tco_let_bound_self_call_before_tail_self_call.ash:12:1)
-    SetAdtField           Ptr=14 FieldIndex=0 Source=8   (tco_let_bound_self_call_before_tail_self_call.ash:12:1)
-    SetAdtField           Ptr=14 FieldIndex=1 Source=9   (tco_let_bound_self_call_before_tail_self_call.ash:12:1)
-    SetAdtField           Ptr=14 FieldIndex=2 Source=13   (tco_let_bound_self_call_before_tail_self_call.ash:12:1)
-    CallClosure           Target=15 ClosureTemp=4 ArgTemp=14   (tco_let_bound_self_call_before_tail_self_call.ash:12:1)
-    RestoreArenaState     CursorLocalSlot=1 EndLocalSlot=2 PreRestoreEndSlot=3
-    ReclaimArenaChunks    SavedEndSlot=2 PreRestoreEndSlot=3
-    PrintInt              Source=15   (tco_let_bound_self_call_before_tail_self_call.ash:12:1)
-    AllocAdt              Target=16 Tag=0 FieldCount=0   (tco_let_bound_self_call_before_tail_self_call.ash:12:1)
-    Return                Source=16
+    RestoreArenaState     CursorLocalSlot=3 EndLocalSlot=4 PreRestoreEndSlot=5
+    ReclaimArenaChunks    SavedEndSlot=4 PreRestoreEndSlot=5
+    StoreLocal            Slot=6 Source=4   (tco_let_bound_self_call_before_tail_self_call.ash:12:1)
+    SaveArenaState        CursorLocalSlot=7 EndLocalSlot=8
+    LoadLocal             Target=5 Slot=6   (tco_let_bound_self_call_before_tail_self_call.ash:12:1)
+    Borrow                Target=6 SourceTemp=5
+    AllocAdt              Target=7 Tag=0 FieldCount=0   (tco_let_bound_self_call_before_tail_self_call.ash:14:14)
+    LoadConstInt          Target=8 Value=1   (tco_let_bound_self_call_before_tail_self_call.ash:14:20)
+    AllocAdt              Target=9 Tag=0 FieldCount=0   (tco_let_bound_self_call_before_tail_self_call.ash:14:23)
+    AllocAdt              Target=10 Tag=1 FieldCount=3   (tco_let_bound_self_call_before_tail_self_call.ash:14:9)
+    SetAdtField           Ptr=10 FieldIndex=0 Source=7   (tco_let_bound_self_call_before_tail_self_call.ash:14:9)
+    SetAdtField           Ptr=10 FieldIndex=1 Source=8   (tco_let_bound_self_call_before_tail_self_call.ash:14:9)
+    SetAdtField           Ptr=10 FieldIndex=2 Source=9   (tco_let_bound_self_call_before_tail_self_call.ash:14:9)
+    LoadConstInt          Target=11 Value=2   (tco_let_bound_self_call_before_tail_self_call.ash:14:30)
+    AllocAdt              Target=12 Tag=0 FieldCount=0   (tco_let_bound_self_call_before_tail_self_call.ash:13:9)
+    LoadConstInt          Target=13 Value=3   (tco_let_bound_self_call_before_tail_self_call.ash:13:15)
+    AllocAdt              Target=14 Tag=0 FieldCount=0   (tco_let_bound_self_call_before_tail_self_call.ash:12:1)
+    AllocAdt              Target=15 Tag=1 FieldCount=3   (tco_let_bound_self_call_before_tail_self_call.ash:12:1)
+    SetAdtField           Ptr=15 FieldIndex=0 Source=12   (tco_let_bound_self_call_before_tail_self_call.ash:12:1)
+    SetAdtField           Ptr=15 FieldIndex=1 Source=13   (tco_let_bound_self_call_before_tail_self_call.ash:12:1)
+    SetAdtField           Ptr=15 FieldIndex=2 Source=14   (tco_let_bound_self_call_before_tail_self_call.ash:12:1)
+    AllocAdt              Target=16 Tag=1 FieldCount=3   (tco_let_bound_self_call_before_tail_self_call.ash:12:1)
+    SetAdtField           Ptr=16 FieldIndex=0 Source=10   (tco_let_bound_self_call_before_tail_self_call.ash:12:1)
+    SetAdtField           Ptr=16 FieldIndex=1 Source=11   (tco_let_bound_self_call_before_tail_self_call.ash:12:1)
+    SetAdtField           Ptr=16 FieldIndex=2 Source=15   (tco_let_bound_self_call_before_tail_self_call.ash:12:1)
+    CallClosure           Target=17 ClosureTemp=6 ArgTemp=16   (tco_let_bound_self_call_before_tail_self_call.ash:12:1)
+    RestoreArenaState     CursorLocalSlot=7 EndLocalSlot=8 PreRestoreEndSlot=9
+    ReclaimArenaChunks    SavedEndSlot=8 PreRestoreEndSlot=9
+    StoreLocal            Slot=10 Source=17   (tco_let_bound_self_call_before_tail_self_call.ash:12:1)
+    LoadLocal             Target=18 Slot=6   (tco_let_bound_self_call_before_tail_self_call.ash:12:1)
+    CleanupResource       SourceTemp=18 TypeName=Function
+    RcDrop                SourceTemp=4 TypeName=Function OwnerSlot=6 RuntimeManaged=true
+    RestoreArenaState     CursorLocalSlot=1 EndLocalSlot=2 PreRestoreEndSlot=11
+    ReclaimArenaChunks    SavedEndSlot=2 PreRestoreEndSlot=11
+    LoadLocal             Target=19 Slot=10   (tco_let_bound_self_call_before_tail_self_call.ash:12:1)
+    PrintInt              Source=19   (tco_let_bound_self_call_before_tail_self_call.ash:12:1)
+    AllocAdt              Target=20 Tag=0 FieldCount=0   (tco_let_bound_self_call_before_tail_self_call.ash:12:1)
+    Return                Source=20
 

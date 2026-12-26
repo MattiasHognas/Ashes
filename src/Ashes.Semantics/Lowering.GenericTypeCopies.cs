@@ -19,10 +19,10 @@ public sealed partial class Lowering
     // Copies of functions that return a closure (a curried worker such as Map.setStr's), judged by
     // the closure's final result (GRC_NO_RETURNEDCLOSURETYPECOPIES).
     private static bool ReturnedClosureTypeCopiesEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_RETURNEDCLOSURETYPECOPIES") is null;
+        => RuleSwitches.RETURNEDCLOSURETYPECOPIES;
 
     private static bool GenericTypeCopiesEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_GENERICTYPECOPIES") is null;
+        => RuleSwitches.GENERICTYPECOPIES;
 
     // The final capture list and adoption record count of every lowered lambda, by label.
     private readonly Dictionary<string, (IReadOnlyList<string> Captures, int Records)> _closureLayoutsByLabel =
@@ -36,7 +36,10 @@ public sealed partial class Lowering
     private readonly HashSet<string> _forcedCaptureLabels = new(StringComparer.Ordinal);
 
     private void RecordClosureLayout(string label, IReadOnlyList<string> captures, int recordCount)
-        => _closureLayoutsByLabel[label] = (captures, recordCount);
+    {
+        _closureLayoutsByLabel[label] = (captures, recordCount);
+        NoteStaticClosureLabel(label, captures, recordCount);
+    }
 
     private bool KeepsForcedCaptures(string label) => _forcedCaptureLabels.Contains(label);
 
@@ -72,7 +75,8 @@ public sealed partial class Lowering
             || _dictFunctions.ContainsKey(name)
             || ArrowNeedsCapability(scheme.Body)
             || (_elementSpecializationCandidates.TryGetValue(name, out ElementSpecializationCandidate? existing)
-                && ReferenceEquals(existing.Binder, binder))
+                && ReferenceEquals(existing.Binder, binder)
+                && !LeavesResultTypeOpen(scheme.Body, CountLambdaChain(lambda)))
             || !_functionNameByLabel.TryGetValue(_lastLoweredLambdaLabel, out string? labelledName)
             || !string.Equals(labelledName, name, StringComparison.Ordinal)
             || !_closureLayoutsByLabel.TryGetValue(_lastLoweredLambdaLabel, out var layout)
@@ -82,7 +86,9 @@ public sealed partial class Lowering
         }
 
         int chainArity = CountLambdaChain(lambda);
-        bool partialOnly = !HasUnresolvedResultLayout(scheme.Body, chainArity)
+        bool resultTyped = LeavesResultTypeOpen(scheme.Body, chainArity);
+        bool partialOnly = !resultTyped
+            && !HasUnresolvedResultLayout(scheme.Body, chainArity)
             && !BindsUnresolvedLayoutLet(unresolvedLetsBefore)
             && !KeepsOwnedSlotsBehindSettledAbstractResult(scheme.Body, chainArity, abstractResultKeptSlotsBefore)
             && !PassesAbstractCallResultArgument(scheme.Body, chainArity, abstractCallResultArgumentsBefore);
@@ -101,6 +107,7 @@ public sealed partial class Lowering
             chainArity)
         {
             TypeCopy = true,
+            ResultTyped = resultTyped,
             Captures = layout.Captures,
             DefinitionScopes = layout.Captures.Count == 0 ? null : _scopes.ToArray(),
             DefinitionKnownLabels = _knownFunctionLabelsBySlot,
@@ -147,7 +154,7 @@ public sealed partial class Lowering
     // type variables while a returned stage captures a parameter of quantified type
     // (GRC_NO_CAPTUREDVARIABLETYPECOPIES).
     private static bool CapturedVariableTypeCopiesEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_CAPTUREDVARIABLETYPECOPIES") is null;
+        => RuleSwitches.CAPTUREDVARIABLETYPECOPIES;
 
     // Whether a call applying this many arguments routes to the candidate: a saturating call for a
     // full copy, a partial application whose applied parameters hold a type variable for a
@@ -225,7 +232,12 @@ public sealed partial class Lowering
     // same bindings and its environment layout is the generic closure's.
     private void EnterTypeCopyScope(ElementSpecializationCandidate candidate, string label, string cacheKey)
     {
-        if ((candidate.TypeCopy || ScopesAccumulatorCopyPins(candidate)) && TypeCopyPinScopeEnabled)
+        if (candidate.ResultTyped && TypeCopyPinScopeEnabled)
+        {
+            _pinScopesOutsideOpenResultCopies.Push(_typeCopyPinScope);
+            _typeCopyPinScope = "|" + cacheKey;
+        }
+        else if ((candidate.TypeCopy || ScopesAccumulatorCopyPins(candidate)) && TypeCopyPinScopeEnabled)
         {
             _typeCopyPinScope += "|" + cacheKey;
         }
@@ -249,6 +261,12 @@ public sealed partial class Lowering
     private void LeaveTypeCopyPinScope(string cacheKey)
     {
         string suffix = "|" + cacheKey;
+        if (cacheKey.StartsWith(OpenResultCopyMark, StringComparison.Ordinal) && _pinScopesOutsideOpenResultCopies.TryPop(out string? outer))
+        {
+            _typeCopyPinScope = outer;
+            return;
+        }
+
         if (_typeCopyPinScope.EndsWith(suffix, StringComparison.Ordinal))
         {
             _typeCopyPinScope = _typeCopyPinScope[..^suffix.Length];
@@ -323,7 +341,7 @@ public sealed partial class Lowering
 
         TypeRef instantiated = InstantiateScheme(scheme).Body;
         TypeRef stage = instantiated;
-        foreach (TypeRef parameterType in parameterTypes)
+        foreach (TypeRef parameterType in parameterTypes.Take(candidate.ChainArity))
         {
             if (Prune(stage) is not TypeRef.TFun function)
             {
@@ -332,6 +350,11 @@ public sealed partial class Lowering
 
             Unify(function.Arg, parameterType);
             stage = function.Ret;
+        }
+
+        if (candidate.ResultTyped)
+        {
+            Unify(stage, parameterTypes[^1]);
         }
 
         Unify(recursiveType, instantiated);

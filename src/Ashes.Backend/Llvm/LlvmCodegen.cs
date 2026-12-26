@@ -30,6 +30,7 @@ internal static partial class LlvmCodegen
     private const long SyscallPrlimit64 = 302;
     private const long SyscallSocket = 41;
     private const long SyscallConnect = 42;
+    private const long SyscallSendto = 44;
     private const long SyscallBind = 49;
     private const long SyscallListen = 50;
     private const long SyscallSetsockopt = 54;
@@ -55,6 +56,8 @@ internal static partial class LlvmCodegen
     private const long SyscallArchPrctl = 158;
     private const long SyscallPrctl = 157;
     private const long SyscallRtSigaction = 13;
+    private const long SyscallRtSigprocmask = 14;
+    private const long SyscallRtSigtimedwait = 128;
     private const long SyscallIoctl = 16;
     private const long SyscallPpoll = 271;
     private const long SyscallSchedGetaffinity = 204;
@@ -115,6 +118,7 @@ internal static partial class LlvmCodegen
     private const long Arm64SyscallGetppid = 173;
     private const long Arm64SyscallSocket = 198;
     private const long Arm64SyscallConnect = 203;
+    private const long Arm64SyscallSendto = 206;
     private const long Arm64SyscallBind = 200;
     private const long Arm64SyscallListen = 201;
     private const long Arm64SyscallSetsockopt = 208;
@@ -135,6 +139,8 @@ internal static partial class LlvmCodegen
     private const long Arm64SyscallSchedGetaffinity = 123;
     private const long Arm64SyscallPrctl = 167;
     private const long Arm64SyscallRtSigaction = 134;
+    private const long Arm64SyscallRtSigprocmask = 135;
+    private const long Arm64SyscallRtSigtimedwait = 137;
     private const long Arm64SyscallIoctl = 29;
     private const long Arm64SyscallPpoll = 73;
     private const uint WindowsFionBio = 0x8004667E;
@@ -162,6 +168,7 @@ internal static partial class LlvmCodegen
     private const int TlsErrorZeroReturn = 6;
     private const string FileReadFailedMessage = "Ashes.IO.File.readText() failed";
     private const string FileWriteFailedMessage = "Ashes.IO.File.writeText() failed";
+    private const string FileClosedAlreadyMessage = "the resource is closed already";
     private const string FileReadInvalidUtf8Message = "Ashes.IO.File.readText() encountered invalid UTF-8";
     private const string TextParseIntInvalidMessage = "Ashes.Text.parseInt() invalid input";
     private const string TextParseIntOverflowMessage = "Ashes.Text.parseInt() overflow";
@@ -172,6 +179,8 @@ internal static partial class LlvmCodegen
     private const string TcpInvalidUtf8Message = "Ashes.Net.Tcp.receive() encountered invalid UTF-8";
     private const string TcpInvalidMaxBytesMessage = "Ashes.Net.Tcp.receive() maxBytes must be positive";
     private const string TcpResolveFailedMessage = "Ashes.Net.Tcp.connect() could not resolve host";
+    private const string TcpConnectInvalidPortMessage = "Ashes.Net.Tcp.connect() port must be from 1 to 65535";
+    private const string TcpListenInvalidPortMessage = "Ashes.Net.Tcp.Server.listen() port must be from 0 to 65535";
     private const string TcpListenFailedMessage = "Ashes.Net.Tcp.Server.listen() failed";
     private const string TcpAcceptFailedMessage = "Ashes.Net.Tcp.Server.accept() failed";
     private const string HttpHttpsNotSupportedMessage = "https not supported";
@@ -690,7 +699,7 @@ internal static partial class LlvmCodegen
         public LlvmValueHandle WindowsVirtualAllocImport { get; set; }
         public LlvmValueHandle WindowsVirtualFreeImport { get; set; }
         public LlvmValueHandle WindowsCreatePipeImport { get; set; }
-        public LlvmValueHandle WindowsCreateProcessAImport { get; set; }
+        public LlvmValueHandle WindowsCreateProcessImport { get; set; }
         public LlvmValueHandle WindowsTerminateProcessImport { get; set; }
         public LlvmValueHandle WindowsWaitForSingleObjectImport { get; set; }
         public LlvmValueHandle WindowsGetExitCodeProcessImport { get; set; }
@@ -810,8 +819,11 @@ internal static partial class LlvmCodegen
     {
         // Process-wide on every flavor: the region is one reservation all threads allocate from.
         AddReferenceCountedRegionGlobals(target, i64);
+        AddCellOwnerGlobal(target, i64, program);
         AddLeakCheckGlobal(target, i64);
+        AddUncopiedCaptureCheckGlobal(target, i64);
         AddAllocationSiteGlobal(target, i64);
+        AddRegionQuarantineGlobal(target, i64);
         return EmitProgramModulePerThreadArenaGlobals(target, program, flavor, i64, arm64UsesTlsArena);
     }
 
@@ -934,9 +946,9 @@ internal static partial class LlvmCodegen
         {
             LlvmTypeHandle createFileType = LlvmApi.FunctionType(i64, [i8Ptr, i32, i32, i8Ptr, i32, i32, i64]);
             LlvmTypeHandle getFileAttributesType = LlvmApi.FunctionType(i32, [i8Ptr]);
-            imports.WindowsCreateFileImport = LlvmApi.AddGlobal(target.Module, LlvmApi.PointerTypeInContext(target.Context, 0), "__imp_CreateFileA");
+            imports.WindowsCreateFileImport = LlvmApi.AddGlobal(target.Module, LlvmApi.PointerTypeInContext(target.Context, 0), "__imp_CreateFileW");
             LlvmApi.SetLinkage(imports.WindowsCreateFileImport, LlvmLinkage.External);
-            imports.WindowsGetFileAttributesImport = LlvmApi.AddGlobal(target.Module, LlvmApi.PointerTypeInContext(target.Context, 0), "__imp_GetFileAttributesA");
+            imports.WindowsGetFileAttributesImport = LlvmApi.AddGlobal(target.Module, LlvmApi.PointerTypeInContext(target.Context, 0), "__imp_GetFileAttributesW");
             LlvmApi.SetLinkage(imports.WindowsGetFileAttributesImport, LlvmLinkage.External);
         }
     }
@@ -1072,8 +1084,8 @@ internal static partial class LlvmCodegen
         {
             imports.WindowsCreatePipeImport = LlvmApi.AddGlobal(target.Module, LlvmApi.PointerTypeInContext(target.Context, 0), "__imp_CreatePipe");
             LlvmApi.SetLinkage(imports.WindowsCreatePipeImport, LlvmLinkage.External);
-            imports.WindowsCreateProcessAImport = LlvmApi.AddGlobal(target.Module, LlvmApi.PointerTypeInContext(target.Context, 0), "__imp_CreateProcessA");
-            LlvmApi.SetLinkage(imports.WindowsCreateProcessAImport, LlvmLinkage.External);
+            imports.WindowsCreateProcessImport = LlvmApi.AddGlobal(target.Module, LlvmApi.PointerTypeInContext(target.Context, 0), "__imp_CreateProcessW");
+            LlvmApi.SetLinkage(imports.WindowsCreateProcessImport, LlvmLinkage.External);
             imports.WindowsTerminateProcessImport = LlvmApi.AddGlobal(target.Module, LlvmApi.PointerTypeInContext(target.Context, 0), "__imp_TerminateProcess");
             LlvmApi.SetLinkage(imports.WindowsTerminateProcessImport, LlvmLinkage.External);
             imports.WindowsGetExitCodeProcessImport = LlvmApi.AddGlobal(target.Module, LlvmApi.PointerTypeInContext(target.Context, 0), "__imp_GetExitCodeProcess");
@@ -1280,6 +1292,7 @@ internal static partial class LlvmCodegen
             }
         }
 
+        target.SharingClosureNormalizers = SharingClosureNormalizers(program);
         if (target.Partition is null || target.Partition.EmitsEntry)
         {
             EmitProgramModuleEmitEntry(target, program, entryFunction, flavor, flags, arena, imports, i32, i32Ptr, stringLiterals, liftedFunctions, dbg);
@@ -1295,6 +1308,7 @@ internal static partial class LlvmCodegen
         IReadOnlyDictionary<string, LlvmValueHandle> liftedFunctions, DebugInfoContext? dbg)
     {
         target.EnvironmentOwnedWhenCopiedLabels = program.EnvironmentOwnedWhenCopiedLabels;
+        target.UncopiedClosurePointerCaptures = program.UncopiedClosurePointerCaptures;
         EmitFunctionBody(
             target, entryFunction, program.EntryFunction,
             stringLiterals, liftedFunctions, flavor,
@@ -1313,7 +1327,7 @@ internal static partial class LlvmCodegen
             imports.WindowsExitProcessImport, imports.WindowsGetCommandLineImport, imports.WindowsWideCharToMultiByteImport,
             imports.WindowsLocalFreeImport, imports.WindowsCommandLineToArgvImport, imports.WindowsSleepImport,
             imports.WindowsVirtualAllocImport, imports.WindowsVirtualFreeImport, imports.WindowsCreatePipeImport,
-            imports.WindowsCreateProcessAImport, imports.WindowsTerminateProcessImport, imports.WindowsWaitForSingleObjectImport,
+            imports.WindowsCreateProcessImport, imports.WindowsTerminateProcessImport, imports.WindowsWaitForSingleObjectImport,
             imports.WindowsGetExitCodeProcessImport,
             isEntry: true, arm64UsesTlsArena: flags.Arm64UsesTlsArena, debugContext: dbg);
     }
@@ -1324,6 +1338,8 @@ internal static partial class LlvmCodegen
         IReadOnlyDictionary<string, string> stringLiterals, IReadOnlyDictionary<string, LlvmValueHandle> liftedFunctions, DebugInfoContext? dbg)
     {
         target.EnvironmentOwnedWhenCopiedLabels = program.EnvironmentOwnedWhenCopiedLabels;
+        target.UncopiedClosurePointerCaptures = program.UncopiedClosurePointerCaptures;
+        target.DroppersReachingAClosure = DroppersReachingAClosure(program);
         foreach (IrFunction function in program.Functions)
         {
             if (target.Partition is not null && !target.Partition.EmitsBody(function.Label))
@@ -1349,7 +1365,7 @@ internal static partial class LlvmCodegen
                 imports.WindowsExitProcessImport, imports.WindowsGetCommandLineImport, imports.WindowsWideCharToMultiByteImport,
                 imports.WindowsLocalFreeImport, imports.WindowsCommandLineToArgvImport, imports.WindowsSleepImport,
                 imports.WindowsVirtualAllocImport, imports.WindowsVirtualFreeImport, imports.WindowsCreatePipeImport,
-                imports.WindowsCreateProcessAImport, imports.WindowsTerminateProcessImport, imports.WindowsWaitForSingleObjectImport,
+                imports.WindowsCreateProcessImport, imports.WindowsTerminateProcessImport, imports.WindowsWaitForSingleObjectImport,
                 imports.WindowsGetExitCodeProcessImport,
                 isEntry: false, debugContext: dbg);
         }
@@ -1638,7 +1654,7 @@ internal static partial class LlvmCodegen
         LlvmValueHandle windowsVirtualAllocImport,
         LlvmValueHandle windowsVirtualFreeImport,
         LlvmValueHandle windowsCreatePipeImport,
-        LlvmValueHandle windowsCreateProcessAImport,
+        LlvmValueHandle windowsCreateProcessImport,
         LlvmValueHandle windowsTerminateProcessImport,
         LlvmValueHandle windowsWaitForSingleObjectImport,
         LlvmValueHandle windowsGetExitCodeProcessImport,
@@ -1646,6 +1662,7 @@ internal static partial class LlvmCodegen
         bool arm64UsesTlsArena = false,
         DebugInfoContext? debugContext = null)
     {
+        TraceHandOverMaskStackCells(function, isEntry);
         EmitFunctionBodySlots slots = EmitFunctionBodyAllocateSlots(target, llvmFunction, function, flavor, isEntry, debugContext);
 
         var state = new LlvmCodegenState(
@@ -1662,7 +1679,7 @@ internal static partial class LlvmCodegen
             windowsGetQueuedCompletionStatusImport, windowsIocpPortGlobal, windowsExitProcessImport,
             windowsGetCommandLineImport, windowsWideCharToMultiByteImport, windowsLocalFreeImport,
             windowsCommandLineToArgvImport, windowsSleepImport, windowsVirtualAllocImport, windowsVirtualFreeImport,
-            windowsCreatePipeImport, windowsCreateProcessAImport, windowsTerminateProcessImport,
+            windowsCreatePipeImport, windowsCreateProcessImport, windowsTerminateProcessImport,
             windowsWaitForSingleObjectImport, windowsGetExitCodeProcessImport,
             new Dictionary<string, LlvmValueHandle>(StringComparer.Ordinal), flavor, usesProgramArgs, isEntry) with
         {
@@ -1678,10 +1695,14 @@ internal static partial class LlvmCodegen
             RcArenaEndSlot = LlvmApi.GetNamedGlobal(target.Module, "__ashes_rc_arena_end"),
             UseRunQueueScheduler = useRunQueueScheduler,
             UsesStructuredConcurrency = usesStructuredConcurrency,
+            ClosureCopyTable = target.SharingClosureNormalizers.Count > 0 && IsClosureCopierLabel(function.Label)
+                ? LlvmApi.GetParam(llvmFunction, 2)
+                : default,
         };
 
         state = EmitFunctionBodyLinuxArenaSetup(state, flavor, isEntry);
         EmitFunctionBodyEntryInitialization(state, flavor, isEntry, usesProgramArgs, arm64UsesTlsArena);
+        EmitHandOverToClosureRelease(state, function);
         EmitFunctionBodyInstructionLoop(state, function, debugContext, slots.I64);
     }
 
@@ -2172,7 +2193,8 @@ internal static partial class LlvmCodegen
             state,
             LoadTemp(state, cleanup.SourceTemp),
             cleanup.TypeName,
-            cleanup.Destructor);
+            cleanup.Destructor,
+            cleanup.KeepsResources);
 
     private static bool EmitBytesSubTextInstruction(LlvmCodegenState state, IrInst.BytesSubText instruction)
     {
@@ -2216,6 +2238,15 @@ internal static partial class LlvmCodegen
             LlvmValueHandle zero = LlvmApi.ConstInt(state.I64, 0, 0);
             _ = EmitCallKnown(state, structuralDropper, zero, value, zero);
             return false;
+        }
+
+        // A task handle's release tears its frame down first: the words the struct holds — a captured
+        // value among them — are cells of their own that the blob's release does not reach. The
+        // dropper clears every word it releases, so a task the scheduler already completed runs this
+        // again without double-releasing.
+        if (string.Equals(instruction.TypeName, "Task", StringComparison.Ordinal))
+        {
+            EmitTaskFrameTeardown(state, value, "rc_drop_task_teardown");
         }
 
         return string.Equals(instruction.TypeName, "Function", StringComparison.Ordinal)
@@ -2307,7 +2338,7 @@ internal static partial class LlvmCodegen
             // Erased Perceus marker: identity-preserving for arena-managed values.
             IrInst.RcDup dup => StoreTemp(state, dup.Target, LoadTemp(state, dup.SourceTemp)),
             IrInst.IsReferenceCounted test => StoreTemp(state, test.Target,
-                EmitIsReferenceCounted(state, LoadTemp(state, test.SourceTemp), $"is_reference_counted_{test.Target}")),
+                EmitRepresentationTest(state, LoadTemp(state, test.SourceTemp), test.AnyThread, $"is_reference_counted_{test.Target}")),
             IrInst.RcIsUnique unique => StoreTemp(state, unique.Target,
                 EmitRuntimeManagedUniqueValue(state, unique)),
             // CreateTask: allocate task struct with coroutine function + captures.
@@ -2326,7 +2357,7 @@ internal static partial class LlvmCodegen
                 state.UseRunQueueScheduler
                     ? EmitNetworkingRuntimeCall(state, "ashes_scheduler_run", [LoadTemp(state, runTask.TaskTemp)], "run_sched")
                     : EmitRunTask(state, LoadTemp(state, runTask.TaskTemp))),
-            IrInst.SpawnTask or IrInst.CreateTaskScope or IrInst.CreateScopedTask or IrInst.ForkScopedTask or IrInst.JoinScopedTask
+            IrInst.SpawnTask or IrInst.DetachTask or IrInst.ReleaseUnstartedTask or IrInst.CreateTaskScope or IrInst.CreateScopedTask or IrInst.ForkScopedTask or IrInst.JoinScopedTask
                 => EmitStructuredTaskInstruction(state, instruction),
             // Structured parallelism (Ashes.Task.Parallel.both).
             IrInst.ParallelFork parallelFork => StoreTemp(state, parallelFork.DescTarget,
@@ -2356,7 +2387,12 @@ internal static partial class LlvmCodegen
     private static bool EmitStructuredTaskInstruction(LlvmCodegenState state, IrInst instruction) => instruction switch
     {
         IrInst.SpawnTask spawnTask => StoreTemp(state, spawnTask.Target,
-            EmitSpawnTask(state, LoadTemp(state, spawnTask.TaskTemp))),
+            spawnTask.KeepsTask
+                ? EmitSpawnKeptTask(state, LoadTemp(state, spawnTask.TaskTemp))
+                : EmitSpawnTask(state, LoadTemp(state, spawnTask.TaskTemp), keepsTask: false)),
+        IrInst.ReleaseUnstartedTask unstarted => EmitReleaseUnstartedTask(state, LoadTemp(state, unstarted.TaskTemp)),
+        IrInst.DetachTask detachTask => StoreTemp(state, detachTask.Target,
+            EmitDetachTask(state, LoadTemp(state, detachTask.TaskTemp))),
         IrInst.CreateTaskScope scope => StoreTemp(state, scope.Target, EmitCreateTaskScope(state, scope.IsExplicit)),
         IrInst.CreateScopedTask scoped => StoreTemp(state, scoped.Target,
             EmitCreateScopedTask(state, LoadTemp(state, scoped.ParentTaskTemp), LoadTemp(state, scoped.ScopeTemp))),
@@ -2436,7 +2472,7 @@ internal static partial class LlvmCodegen
                 StoreCapabilityHandlerGlobal(state, storeCapabilityHandler.CapabilityIndex, LoadTemp(state, storeCapabilityHandler.Source)),
             IrInst.LoadLocal loadLocal => StoreTemp(state, loadLocal.Target, LlvmApi.BuildLoad2(builder, state.I64, state.LocalSlots[loadLocal.Slot], $"load_local_{loadLocal.Slot}")),
             IrInst.StoreLocal storeLocal => StoreLocal(state, storeLocal.Slot, LoadTemp(state, storeLocal.Source)),
-            IrInst.LoadEnv loadEnv => StoreTemp(state, loadEnv.Target, LlvmApi.BuildLoad2(builder, state.I64, GetMemoryPointer(state, LlvmApi.BuildLoad2(builder, state.I64, state.LocalSlots[0], "env_ptr"), loadEnv.Index * 8, $"load_env_{loadEnv.Index}_ptr"), $"load_env_{loadEnv.Index}")),
+            IrInst.LoadEnv loadEnv => StoreTemp(state, loadEnv.Target, EmitCheckedRegionLoad(state, LlvmApi.BuildLoad2(builder, state.I64, GetMemoryPointer(state, LlvmApi.BuildLoad2(builder, state.I64, state.LocalSlots[0], "env_ptr"), loadEnv.Index * 8, $"load_env_{loadEnv.Index}_ptr"), $"load_env_{loadEnv.Index}"), $"load_env_{loadEnv.Index}")),
             IrInst.Alloc alloc => StoreTemp(state, alloc.Target, alloc.RuntimeManaged
                 ? EmitRuntimeRcAlloc(state, alloc.SizeBytes, "rc_alloc")
                 : EmitAlloc(state, alloc.SizeBytes)),
@@ -2542,6 +2578,12 @@ internal static partial class LlvmCodegen
             ? LlvmApi.ConstInt(state.I64, 0, 0)
             : LoadTemp(state, flagTemp);
 
+    // The ownership word, or what a copier of closures hands to another.
+    private static LlvmValueHandle LoadKnownCallThirdArgument(LlvmCodegenState state, IrInst.CallKnown call)
+        => call.RuntimeManagedArgumentFlagTemp < 0
+            ? ClosureCopyTableFor(state, call.FuncLabel)
+            : LoadTemp(state, call.RuntimeManagedArgumentFlagTemp);
+
     private static bool CanEmitNativeTailCall(
         IrInst.CallKnown call,
         int index,
@@ -2621,7 +2663,7 @@ internal static partial class LlvmCodegen
             callKnown.FuncLabel,
             LoadTemp(state, callKnown.EnvTemp),
             LoadTemp(state, callKnown.ArgTemp),
-            LoadRuntimeManagedArgumentFlag(state, callKnown.RuntimeManagedArgumentFlagTemp),
+            LoadKnownCallThirdArgument(state, callKnown),
             LlvmTailCallKind.MustTail);
         LlvmApi.BuildRet(state.Target.Builder, callResult);
         return true;
@@ -2647,8 +2689,9 @@ internal static partial class LlvmCodegen
                 state,
                 copyBytes.Target,
                 EmitCopyFfiBytes(state, LoadTemp(state, copyBytes.PointerTemp), LoadTemp(state, copyBytes.LengthTemp))),
+            IrInst.CallExternal { DestroysResource: true } destroys => StoreTemp(state, destroys.Target, EmitCallResourceDestructor(state, destroys.SymbolName, destroys.LibraryName, LoadTemp(state, destroys.ArgTemps[0]), destroys.ParameterTypes, destroys.ReturnType)),
             IrInst.CallExternal callExternal => StoreTemp(state, callExternal.Target, EmitCallExternal(state, callExternal.SymbolName, callExternal.LibraryName, callExternal.ArgTemps, callExternal.ParameterTypes, callExternal.ReturnType)),
-            IrInst.LoadMemOffset loadMemOffset => StoreTemp(state, loadMemOffset.Target, LoadMemory(state, LoadTemp(state, loadMemOffset.BasePtr), loadMemOffset.OffsetBytes, $"load_mem_{loadMemOffset.Target}")),
+            IrInst.LoadMemOffset loadMemOffset => StoreTemp(state, loadMemOffset.Target, EmitCheckedRegionLoad(state, LoadMemory(state, LoadTemp(state, loadMemOffset.BasePtr), loadMemOffset.OffsetBytes, $"load_mem_{loadMemOffset.Target}"), $"load_mem_{loadMemOffset.Target}")),
             IrInst.StoreMemOffset storeMemOffset => StoreLoweredMemory(state, LoadTemp(state, storeMemOffset.BasePtr), storeMemOffset.OffsetBytes, LoadTemp(state, storeMemOffset.Source), $"store_mem_{storeMemOffset.OffsetBytes}"),
             IrInst.AllocAdt allocAdt => StoreTemp(state, allocAdt.Target,
                 EmitAllocAdt(state, allocAdt.Tag, allocAdt.FieldCount, allocAdt.RuntimeManaged, allocAdt.Tagless)),
@@ -2661,8 +2704,8 @@ internal static partial class LlvmCodegen
             IrInst.SetAdtField setAdtField => StoreLoweredMemory(state, LoadTemp(state, setAdtField.Ptr), HeapLayouts.AdtLayout(setAdtField.Tagless).PayloadWordOffsetBytes(setAdtField.FieldIndex), LoadTemp(state, setAdtField.Source), $"set_adt_field_{setAdtField.FieldIndex}"),
             IrInst.SaveStackPointer saveSp => EmitSaveStackPointer(state, saveSp.Slot),
             IrInst.RestoreStackPointer restoreSp => EmitRestoreStackPointer(state, restoreSp.Slot),
-            IrInst.GetAdtTag getAdtTag => StoreTemp(state, getAdtTag.Target, LoadAdtTag(state, LoadTemp(state, getAdtTag.Ptr), $"get_adt_tag_{getAdtTag.Target}")),
-            IrInst.GetAdtField getAdtField => StoreTemp(state, getAdtField.Target, LoadAdtField(state, LoadTemp(state, getAdtField.Ptr), getAdtField.FieldIndex, $"get_adt_field_{getAdtField.Target}", getAdtField.Tagless)),
+            IrInst.GetAdtTag getAdtTag => StoreTemp(state, getAdtTag.Target, EmitCheckedRegionLoad(state, LoadAdtTag(state, LoadTemp(state, getAdtTag.Ptr), $"get_adt_tag_{getAdtTag.Target}"), $"get_adt_tag_{getAdtTag.Target}")),
+            IrInst.GetAdtField getAdtField => StoreTemp(state, getAdtField.Target, EmitCheckedRegionLoad(state, LoadAdtField(state, LoadTemp(state, getAdtField.Ptr), getAdtField.FieldIndex, $"get_adt_field_{getAdtField.Target}", getAdtField.Tagless), $"get_adt_field_{getAdtField.Target}")),
             IrInst.Jump jump => EmitJump(state, jump.Target),
             IrInst.JumpIfFalse jumpIfFalse => EmitJumpIfFalse(state, LoadTemp(state, jumpIfFalse.CondTemp), jumpIfFalse.Target, index),
             IrInst.SwitchTag switchTag => EmitSwitchTag(state, LoadTemp(state, switchTag.TagTemp), switchTag.Cases, switchTag.DefaultLabel),
@@ -2678,7 +2721,7 @@ internal static partial class LlvmCodegen
             IrInst.CopyFixedIntoOrFresh copyFixed => StoreTemp(state, copyFixed.DestTemp, EmitCopyFixedIntoOrFresh(state, copyFixed.OldBlobTemp, copyFixed.SrcTemp, copyFixed.SizeBytes)),
             IrInst.CopyOutList copyOutList => StoreTemp(state, copyOutList.DestTemp, EmitCopyOutList(state, copyOutList.SrcTemp, copyOutList.HeadCopy, copyOutList.RuntimeManaged)),
             IrInst.CopyOutClosure copyOutClosure => StoreTemp(state, copyOutClosure.DestTemp,
-                EmitCopyOutClosure(state, copyOutClosure.SrcTemp, copyOutClosure.RuntimeManaged)),
+                EmitCopyOutClosureOfRegion(state, copyOutClosure)),
             IrInst.CopyOutTcoListCell tcoCell => StoreTemp(state, tcoCell.DestTemp, EmitCopyOutTcoListCell(state, tcoCell.SrcTemp, tcoCell.HeadCopy)),
             _ => (bool?)null,
         };
@@ -2794,7 +2837,7 @@ internal static partial class LlvmCodegen
         LlvmValueHandle WindowsVirtualAllocImport,
         LlvmValueHandle WindowsVirtualFreeImport,
         LlvmValueHandle WindowsCreatePipeImport,
-        LlvmValueHandle WindowsCreateProcessAImport,
+        LlvmValueHandle WindowsCreateProcessImport,
         LlvmValueHandle WindowsTerminateProcessImport,
         LlvmValueHandle WindowsWaitForSingleObjectImport,
         LlvmValueHandle WindowsGetExitCodeProcessImport,
@@ -2814,6 +2857,10 @@ internal static partial class LlvmCodegen
         public LlvmValueHandle RcFreeListSlot { get; init; }
         public LlvmValueHandle RcArenaCursorSlot { get; init; }
         public LlvmValueHandle RcArenaEndSlot { get; init; }
+
+        // The table a copier of closures looks environments up in: its own third argument, null in
+        // every other function (LlvmCodegenMemory.SharedClosureCopies.cs).
+        public LlvmValueHandle ClosureCopyTable { get; init; }
 
         // When true, RunTask drives the top-level task through the run-queue scheduler
         // (ashes_scheduler_run) instead of the legacy recursive driver. Set for every async program
@@ -3170,6 +3217,7 @@ internal static partial class LlvmCodegen
             SyscallPrlimit64 => Arm64SyscallPrlimit64,
             SyscallSocket => Arm64SyscallSocket,
             SyscallConnect => Arm64SyscallConnect,
+            SyscallSendto => Arm64SyscallSendto,
             SyscallBind => Arm64SyscallBind,
             SyscallListen => Arm64SyscallListen,
             SyscallSetsockopt => Arm64SyscallSetsockopt,
@@ -3194,6 +3242,8 @@ internal static partial class LlvmCodegen
             SyscallSchedGetaffinity => Arm64SyscallSchedGetaffinity,
             SyscallPrctl => Arm64SyscallPrctl,
             SyscallRtSigaction => Arm64SyscallRtSigaction,
+            SyscallRtSigprocmask => Arm64SyscallRtSigprocmask,
+            SyscallRtSigtimedwait => Arm64SyscallRtSigtimedwait,
             SyscallIoctl => Arm64SyscallIoctl,
             SyscallPpoll => Arm64SyscallPpoll,
             _ => throw new ArgumentOutOfRangeException(nameof(x86Nr), $"No AArch64 mapping for x86-64 syscall {x86Nr}.")

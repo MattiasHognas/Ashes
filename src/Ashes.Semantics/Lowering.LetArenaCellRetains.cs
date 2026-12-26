@@ -12,13 +12,13 @@ public sealed partial class Lowering
     // result) hands the reference on with the cell, as before. A retain a back edge withdrew (made a
     // plain read) is not released (GRC_NO_LETARENACELLRETAIN).
     private static bool LetArenaCellRetainRuleEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_LETARENACELLRETAIN") is null;
+        RuleSwitches.LETARENACELLRETAIN;
 
     // The retains of the constructor being prepared that nothing balances, while it is prepared.
     private List<(int Temp, TypeRef Type)>? _unbalancedArenaCellRetains;
 
-    // By arena cell temp: the retains it holds that nothing balances.
-    private readonly Dictionary<int, List<(int Temp, TypeRef Type)>> _arenaCellRetains = [];
+    // By function and arena cell temp: the retains it holds that nothing balances.
+    private readonly Dictionary<(object Function, int Temp), List<(int Temp, TypeRef Type)>> _arenaCellRetains = [];
 
     // Opened once a constructor's arguments are lowered, closed once its cell is allocated.
     private void BeginArenaCellRetains(bool runtimeManagedCandidate, IReadOnlyList<Expr> arguments)
@@ -35,7 +35,7 @@ public sealed partial class Lowering
         {
             foreach (int argumentTemp in argumentTemps)
             {
-                if (_arenaCellRetains.Remove(argumentTemp, out List<(int Temp, TypeRef Type)>? childRetains))
+                if (_arenaCellRetains.Remove((TempNoteScopeKey, argumentTemp), out List<(int Temp, TypeRef Type)>? childRetains))
                 {
                     inherited.AddRange(childRetains);
                 }
@@ -44,7 +44,7 @@ public sealed partial class Lowering
 
         if (_unbalancedArenaCellRetains is { Count: > 0 } retains)
         {
-            _arenaCellRetains[cellTemp] = retains;
+            _arenaCellRetains[(TempNoteScopeKey, cellTemp)] = retains;
         }
 
         NoteLetArenaCellsStoredIn(cellTemp);
@@ -71,12 +71,16 @@ public sealed partial class Lowering
     }
 
     // The let owner of an arena cell takes the cell's unbalanced retains.
-    private void HandArenaCellRetainsToLetOwner(int valueTemp, OwnershipInfo owner)
+    private void HandArenaCellRetainsToLetOwner(Expr.Let let, TypeRef type, int valueTemp, OwnershipInfo owner)
     {
         HandStoredLetArenaCellsToLetOwner(valueTemp, owner);
-        if (_arenaCellRetains.Remove(valueTemp, out List<(int Temp, TypeRef Type)>? retains))
+        if (_arenaCellRetains.Remove((TempNoteScopeKey, valueTemp), out List<(int Temp, TypeRef Type)>? retains))
         {
             owner.ArenaCellRetains = retains;
+        }
+        else if (!IsChosenCellHandedToBorrowingCopy(let, type) && TakeRetainsOfChosenLetCells(valueTemp) is { } chosen)
+        {
+            owner.ArenaCellRetains = chosen;
         }
     }
 
@@ -119,7 +123,7 @@ public sealed partial class Lowering
             return;
         }
 
-        EmitOwnedValueDrop(info);
+        EmitIterationOwnedDropUnlessCleared(info);
     }
 
     // Releases the retains an arena cell's let owner took that are still real retains in this body.
@@ -137,7 +141,8 @@ public sealed partial class Lowering
     {
         foreach ((int temp, TypeRef type) in retains)
         {
-            int index = _inst.FindLastIndex(instruction => instruction is IrInst.RcDup duplicate && duplicate.Target == temp);
+            int retained = CellRetainOf(temp);
+            int index = _inst.FindLastIndex(instruction => instruction is IrInst.RcDup duplicate && duplicate.Target == retained);
             if (index < 0 || _inst[index] is not IrInst.RcDup { RuntimeManaged: true })
             {
                 continue;
@@ -149,6 +154,7 @@ public sealed partial class Lowering
             Emit(new IrInst.CmpIntNe(presentTemp, temp, zeroTemp));
             string skipLabel = NewLabel(labelPrefix);
             Emit(new IrInst.JumpIfFalse(presentTemp, skipLabel));
+            EmitSkipRetainOfChosenCell(retained, skipLabel);
             EmitRuntimeManagedChildDrop(temp, type);
             Emit(new IrInst.Label(skipLabel));
         }

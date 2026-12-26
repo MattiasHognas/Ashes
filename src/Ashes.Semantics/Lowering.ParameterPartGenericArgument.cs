@@ -7,7 +7,7 @@ public sealed partial class Lowering
     private const int LambdaArgumentSlot = 1;
 
     private static bool ParameterPartGenericStringEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_PARAMETERPARTGENERICSTR") is null;
+        => RuleSwitches.PARAMETERPARTGENERICSTR;
 
     // Per function body, the pattern-binding slots and whether every value stored into each was read
     // out of the function's own parameter (through field reads only). A slot one store fills from
@@ -97,7 +97,7 @@ public sealed partial class Lowering
     }
 
     private static bool GenericShallowAdtArgumentEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_GENERICSHALLOWADTARG") is null;
+        => RuleSwitches.GENERICSHALLOWADTARG;
 
     // A variant with a fixed shallow copy (an enum of nullary constructors, a record of scalars)
     // passed to a generic parameter goes as a reference-counted reference or copy, handed over and
@@ -117,11 +117,11 @@ public sealed partial class Lowering
     // way: a reference-counted copy, or the reference itself, lent for the call and released after
     // the final result's deep copy, which shares nothing with it.
     private bool IsHandedOverDeepAdtArgument(TypeRef.TNamedType named)
-        => Environment.GetEnvironmentVariable("GRC_NO_GENERICDEEPADTARG") is null
+        => RuleSwitches.GENERICDEEPADTARG
             && CanRuntimeManageRecursiveCopyAdt(named);
 
     // A final result of the contract's types (a tuple holding a tree, say) settles a handed-over
     // string as it does a list: the caller normalizes it, retaining or copying the string.
     private static bool GenericStringContractResultEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_GENERICSTRCONTRACTRESULT") is null;
+        => RuleSwitches.GENERICSTRCONTRACTRESULT;
 }

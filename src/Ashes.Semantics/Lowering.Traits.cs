@@ -89,7 +89,7 @@ public sealed partial class Lowering
     }
 
     private static bool PinnedBeforeActiveFallbackEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_PINNEDBEFOREACTIVEFALLBACK") is null;
+        => RuleSwitches.PINNEDBEFOREACTIVEFALLBACK;
 
     /// <summary>
     /// In the emitting pass, the plan the discovery pass proved for a site whose type is still a
@@ -507,7 +507,8 @@ public sealed partial class Lowering
         TypeRef type,
         IReadOnlyList<TraitConstraint> constraints)
     {
-        TypeScheme generalized = Generalize(type, constraints);
+        NoteVariablesLeftOpen(type);
+        TypeScheme generalized = Generalize(ReopenResultStandIns(type), constraints);
         HashSet<int> quantified = generalized.Quantified.Select(variable => variable.Id).ToHashSet();
         List<TraitConstraint> retained = [];
         foreach (TraitConstraint constraint in generalized.Constraints)
@@ -752,7 +753,7 @@ public sealed partial class Lowering
                     DiagnosticCodes.TypeMismatch);
                 return null;
             }
-            (int argumentTemp, TypeRef argumentType) = LowerExpr(argument);
+            (int argumentTemp, TypeRef argumentType) = LowerConstrainedCallArgument(argument, LoweredValueRequest.None).AsPair();
             argumentTemps.Add(argumentTemp);
             Unify(function.Arg, argumentType);
             SubsumeCalleeRow(function.Row, span);
@@ -788,7 +789,7 @@ public sealed partial class Lowering
                 Unify(activeMethod.Constraint.TypeArgs[index], prunedConstraint.TypeArgs[index]);
             }
             (int activeMethodTemp, _) = LowerExpr(new Expr.Var(activeMethod.BindingName)).AsPair();
-            return (ApplyTraitMethodArguments(activeMethodTemp, argumentTemps, Prune(current)), Prune(current));
+            return (ApplyTraitMethodArguments(activeMethodTemp, arguments, argumentTemps, signature, Prune(current)), Prune(current));
         }
         TraitEvidencePlan? plan = ResolveTraitEvidence(prunedConstraint, span, [], 0);
         if (plan is null)
@@ -819,14 +820,14 @@ public sealed partial class Lowering
             }
             else
             {
-                return (ApplyTraitMethodArguments(active.Value.Temp, argumentTemps, Prune(current)), Prune(current));
+                return (ApplyTraitMethodArguments(active.Value.Temp, arguments, argumentTemps, signature, Prune(current)), Prune(current));
             }
         }
         (int methodTemp, _) = SelectTraitDictionaryMethod(
             BuildTraitDictionary(plan, span),
             trait,
             method);
-        return (ApplyTraitMethodArguments(methodTemp, argumentTemps, Prune(current)), Prune(current));
+        return (ApplyTraitMethodArguments(methodTemp, arguments, argumentTemps, signature, Prune(current)), Prune(current));
     }
 
     private ActiveTraitImplementationMethod? FindActiveTraitImplementationMethod(
@@ -856,10 +857,11 @@ public sealed partial class Lowering
     // caller, reading the call as an arena value, released it nowhere: one string per call. The
     // last application asks for the result in the arena (bit 1), as a post call does, so a
     // reference-counted result is copied out and its original released by the method itself.
-    private int ApplyTraitMethodArguments(int methodTemp, IEnumerable<int> argumentTemps, TypeRef resultType)
+    private int ApplyTraitMethodArguments(int methodTemp, IReadOnlyList<Expr> argumentExpressions, List<int> arguments, TypeRef signature, TypeRef resultType)
     {
-        List<int> arguments = [.. argumentTemps];
+        List<FreshTraitMethodArgument> freshArguments = FreshArgumentsOfTraitMethod(argumentExpressions, arguments, signature);
         int applied = methodTemp;
+        int appliedClosure = methodTemp;
         bool requestsArena = RequestsArenaTraitMethodResult(resultType);
         DictionaryCallWindow window = !requestsArena && TraitMethodOwnedResultEnabled && arguments.Count > 0
             ? OpenDictionaryCallWindow(resultType)
@@ -871,6 +873,7 @@ public sealed partial class Lowering
                 ? EmitArenaResultRequestWord(-1)
                 : -1;
             Emit(new IrInst.CallClosure(next, applied, arguments[i], ownershipWordTemp));
+            appliedClosure = applied;
             applied = next;
         }
 
@@ -878,8 +881,13 @@ public sealed partial class Lowering
         {
             applied = LowerGeneralRcCallResult(window.CursorSlot, window.EndSlot, applied, resultType, calleeReturnsOwned: false);
         }
+        else if (!requestsArena && arguments.Count > 0 && TakesCountedTraitMethodResult(resultType))
+        {
+            KeepCountedTraitMethodResult(applied, appliedClosure, Prune(resultType));
+        }
 
         ReleaseFreshStringArgumentsOfTraitMethod(arguments, applied, resultType);
+        ReleaseFreshArgumentsBehindTraitMethod(freshArguments, applied, Prune(resultType));
         return applied;
     }
 
@@ -889,10 +897,10 @@ public sealed partial class Lowering
     // owned slot when the closure's header reports it owned and normalized into one otherwise
     // (GRC_NO_TRAITMETHODOWNEDRESULT).
     private static bool TraitMethodOwnedResultEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_TRAITMETHODOWNEDRESULT") is null;
+        => RuleSwitches.TRAITMETHODOWNEDRESULT;
 
     private static bool TraitMethodStringArgumentReleaseEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_TRAITMETHODSTRINGARGUMENTRELEASE") is null;
+        => RuleSwitches.TRAITMETHODSTRINGARGUMENTRELEASE;
 
     // The method borrows its arguments (no ownership word gives them over), so a newly produced
     // string argument nothing else owns is released once the call returns, unless the result is
@@ -952,7 +960,7 @@ public sealed partial class Lowering
     // (GRC_NO_TRAITMETHODHEAPARGUMENTRELEASE).
     private void ReleaseFreshHeapArgumentOfTraitMethod(int argumentTemp, TypeRef argumentType, TypeRef result)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_TRAITMETHODHEAPARGUMENTRELEASE") is not null
+        if (!RuleSwitches.TRAITMETHODHEAPARGUMENTRELEASE
             || argumentType is not (TypeRef.TList or TypeRef.TTuple or TypeRef.TNamedType)
             || ContainsUnresolvedLayoutType(argumentType, [])
             || IsResourceBearing(argumentType)
@@ -998,13 +1006,13 @@ public sealed partial class Lowering
     // over, and an instance method of a heap type returns it on the reference-counted heap unless
     // asked (GRC_NO_GENERICTRAITMETHODARENA).
     private bool RequestsArenaTraitMethodResult(TypeRef resultType)
-        => Environment.GetEnvironmentVariable("GRC_NO_TRAITMETHODARENARESULT") is null
+        => RuleSwitches.TRAITMETHODARENARESULT
             && ((Prune(resultType) is not TypeRef.TFun
                     && !CanArenaReset(Prune(resultType))
                     && !ContainsUnresolvedLayoutType(Prune(resultType), [])
                     && !IsGeneralRcValueType(resultType)
                     && HasCompleteCopyOut(resultType))
-                || (Environment.GetEnvironmentVariable("GRC_NO_GENERICTRAITMETHODARENA") is null
+                || (RuleSwitches.GENERICTRAITMETHODARENA
                     && Prune(resultType) is TypeRef.TVar or TypeRef.TTypeParam
                     && GeneralRcEnabled
                     && !_inCoroutineBody));
@@ -1038,7 +1046,7 @@ public sealed partial class Lowering
     private void MarkComparisonOperandBorrowed(bool returnsBool)
     {
         if (returnsBool
-            && Environment.GetEnvironmentVariable("GRC_NO_BORROWEDCOMPARE") is null
+            && RuleSwitches.BORROWEDCOMPARE
             && _inst[^1] is IrInst.CallClosure emitted)
         {
             _borrowedArgumentCalls.Add(emitted);
@@ -1117,7 +1125,7 @@ public sealed partial class Lowering
     private void ReleaseFreshComparisonOperand(int operandTemp, TypeRef operandType)
     {
         TypeRef pruned = Prune(operandType);
-        if (Environment.GetEnvironmentVariable("GRC_NO_COMPAREOPERAND") is not null
+        if (!RuleSwitches.COMPAREOPERAND
             || !IsNewlyProducedRcTemp(operandTemp)
             || CanArenaReset(pruned)
             || pruned is not (TypeRef.TNamedType or TypeRef.TList or TypeRef.TTuple or TypeRef.TStr or TypeRef.TBytes or TypeRef.TBigInt))
@@ -1188,13 +1196,14 @@ public sealed partial class Lowering
     private void EmitTraitOperatorResultCall(int target, int closureTemp, int argumentTemp, TypeRef resultType)
     {
         TypeRef pruned = Prune(resultType);
-        bool requestsArenaResult = Environment.GetEnvironmentVariable("GRC_NO_TRAITOPERATORARENARESULT") is null
+        bool requestsArenaResult = RuleSwitches.TRAITOPERATORARENARESULT
             && ((pruned is TypeRef.TNamedType
                     && !CanArenaReset(pruned)
                     && !ContainsUnresolvedLayoutType(pruned, [])
                     && !IsGeneralRcValueType(pruned)
                     && CanNormalizeRuntimeManagedResultIntoArena(pruned))
-                || RequestsGenericTraitOperatorArenaResult(pruned));
+                || RequestsGenericTraitOperatorArenaResult(pruned)
+                || RequestsStringTraitOperatorArenaResult(pruned));
         if (!requestsArenaResult)
         {
             Emit(new IrInst.CallClosure(target, closureTemp, argumentTemp));
@@ -1211,7 +1220,20 @@ public sealed partial class Lowering
         => pruned is TypeRef.TVar
             && GeneralRcEnabled
             && !_inCoroutineBody
-            && Environment.GetEnvironmentVariable("GRC_NO_GENERICTRAITOPERATORARENA") is null;
+            && RuleSwitches.GENERICTRAITOPERATORARENA;
+
+    // A string operator left to its dictionary (`s + n` in a lambda handed to a fold, the operand
+    // resolved to Str only through the fold's instance) runs `Add(Str)`'s method closure, which
+    // builds the concatenation on the reference-counted heap and hands it over owned unless asked
+    // for an arena copy; the operator's caller reads the result as an arena value and released the
+    // concatenation nowhere: one string per application. A string is one cell, so the arena copy
+    // the request makes costs no more than the concatenation did
+    // (GRC_NO_TRAITOPERATORSTRINGARENARESULT).
+    private bool RequestsStringTraitOperatorArenaResult(TypeRef pruned)
+        => pruned is TypeRef.TStr
+            && GeneralRcEnabled
+            && !_inCoroutineBody
+            && RuleSwitches.TRAITOPERATORSTRINGARENARESULT;
 
     private TypeRef PruneOperatorType(TypeRef type) => Prune(type);
 

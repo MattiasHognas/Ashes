@@ -330,7 +330,7 @@ public sealed partial class Lowering
     // name is another value, whatever its type. A name no scope binds (inside a copy lowered in an
     // isolated scope) is the top-level one (GRC_NO_TRAITOPERATORDEFINITIONIDENTITY).
     private bool ResolvesToTopLevelDefinition(string name, TextSpan definition)
-        => Environment.GetEnvironmentVariable("GRC_NO_TRAITOPERATORDEFINITIONIDENTITY") is not null
+        => !RuleSwitches.TRAITOPERATORDEFINITIONIDENTITY
             || BindingIsDefinition(Lookup(name), definition);
 
     private static bool BindingIsDefinition(Binding? binding, TextSpan definition)
@@ -456,6 +456,7 @@ public sealed partial class Lowering
 
     private void CopyInferredTraitElaborations(Lowering source)
     {
+        CopyDiscoveredEvidenceVariables(source);
         _inferredTraitBindingElaborations.Clear();
         foreach (((string name, int position) key, InferredTraitBindingElaboration value) in
                  source._inferredTraitBindingElaborations)
@@ -735,6 +736,7 @@ public sealed partial class Lowering
                 constraint.TypeArgs.Select(argument =>
                     ConvertInferredTypeToSyntax(argument, variableNames)).ToArray()))
             .ToArray();
+        _discoveredBindingConstraints[key] = scheme.Constraints;
         _inferredTraitBindingElaborations[key] =
             new InferredTraitBindingElaboration(annotation, requirements);
     }
@@ -832,6 +834,7 @@ public sealed partial class Lowering
                 info = info with { Dictionaries = dictionaries };
             }
             _traitDictionaryFunctionsByScheme[scheme] = info;
+            _traitDictionarySchemeByDefinition[EvidenceThunkKey(info)] = scheme;
         }
     }
 
@@ -859,8 +862,9 @@ public sealed partial class Lowering
         // scheme must retain the original dictionary ABI. Do not copy the ABI inside an active
         // dictionary scope: there LowerVar has already applied the ambient evidence and the stored
         // value is an ordinary source-level function.
-        if (_activeTraitDictionaryParameters.Count == 0
-            && ResolveSpecializableCalleeName(binding.Value) is { } aliasTarget
+        if ((_activeTraitDictionaryParameters.Count == 0 || _unappliedConstrainedAliases.ContainsKey(binding.Value))
+            && !_annotatedDictionaryFunctionLets.ContainsKey(binding)
+            && ResolveSpecializableCalleeName(ConstrainedAliasValue(binding)) is { } aliasTarget
             && TryGetTraitDictionaryInfo(
                 aliasTarget,
                 Lookup(aliasTarget),
@@ -993,7 +997,7 @@ public sealed partial class Lowering
         }
 
         TraitDictionaryShape[] shapes = requirements
-            .Select((requirement, ordinal) => CreateTraitDictionaryShape(requirement, ordinal, span))
+            .Select((requirement, ordinal) => CreateTraitDictionaryShape(requirement, ordinal, span, overwriteGlobal ? RootEvidencePath : NestedEvidencePath(span)))
             .Where(shape => shape is not null)
             .Cast<TraitDictionaryShape>()
             .OrderBy(shape => shape.Trait.QualifiedName, StringComparer.Ordinal)
@@ -1026,7 +1030,8 @@ public sealed partial class Lowering
     private TraitDictionaryShape? CreateTraitDictionaryShape(
         TraitConstraintSyntax requirement,
         int ordinal,
-        TextSpan span)
+        TextSpan span,
+        string path)
     {
         TraitSymbol? trait = LookupTrait(requirement.TraitName, span);
         return trait is null
@@ -1035,7 +1040,7 @@ public sealed partial class Lowering
                 trait,
                 ordinal,
                 TraitConstraintSyntaxStableKey(requirement),
-                "root",
+                path,
                 new HashSet<string>(StringComparer.Ordinal));
     }
 
@@ -1112,12 +1117,13 @@ public sealed partial class Lowering
             body = RewriteTraitDictionaryFunctionReferences(body, info);
         }
         string[] parameterNames = info.Dictionaries
-            .Select((_, index) => StaticEvidenceParameterName("trait", index))
+            .Select((_, index) => TraitEvidenceParameterName(info, index))
             .ToArray();
         for (int index = 0; index < parameterNames.Length; index++)
         {
             RegisterTraitDictionaryParameterMetadata(parameterNames[index], info.Dictionaries[index]);
         }
+        NoteEvidenceThunkLiteral(body, info);
         return PrependStaticEvidenceParameters(
             body,
             parameterNames,
@@ -1165,7 +1171,7 @@ public sealed partial class Lowering
                 ? sourceOrderedRequirements[shape.SourceOrdinal]
                 : null;
             BindTraitDictionaryParameterConstraint(
-                StaticEvidenceParameterName("trait", index),
+                TraitEvidenceParameterName(info, index),
                 shape,
                 constraint);
         }
@@ -1179,7 +1185,7 @@ public sealed partial class Lowering
         {
             int constraintOrdinal = info.Dictionaries[index].ConstraintOrdinal;
             BindTraitDictionaryParameterConstraint(
-                StaticEvidenceParameterName("trait", index),
+                TraitEvidenceParameterName(info, index),
                 info.Dictionaries[index],
                 constraintOrdinal < requirements.Count ? requirements[constraintOrdinal] : null);
         }
@@ -1230,7 +1236,7 @@ public sealed partial class Lowering
                 Expr applied = reference;
                 for (int index = 0; index < info.Dictionaries.Count; index++)
                 {
-                    Expr.Var evidence = new(StaticEvidenceParameterName("trait", index));
+                    Expr.Var evidence = new(TraitEvidenceParameterName(info, index));
                     AstSpans.Set(evidence, AstSpans.GetOrDefault(reference));
                     applied = new Expr.Call(
                         applied,
@@ -1282,8 +1288,9 @@ public sealed partial class Lowering
         Expr expression,
         TraitDictionaryFunctionInfo enclosing)
     {
-        Expr Rewrite(Expr current)
+        Expr Rewrite(Expr reference)
         {
+            Expr current = WithoutThreadedEvidence(reference, enclosing);
             if (current is Expr.Var or Expr.QualifiedVar
                 && ResolveSpecializableCalleeName(current) is { } calleeName
                 && _traitDictionaryFunctions.TryGetValue(calleeName, out TraitDictionaryFunctionInfo? callee)
@@ -1292,7 +1299,7 @@ public sealed partial class Lowering
                 Expr applied = current;
                 foreach (int dictionaryIndex in dictionaryIndexes)
                 {
-                    Expr.Var evidence = new(StaticEvidenceParameterName("trait", dictionaryIndex));
+                    Expr.Var evidence = new(TraitEvidenceParameterName(enclosing, dictionaryIndex));
                     AstSpans.Set(evidence, AstSpans.GetOrDefault(current));
                     applied = new Expr.Call(
                         applied,
@@ -1520,7 +1527,7 @@ public sealed partial class Lowering
             return ReturnNeverWithDummyTemp();
         }
         MarkLateTraitTypeHintIfNeeded(evidenceNeedsLaterArgumentTypes);
-        PinDictionaryCallConstraintTypes(rootExpression, instantiatedConstraints);
+        PinDictionaryCallConstraintTypes(rootExpression, instantiatedConstraints, function.functionType);
         if (TryLowerConcreteTraitOperatorSpecializedCall(
                 functionName,
                 function.functionType,
@@ -1537,7 +1544,10 @@ public sealed partial class Lowering
             instantiatedConstraints,
             span);
 
-        return ApplyTraitDictionaryCallChain(rootExpression, function.functionTemp, dictionaries, loweredArguments.Value);
+        TakeReferencesBehindEvidenceCall(arguments, loweredArguments.Value.Temps, function.functionType, loweredArguments.Value.Result);
+        (int Temp, TypeRef Type) result = ApplyTraitDictionaryCallChain(rootExpression, function.functionTemp, dictionaries, loweredArguments.Value, functionType: function.functionType);
+        KeepReferencesBehindEvidenceCall(arguments, result.Temp);
+        return result;
     }
 
     // The dictionary call's chain: the dictionaries, then the real arguments. Every closure the chain
@@ -1548,22 +1558,19 @@ public sealed partial class Lowering
         int functionTemp,
         List<int> dictionaries,
         (List<int> Temps, TypeRef Result, List<HandedOverDictionaryArgument> HandedOver) loweredArguments,
-        bool releasesIntermediateStages = true)
+        bool releasesIntermediateStages = true,
+        TypeRef? functionType = null)
     {
         TypeRef resultType = Prune(loweredArguments.Result);
-        bool arenaStringResult = loweredArguments.Temps.Count > 0
-            && RequestsStaticEvidenceStageHandOverForString(resultType);
-        bool stringResult = arenaStringResult
-            && (dictionaries.Count > 1 || !releasesIntermediateStages || !IntermediateStageReleaseAnswers(rootExpression, loweredArguments.Temps.Count));
-        bool requestsStageHandOver = loweredArguments.Temps.Count > 0
-            && (RequestsStaticEvidenceResultHandOver(resultType)
-                || RequestsScalarChainStageHandOver(rootExpression, dictionaries.Count, loweredArguments.Temps.Count, releasesIntermediateStages, resultType)
-                || stringResult);
+        ChainStageRequests requests = DecideChainStageRequests(rootExpression, dictionaries.Count, loweredArguments.Temps.Count, releasesIntermediateStages, resultType);
         // Without real arguments the last evidence application's closure is the result itself.
         bool resultIsEvidenceStage = loweredArguments.Temps.Count == 0;
-        bool requestsLastEvidence = requestsStageHandOver
+        bool requestsLastEvidence = requests.HandOver
+            || requests.CopiesStages
             || (resultIsEvidenceStage && dictionaries.Count > 0 && RequestsStaticEvidenceResultHandOver(resultType));
         int applied = ApplyStaticEvidenceArgumentsInWindow(resultType, functionTemp, dictionaries, requestsLastEvidence, out int stageMaskCellTemp, out DictionaryCallWindow window);
+        applied = CopyEvidenceStageIntoArena(requests, applied, functionType, ref stageMaskCellTemp);
+
         // A requested stage is the caller's to release when its callee hands it over; the
         // intermediate-stage release below never answers for these chains (their result is a
         // function, or they apply several dictionaries), so the two never release one stage.
@@ -1573,7 +1580,8 @@ public sealed partial class Lowering
         for (int i = 0; i < loweredArguments.Temps.Count; i++)
         {
             int next = NewTemp();
-            if (i == loweredArguments.Temps.Count - 1 && arenaStringResult && ArenaStringResultEnabled)
+            NoteUnknownStageOwnersOfChain(rootExpression, dictionaries.Count + loweredArguments.Temps.Count, i == loweredArguments.Temps.Count - 1, resultType);
+            if (i == loweredArguments.Temps.Count - 1 && requests.ArenaStringResult && ArenaStringResultEnabled)
             {
                 // The string is asked for as an arena copy, which holds nothing of the stages.
                 EmitClosureCall(next, applied, loweredArguments.Temps[i], borrowsArgument: false, requestsArenaResult: true);
@@ -1581,14 +1589,20 @@ public sealed partial class Lowering
             else if (i == loweredArguments.Temps.Count - 1)
             {
                 handOverMaskCellTemp = EmitStaticEvidenceResultCall(next, applied, loweredArguments.Temps[i], resultType, takesOwnedResult: window.CursorSlot >= 0);
+                MarkArgumentsOfHeapFreeResultBorrowed([.. requestedStages.Skip(1).Select(stage => stage.Stage), next], resultType);
             }
-            else if (requestsStageHandOver && IntermediateEvidenceStageRequestEnabled)
+            else if (requests.HandOver && IntermediateEvidenceStageRequestEnabled)
             {
                 requestedStages.Add((next, EmitWholeResultRequestingClosureCall(next, applied, loweredArguments.Temps[i])));
+            }
+            else if (requests.CopiesStages && IntermediateEvidenceStageRequestEnabled)
+            {
+                next = ReplaceHandedOverStageByArenaCopy(next, EmitWholeResultRequestingClosureCall(next, applied, loweredArguments.Temps[i]), ChainStageType(functionType, i + 1));
             }
             else
             {
                 Emit(new IrInst.CallClosure(next, applied, loweredArguments.Temps[i]));
+                MarkEarlierArgumentOfHeapFreeResultBorrowed(next, resultType);
             }
 
             applied = next;
@@ -1600,16 +1614,16 @@ public sealed partial class Lowering
 
         HandOverDictionaryCallArgumentsToOwnedSlots(loweredArguments.HandedOver, resultType);
         int resultTemp = FinishDictionaryCallResultOfCall(rootExpression, () => FinishDictionaryCallResult(window, applied, resultType, handOverMaskCellTemp));
-        resultTemp = ReleaseRequestedEvidenceStages(requestedStages, stringResult, resultTemp);
+        resultTemp = ReleaseRequestedChainStages(requestedStages, requests.StringResult, requests.TupleResult, resultTemp, resultType);
         if (releasesIntermediateStages)
         {
-            ReleaseIntermediateStageClosures(rootExpression, stageTemps, resultType, dictionaryEntry: true);
+            resultTemp = ReleaseIntermediateStagesOfDictionaryChain(rootExpression, stageTemps, resultTemp, resultType, requests.StagesAskedFor);
         }
         return (resultTemp, resultType);
     }
 
     private static bool DictionaryCallOwnedResultEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_DICTIONARYCALLOWNEDRESULT") is null;
+        => RuleSwitches.DICTIONARYCALLOWNEDRESULT;
 
     // The arena window a dictionary call taking its result over opens before its first application;
     // both slots are -1 for a call that takes its result as a bare value.
@@ -1650,7 +1664,7 @@ public sealed partial class Lowering
             : NormalizeStaticEvidenceResult(applied, resultType, handOverMaskCellTemp);
 
     private static bool OperatorCopyArenaStringEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_OPERATORCOPYARENASTRING") is null;
+        => RuleSwitches.OPERATORCOPYARENASTRING;
 
     private (int Temp, TypeRef Type)? TryLowerConcreteTraitOperatorSpecializedCall(
         string functionName,
@@ -1676,7 +1690,8 @@ public sealed partial class Lowering
         if (concreteParameterTypes.Count != arguments.Count
             || concreteParameterTypes.Any(ValueTypeRemainsAbstract)
             || constraints.Count == 0
-            || constraints.Any(constraint => !CanPrimitiveSpecializeConstraint(constraint, span)))
+            || constraints.Any(constraint => !CanPrimitiveSpecializeConstraint(constraint, span))
+            || !ParametersFixOperatorCopyConstraints(functionName, concreteParameterTypes, constraints))
         {
             return null;
         }
@@ -1695,33 +1710,38 @@ public sealed partial class Lowering
             Emit(new IrInst.SaveArenaState(windowCursorSlot, windowEndSlot));
         }
 
-        int applied = LowerTraitOperatorSpecializationClosure(label);
         bool arenaStringResult = !takesOwnedResult && OperatorCopyArenaStringEnabled && resultType is TypeRef.TStr;
         bool arenaValueResult = !takesOwnedResult && DictionaryChainRequestsArenaResult(resultType);
-        for (int i = 0; i < loweredArguments.Temps.Count; i++)
-        {
-            int next = NewTemp();
-            // The copy returns a string on the reference-counted heap unless asked for an arena
-            // copy, and this call takes the result as an arena value.
-            bool requestsArenaResult = i == loweredArguments.Temps.Count - 1 && (arenaStringResult || arenaValueResult);
-            EmitClosureCall(next, applied, loweredArguments.Temps[i], borrowsArgument: false, requestsArenaResult: requestsArenaResult);
-            applied = next;
-        }
+        // The copy returns a string on the reference-counted heap unless asked for an arena copy,
+        // and this call takes the result as an arena value.
+        List<int> stageTemps = [];
+        bool asksArenaResult = (arenaStringResult || arenaValueResult) && loweredArguments.Temps.Count > 0;
+        int applied = ApplyOperatorCopyArguments(label, loweredArguments.Temps, asksArenaResult, stageTemps);
         HandOverDictionaryCallArgumentsToOwnedSlots(loweredArguments.HandedOver, resultType);
         if (takesOwnedResult)
         {
-            return (LowerGeneralRcCallResult(windowCursorSlot, windowEndSlot, applied, resultType, calleeReturnsOwned: true), resultType);
+            int ownedTemp = LowerGeneralRcCallResult(windowCursorSlot, windowEndSlot, applied, resultType, calleeReturnsOwned: true);
+            ReleaseOperatorCopyStages(label, stageTemps, ownedTemp, resultType, takesOwnedResult: true, arenaStringResult: false);
+            return (ownedTemp, resultType);
         }
 
-        RecordTraitOperatorCopyRuntimeManagedResult(label, arguments.Count, applied, resultType, arenaValueResult && loweredArguments.Temps.Count > 0);
+        ReleaseOperatorCopyStages(label, stageTemps, applied, resultType, takesOwnedResult: false, arenaStringResult);
+        RecordTraitOperatorCopyRuntimeManagedResult(label, arguments.Count, applied, resultType, OperatorCopyArenaStringAnswerEnabled ? asksArenaResult : arenaValueResult && asksArenaResult);
         return (NormalizeStaticEvidenceResult(applied, resultType), resultType);
     }
 
     private static bool TraitOperatorCopyFreshResultRuleEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_TRAITOPERATORCOPYFRESHRESULT") is null;
+        => RuleSwitches.TRAITOPERATORCOPYFRESHRESULT;
 
     private static bool ArenaRequestedOperatorCopyResultRuleEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_ARENAREQUESTEDOPERATORCOPYRESULT") is null;
+        => RuleSwitches.ARENAREQUESTEDOPERATORCOPYRESULT;
+
+    // A call that asked for its text in the arena got an arena text, whatever the copy's body returns
+    // unasked. Recorded as counted, `join([given (x) -> a])("")` in a function's `let` was returned
+    // without a copy across the reset of the arena it lies in, and the next call wrote over it
+    // (GRC_NO_OPERATORCOPYARENASTRINGANSWER).
+    private static bool OperatorCopyArenaStringAnswerEnabled
+        => RuleSwitches.OPERATORCOPYARENASTRINGANSWER;
 
     // A copy lowered at concrete types whose compiled body returns its result on the
     // reference-counted heap (a string built by its loop) hands the caller a fresh value no slot
@@ -1752,7 +1772,7 @@ public sealed partial class Lowering
     // it stands in for returned an arena value nobody owns.
     private bool TraitOperatorCopyReturnsOwnedResult(string label, int argumentCount, TypeRef resultType)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_TRAITOPERATORCOPYOWNEDRESULT") is not null
+        if (!RuleSwitches.TRAITOPERATORCOPYOWNEDRESULT
             || _inCoroutineBody
             || !IsGeneralRcValueType(resultType))
         {
@@ -1928,7 +1948,7 @@ public sealed partial class Lowering
     }
 
     private static bool UnresolvedCopyDeclineEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_UNRESOLVEDCOPYDECLINE") is null;
+        => RuleSwitches.UNRESOLVEDCOPYDECLINE;
 
     private readonly HashSet<string> _declinedTraitOperatorSpecializations = new(StringComparer.Ordinal);
 
@@ -2082,7 +2102,7 @@ public sealed partial class Lowering
         _suppressActiveTraitDictionaryReferenceDepth++;
         try
         {
-            (int Temp, TypeRef Type) function = LowerExpr(rootExpression).AsPair();
+            (int Temp, TypeRef Type) function = WithEvidenceApplicationRoot(rootExpression, () => LowerExpr(rootExpression).AsPair());
             _suppressTraitConstraintCollection = savedSuppressTraitConstraintCollection;
             IReadOnlyList<TraitConstraint> constraints = PopTraitConstraintScope();
             return (function, constraints);
@@ -2134,6 +2154,11 @@ public sealed partial class Lowering
         {
             return ReturnNeverWithDummyTemp();
         }
+        PinDictionaryEvidenceTypes(
+            rootExpression,
+            realArguments.Count == 0 ? DictionaryValueReadSiteCount : DictionaryCallConstraintSiteCount,
+            instantiatedConstraints,
+            exposedType);
         List<int> dictionaries = [];
         for (int index = 0; index < info.Dictionaries.Count; index++)
         {
@@ -2143,22 +2168,30 @@ public sealed partial class Lowering
                 instantiatedConstraints,
                 span));
         }
-        return ApplyExplicitTraitDictionaryChain(rootExpression, function.functionTemp, dictionaries, loweredArguments.Value);
+        return ApplyExplicitTraitDictionaryChain(rootExpression, function.functionTemp, dictionaries, loweredArguments.Value, exposedType);
     }
 
     private (int Temp, TypeRef Type) ApplyExplicitTraitDictionaryChain(
         Expr rootExpression,
         int functionTemp,
         List<int> dictionaries,
-        (List<int> Temps, TypeRef Result, List<HandedOverDictionaryArgument> HandedOver) loweredArguments)
+        (List<int> Temps, TypeRef Result, List<HandedOverDictionaryArgument> HandedOver) loweredArguments,
+        TypeRef functionType)
     {
-        if (loweredArguments.Temps.Count == 0 && IsElementEvidenceRead(rootExpression))
+        if (loweredArguments.Temps.Count == 0 && IsElementEvidenceRead(rootExpression) && !LoopLetKeepsCountedClosure(rootExpression, loweredArguments.Result))
         {
-            return (ApplyStaticEvidenceArguments(functionTemp, dictionaries), Prune(loweredArguments.Result));
+            // A function read this way with its evidence threaded syntactically (`clear` in `let h =
+            // (clear, 1)`) goes into the aggregate as one whose evidence is resolved here does: its
+            // counted closure was left to an arena aggregate that releases nothing
+            // (GRC_NO_THREADEDELEMENTEVIDENCEREAD).
+            TypeRef elementType = Prune(loweredArguments.Result);
+            return (RuleSwitches.THREADEDELEMENTEVIDENCEREAD && elementType is TypeRef.TFun
+                ? ApplyStaticEvidenceValue(functionTemp, dictionaries, elementType, rootExpression)
+                : ApplyStaticEvidenceArguments(functionTemp, dictionaries), elementType);
         }
         if (ThreadedEvidenceHandOverEnabled)
         {
-            return ApplyTraitDictionaryCallChain(rootExpression, functionTemp, dictionaries, loweredArguments, releasesIntermediateStages: false);
+            return ApplyTraitDictionaryCallChain(rootExpression, functionTemp, dictionaries, loweredArguments, releasesIntermediateStages: false, functionType: functionType);
         }
 
         int applied = ApplyStaticEvidenceArgumentsInWindow(Prune(loweredArguments.Result), functionTemp, dictionaries, requestLastHandOver: false, out _, out DictionaryCallWindow window);
@@ -2176,7 +2209,7 @@ public sealed partial class Lowering
     // A call threading its enclosing function's evidence takes the dictionary chain's hand-overs
     // too: the closure results and stages its callees hand over whole.
     private static bool ThreadedEvidenceHandOverEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_THREADEDEVIDENCEHANDOVER") is null;
+        => RuleSwitches.THREADEDEVIDENCEHANDOVER;
 
     /// <summary>
     /// The dictionary for one requirement of a call whose evidence the enclosing function's
@@ -2194,6 +2227,11 @@ public sealed partial class Lowering
         TraitConstraint? constraint = shape.ConstraintOrdinal < instantiatedConstraints.Count
             ? PruneTraitConstraint(instantiatedConstraints[shape.ConstraintOrdinal])
             : null;
+        if (constraint is not null && ExactlySuppliedThreadedEvidence(threadedEvidence, constraint) is { } supplied)
+        {
+            return LowerExpr(supplied).Temp;
+        }
+
         if (constraint is null
             || !string.Equals(constraint.Trait.QualifiedName, shape.Trait.QualifiedName, StringComparison.Ordinal)
             || constraint.TypeArgs.All(argument => Prune(argument) is TypeRef.TVar))
@@ -2257,6 +2295,7 @@ public sealed partial class Lowering
         // their type arguments.
         UnifyExpectedType(instantiated.Body, request);
         if (instantiated.Constraints.Count != info!.Dictionaries.Count
+            || HasRequirementSettledElsewhere(reference, instantiated)
             || instantiated.Constraints.Any(constraint =>
                 FindActiveTraitDictionaryParameter(constraint) is null))
         {
@@ -2292,13 +2331,14 @@ public sealed partial class Lowering
         ((int functionTemp, TypeRef functionType) function, IReadOnlyList<TraitConstraint> constraints) =
             LowerTraitDictionaryCallRoot(expression);
         Unify(expectedType, function.functionType);
+        PinDictionaryEvidenceTypes(expression, DictionaryValueReadSiteCount, constraints, function.functionType);
         List<int> dictionaries = BuildResolvedTraitDictionaryArguments(
             functionName,
             info!,
             constraints,
             GetSpan(expression));
         TypeRef resultType = Prune(function.functionType);
-        return (ApplyStaticEvidenceValue(function.functionTemp, dictionaries, resultType, expression), resultType);
+        return (ApplyStaticEvidenceValue(function.functionTemp, dictionaries, resultType, expression, info), resultType);
     }
 
     private void PreconstrainKnownCallArgumentTypes(
@@ -2464,7 +2504,15 @@ public sealed partial class Lowering
             : null;
     }
 
-    private TypeRef? TryGetKnownBindingType(Binding? binding) => binding switch
+    private TypeRef? TryGetKnownBindingType(Binding? binding)
+    {
+        _bindingTypeInspectionDepth++;
+        TypeRef? type = KnownBindingType(binding);
+        _bindingTypeInspectionDepth--;
+        return type;
+    }
+
+    private TypeRef? KnownBindingType(Binding? binding) => binding switch
     {
         Binding.Local local => local.Type,
         Binding.Env environment => environment.Type,
@@ -2570,7 +2618,8 @@ public sealed partial class Lowering
     {
         if (GetOwnershipSummary(functionName) is not { } summary
             || realIndex >= summary.Parameters.Count
-            || !summary.ResultReachesWhole(summary.Parameters[realIndex]))
+            || !(summary.ResultReachesWhole(summary.Parameters[realIndex])
+                || (summary.ResultReaches(summary.Parameters[realIndex]) && OwnsDictionaryCallClosureArgument(argumentType))))
         {
             return argumentTemp;
         }
@@ -2603,7 +2652,7 @@ public sealed partial class Lowering
             }
             (int argumentTemp, TypeRef argumentType) =
                 TryLowerTraitDictionaryFunctionValue(argument, function.Arg)
-                ?? LowerExpr(
+                ?? LowerConstrainedCallArgument(
                     argument,
                     LoweredValueRequest.None.WithCallerReportedExpectedType(function.Arg)).AsPair();
             argumentTemp = CopyArgumentOfConstrainedStageIntoArena(
@@ -2621,7 +2670,7 @@ public sealed partial class Lowering
             }
             else if (HandsFreshDictionaryCallArgumentOver(argument, argumentTemp, ownerTemp))
             {
-                handedOver.Add(new HandedOverDictionaryArgument(argumentTemp, function.Arg, Marker: false));
+                handedOver.Add(new HandedOverDictionaryArgument(argumentTemp, function.Arg, Marker: false, Fresh: true));
             }
             argumentTemps.Add(keptTemp);
             Unify(function.Arg, argumentType);
@@ -2635,23 +2684,26 @@ public sealed partial class Lowering
     /// A reference a constrained call's argument took for the callee's result: a pattern owner's
     /// marker (<see cref="DuplicatePerceusPatternOwnerForAggregate"/>), a real retain only once the
     /// owner is placed, or a retain of an owned value
-    /// (<see cref="RetainOwnedDictionaryCallArgumentKeptByResult"/>).
+    /// (<see cref="RetainOwnedDictionaryCallArgumentKeptByResult"/>). A fresh one is the argument
+    /// itself, a call's owned result.
     /// </summary>
-    private readonly record struct HandedOverDictionaryArgument(int Temp, TypeRef Type, bool Marker, bool ResultCannotReach = false);
+    private readonly record struct HandedOverDictionaryArgument(int Temp, TypeRef Type, bool Marker, bool ResultCannotReach = false, bool Fresh = false);
 
     // A fresh reference-counted argument (a call's owned result) passed to a constrained callee
     // whose result does not keep it whole: the callee borrows it, and nothing else releases the
     // caller's reference, so it goes to an owned slot like a reference taken for the result.
     private bool HandsFreshDictionaryCallArgumentOver(Expr argument, int argumentTemp, int ownerTemp)
-        => Environment.GetEnvironmentVariable("GRC_NO_DICTFRESHARG") is null
+        => RuleSwitches.DICTFRESHARG
             && ownerTemp == argumentTemp
             && IsFreshRuntimeArgument(argument, argumentTemp);
 
     /// <summary>
     /// The owned slot a pattern owner's marker goes to: it holds zero until the marker turns out to
-    /// be a real retain.
+    /// be a real retain. One taken for the cell that replaces a loop parameter names the parameter: a
+    /// parameter that became reference counted has the cell copied at the back edge, which settles
+    /// the retain itself, so the slot keeps its zero.
     /// </summary>
-    private sealed record HandedOverMarkerSlot(List<IrInst> Body, int MarkerTemp, int Slot, int ZeroTemp);
+    private sealed record HandedOverMarkerSlot(List<IrInst> Body, int MarkerTemp, int Slot, int ZeroTemp, (TcoContext Loop, int Slot)? ArenaParameter = null);
 
     private readonly List<HandedOverMarkerSlot> _handedOverMarkerSlots = [];
 
@@ -2667,8 +2719,8 @@ public sealed partial class Lowering
     private void HandOverDictionaryCallArgumentsToOwnedSlots(List<HandedOverDictionaryArgument> handedOver, TypeRef resultType)
     {
         if (!GeneralRcEnabled
-            || Environment.GetEnvironmentVariable("GRC_NO_DICTHANDEDSLOT") is not null
-            || (ContainsUnresolvedLayoutType(Prune(resultType), []) && Environment.GetEnvironmentVariable("GRC_NO_DICTUNRESOLVEDSLOT") is not null))
+            || !RuleSwitches.DICTHANDEDSLOT
+            || (ContainsUnresolvedLayoutType(Prune(resultType), []) && !RuleSwitches.DICTUNRESOLVEDSLOT))
         {
             return;
         }
@@ -2676,15 +2728,14 @@ public sealed partial class Lowering
         foreach (HandedOverDictionaryArgument argument in handedOver)
         {
             TypeRef valueType = Prune(argument.Type);
-            if (valueType is TypeRef.TFun
-                || CanArenaReset(valueType)
-                || ContainsUnresolvedLayoutType(valueType, []))
+            if (!KeepsDictionaryCallArgumentInOwnedSlot(valueType, resultType)
+                && !(argument.Fresh && KeepsFreshClosureBehindClosureFreeResult(valueType, resultType)))
             {
                 continue;
             }
 
             int ownedSlot = NewLocal();
-            int predecessorSlot = Environment.GetEnvironmentVariable("GRC_NO_DICTSLOTPREDECESSOR") is null
+            int predecessorSlot = RuleSwitches.DICTSLOTPREDECESSOR
                 ? SaveGeneralRcOwnedPredecessor(ownedSlot)
                 : -1;
             int storedTemp = argument.Temp;
@@ -2715,7 +2766,7 @@ public sealed partial class Lowering
     // waited for successors to hold references of their own, which a loop arm keeping the call's
     // arena result in its accumulator never did.
     private bool DictionaryCallResultCannotReach(string functionName, int realIndex)
-        => Environment.GetEnvironmentVariable("GRC_NO_DICTUNREACHEDRELEASE") is null
+        => RuleSwitches.DICTUNREACHEDRELEASE
             && GetOwnershipSummary(functionName) is { } summary
             && realIndex < summary.Parameters.Count
             && summary.ResultReachFacts.ReachEnumerated
@@ -2736,7 +2787,8 @@ public sealed partial class Lowering
             }
 
             _handedOverMarkerSlots.RemoveAt(index);
-            bool retained = _inst.Exists(instruction =>
+            bool settledByBackEdge = entry.ArenaParameter is { } parameter && parameter.Loop.IsRuntimeManagedSlot(parameter.Slot);
+            bool retained = !settledByBackEdge && _inst.Exists(instruction =>
                 instruction is IrInst.RcDup { RuntimeManaged: true } duplicate && duplicate.Target == entry.MarkerTemp);
             int storeIndex = _inst.FindIndex(instruction => instruction is IrInst.StoreLocal store && store.Slot == entry.Slot && store.Source == entry.ZeroTemp);
             if (retained && storeIndex >= 0)
@@ -3141,6 +3193,11 @@ public sealed partial class Lowering
             _activeTraitImplementationOrdinals[ordinalKey] = ordinal;
         }
         string selfName = $"__trait_impl_{constraint.Trait.Name}_{method}_{ordinal}";
+        // A method is made again inside itself for a part that reaches its type through another one
+        // (`Node(List(Tree))`), once per way there; without end, its reference to itself was missed.
+        System.Diagnostics.Debug.Assert(
+            _activeTraitImplementationMethods.Count(active => string.Equals(active.BindingName, selfName, StringComparison.Ordinal)) < 16,
+            $"The method {method} of {FormatTraitConstraint(constraint)} is lowered inside itself without end.");
         _activeTraitImplementationMethods.Add(new ActiveTraitImplementationMethod(constraint, method, selfName));
         _generatedTraitRecursiveTypes[selfName] = expectedType;
         return selfName;

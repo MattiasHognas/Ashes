@@ -12,7 +12,7 @@ public sealed partial class Lowering
     private bool TryCopyNormalizedParameterArenaCapture(string capture, int captureTemp, LoweredValueRequest request, out int storedTemp)
     {
         storedTemp = captureTemp;
-        if (Environment.GetEnvironmentVariable("GRC_NO_NORMALIZEDPARAMARENACAPTURE") is not null
+        if (!RuleSwitches.NORMALIZEDPARAMARENACAPTURE
             || request.EmitsRuntime(LoweredValueRuntimeRepresentation.Closure)
             || _normalizedAlwaysReturnedParameter is not (string name, int slot, TypeRef type)
             || !string.Equals(capture, name, StringComparison.Ordinal)
@@ -49,7 +49,7 @@ public sealed partial class Lowering
     // into the arena only after the demotion, so the release comes after every element's copy
     // (GRC_NO_DEMOTERELEASEAFTERCOPIES).
     private static List<(int Temp, TypeRef Type)>? NewDeferredDemotionReleases()
-        => Environment.GetEnvironmentVariable("GRC_NO_DEMOTERELEASEAFTERCOPIES") is null ? [] : null;
+        => RuleSwitches.DEMOTERELEASEAFTERCOPIES ? [] : null;
 
     private void EmitDeferredDemotionReleases(List<(int Temp, TypeRef Type)>? releases)
     {
@@ -80,8 +80,11 @@ public sealed partial class Lowering
         LoweredValueRequest request,
         bool runtimeManaged)
     {
+        bool[] applied = AppliedEvidenceElements(elements);
+        CopyElementEvidenceClosuresIntoArenaTuple(elements, runtimeManaged);
         List<(int Temp, TypeRef Type)>? deferredDemotionReleases = NewDeferredDemotionReleases();
-        bool[] demoted = DemoteElementsBesideAbstractSibling(elements, runtimeManaged, deferredDemotionReleases, IsDestructuredScrutineeTuple(tuple));
+        bool[] demoted = DemoteElementsBesideAbstractSibling(elements, runtimeManaged, deferredDemotionReleases, IsDestructuredScrutineeTuple(tuple), tuple);
+        demoted = [.. demoted.Zip(applied, (first, second) => first || second)];
         MaterializeEscapingArenaTupleElements(tuple, elements, request, runtimeManaged);
         if (!runtimeManaged)
         {

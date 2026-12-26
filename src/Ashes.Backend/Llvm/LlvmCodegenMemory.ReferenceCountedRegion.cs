@@ -1,4 +1,5 @@
 using Ashes.Backend.Llvm.Interop;
+using Ashes.Semantics;
 
 namespace Ashes.Backend.Llvm;
 
@@ -15,8 +16,19 @@ namespace Ashes.Backend.Llvm;
 // the region existed. Address space handed out is never handed out again; a program that runs
 // through the whole reservation falls back to ordinary mappings, which test as "not
 // reference-counted" as well.
+//
+// Linux reserves with an inaccessible mapping, commits by mapping over it and decommits by mapping
+// it inaccessible again. Windows reserves with MEM_RESERVE, which counts against no commit limit,
+// commits with MEM_COMMIT and decommits with MEM_DECOMMIT. A block inside the region is never given
+// to MEM_RELEASE, which for the region's first block would give back the whole reservation. Compiling
+// with GRC_NO_WINDOWSRCREGION=1 leaves the region out of a Windows program.
 internal static partial class LlvmCodegen
 {
+    private static bool HasReferenceCountedRegion(LlvmCodegenState state)
+        => IsLinuxFlavor(state.Flavor)
+            || (IsWindowsFlavor(state.Flavor) && RuleSwitches.WINDOWSRCREGION);
+
+
     private const string ReferenceCountedHeapGrowHelperName = "__ashes_rc_heap_grow";
     private const string ReferenceCountedRegionBaseName = "__ashes_rc_region_base";
     private const string ReferenceCountedRegionEndName = "__ashes_rc_region_end";
@@ -53,35 +65,27 @@ internal static partial class LlvmCodegen
         => LlvmApi.GetNamedGlobal(state.Target.Module, name);
 
     /// <summary>
-    /// Reserves the region on the main thread before any other thread exists. A reservation counts
-    /// against the address-space limit even though it commits nothing, so the first size asked for
-    /// is a quarter of that limit, capped at <see cref="ReferenceCountedRegionLargestBytes"/>;
+    /// Reserves the region on the main thread before any other thread exists. On Linux a reservation
+    /// counts against the address-space limit even though it commits nothing, so the first size asked
+    /// for is a quarter of that limit, capped at <see cref="ReferenceCountedRegionLargestBytes"/>;
     /// smaller sizes follow for a kernel that refuses it anyway. With none granted the bounds stay
     /// zero, which is the empty region.
     /// </summary>
     private static void EmitReserveReferenceCountedRegion(LlvmCodegenState state)
     {
-        if (!IsLinuxFlavor(state.Flavor))
+        if (!HasReferenceCountedRegion(state))
         {
             return;
         }
 
         LlvmBuilderHandle builder = state.Target.Builder;
-        LlvmValueHandle size = EmitReferenceCountedRegionFirstSize(state);
+        LlvmValueHandle size = IsLinuxFlavor(state.Flavor)
+            ? EmitReferenceCountedRegionFirstSize(state)
+            : LlvmApi.ConstInt(state.I64, ReferenceCountedRegionLargestBytes, 0);
         LlvmBasicBlockHandle doneBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "rc_region_reserved");
         for (int attempt = 0; attempt < ReferenceCountedRegionAttempts; attempt++)
         {
-            LlvmValueHandle mapped = EmitLinuxSyscall6(state, SyscallMmap,
-                LlvmApi.ConstInt(state.I64, ReferenceCountedRegionHint, 0),
-                size,
-                LlvmApi.ConstInt(state.I64, (ulong)MmapProtNone, 0),
-                LlvmApi.ConstInt(state.I64, (ulong)(MmapPrivateAnonymous | MmapNoReserve), 0),
-                LlvmApi.ConstInt(state.I64, unchecked((ulong)(-1L)), 1),
-                LlvmApi.ConstInt(state.I64, 0, 0),
-                $"rc_region_reserve_{attempt}");
-            // A failed mmap answers -errno, the last page of the address space.
-            LlvmValueHandle failed = LlvmApi.BuildICmp(builder, LlvmIntPredicate.Ugt, mapped,
-                LlvmApi.ConstInt(state.I64, unchecked((ulong)(-4096L)), 1), $"rc_region_failed_{attempt}");
+            (LlvmValueHandle mapped, LlvmValueHandle failed) = EmitReserveAddresses(state, size, attempt);
             LlvmBasicBlockHandle grantedBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, $"rc_region_granted_{attempt}");
             LlvmBasicBlockHandle nextBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, $"rc_region_retry_{attempt}");
             LlvmApi.BuildCondBr(builder, failed, nextBlock, grantedBlock);
@@ -91,6 +95,7 @@ internal static partial class LlvmCodegen
             LlvmApi.BuildStore(builder, mapped, ReferenceCountedRegionGlobal(state, ReferenceCountedRegionNextName));
             LlvmApi.BuildStore(builder, LlvmApi.BuildAdd(builder, mapped, size, $"rc_region_end_{attempt}"),
                 ReferenceCountedRegionGlobal(state, ReferenceCountedRegionEndName));
+            EmitReserveCellOwnerTable(state, size, $"rc_region_{attempt}");
             LlvmApi.BuildBr(builder, doneBlock);
 
             LlvmApi.PositionBuilderAtEnd(builder, nextBlock);
@@ -99,6 +104,31 @@ internal static partial class LlvmCodegen
 
         LlvmApi.BuildBr(builder, doneBlock);
         LlvmApi.PositionBuilderAtEnd(builder, doneBlock);
+    }
+
+    // Addresses nothing can be read from or written to, and whether they were refused.
+    private static (LlvmValueHandle Mapped, LlvmValueHandle Failed) EmitReserveAddresses(LlvmCodegenState state, LlvmValueHandle size, int attempt)
+    {
+        LlvmBuilderHandle builder = state.Target.Builder;
+        if (!IsLinuxFlavor(state.Flavor))
+        {
+            LlvmValueHandle reserved = EmitWindowsVirtualAlloc(state, LlvmApi.ConstInt(state.I64, 0, 0), size,
+                WindowsMemReserve, WindowsPageNoAccess, $"rc_region_reserve_{attempt}");
+            return (reserved, LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq, reserved,
+                LlvmApi.ConstInt(state.I64, 0, 0), $"rc_region_failed_{attempt}"));
+        }
+
+        LlvmValueHandle mapped = EmitLinuxSyscall6(state, SyscallMmap,
+            LlvmApi.ConstInt(state.I64, ReferenceCountedRegionHint, 0),
+            size,
+            LlvmApi.ConstInt(state.I64, (ulong)MmapProtNone, 0),
+            LlvmApi.ConstInt(state.I64, (ulong)(MmapPrivateAnonymous | MmapNoReserve), 0),
+            LlvmApi.ConstInt(state.I64, unchecked((ulong)(-1L)), 1),
+            LlvmApi.ConstInt(state.I64, 0, 0),
+            $"rc_region_reserve_{attempt}");
+        // A failed mmap answers -errno, the last page of the address space.
+        return (mapped, LlvmApi.BuildICmp(builder, LlvmIntPredicate.Ugt, mapped,
+            LlvmApi.ConstInt(state.I64, unchecked((ulong)(-4096L)), 1), $"rc_region_failed_{attempt}"));
     }
 
     private static LlvmValueHandle EmitReferenceCountedRegionFirstSize(LlvmCodegenState state)
@@ -136,7 +166,7 @@ internal static partial class LlvmCodegen
         LlvmValueHandle sizeBytes,
         string prefix)
     {
-        if (!IsLinuxFlavor(state.Flavor))
+        if (!HasReferenceCountedRegion(state))
         {
             return EmitAllocateOsMemory(state, sizeBytes, prefix);
         }
@@ -196,15 +226,20 @@ internal static partial class LlvmCodegen
         LlvmBasicBlockHandle outsideBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "rc_region_outside");
         LlvmApi.BuildCondBr(builder, fits, insideBlock, outsideBlock);
 
+        // Windows charges every committed page, touched or not, so only the pages asked for are
+        // committed; the addresses up to the next granule stay reserved.
         LlvmApi.PositionBuilderAtEnd(builder, insideBlock);
-        LlvmApi.BuildRet(builder, EmitLinuxSyscall6(state, SyscallMmap,
-            claimed,
-            rounded,
-            LlvmApi.ConstInt(state.I64, (ulong)MmapProtReadWrite, 0),
-            LlvmApi.ConstInt(state.I64, (ulong)(MmapPrivateAnonymous | MmapFixed), 0),
-            LlvmApi.ConstInt(state.I64, unchecked((ulong)(-1L)), 1),
-            LlvmApi.ConstInt(state.I64, 0, 0),
-            "rc_region_commit"));
+        EmitRecordCellOwner(state, claimed, rounded);
+        LlvmApi.BuildRet(builder, IsLinuxFlavor(state.Flavor)
+            ? EmitLinuxSyscall6(state, SyscallMmap,
+                claimed,
+                rounded,
+                LlvmApi.ConstInt(state.I64, (ulong)MmapProtReadWrite, 0),
+                LlvmApi.ConstInt(state.I64, (ulong)(MmapPrivateAnonymous | MmapFixed), 0),
+                LlvmApi.ConstInt(state.I64, unchecked((ulong)(-1L)), 1),
+                LlvmApi.ConstInt(state.I64, 0, 0),
+                "rc_region_commit")
+            : EmitWindowsVirtualAlloc(state, claimed, sizeBytes, WindowsMemCommit, WindowsPageReadWrite, "rc_region_commit"));
 
         LlvmApi.PositionBuilderAtEnd(builder, outsideBlock);
         LlvmApi.BuildRet(builder, EmitAllocateOsMemory(state, sizeBytes, "rc_region_fallback"));
@@ -231,7 +266,7 @@ internal static partial class LlvmCodegen
     /// unmapping it would leave a hole the kernel could fill with memory that is not
     /// reference-counted.
     /// </summary>
-    private static void EmitReleaseLinuxMapping(LlvmCodegenState state, LlvmValueHandle basePtr, LlvmValueHandle sizeBytes, string prefix)
+    private static void EmitReleaseOsMapping(LlvmCodegenState state, LlvmValueHandle basePtr, LlvmValueHandle sizeBytes, string prefix)
     {
         LlvmBuilderHandle builder = state.Target.Builder;
         LlvmValueHandle inside = LlvmApi.BuildICmp(builder, LlvmIntPredicate.Ne,
@@ -243,6 +278,33 @@ internal static partial class LlvmCodegen
         LlvmApi.BuildCondBr(builder, inside, keepBlock, unmapBlock);
 
         LlvmApi.PositionBuilderAtEnd(builder, keepBlock);
+        EmitDecommitInRegion(state, basePtr, sizeBytes, prefix);
+        LlvmApi.BuildBr(builder, doneBlock);
+
+        LlvmApi.PositionBuilderAtEnd(builder, unmapBlock);
+        if (IsLinuxFlavor(state.Flavor))
+        {
+            EmitLinuxSyscall(state, SyscallMunmap, basePtr, sizeBytes, LlvmApi.ConstInt(state.I64, 0, 0), prefix + "_munmap");
+        }
+        else
+        {
+            EmitWindowsVirtualFree(state, basePtr, LlvmApi.ConstInt(state.I64, 0, 0), WindowsMemRelease, prefix);
+        }
+
+        LlvmApi.BuildBr(builder, doneBlock);
+
+        LlvmApi.PositionBuilderAtEnd(builder, doneBlock);
+    }
+
+    private static void EmitDecommitInRegion(LlvmCodegenState state, LlvmValueHandle basePtr, LlvmValueHandle sizeBytes, string prefix)
+    {
+        if (!IsLinuxFlavor(state.Flavor))
+        {
+            EmitWindowsVirtualFree(state, basePtr, sizeBytes, WindowsMemDecommit, prefix + "_decommit");
+            return;
+        }
+
+        LlvmBuilderHandle builder = state.Target.Builder;
         LlvmValueHandle granule = LlvmApi.ConstInt(state.I64, ReferenceCountedRegionGranule - 1, 0);
         LlvmValueHandle rounded = LlvmApi.BuildAnd(builder,
             LlvmApi.BuildAdd(builder, sizeBytes, granule, prefix + "_size_up"),
@@ -255,12 +317,5 @@ internal static partial class LlvmCodegen
             LlvmApi.ConstInt(state.I64, unchecked((ulong)(-1L)), 1),
             LlvmApi.ConstInt(state.I64, 0, 0),
             prefix + "_decommit_mmap");
-        LlvmApi.BuildBr(builder, doneBlock);
-
-        LlvmApi.PositionBuilderAtEnd(builder, unmapBlock);
-        EmitLinuxSyscall(state, SyscallMunmap, basePtr, sizeBytes, LlvmApi.ConstInt(state.I64, 0, 0), prefix + "_munmap");
-        LlvmApi.BuildBr(builder, doneBlock);
-
-        LlvmApi.PositionBuilderAtEnd(builder, doneBlock);
     }
 }

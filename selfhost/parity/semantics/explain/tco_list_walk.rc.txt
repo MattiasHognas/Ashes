@@ -51,10 +51,20 @@ Function: walk
     reuse tokens:         0
     copies:               0
 
+Function: __rc_stage_release_4
+  Operations
+    dup:                  0
+    drop:                 1
+    uniqueness checks:    0
+    allocations:          0
+    reused allocations:   0
+    reuse tokens:         0
+    copies:               0
+
 Function: _start_main
   Operations
     dup:                  0
-    drop:                 0
+    drop:                 2
     uniqueness checks:    0
     allocations:          4
     reused allocations:   0

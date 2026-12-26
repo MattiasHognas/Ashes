@@ -11,7 +11,7 @@ public sealed partial class Lowering
     private readonly Dictionary<string, TextSpan> _inlinableDefinitionSpans = new(StringComparer.Ordinal);
 
     private static bool InlinableDefinitionIdentityRuleEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_INLINABLEDEFINITIONIDENTITY") is null;
+        => RuleSwitches.INLINABLEDEFINITIONIDENTITY;
 
     private void RecordInlinableDefinition(string name)
     {

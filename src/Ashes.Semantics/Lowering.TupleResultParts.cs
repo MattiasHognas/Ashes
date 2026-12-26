@@ -28,7 +28,7 @@ public sealed partial class Lowering
     private const long ArenaResultRequestForwardedBits = -2;
 
     private static bool ForwardsArenaResultRequest =>
-        Environment.GetEnvironmentVariable("GRC_NO_FORWARDEDARENARESULTREQUEST") is null;
+        RuleSwitches.FORWARDEDARENARESULTREQUEST;
 
     private const long ArenaResultRequestBit = 2;
 
@@ -38,16 +38,16 @@ public sealed partial class Lowering
     // reclaims before reading it (a top-level `"a" + thunk(0)` read a string the concatenation
     // had just overwritten).
     private static bool ForwardedRequestReplacesOwnRuleEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_FORWARDEDREQUESTREPLACESOWN") is null;
+        RuleSwitches.FORWARDEDREQUESTREPLACESOWN;
 
     // The bits of the ownership word that address the caller's mask.
-    private const long TupleResultPartsMaskAddressBits = -8;
+    private const long TupleResultPartsMaskAddressBits = (1L << 56) - 8;
 
     private static bool TupleResultPartsEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_TUPLERESULTPARTS") is null;
+        RuleSwitches.TUPLERESULTPARTS;
 
     private static bool TupleResultPartsSignalEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_TUPLEPARTSSIGNAL") is null;
+        RuleSwitches.TUPLEPARTSSIGNAL;
 
     /// <summary>
     /// A call's request for its tuple result's parts: the request constant (zeroed to withdraw it),
@@ -83,41 +83,68 @@ public sealed partial class Lowering
             return null;
         }
 
+        if ((IsClosureListSelfCall(rootExpr, resultType)
+            ? []
+            : UnsettledClosureSelfCallParts(rootExpr, argumentCount, resultType) ?? AwaitedHolderMemberParts(rootExpr, argumentCount, resultType)) is { } selfParts)
+        {
+            return selfParts;
+        }
+
         int[] candidates = ContractElementParts(resultType);
         bool listHeads = IsListHeadHandOverType(resultType);
         if (!TryResolveKnownFunctionLabel(rootExpr, out string label))
         {
             return LocalStageCalleeResultParts(rootExpr, argumentCount, resultType)
-                ?? UnknownCalleeTupleResultParts(candidates, listHeads);
+                ?? UnknownCalleeWholeTupleRequest(rootExpr, argumentCount, resultType)
+                ?? UnknownCalleeTupleResultParts(candidates, listHeads)
+                ?? UnknownCalleeClosureListRequest(resultType)
+                ?? UnknownCalleeClosureResultRequest(rootExpr, argumentCount, resultType)
+                ?? WrappedOwnFieldOnlyRequest(TupleResultPartsSignalEnabled && TakesWrappedOwnFieldResult(resultType))
+                ?? ProvisionalWrappedOwnFieldRequest(resultType)
+                ?? UnknownCalleeValueResultRequest(resultType);
         }
 
         for (int i = 1; i < argumentCount; i++)
         {
             if (!_functionReturnedClosureLabels.TryGetValue(label, out string? nextLabel))
             {
-                return UnknownCalleeTupleResultParts(candidates, listHeads);
+                return UnknownCalleeTupleResultParts(candidates, listHeads)
+                    ?? WrappedOwnFieldOnlyRequest(TupleResultPartsSignalEnabled && TakesWrappedOwnFieldResult(resultType));
             }
 
             label = nextLabel;
         }
 
-        if (!_tupleResultPartLabels.TryGetValue(label, out int[]? calleeParts))
+        if ((WholeTupleRequest(rootExpr, label, argumentCount, resultType) ?? ClosureTupleExitParts(label, resultType)) is { } tupleParts)
         {
-            return null;
+            return tupleParts;
         }
 
-        int[] parts = candidates.Length > 0 ? candidates : calleeParts;
+        if (!_tupleResultPartLabels.TryGetValue(label, out int[]? calleeParts))
+        {
+            return PartsThroughUnknownStageFunction(label, candidates) ?? ClosureListThroughUnknownStageRequest(label, resultType);
+        }
+
+        int[] parts = candidates.Length > 0 ? WithCalleeClosureParts(candidates, calleeParts, resultType) : calleeParts;
         return parts.Length > 0
             || (_wholeResultHandOverLabels.Contains(label) && IsGeneralRcValueType(resultType))
             || (_wholeResultHandOverLabels.Contains(label) && (RequestsWholeClosureResult(resultType) || RequestsClosureHolderResult(resultType)))
             || RequestsOwnedPartResult(label, resultType)
+            || RequestsClosureListCellResult(label, resultType)
             || (listHeads && _listHeadHandOverLabels.Contains(label))
             ? parts
-            : null;
+            : WrappedOwnFieldOnlyRequest(RequestsWrappedOwnFieldResult(label, resultType)) ?? CountedListThroughUnknownStageRequest(label, resultType);
     }
 
     private static int[]? UnknownCalleeTupleResultParts(int[] candidates, bool listHeads)
         => TupleResultPartsSignalEnabled && (candidates.Length > 0 || listHeads) ? candidates : null;
+
+    // A callee this lowering cannot name whose result is a list of closures the caller copies out:
+    // asked for the whole result, a function returning its own counted copy says in the mask that it
+    // handed it over, and the caller takes it as it is; any other leaves the mask clear and is copied
+    // as before (GRC_NO_CLOSURELISTCALLCOPYHANDOVER).
+    private int[]? UnknownCalleeClosureListRequest(TypeRef resultType)
+        => TupleResultPartsSignalEnabled && ClosureListCallCopyHandOverEnabled && IsClosureListCellHandOverType(resultType) ? [] : null;
 
     // The contract elements of a tuple type, by index.
     private int[] ContractElementParts(TypeRef type)
@@ -132,12 +159,16 @@ public sealed partial class Lowering
     private int EmitTupleResultPartsRequestWord(int ownershipWordTemp, int[] parts, out TupleResultPartsRequest request)
     {
         int maskCellTemp = NewTemp();
-        Emit(new IrInst.Alloc(maskCellTemp, 8));
-        int zeroTemp = NewTemp();
-        Emit(new IrInst.LoadConstInt(zeroTemp, 0));
-        Emit(new IrInst.StoreMemOffset(maskCellTemp, 0, zeroTemp));
+        if (!EmitOwnersRequestCellBesideClosure(maskCellTemp))
+        {
+            Emit(new IrInst.Alloc(maskCellTemp, _asksUnknownStageOwners is null && !_passesUnknownStageOwnersOn ? 8 : 16));
+            int zeroTemp = NewTemp();
+            Emit(new IrInst.LoadConstInt(zeroTemp, 0));
+            Emit(new IrInst.StoreMemOffset(maskCellTemp, 0, zeroTemp));
+        }
+
         int constantTemp = NewTemp();
-        Emit(new IrInst.LoadConstInt(constantTemp, TupleResultPartsRequestBit));
+        Emit(new IrInst.LoadConstInt(constantTemp, TupleResultPartsRequestConstant(parts)));
         int requestWordTemp = NewTemp();
         Emit(new IrInst.OrInt(requestWordTemp, constantTemp, maskCellTemp));
         request = new TupleResultPartsRequest(constantTemp, requestWordTemp, maskCellTemp, parts);
@@ -202,8 +233,7 @@ public sealed partial class Lowering
             return (-1, []);
         }
 
-        int maskTemp = NewTemp();
-        Emit(new IrInst.LoadMemOffset(maskTemp, request.MaskCellTemp, 0));
+        int maskTemp = EmitHandOverMaskLoad(request.MaskCellTemp);
         int[] partTemps = new int[request.Parts.Length];
         for (int i = 0; i < request.Parts.Length; i++)
         {
@@ -264,7 +294,7 @@ public sealed partial class Lowering
             return [];
         }
 
-        return [.. Enumerable.Range(0, tuple.Elements.Count).Where(index => IsTupleResultPartType(tuple.Elements[index]))];
+        return [.. Enumerable.Range(0, tuple.Elements.Count).Where(index => IsTupleResultPartType(tuple.Elements[index]) || IsAdmittedClosureElement(tuple.Elements[index]))];
     }
 
     /// <summary>
@@ -284,7 +314,7 @@ public sealed partial class Lowering
             : [];
         if (parts.Length == 0)
         {
-            ForwardTupleResultPartsRequestThroughGenericResult(label, resultTemp, resultType);
+            ForwardTupleResultPartsRequestThroughGenericResult(label, resultTemp, resultType, inLoop);
             return false;
         }
 
@@ -299,13 +329,16 @@ public sealed partial class Lowering
         List<int>? cells = inLoop ? null : ArenaCellsOfResult(resultTemp);
         List<GeneralRcOwnedSlot> handedOver = kept;
         List<int> normalizedParts = [];
+        HashSet<int> reachedSlots = [];
         if (cells is { Count: > 0 })
         {
             Dictionary<int, int> borrowedParts = PreserveRequestedBorrowedStringParts((TypeRef.TTuple)Prune(resultType), cells, parts);
-            handedOver = OwnedSlotsReleasedBehindTupleParts((TypeRef.TTuple)Prune(resultType), cells, parts, borrowedParts, out List<IrInst.StoreMemOffset> retainedStores, out normalizedParts);
+            handedOver = OwnedSlotsReleasedBehindTupleParts((TypeRef.TTuple)Prune(resultType), cells, parts, borrowedParts, out List<IrInst.StoreMemOffset> retainedStores, out normalizedParts, out reachedSlots);
             RetainTuplePartStoresWhenRequested(retainedStores);
         }
 
+        KeepReachedOwnersOfClosureParts(resultType, cells, normalizedParts, reachedSlots);
+        HandOverKeptOwnersBesideParts(label, resultType, kept);
         string keepLabel = NewLabel("tuple_parts_not_requested");
         string doneLabel = NewLabel("tuple_parts_handed_over");
         EmitJumpUnlessTuplePartsRequested(resultTemp, keepLabel);
@@ -323,7 +356,7 @@ public sealed partial class Lowering
             EmitOwnedSlotDropsBehindRetainedParts([.. _generalRcOwnedSlots.Except(kept)], partTemps);
         }
 
-        EmitReferenceCountedPartsOfArenaResult(resultTemp, (TypeRef.TTuple)Prune(resultType), normalizedParts);
+        HandOverCopiedParts(resultTemp, cells, (TypeRef.TTuple)Prune(resultType), normalizedParts, reachedSlots);
 
         EmitTupleResultPartsMask(parts);
         EmitGeneralRcOwnedSlotDrops(handedOver);
@@ -341,7 +374,7 @@ public sealed partial class Lowering
     // function never releases. An owned value a part only reads out of keeps its reference.
     private void EmitOwnedSlotDropsBehindRetainedParts(List<GeneralRcOwnedSlot> ownedSlots, List<int> partTemps)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_PARTOWNERMOVE") is not null)
+        if (!RuleSwitches.PARTOWNERMOVE)
         {
             return;
         }
@@ -379,7 +412,7 @@ public sealed partial class Lowering
     // value and never releases it; left as it was, the slot's reference was released by nobody.
     private void EmitArenaCopiesOfOwnedPartsWhenRequested(int resultTemp, TypeRef.TTuple tupleType, int[] parts, List<GeneralRcOwnedSlot> ownedSlots)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_ARENAREQUESTEDPARTCOPY") is not null
+        if (!RuleSwitches.ARENAREQUESTEDPARTCOPY
             || ownedSlots.Count == 0)
         {
             return;
@@ -440,7 +473,7 @@ public sealed partial class Lowering
     }
 
     private static bool ForwardedTupleResultPartsEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_FORWARDEDTUPLEPARTS") is null;
+        RuleSwitches.FORWARDEDTUPLEPARTS;
 
     /// <summary>
     /// A result that is another function's generic tuple result, returned as it is: the call's
@@ -467,11 +500,47 @@ public sealed partial class Lowering
             return false;
         }
 
+        if (OwnersRequestSharesCell(call, request))
+        {
+            _withdrawnTupleResultPartsRequests[call] = request;
+            return false;
+        }
+
         IrInst[] forwarded = ForwardedTupleResultPartsRequest(request.WordTemp);
         _inst.RemoveAt(index);
         _inst.InsertRange(index, forwarded);
         ShiftRecordedInstructionIndices(index, forwarded.Length - 1);
         return true;
+    }
+
+    // The owners of the stages the call applies are asked for in the same cell
+    // (EmitUnknownStageOwnersRequest): the call's word holds its address a second time, and the
+    // caller's joined to it is an address no cell has. Such a call keeps its own
+    // (GRC_NO_SHAREDCELLNOTFORWARDED).
+    private bool OwnersRequestSharesCell(IrInst.CallClosure call, TupleResultPartsRequest request)
+    {
+        if (!RuleSwitches.SHAREDCELLNOTFORWARDED)
+        {
+            return false;
+        }
+
+        Stack<int> pending = new([call.RuntimeManagedArgumentFlagTemp]);
+        while (pending.Count > 0)
+        {
+            int temp = pending.Pop();
+            if (temp == request.MaskCellTemp)
+            {
+                return true;
+            }
+
+            if (temp != request.WordTemp && DefinitionOf(temp) is IrInst.OrInt word)
+            {
+                pending.Push(word.Left);
+                pending.Push(word.Right);
+            }
+        }
+
+        return false;
     }
 
     // This function's own caller's request and mask address, read out of its ownership word.
@@ -493,14 +562,14 @@ public sealed partial class Lowering
     /// request and mask address are forwarded to that call beside whatever its word already passes.
     /// Whether the callee hands anything over is the mask's to say, so any callee may be asked.
     /// </summary>
-    private void ForwardTupleResultPartsRequestThroughGenericResult(string label, int resultTemp, TypeRef resultType)
+    private void ForwardTupleResultPartsRequestThroughGenericResult(string label, int resultTemp, TypeRef resultType, bool inLoop)
     {
         _forwardedResultCallTemp = -1;
         if (!TupleResultPartsEnabled
             || !TupleResultPartsSignalEnabled
             || !GeneralRcEnabled
             || _inCoroutineBody
-            || !IsGenericResultForwardedAsIs(resultType))
+            || !(IsGenericResultForwardedAsIs(resultType) || ForwardsClosureHolderRequest(resultType)))
         {
             return;
         }
@@ -508,9 +577,20 @@ public sealed partial class Lowering
         if ((SoleCallThroughLocals(resultTemp) ?? CallThroughScratchAggregate(resultTemp)) is not { } call)
         {
             ForwardCallerArenaRequestIntoJoinedCalls(resultTemp);
+            if (!inLoop || (JoinedGenericRequestEnabled && Prune(resultType) is TypeRef.TVar))
+            {
+                ForwardClosureHolderRequestIntoJoinedCalls(label, resultTemp, resultType);
+            }
+
             return;
         }
 
+        if (AsksKeptOwnersInItsOwnCell(call, resultType))
+        {
+            return;
+        }
+
+        WithdrawWrappedOwnFieldRequestOfForwardedCall(call);
         if (_tupleResultPartsRequests.ContainsKey(call))
         {
             return;
@@ -527,19 +607,62 @@ public sealed partial class Lowering
             return;
         }
 
-        if (ForwardCallerRequestIntoCall(call))
+        if (ForwardCallerRequestIntoCall(call, ForwardsCallerWordAsIs(call, resultType)))
         {
             NoteResultRequestForwarder(label);
+            NoteForwardedClosureResultBits(label, call, resultType);
             _forwardedResultCallTemp = call.Target;
         }
     }
 
+    // The mask cell of each call emitted with a request of its own. A provisional request's is left
+    // out: its address is taken out of the word again unless the request is switched on.
+    private readonly Dictionary<IrInst.CallClosure, int> _maskCellsByCall = new(ReferenceEqualityComparer.Instance);
+
+    private void NoteCallMaskCell(IrInst.CallClosure call, TupleResultPartsRequest request)
+    {
+        if (!ReferenceEquals(request.Parts, ProvisionalWrappedOwnFieldParts))
+        {
+            _maskCellsByCall[call] = request.MaskCellTemp;
+        }
+    }
+
+    // Whether the call's word still holds the address of its own mask cell. Another mask address
+    // joined to it makes one no cell has, which the callee would write to: only a request replacing
+    // the word (TryForwardTupleResultPartsRequest) reaches such a call.
+    private bool CarriesOwnMaskAddress(IrInst.CallClosure call)
+    {
+        if (!_maskCellsByCall.TryGetValue(call, out int maskCellTemp))
+        {
+            return false;
+        }
+
+        HashSet<int> visited = [];
+        Stack<int> pending = new([call.RuntimeManagedArgumentFlagTemp]);
+        while (pending.Count > 0)
+        {
+            int temp = pending.Pop();
+            if (temp == maskCellTemp)
+            {
+                return true;
+            }
+
+            if (visited.Add(temp) && DefinitionOf(temp) is IrInst.OrInt or)
+            {
+                pending.Push(or.Left);
+                pending.Push(or.Right);
+            }
+        }
+
+        return false;
+    }
+
     // This function's own caller's request and mask address joined to whatever the call's word
     // already passes, so the callee answers that caller. False when the call is no longer emitted.
-    private bool ForwardCallerRequestIntoCall(IrInst.CallClosure call)
+    private bool ForwardCallerRequestIntoCall(IrInst.CallClosure call, bool withoutOwnArenaRequest = false)
     {
         int callIndex = _inst.FindLastIndex(instruction => ReferenceEquals(instruction, call));
-        if (callIndex < 0)
+        if (callIndex < 0 || CarriesOwnMaskAddress(call))
         {
             return false;
         }
@@ -549,7 +672,9 @@ public sealed partial class Lowering
         int wordTemp = requestTemp;
         if (call.RuntimeManagedArgumentFlagTemp >= 0)
         {
-            int callWordTemp = WithoutOwnArenaRequest(call.RuntimeManagedArgumentFlagTemp, requestTemp, forwarded);
+            int callWordTemp = withoutOwnArenaRequest
+                ? WithoutAnyOwnArenaRequest(call.RuntimeManagedArgumentFlagTemp, forwarded)
+                : WithoutOwnArenaRequest(call.RuntimeManagedArgumentFlagTemp, requestTemp, forwarded);
             wordTemp = NewTemp();
             forwarded.Add(new IrInst.OrInt(wordTemp, requestTemp, callWordTemp));
         }
@@ -586,6 +711,16 @@ public sealed partial class Lowering
 
         _inst.InsertRange(callIndex, forwarded);
         ShiftRecordedInstructionIndices(callIndex - 1, forwarded.Count);
+    }
+
+    // The call's own word with its arena request (bit 1) cleared whatever the caller asked.
+    private int WithoutAnyOwnArenaRequest(int callWordTemp, List<IrInst> forwarded)
+    {
+        int maskTemp = NewTemp();
+        forwarded.Add(new IrInst.LoadConstInt(maskTemp, ~ArenaResultRequestBit));
+        int maskedTemp = NewTemp();
+        forwarded.Add(new IrInst.AndInt(maskedTemp, callWordTemp, maskTemp));
+        return maskedTemp;
     }
 
     // The call's own word without its arena request (bit 1), which is kept when the forwarded caller
@@ -701,7 +836,7 @@ public sealed partial class Lowering
     }
 
     private static bool ScratchAggregateForwardEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_SCRATCHAGGREGATEFORWARD") is null;
+        => RuleSwitches.SCRATCHAGGREGATEFORWARD;
 
     /// <summary>
     /// The call whose result is returned as it is through a scratch arena aggregate (a match on a
@@ -838,7 +973,7 @@ public sealed partial class Lowering
     /// over. <paramref name="normalizedParts"/> are the parts placed on the reference-counted heap
     /// when handed over, which reach nothing of the function's once they are.
     /// </summary>
-    private List<GeneralRcOwnedSlot> OwnedSlotsReleasedBehindTupleParts(TypeRef.TTuple tuple, List<int> cells, int[] parts, IReadOnlyDictionary<int, int> borrowedParts, out List<IrInst.StoreMemOffset> retainedStores, out List<int> normalizedParts)
+    private List<GeneralRcOwnedSlot> OwnedSlotsReleasedBehindTupleParts(TypeRef.TTuple tuple, List<int> cells, int[] parts, IReadOnlyDictionary<int, int> borrowedParts, out List<IrInst.StoreMemOffset> retainedStores, out List<int> normalizedParts, out HashSet<int> reached)
     {
         retainedStores = [];
         HashSet<int> ownedSlots = [.. _generalRcOwnedSlots.Select(owned => owned.Slot)];
@@ -868,7 +1003,7 @@ public sealed partial class Lowering
             partStores.Add((store, source, fresh, !fresh && IsReadOutOfOwnedValue(source, ownedSlots, [])));
         }
 
-        normalizedParts = PartsKeepingAliasOwnersAlive(tuple, partStores);
+        normalizedParts = [.. PartsKeepingAliasOwnersAlive(tuple, partStores).Union(ArenaClosureParts(tuple, partStores)).Order()];
         foreach ((IrInst.StoreMemOffset store, int source, bool fresh, bool readOut) in partStores)
         {
             if (normalizedParts.Contains(store.OffsetBytes / 8))
@@ -888,13 +1023,14 @@ public sealed partial class Lowering
         }
 
         HashSet<int> visitedTemps = [];
-        HashSet<int> reached = LocalSlotsReachingTemps(pinning, visitedTemps: visitedTemps);
-        AddAliasOwnerRetainsOfReachedAliases(reached, visitedTemps, _generalRcOwnedSlots);
-        return [.. _generalRcOwnedSlots.Where(owned => !reached.Contains(owned.Slot))];
+        HashSet<int> reachedSlots = LocalSlotsReachingTemps(pinning, visitedTemps: visitedTemps);
+        AddAliasOwnerRetainsOfReachedAliases(reachedSlots, visitedTemps, _generalRcOwnedSlots);
+        reached = reachedSlots;
+        return [.. _generalRcOwnedSlots.Where(owned => !reachedSlots.Contains(owned.Slot))];
     }
 
     private static bool AliasOwnerPartNormalizeEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_ALIASOWNERPARTNORMALIZE") is null;
+        RuleSwitches.ALIASOWNERPARTNORMALIZE;
 
     // The parts every store of which is an arena alias of an owner only a slot of this function
     // keeps alive (a record built over a let-bound list): no reference the part could hand over

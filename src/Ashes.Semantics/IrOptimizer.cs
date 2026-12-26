@@ -1405,7 +1405,7 @@ public static partial class IrOptimizer
     // A lambda's environment and argument slots hold the caller's values at entry, so a single
     // StoreLocal to one of them (a tail-call loop's back edge) is not the only value a load sees.
     private static bool ParameterSlotEntryValueEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_PARAMETERSLOTENTRYVALUE") is null;
+        => RuleSwitches.PARAMETERSLOTENTRYVALUE;
 
     private static List<IrInst> DevirtualizeKnownClosureCalls(List<IrInst> instructions, bool hasEnvAndArgParams)
     {
@@ -1993,6 +1993,8 @@ public static partial class IrOptimizer
             IrInst.AwaitTask at => at with { TaskTemp = R(at.TaskTemp) },
             IrInst.RunTask rt => rt with { TaskTemp = R(rt.TaskTemp) },
             IrInst.SpawnTask st => st with { TaskTemp = R(st.TaskTemp) },
+            IrInst.DetachTask dt => dt with { TaskTemp = R(dt.TaskTemp) },
+            IrInst.ReleaseUnstartedTask rt => rt with { TaskTemp = R(rt.TaskTemp) },
             IrInst.AllocReusing ar => ar with { TokenTemp = R(ar.TokenTemp) },
             IrInst.ParallelFork pf => pf with { RightClosureTemp = R(pf.RightClosureTemp) },
             IrInst.ParallelJoin pj => pj with { DescTemp = R(pj.DescTemp) },
@@ -3933,6 +3935,8 @@ public static partial class IrOptimizer
             case IrInst.AwaitTask at: usedTemps.Add(at.TaskTemp); break;
             case IrInst.RunTask rt: usedTemps.Add(rt.TaskTemp); break;
             case IrInst.SpawnTask st: usedTemps.Add(st.TaskTemp); break;
+            case IrInst.DetachTask dt: usedTemps.Add(dt.TaskTemp); break;
+            case IrInst.ReleaseUnstartedTask rt: usedTemps.Add(rt.TaskTemp); break;
             case IrInst.AllocReusing ar: usedTemps.Add(ar.TokenTemp); break;
             case IrInst.ParallelFork pf: usedTemps.Add(pf.RightClosureTemp); break;
             case IrInst.ParallelJoin pj: usedTemps.Add(pj.DescTemp); break;

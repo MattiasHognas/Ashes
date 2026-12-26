@@ -97,8 +97,7 @@ internal static partial class LlvmCodegen
         LlvmBuilderHandle builder = state.Target.Builder;
         LlvmValueHandle allocationBase = LlvmApi.BuildSub(builder, closurePtr,
             LlvmApi.ConstInt(state.I64, (ulong)HeapLayouts.RcHeader.SizeBytes, 0), "rc_closure_base");
-        LlvmValueHandle count = LoadMemory(state, allocationBase,
-            HeapLayouts.RcHeader.ReferenceCountOffsetBytes, "rc_closure_count");
+        LlvmValueHandle count = EmitLoadOwnedReferenceCount(state, allocationBase, "rc_closure_count");
         LlvmValueHandle isLast = LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq, count,
             LlvmApi.ConstInt(state.I64, 1, 0), "rc_closure_last");
         LlvmBasicBlockHandle releaseOwnedBlock = LlvmApi.AppendBasicBlockInContext(
@@ -107,8 +106,17 @@ internal static partial class LlvmCodegen
             state.Target.Context, state.Function, "rc_closure_drop_value");
         LlvmApi.BuildCondBr(builder, isLast, releaseOwnedBlock, dropClosureBlock);
 
+        // A dropper that reaches other closures takes the closure over and frees it itself.
         LlvmApi.PositionBuilderAtEnd(builder, releaseOwnedBlock);
-        EmitClosureDropperCall(state, closurePtr, "rc_closure");
+        LlvmValueHandle takenOver = EmitClosureDropperCall(state, closurePtr, closurePtr, "rc_closure");
+        LlvmBasicBlockHandle releaseCellsBlock = LlvmApi.AppendBasicBlockInContext(
+            state.Target.Context, state.Function, "rc_closure_release_cells");
+        LlvmBasicBlockHandle endBlock = LlvmApi.AppendBasicBlockInContext(
+            state.Target.Context, state.Function, "rc_closure_end");
+        LlvmApi.BuildCondBr(builder, LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq, takenOver,
+            LlvmApi.ConstInt(state.I64, 0, 0), "rc_closure_not_taken_over"), releaseCellsBlock, endBlock);
+
+        LlvmApi.PositionBuilderAtEnd(builder, releaseCellsBlock);
         LlvmValueHandle packedEnvironmentSize = LoadMemory(state, closurePtr, 16, "rc_closure_env_size");
         LlvmValueHandle envSize = LlvmApi.BuildAnd(builder, packedEnvironmentSize,
             LlvmApi.ConstInt(state.I64, ClosureEnvironmentSizeMask, 0), "rc_closure_env_size_masked");
@@ -124,15 +132,24 @@ internal static partial class LlvmCodegen
         LlvmApi.BuildBr(state.Target.Builder, dropClosureBlock);
 
         LlvmApi.PositionBuilderAtEnd(state.Target.Builder, dropClosureBlock);
-        return EmitRuntimeRcDrop(state, closurePtr);
+        _ = EmitRuntimeRcDrop(state, closurePtr);
+        LlvmApi.BuildBr(state.Target.Builder, endBlock);
+
+        LlvmApi.PositionBuilderAtEnd(state.Target.Builder, endBlock);
+        return false;
     }
 
     /// <summary>
-    /// Invokes the dropper stored at closure+24 as <c>dropper(0, env, 0)</c> when it is non-zero.
+    /// Invokes the dropper stored at closure+24 as <c>dropper(released, env, 0)</c> when it is
+    /// non-zero. <paramref name="released"/> is the closure when its last reference was given up, and
+    /// 0 to run the dropper's own work. Answers what the dropper answers: non-zero when it took the
+    /// released closure over (<see cref="EmitHandOverToClosureRelease"/>); 0 without a dropper.
     /// </summary>
-    private static void EmitClosureDropperCall(LlvmCodegenState state, LlvmValueHandle closure, string prefix)
+    private static LlvmValueHandle EmitClosureDropperCall(LlvmCodegenState state, LlvmValueHandle closure, LlvmValueHandle released, string prefix)
     {
         LlvmBuilderHandle builder = state.Target.Builder;
+        LlvmValueHandle answerSlot = EmitEntryScratchSlot(state, state.I64, prefix + "_dropper_answer_slot");
+        LlvmApi.BuildStore(builder, LlvmApi.ConstInt(state.I64, 0, 0), answerSlot);
         LlvmValueHandle dropperCode = LoadMemory(state, closure, 24, prefix + "_dropper");
         LlvmValueHandle isNull = LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq,
             dropperCode, LlvmApi.ConstInt(state.I64, 0, 0), prefix + "_dropper_is_null");
@@ -147,15 +164,17 @@ internal static partial class LlvmCodegen
         LlvmTypeHandle dropperType = LlvmApi.FunctionType(state.I64, [state.I64, state.I64, state.I64]);
         LlvmValueHandle dropperPtr = LlvmApi.BuildIntToPtr(builder, dropperCode,
             LlvmApi.PointerTypeInContext(state.Target.Context, 0), prefix + "_dropper_ptr");
-        LlvmApi.BuildCall2(builder, dropperType, dropperPtr,
+        LlvmValueHandle answer = LlvmApi.BuildCall2(builder, dropperType, dropperPtr,
             [
-                LlvmApi.ConstInt(state.I64, 0, 0),
+                released,
                 env,
                 LlvmApi.ConstInt(state.I64, 0, 0)
             ], prefix + "_dropper_invoke");
+        LlvmApi.BuildStore(builder, answer, answerSlot);
         LlvmApi.BuildBr(builder, endBlock);
 
         LlvmApi.PositionBuilderAtEnd(builder, endBlock);
+        return LlvmApi.BuildLoad2(builder, state.I64, answerSlot, prefix + "_dropper_answer");
     }
 
     private static LlvmValueHandle EmitMakeClosureStack(
@@ -279,6 +298,35 @@ internal static partial class LlvmCodegen
             arguments,
             parameterTypes,
             returnType);
+    }
+
+    // Calls the declared destructor of a resource type, which returns nothing, unless the resource was
+    // given away already.
+    private static LlvmValueHandle EmitCallResourceDestructor(
+        LlvmCodegenState state,
+        string symbolName,
+        string? libraryName,
+        LlvmValueHandle resource,
+        IReadOnlyList<FfiType> parameterTypes,
+        FfiType returnType)
+    {
+        LlvmBuilderHandle builder = state.Target.Builder;
+        LlvmBasicBlockHandle destroyBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "resource_destroy");
+        LlvmBasicBlockHandle doneBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "resource_destroy_done");
+        LlvmValueHandle isOwned = LlvmApi.BuildICmp(
+            builder,
+            LlvmIntPredicate.Ne,
+            resource,
+            LlvmApi.ConstInt(state.I64, unchecked((ulong)IrInst.CallExternal.GivenAwayResource), 0),
+            "resource_is_owned");
+        LlvmApi.BuildCondBr(builder, isOwned, destroyBlock, doneBlock);
+
+        LlvmApi.PositionBuilderAtEnd(builder, destroyBlock);
+        _ = EmitCallExternalValues(state, symbolName, libraryName, [resource], parameterTypes, returnType);
+        LlvmApi.BuildBr(builder, doneBlock);
+
+        LlvmApi.PositionBuilderAtEnd(builder, doneBlock);
+        return LlvmApi.ConstInt(state.I64, 0, 0);
     }
 
     private static LlvmValueHandle EmitCallExternalValues(
@@ -871,11 +919,9 @@ internal static partial class LlvmCodegen
 
     private static bool EmitWriteErrorStringFromTemp(LlvmCodegenState state, LlvmValueHandle stringRef, bool appendNewline)
     {
-        LlvmBuilderHandle builder = state.Target.Builder;
-        LlvmValueHandle basePtr = LlvmApi.BuildIntToPtr(builder, stringRef, state.I64Ptr, "stderr_str_len_ptr");
-        LlvmValueHandle len = LlvmApi.BuildLoad2(builder, state.I64, basePtr, "stderr_str_len");
-        LlvmValueHandle byteAddress = LlvmApi.BuildAdd(builder, stringRef, LlvmApi.ConstInt(state.I64, 8, 0), "stderr_str_bytes_addr");
-        LlvmValueHandle bytePtr = LlvmApi.BuildIntToPtr(builder, byteAddress, state.I8Ptr, "stderr_str_bytes_ptr");
+        // A view string carries the view flag in its length word and its bytes behind a pointer.
+        LlvmValueHandle len = LoadStringLength(state, stringRef, "stderr_str_len");
+        LlvmValueHandle bytePtr = GetStringBytesPointer(state, stringRef, "stderr_str_bytes_ptr");
         EmitWriteErrorBytes(state, bytePtr, len);
         if (appendNewline)
         {
@@ -965,8 +1011,13 @@ internal static partial class LlvmCodegen
     private static LlvmValueHandle EmitCreateTask(LlvmCodegenState state, LlvmValueHandle closurePtr,
         int stateStructSize, int captureCount, string? frameDropperLabel, bool loopResetEligible = false)
     {
-        // Allocate task/state struct
-        LlvmValueHandle taskPtr = EmitAlloc(state, stateStructSize);
+        // Allocate task/state struct. A coroutine loop's task is built in the persistent to-space: the
+        // loop reclaims its arena at every back edge while the handle outlives the round that built it
+        // (the fork scope still names it until activation close). Other tasks keep the arena value they
+        // were.
+        LlvmValueHandle taskPtr = loopResetEligible
+            ? EmitAlloc(state, stateStructSize, state.ToSpaceCursorSlot, state.ToSpaceEndSlot)
+            : EmitAlloc(state, stateStructSize);
         EmitCreateTaskInitHeader(state, taskPtr, closurePtr);
         EmitCreateTaskInitScheduler(state, taskPtr, stateStructSize, loopResetEligible);
         EmitCreateTaskInitFrame(state, taskPtr, stateStructSize, captureCount, frameDropperLabel);
@@ -1174,7 +1225,13 @@ internal static partial class LlvmCodegen
         LlvmValueHandle arg1,
         string prefix)
     {
-        LlvmValueHandle taskPtr = EmitAlloc(state, TaskStructLayout.HeaderSize);
+        const int leafSize = TaskStructLayout.HeaderSize + (TaskStructLayout.OwnedTextWordCount * 8);
+        LlvmValueHandle taskPtr = EmitAlloc(state, leafSize);
+        for (int word = 0; word < TaskStructLayout.OwnedTextWordCount; word++)
+        {
+            StoreMemory(state, taskPtr, TaskStructLayout.OwnedTextWords + (word * 8), LlvmApi.ConstInt(state.I64, 0, 0), prefix + "_owned_text_zero");
+        }
+
         StoreMemory(state, taskPtr, TaskStructLayout.FrameDropper,
             LlvmApi.ConstInt(state.I64, 0, 0), prefix + "_frame_dropper_zero");
 
@@ -1201,7 +1258,7 @@ internal static partial class LlvmCodegen
         StoreMemory(state, taskPtr, TaskStructLayout.WaitData1,
             LlvmApi.ConstInt(state.I64, 0, 0), prefix + "_wait_data1");
         StoreMemory(state, taskPtr, TaskStructLayout.FrameSizeBytes,
-            LlvmApi.ConstInt(state.I64, TaskStructLayout.HeaderSize, 0), prefix + "_frame_size");
+            LlvmApi.ConstInt(state.I64, leafSize, 0), prefix + "_frame_size");
         StoreMemory(state, taskPtr, TaskStructLayout.ArenaCursor,
             LlvmApi.ConstInt(state.I64, 0, 0), prefix + "_arena_cursor");
         StoreMemory(state, taskPtr, TaskStructLayout.ArenaEnd,
@@ -2386,6 +2443,9 @@ internal static partial class LlvmCodegen
             LlvmApi.ConstInt(state.I64, 0, 0), "sleep_arena_cursor");
         StoreMemory(state, taskPtr, TaskStructLayout.ArenaEnd,
             LlvmApi.ConstInt(state.I64, 0, 0), "sleep_arena_end");
+        // The task's memory may be a reused arena range: a stale flag word would carry another
+        // task's scheduler flags.
+        EmitZeroSchedulerFields(state, taskPtr);
 
         return taskPtr;
     }
@@ -2682,7 +2742,7 @@ internal static partial class LlvmCodegen
             grownBlock);
         LlvmApi.PositionBuilderAtEnd(builder, initialBlock);
         LlvmApi.BuildStore(builder, LlvmApi.ConstInt(state.I64, 0, 0), currentEndSlot);
-        EmitFreeOsMemory(state, initialBase, LlvmApi.ConstInt(state.I64, HeapChunkBytes, 0), prefix + "_free_initial_chunk");
+        EmitFreeArenaChunk(state, initialBase, LlvmApi.ConstInt(state.I64, HeapChunkBytes, 0), prefix + "_free_initial_chunk");
         LlvmApi.BuildBr(builder, checkBlock);
         LlvmApi.PositionBuilderAtEnd(builder, grownBlock);
         LlvmValueHandle freeBase = LoadMemory(state, freeEnd, 0, prefix + "_free_base");
@@ -2691,7 +2751,7 @@ internal static partial class LlvmCodegen
             LlvmApi.BuildAdd(builder, freeEnd, LlvmApi.ConstInt(state.I64, ChunkFooterBytes, 0), prefix + "_chunk_top"),
             freeBase, prefix + "_chunk_size");
         LlvmApi.BuildStore(builder, previousEnd, currentEndSlot);
-        EmitFreeOsMemory(state, freeBase, chunkSize, prefix + "_free_chunk");
+        EmitFreeArenaChunk(state, freeBase, chunkSize, prefix + "_free_chunk");
         LlvmApi.BuildBr(builder, checkBlock);
         LlvmApi.PositionBuilderAtEnd(builder, doneBlock);
     }
@@ -2779,7 +2839,7 @@ internal static partial class LlvmCodegen
         StoreMemory(state, child, TaskStructLayout.Waiter, task, prefix + "_child_waiter");
         StoreMemory(state, child, TaskStructLayout.ArenaOwner, owner, prefix + "_child_owner");
         EmitMarkTaskInterleaved(state, child, prefix + "_child");
-        _ = EmitNetworkingRuntimeCall(state, "ashes_ready_enqueue", [child], prefix + "_enqueue_child");
+        EmitEnqueueUnlessForkedAndRunning(state, child, prefix + "_enqueue_child");
         LlvmApi.BuildStore(builder, LlvmApi.BuildAdd(builder, LlvmApi.BuildLoad2(builder, state.I64, countSlot, prefix + "_count_cur"), LlvmApi.ConstInt(state.I64, 1, 0), prefix + "_count_inc"), countSlot);
         LlvmApi.BuildBr(builder, loopBlock);
         LlvmApi.PositionBuilderAtEnd(builder, afterLoopBlock);
@@ -2848,7 +2908,7 @@ internal static partial class LlvmCodegen
         StoreMemory(state, parent, TaskStructLayout.ArenaOwner,
             LoadMemory(state, task, TaskStructLayout.ArenaOwner, prefix + "_owner"), prefix + "_parent_owner");
         EmitInheritTaskInterleaved(state, task, parent, prefix + "_parent");
-        _ = EmitNetworkingRuntimeCall(state, "ashes_ready_enqueue", [parent], prefix + "_enqueue_parent");
+        EmitEnqueueUnlessForkedAndRunning(state, parent, prefix + "_enqueue_parent");
         LlvmApi.BuildBr(builder, layout.DoneBlock);
     }
 
@@ -2904,7 +2964,13 @@ internal static partial class LlvmCodegen
         LlvmApi.BuildStore(builder, childResult, layout.ResultSlot);
         LlvmApi.BuildBr(builder, layout.NextBlock);
         LlvmApi.PositionBuilderAtEnd(builder, layout.NextBlock);
-        LlvmApi.BuildStore(builder, LoadMemory(state, node, 16, prefix + "_next_node"), layout.CursorSlot);
+        // The scope close is the list's last walk: release the child the fork retained and the node
+        // itself, each once, after every field they have been read for. A value outside the counted
+        // region — an arena or to-space one — passes the release through untouched.
+        LlvmValueHandle nextNode = LoadMemory(state, node, 16, prefix + "_next_node");
+        _ = EmitRuntimeRcDrop(state, child);
+        _ = EmitRuntimeRcDrop(state, node);
+        LlvmApi.BuildStore(builder, nextNode, layout.CursorSlot);
         LlvmApi.BuildBr(builder, layout.LoopBlock);
     }
 
@@ -3088,12 +3154,71 @@ internal static partial class LlvmCodegen
             layout.AfterDrainBlock);
 
         LlvmApi.PositionBuilderAtEnd(builder, layout.DrainBlock);
+        if (AbandonedFrameTeardownEnabled)
+        {
+            EmitAbandonedTaskFrameTeardowns(state);
+        }
+
         LlvmApi.BuildStore(builder, zero, ReadyQueueHeadGlobal(state));
         LlvmApi.BuildStore(builder, zero, ReadyQueueTailGlobal(state));
         LlvmApi.BuildStore(builder, zero, ParkedLeavesHeadGlobal(state));
         LlvmApi.BuildBr(builder, layout.AfterDrainBlock);
 
         LlvmApi.PositionBuilderAtEnd(builder, layout.AfterDrainBlock);
+    }
+
+    private static bool AbandonedFrameTeardownEnabled
+        => RuleSwitches.ABANDONEDFRAMETEARDOWN;
+
+    /// <summary>
+    /// Runs the frame teardown of every task still pending when the outermost run returns: a
+    /// spawned task suspended on a sleep or a socket, a task that never completes. The ready queue
+    /// is empty there, so each such task is a parked leaf or waits, directly or through other
+    /// waiters, for one: from each parked leaf that has not completed the walk follows the waiter
+    /// words upward and tears down every task on the way, stopping at one that has completed
+    /// (its teardown ran, and nothing above a completed task waits for it). A teardown clears the
+    /// words it releases, so a waiter reached from several leaves is released once.
+    /// </summary>
+    private static void EmitAbandonedTaskFrameTeardowns(LlvmCodegenState state)
+    {
+        LlvmBuilderHandle builder = state.Target.Builder;
+        LlvmValueHandle zero = LlvmApi.ConstInt(state.I64, 0, 0);
+        LlvmValueHandle completed = LlvmApi.ConstInt(state.I64, unchecked((ulong)TaskStructLayout.StateCompleted), 1);
+        LlvmValueHandle leafSlot = EmitEntryScratchSlot(state, state.I64, "sched_abandoned_leaf");
+        LlvmValueHandle taskSlot = EmitEntryScratchSlot(state, state.I64, "sched_abandoned_task");
+        LlvmBasicBlockHandle leafCheck = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "sched_abandoned_leaf_check");
+        LlvmBasicBlockHandle leafBody = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "sched_abandoned_leaf_body");
+        LlvmBasicBlockHandle taskCheck = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "sched_abandoned_task_check");
+        LlvmBasicBlockHandle taskState = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "sched_abandoned_task_state");
+        LlvmBasicBlockHandle taskBody = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "sched_abandoned_task_body");
+        LlvmBasicBlockHandle done = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "sched_abandoned_done");
+
+        LlvmApi.BuildStore(builder, LlvmApi.BuildLoad2(builder, state.I64, ParkedLeavesHeadGlobal(state), "sched_abandoned_head"), leafSlot);
+        LlvmApi.BuildBr(builder, leafCheck);
+
+        LlvmApi.PositionBuilderAtEnd(builder, leafCheck);
+        LlvmValueHandle leaf = LlvmApi.BuildLoad2(builder, state.I64, leafSlot, "sched_abandoned_leaf_value");
+        LlvmApi.BuildCondBr(builder, LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq, leaf, zero, "sched_abandoned_no_leaf"), done, leafBody);
+
+        LlvmApi.PositionBuilderAtEnd(builder, leafBody);
+        LlvmApi.BuildStore(builder, LoadMemory(state, leaf, TaskStructLayout.ReadyNext, "sched_abandoned_next"), leafSlot);
+        LlvmApi.BuildStore(builder, leaf, taskSlot);
+        LlvmApi.BuildBr(builder, taskCheck);
+
+        LlvmApi.PositionBuilderAtEnd(builder, taskCheck);
+        LlvmValueHandle task = LlvmApi.BuildLoad2(builder, state.I64, taskSlot, "sched_abandoned_task_value");
+        LlvmApi.BuildCondBr(builder, LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq, task, zero, "sched_abandoned_no_task"), leafCheck, taskState);
+
+        LlvmApi.PositionBuilderAtEnd(builder, taskState);
+        LlvmValueHandle stateIndex = LoadMemory(state, task, TaskStructLayout.StateIndex, "sched_abandoned_state");
+        LlvmApi.BuildCondBr(builder, LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq, stateIndex, completed, "sched_abandoned_is_done"), leafCheck, taskBody);
+
+        LlvmApi.PositionBuilderAtEnd(builder, taskBody);
+        EmitTaskFrameTeardown(state, task, "sched_abandoned");
+        LlvmApi.BuildStore(builder, LoadMemory(state, task, TaskStructLayout.Waiter, "sched_abandoned_waiter"), taskSlot);
+        LlvmApi.BuildBr(builder, taskCheck);
+
+        LlvmApi.PositionBuilderAtEnd(builder, done);
     }
 
     private static (LlvmValueHandle Task, LlvmValueHandle IsRaceComposite, LlvmValueHandle IsScopeComposite) EmitSchedulerLoopDispatch(LlvmCodegenState state, LlvmValueHandle mainTask, LlvmValueHandle taskSlot, in SchedulerRunLayout layout)
@@ -3223,9 +3348,45 @@ internal static partial class LlvmCodegen
         // A task awaited by an interleaved task is interleaved too: it allocates in the same arena
         // while the composite's other children run.
         EmitInheritTaskInterleaved(state, task, awaited, "sched_await");
-        _ = EmitNetworkingRuntimeCall(state, "ashes_ready_enqueue", [awaited], "sched_enqueue_sub");
+        EmitEnqueueUnlessForkedAndRunning(state, awaited, "sched_enqueue_sub");
         LlvmApi.BuildBr(builder, layout.LoopBlock);
     }
+
+    // Puts a task another task starts to wait for on the ready queue. A forked task that has not
+    // completed is there already, or parked, or suspended on what it awaits: queueing it again would
+    // step it before that has finished, so only its waiter word (set by the caller) changes and its
+    // completion wakes the waiter. A forked task that has completed is queued, and the run loop
+    // delivers its result.
+    private static void EmitEnqueueUnlessForkedAndRunning(LlvmCodegenState state, LlvmValueHandle awaited, string prefix)
+    {
+        LlvmBuilderHandle builder = state.Target.Builder;
+        if (!ForkedChildQueuedOnceEnabled)
+        {
+            _ = EmitNetworkingRuntimeCall(state, "ashes_ready_enqueue", [awaited], prefix);
+            return;
+        }
+
+        LlvmValueHandle forked = LlvmApi.BuildICmp(builder, LlvmIntPredicate.Ne,
+            LlvmApi.BuildAnd(builder, LoadMemory(state, awaited, TaskStructLayout.LoopResetOk, prefix + "_flags"),
+                LlvmApi.ConstInt(state.I64, (ulong)TaskStructLayout.SchedulerFlagForked, 0), prefix + "_forked_bit"),
+            LlvmApi.ConstInt(state.I64, 0, 0), prefix + "_forked");
+        LlvmValueHandle running = LlvmApi.BuildICmp(builder, LlvmIntPredicate.Ne,
+            LoadMemory(state, awaited, TaskStructLayout.StateIndex, prefix + "_state"),
+            LlvmApi.ConstInt(state.I64, unchecked((ulong)TaskStructLayout.StateCompleted), 1), prefix + "_running");
+        LlvmBasicBlockHandle enqueueBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, prefix + "_do");
+        LlvmBasicBlockHandle afterBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, prefix + "_after");
+        LlvmApi.BuildCondBr(builder, LlvmApi.BuildAnd(builder, forked, running, prefix + "_queued"), afterBlock, enqueueBlock);
+        LlvmApi.PositionBuilderAtEnd(builder, enqueueBlock);
+        _ = EmitNetworkingRuntimeCall(state, "ashes_ready_enqueue", [awaited], prefix);
+        LlvmApi.BuildBr(builder, afterBlock);
+        LlvmApi.PositionBuilderAtEnd(builder, afterBlock);
+    }
+
+    private static bool ForkedChildQueuedOnceEnabled
+        => RuleSwitches.FORKEDCHILDQUEUEDONCE;
+
+    private static bool CompletedWaiterSkipEnabled
+        => RuleSwitches.COMPLETEDWAITERSKIP;
 
     private static void EmitSchedulerCompletePhase(LlvmCodegenState state, LlvmValueHandle taskSlot, in SchedulerRunLayout layout)
     {
@@ -3248,6 +3409,13 @@ internal static partial class LlvmCodegen
         // so an awaited spawn currently leaks; fire-and-forget spawns take the no-waiter path and reap.)
         LlvmApi.PositionBuilderAtEnd(builder, layout.DeliverBlock);
         LlvmValueHandle waiterState = LoadMemory(state, waiter, TaskStructLayout.StateIndex, "sched_waiter_state");
+        // A waiter that is itself complete waits for nothing: a race that resolved and finished, or a
+        // cancelled loser whose awaited sub-task is found complete later. Delivering to it would
+        // replace its result with the cancelled task's and enqueue it a second time.
+        LlvmBasicBlockHandle liveWaiterBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "sched_live_waiter");
+        LlvmValueHandle waiterIsDone = LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq, waiterState, LlvmApi.ConstInt(state.I64, unchecked((ulong)TaskStructLayout.StateCompleted), 1), "sched_waiter_is_done");
+        LlvmApi.BuildCondBr(builder, waiterIsDone, CompletedWaiterSkipEnabled ? layout.LoopBlock : liveWaiterBlock, liveWaiterBlock);
+        LlvmApi.PositionBuilderAtEnd(builder, liveWaiterBlock);
         LlvmApi.BuildCondBr(builder, LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq, waiterState, LlvmApi.ConstInt(state.I64, unchecked((ulong)TaskStructLayout.StateAllComposite), 1), "sched_waiter_is_all"), layout.AllWaiterBlock, layout.NotAllWaiterBlock);
 
         LlvmApi.PositionBuilderAtEnd(builder, layout.AllWaiterBlock);
@@ -3550,8 +3718,6 @@ internal static partial class LlvmCodegen
         LlvmValueHandle zero = LlvmApi.ConstInt(state.I64, 0, 0);
         LlvmValueHandle maxVal = LlvmApi.ConstInt(state.I64, unchecked((ulong)long.MaxValue), 0);
         LlvmValueHandle hasSocket = LlvmApi.BuildLoad2(builder, state.I64, ctx.HasSocketSlot, "saw_has_socket");
-        LlvmTypeHandle eventType = LlvmApi.ArrayType2(state.I8, 16);
-        LlvmValueHandle eventOut = GetArrayElementPointer(state, eventType, EmitEntryScratchSlot(state, eventType, "saw_event_out_storage"), zero, "saw_event_out");
         LlvmBasicBlockHandle socketWaitBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "saw_socket_wait");
         LlvmBasicBlockHandle timerWaitBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "saw_timer_wait");
         LlvmBasicBlockHandle afterWaitBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "saw_after_wait");
@@ -3567,15 +3733,7 @@ internal static partial class LlvmCodegen
             LlvmApi.BuildICmp(builder, LlvmIntPredicate.Ne, shutdownRequested, zero, "saw_shutdown_set"),
             zero, timeout, "saw_epoll_timeout_eff");
         LlvmValueHandle startMs = EmitMonotonicNowMs(state, "saw_wait_start");
-        LlvmValueHandle eventArg = LlvmApi.BuildPtrToInt(builder, eventOut, state.I64, "saw_event_arg");
-        if (IsLinuxArm64Flavor(state.Flavor))
-        {
-            EmitLinuxSyscall6(state, SyscallEpollWait, ctx.EpollFd, eventArg, LlvmApi.ConstInt(state.I64, 1, 0), timeout, zero, zero, "saw_epoll_wait");
-        }
-        else
-        {
-            EmitLinuxSyscall4(state, SyscallEpollWait, ctx.EpollFd, eventArg, LlvmApi.ConstInt(state.I64, 1, 0), timeout, "saw_epoll_wait");
-        }
+        _ = EmitNetworkingRuntimeCall(state, "ashes_epoll_wait", [ctx.EpollFd, timeout], "saw_epoll_wait");
         LlvmApi.BuildStore(builder, LlvmApi.BuildSub(builder, EmitMonotonicNowMs(state, "saw_wait_end"), startMs, "saw_epoll_elapsed"), ctx.ElapsedSlot);
         LlvmApi.BuildBr(builder, afterWaitBlock);
         LlvmApi.PositionBuilderAtEnd(builder, timerWaitBlock);
@@ -3648,7 +3806,7 @@ internal static partial class LlvmCodegen
         LlvmApi.BuildStore(builder, zero, parkedHeadGlobal);
     }
 
-    private static LlvmValueHandle EmitSpawnTask(LlvmCodegenState state, LlvmValueHandle taskPtr)
+    private static LlvmValueHandle EmitSpawnTask(LlvmCodegenState state, LlvmValueHandle taskPtr, bool keepsTask)
     {
         LlvmBuilderHandle builder = state.Target.Builder;
 
@@ -3678,6 +3836,12 @@ internal static partial class LlvmCodegen
             LlvmApi.BuildAdd(builder, copyPtr, alignedSize, "spawn_arena_cursor"), "spawn_arena_cursor_store");
         StoreMemory(state, copyPtr, TaskStructLayout.ArenaEnd,
             chunkEnd, "spawn_arena_end_store");
+        if (keepsTask)
+        {
+            EmitUnstartedCoroutineRequest(state, copyPtr, Lowering.ShareCapturesRequest, "spawn_share");
+        }
+
+        EmitDetachSpawnedTask(state, copyPtr);
 
         if (state.UseRunQueueScheduler)
         {
@@ -3848,7 +4012,7 @@ internal static partial class LlvmCodegen
             grownBlock);
         LlvmApi.PositionBuilderAtEnd(builder, initialBlock);
         LlvmApi.BuildStore(builder, LlvmApi.ConstInt(state.I64, 0, 0), layout.FreeBaseSlot);
-        EmitFreeOsMemory(state, initialBase, LlvmApi.ConstInt(state.I64, HeapChunkBytes, 0), "rd_free_initial_chunk");
+        EmitFreeArenaChunk(state, initialBase, LlvmApi.ConstInt(state.I64, HeapChunkBytes, 0), "rd_free_initial_chunk");
         LlvmApi.BuildBr(builder, layout.FreeCheckBlock);
         LlvmApi.PositionBuilderAtEnd(builder, grownBlock);
         LlvmValueHandle freeBaseBody = LoadMemory(state, freeEndBody, 0, "rd_free_base_body");
@@ -3857,7 +4021,7 @@ internal static partial class LlvmCodegen
             LlvmApi.BuildAdd(builder, freeEndBody, LlvmApi.ConstInt(state.I64, ChunkFooterBytes, 0), "rd_chunk_top"),
             freeBaseBody, "rd_chunk_size");
         LlvmApi.BuildStore(builder, previousEnd, layout.FreeBaseSlot);
-        EmitFreeOsMemory(state, freeBaseBody, chunkSize, "rd_free_chunk");
+        EmitFreeArenaChunk(state, freeBaseBody, chunkSize, "rd_free_chunk");
         LlvmApi.BuildBr(builder, layout.FreeCheckBlock);
 
         LlvmApi.PositionBuilderAtEnd(builder, layout.FreeDoneBlock);
@@ -4340,10 +4504,6 @@ internal static partial class LlvmCodegen
     private static void EmitLeafWaitLinux(LlvmCodegenState state, in LeafWaitContext ctx, LlvmValueHandle waitTimeout, string prefix)
     {
         LlvmBuilderHandle builder = state.Target.Builder;
-        LlvmTypeHandle epollEventType = LlvmApi.ArrayType2(state.I8, 16);
-        LlvmValueHandle epollEventOutStorage = EmitEntryScratchSlot(state, epollEventType, prefix + "_epoll_event_out_storage");
-        LlvmValueHandle epollEventOutPtr = GetArrayElementPointer(state, epollEventType, epollEventOutStorage, LlvmApi.ConstInt(state.I64, 0, 0), prefix + "_epoll_event_out_ptr");
-
         // Persistent per-reactor epoll fd: create it once, then reuse across every wait so a park no
         // longer pays an epoll_create1/close pair, and registrations persist between waits.
         LlvmValueHandle epollGlobal = EpollFdGlobal(state);
@@ -4369,26 +4529,7 @@ internal static partial class LlvmCodegen
         {
             _ = EmitNetworkingRuntimeCall(state, "ashes_detached_register_epoll", [epollFd], prefix + "_detached_register");
         }
-        if (IsLinuxArm64Flavor(state.Flavor))
-        {
-            EmitLinuxSyscall6(state, SyscallEpollWait,
-                epollFd,
-                LlvmApi.BuildPtrToInt(builder, epollEventOutPtr, state.I64, prefix + "_epoll_wait_events"),
-                LlvmApi.ConstInt(state.I64, 1, 0),
-                waitTimeout,
-                LlvmApi.ConstInt(state.I64, 0, 0),
-                LlvmApi.ConstInt(state.I64, 0, 0),
-                prefix + "_epoll_wait");
-        }
-        else
-        {
-            EmitLinuxSyscall4(state, SyscallEpollWait,
-                epollFd,
-                LlvmApi.BuildPtrToInt(builder, epollEventOutPtr, state.I64, prefix + "_epoll_wait_events"),
-                LlvmApi.ConstInt(state.I64, 1, 0),
-                waitTimeout,
-                prefix + "_epoll_wait");
-        }
+        _ = EmitNetworkingRuntimeCall(state, "ashes_epoll_wait", [epollFd, waitTimeout], prefix + "_epoll_wait");
         // The persistent fd is never closed here; sockets leave the set kernel-side on close.
     }
 
@@ -4499,21 +4640,81 @@ internal static partial class LlvmCodegen
     {
         LlvmBuilderHandle builder = state.Target.Builder;
         LlvmValueHandle zero = LlvmApi.ConstInt(state.I64, 0, 0);
-        LlvmValueHandle composite = LoadMemory(state, ownerTask, TaskStructLayout.Waiter, "fork_composite");
+        LlvmValueHandle composite = EmitForkScopeComposite(state, ownerTask);
         LlvmValueHandle scope = EmitSelectForkScope(state, composite);
-        LlvmValueHandle node = EmitAlloc(state, 24);
+        // The node outlives the round that forked it (the scope close walks the whole list), so it is
+        // built in the persistent to-space beside the task structs rather than arena garbage the next
+        // back edge reclaims. An activation abandoned mid-run — a race loser, a spawn never joined —
+        // never reaches its scope close, and a counted node would then wait for a release that never
+        // comes; a to-space cell needs no discipline of its own.
+        LlvmValueHandle node = EmitAlloc(state, 24, state.ToSpaceCursorSlot, state.ToSpaceEndSlot);
         StoreMemory(state, node, 0, childTask, "fork_child");
         StoreMemory(state, node, 8, zero, "fork_unjoined");
         StoreMemory(state, node, 16, zero, "fork_next");
         EmitAppendForkNode(state, scope, node);
+
+        // The node names the child until the scope closes: hold a count of its own, so a back edge
+        // that replaced the handle does not free a task the scheduler still runs or reaps. An arena
+        // value passes the retain through untouched, and the close releases the same way.
+        _ = EmitRuntimeRcDup(state, childTask);
+
+        // A task runs once: a second fork of the same one only registers it again, so that each handle
+        // answers its result.
+        LlvmBasicBlockHandle startBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "fork_start");
+        LlvmBasicBlockHandle registeredBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "fork_registered");
+        LlvmValueHandle forkedBefore = LlvmApi.BuildAnd(builder, LoadMemory(state, childTask, TaskStructLayout.LoopResetOk, "fork_flags_before"),
+            LlvmApi.ConstInt(state.I64, (ulong)TaskStructLayout.SchedulerFlagForked, 0), "fork_flag_before");
+        LlvmApi.BuildCondBr(builder, LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq, forkedBefore, zero, "fork_is_first"), startBlock, registeredBlock);
+
+        LlvmApi.PositionBuilderAtEnd(builder, startBlock);
+        EmitDetachTaskContents(state, childTask);
         StoreMemory(state, childTask, TaskStructLayout.Waiter, zero, "fork_no_waiter");
         StoreMemory(state, childTask, TaskStructLayout.ArenaOwner,
             LoadMemory(state, composite, TaskStructLayout.ArenaOwner, "fork_owner"), "fork_child_owner");
         // The forked task and the task that forked it run interleaved on one arena from here on.
         EmitMarkTaskInterleaved(state, childTask, "fork_child");
-        EmitMarkTaskInterleaved(state, ownerTask, "fork_owner_task");
+        StoreMemory(state, childTask, TaskStructLayout.LoopResetOk,
+            LlvmApi.BuildOr(builder, LoadMemory(state, childTask, TaskStructLayout.LoopResetOk, "fork_child_flags"),
+                LlvmApi.ConstInt(state.I64, (ulong)TaskStructLayout.SchedulerFlagForked, 0), "fork_child_flags_forked"),
+            "fork_child_mark_forked");
         _ = EmitNetworkingRuntimeCall(state, "ashes_ready_enqueue", [childTask], "fork_enqueue");
+        LlvmApi.BuildBr(builder, registeredBlock);
+
+        LlvmApi.PositionBuilderAtEnd(builder, registeredBlock);
         return EmitCreateCompletedTask(state, EmitResultOk(state, node));
+    }
+
+    /// <summary>
+    /// The composite of the `async` activation a task forks in. An async loop is a task without a
+    /// composite of its own, awaited by the activation or by another of its loops, so the composite is the
+    /// first one along the waiters. The child lives as long as the activation, beside every task passed
+    /// on the way, so each of them is marked as interleaved: none gives back the memory it shares with
+    /// the child.
+    /// </summary>
+    private static LlvmValueHandle EmitForkScopeComposite(LlvmCodegenState state, LlvmValueHandle ownerTask)
+    {
+        LlvmBuilderHandle builder = state.Target.Builder;
+        LlvmValueHandle taskSlot = EmitEntryScratchSlot(state, state.I64, "fork_activation_cursor");
+        LlvmBasicBlockHandle walkBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "fork_activation_walk");
+        LlvmBasicBlockHandle foundBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "fork_activation_found");
+        LlvmApi.BuildStore(builder, ownerTask, taskSlot);
+        LlvmApi.BuildBr(builder, walkBlock);
+
+        LlvmApi.PositionBuilderAtEnd(builder, walkBlock);
+        LlvmValueHandle task = LlvmApi.BuildLoad2(builder, state.I64, taskSlot, "fork_activation_task");
+        EmitMarkTaskInterleaved(state, task, "fork_owner_task");
+        LlvmValueHandle waiter = LoadMemory(state, task, TaskStructLayout.Waiter, "fork_composite");
+        LlvmApi.BuildStore(builder, waiter, taskSlot);
+        LlvmApi.BuildCondBr(builder,
+            LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq,
+                LoadMemory(state, waiter, TaskStructLayout.StateIndex, "fork_waiter_state"),
+                LlvmApi.ConstInt(state.I64, unchecked((ulong)TaskStructLayout.StateScopeComposite), 1),
+                "fork_waiter_is_scope"),
+            foundBlock,
+            walkBlock);
+
+        LlvmApi.PositionBuilderAtEnd(builder, foundBlock);
+        return waiter;
     }
 
     private static LlvmValueHandle EmitSelectForkScope(LlvmCodegenState state, LlvmValueHandle composite)

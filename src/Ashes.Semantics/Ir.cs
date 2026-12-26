@@ -118,6 +118,10 @@ public abstract record TypeRef
     /// FFI handles the compiler treats abstractly.</summary>
     /// <param name="Name">The opaque type's name.</param>
     public sealed record TOpaque(string Name) : TypeRef;
+    /// <summary>The compiler's own keeper of a resource a function literal captures: a
+    /// reference-counted cell whose last release closes the resource. No program can name it.</summary>
+    /// <param name="Resource">The name of the kept resource's type.</param>
+    public sealed record TResourceKeeper(string Resource) : TypeRef;
     /// <summary>A raw pointer to <paramref name="Pointee"/>, used at the FFI boundary and in low-level
     /// intrinsics.</summary>
     /// <param name="Pointee">The pointed-to type.</param>
@@ -191,6 +195,8 @@ public enum IrFunctionOriginKind
     ElementSpecialization,
     /// <summary>A recursive or generic ADT's reference-counted normalization helper.</summary>
     RuntimeManagedAdtNormalizer,
+    /// <summary>A test that a reference-counted value alone owns every cell it reaches.</summary>
+    SoleOwnerTest,
 }
 
 /// <summary>The non-source namespace that owns a shared generated function.</summary>
@@ -764,7 +770,11 @@ public abstract record IrInst
     /// <summary>Stack-allocates a fixed-size buffer of <paramref name="SizeBytes"/> and yields its pointer.</summary>
     /// <param name="Target">Temp receiving the allocation pointer.</param>
     /// <param name="SizeBytes">Number of bytes to allocate on the stack.</param>
-    public sealed record AllocStack(int Target, int SizeBytes) : IrInst;
+    public sealed record AllocStack(int Target, int SizeBytes) : IrInst
+    {
+        /// <summary>True for a hand-over request's mask cell moved out of a restored arena window.</summary>
+        public bool HandOverMaskCell { get; init; }
+    }
 
     // ADT heap cell: layout is described by HeapLayouts.Adt. Runtime-managed cells carry an
     // RcHeader immediately before the returned value pointer. A tagless cell (a type with exactly
@@ -1248,7 +1258,8 @@ public abstract record IrInst
     public sealed record CleanupResource(
         int SourceTemp,
         string TypeName,
-        IrExternalFunction? Destructor = null) : IrInst;
+        IrExternalFunction? Destructor = null,
+        bool KeepsResources = false) : IrInst;
 
     /// <summary>
     /// Perceus lifetime marker for an ordinary owned heap value whose ownership dies here. During
@@ -1322,10 +1333,16 @@ public abstract record IrInst
     /// needs an owned reference take one to the whole graph when the root tests true, and copy the
     /// graph only when it does not. A runtime that could not reserve the region answers 0 for
     /// everything, which degrades to always copying.
+    ///
+    /// In a program that starts worker threads the answer is 1 only for a block the running thread
+    /// allocated: another thread's block is not this thread's to retain, release or write, so its
+    /// consumer copies it as it copies an arena value. <paramref name="AnyThread"/> asks about the
+    /// region alone, for the one consumer that must tell such a block from an arena value.
     /// </remarks>
     public sealed record IsReferenceCounted(
         int Target,
-        int SourceTemp
+        int SourceTemp,
+        bool AnyThread = false
     ) : IrInst;
 
     /// <summary>
@@ -1350,7 +1367,11 @@ public abstract record IrInst
     /// <param name="Id">Correlates this placeholder with the deferred decision that resolves it.</param>
     /// <param name="UsedTemps">Conservative set of temps the resolved block may read, kept live across awaits.</param>
     /// <param name="ReadLocalSlots">Conservative set of local slots the resolved block may read.</param>
-    public sealed record TcoResetPending(int Id, int[] UsedTemps, int[] ReadLocalSlots) : IrInst;
+    public sealed record TcoResetPending(int Id, int[] UsedTemps, int[] ReadLocalSlots) : IrInst
+    {
+        /// <summary>The slots of the iteration's owners the resolved block itself releases.</summary>
+        public int[] ReleasedOwnerSlots { get; init; } = [];
+    }
 
     /// <summary>Placeholder for a call result's arena copy-out whose kind could not be decided at emission
     /// time (the result type still held an unresolved inference variable, typically a list element whose
@@ -1516,6 +1537,13 @@ public abstract record IrInst
         /// <summary>Sentinel <see cref="StaticSizeBytes"/> selecting the BigInt copy mode (size from
         /// the header limb count). Distinct from -1 (string, size from the length word).</summary>
         public const int BigIntSize = -2;
+
+        /// <summary>Sentinel <see cref="StaticSizeBytes"/> selecting the task-state copy mode: the
+        /// source is a task handle naming a task struct whose total size it stores in its own header
+        /// word (<see cref="TaskStructLayout.FrameSizeBytes"/>), so the whole struct is copied into
+        /// the fresh cell and the value survives a per-round arena reset. Distinct from -1 (string,
+        /// size from the length word).</summary>
+        public const int TaskStateSize = -3;
     }
 
     /// <summary>
@@ -1622,7 +1650,21 @@ public abstract record IrInst
         int SrcTemp,
         bool RuntimeManaged,
         CopyOutPurpose Purpose
-    ) : IrInst, IRuntimeManagedDestinationResult;
+    ) : IrInst, IRuntimeManagedDestinationResult
+    {
+        /// <summary>
+        /// The copy is dropped again right behind itself when it shares the source's captures. Set in
+        /// builds with ASHES_RC_POISON only, whose check for uncopied captures leaves such a copy out.
+        /// </summary>
+        public bool DeclinedWhenShared { get; init; }
+
+        /// <summary>
+        /// Every function holding the copy keeps the region the source was made in, so a capture the
+        /// copy shares with it stays valid. Set in builds with ASHES_RC_POISON only, whose check for
+        /// uncopied captures is off for this copy and the copies its normalizer makes.
+        /// </summary>
+        public bool SourceRegionKept { get; init; }
+    }
 
     /// <summary>
     /// TCO-specific: copies a single cons cell (16 bytes) out of the arena and also
@@ -1680,7 +1722,20 @@ public abstract record IrInst
     /// <param name="ArgTemps">Temps holding the argument values, in order.</param>
     /// <param name="ParameterTypes">FFI types of the parameters, matching <paramref name="ArgTemps"/>.</param>
     /// <param name="ReturnType">FFI type of the return value.</param>
-    public sealed record CallExternal(int Target, string SymbolName, string? LibraryName, IReadOnlyList<int> ArgTemps, IReadOnlyList<FfiType> ParameterTypes, FfiType ReturnType) : IrInst;
+    public sealed record CallExternal(int Target, string SymbolName, string? LibraryName, IReadOnlyList<int> ArgTemps, IReadOnlyList<FfiType> ParameterTypes, FfiType ReturnType) : IrInst
+    {
+        /// <summary>
+        /// The word that stands for a resource of a declared type that was given away already. No
+        /// address has it, unlike null, which a library may answer and take back.
+        /// </summary>
+        public const long GivenAwayResource = long.MinValue;
+
+        /// <summary>
+        /// True for the declared destructor of a resource type: the call is left out for a
+        /// <see cref="GivenAwayResource"/>, as an automatic cleanup is.
+        /// </summary>
+        public bool DestroysResource { get; init; }
+    }
 
     /// <summary>
     /// Creates a Task value by allocating a task/state struct and storing
@@ -1698,7 +1753,8 @@ public abstract record IrInst
     /// backend stores it in the task header so completion, cancellation, and reaping can tear the
     /// frame down without knowing the coroutine's layout. The first argument is the task pointer.
     /// A zero second argument releases the frame. A nonzero second argument points to a Socket
-    /// word whose matching direct cleanup obligations must be cleared before the socket closes.
+    /// word whose matching direct cleanup obligations must be cleared before the socket closes. The
+    /// value 1 asks the frame of a task about to be detached to take what it captured as its own.
     /// </param>
     public sealed record CreateTask(
         int Target,
@@ -1713,6 +1769,12 @@ public abstract record IrInst
         /// scheduler can veto the reset when interleaved tasks share the arena.
         /// </summary>
         public bool LoopResetEligible { get; init; }
+
+        /// <summary>
+        /// True for such a loop whose body spawns: it stays eligible only while every task of the program
+        /// can be detached from the memory it was made in.
+        /// </summary>
+        public bool LoopSpawns { get; init; }
     }
 
     /// <summary>
@@ -1739,9 +1801,22 @@ public abstract record IrInst
     /// The task frame is copied into a fresh private arena chunk and appended to the runtime's
     /// detached-task list; the scheduler steps detached tasks (with their private arena installed)
     /// whenever a driver blocks waiting for a pending leaf, and frees the private arena when the
-    /// task completes. The result value is dropped. Target receives Unit.
+    /// task completes. The result value is dropped. Target receives Unit. With <paramref name="KeepsTask"/>
+    /// the task is used again: the copy takes references of its own, and one that was started is not copied.
     /// </summary>
-    public sealed record SpawnTask(int Target, int TaskTemp) : IrInst;
+    public sealed record SpawnTask(int Target, int TaskTemp, bool KeepsTask = false) : IrInst;
+
+    /// <summary>
+    /// Releases the references the frame of a coroutine was given for its captures, unless the task was
+    /// started or forked: its own teardown releases them then.
+    /// </summary>
+    public sealed record ReleaseUnstartedTask(int TaskTemp) : IrInst;
+
+    /// <summary>
+    /// Copies a task that has not started, with the tasks it runs and the values it captured, into the
+    /// arena in use: the private one of a detached task that captured it. Target receives the copy.
+    /// </summary>
+    public sealed record DetachTask(int Target, int TaskTemp) : IrInst;
 
     /// <summary>Allocates an empty runtime-owned structured task scope.</summary>
     public sealed record CreateTaskScope(int Target, bool IsExplicit) : IrInst;
@@ -2136,8 +2211,9 @@ public static class TaskStructLayout
     /// <summary>Offset of the nearest spawned-ancestor whose arena this task shares; 0 = global (i64).</summary>
     public const int ArenaOwner = 136;     // nearest spawned-ancestor whose arena this task shares; 0 = global (i64)
     /// <summary>
-    /// Offset of the scheduler flag word (i64): <see cref="SchedulerFlagLoopReset"/> and
-    /// <see cref="SchedulerFlagInterleaved"/>. An async-loop coroutine resets its arena at the restart
+    /// Offset of the scheduler flag word (i64): <see cref="SchedulerFlagLoopReset"/>,
+    /// <see cref="SchedulerFlagInterleaved"/> and <see cref="SchedulerFlagForked"/>. An async-loop
+    /// coroutine resets its arena at the restart
     /// back-edge only while the word equals <see cref="SchedulerFlagLoopReset"/> exactly.
     /// </summary>
     public const int LoopResetOk = 144;    // scheduler flag word: bit 0 loop reset eligible, bit 1 interleaved (i64)
@@ -2151,11 +2227,29 @@ public static class TaskStructLayout
     /// </summary>
     public const long SchedulerFlagInterleaved = 2;
     /// <summary>
+    /// Flag bit: `fork` has already put this task on the ready queue. A task that awaits it later
+    /// (through `join`) only becomes its waiter; it is not queued a second time.
+    /// </summary>
+    public const long SchedulerFlagForked = 4;
+    /// <summary>
+    /// Flag bit: the task's contents have already run their detach — a counted copy of a task handle
+    /// normalizes what its words point at while the iteration's arena still holds them. A later
+    /// detach of a flagged task is a no-op, so the captured values gain no second reference.
+    /// </summary>
+    public const long SchedulerFlagContentsDetached = 8;
+    /// <summary>
     /// Offset of the coroutine's frame-teardown function, or 0 when the frame owns nothing (i64).
     /// </summary>
     public const int FrameDropper = 152;   // coroutine frame teardown function; 0 when nothing is owned (i64)
     /// <summary>Total header size in bytes; captures and live slots follow at this offset.</summary>
     public const int HeaderSize = 160;     // total header size in bytes
+    /// <summary>
+    /// Offset of the words behind the header of a leaf operation task that hold the texts the task
+    /// owns (0 when none): released by the task's teardown.
+    /// </summary>
+    public const int OwnedTextWords = HeaderSize;
+    /// <summary>Number of owned text words a leaf operation task carries.</summary>
+    public const int OwnedTextWordCount = 2;
     // Captures follow at [HeaderSize + i*8]
     // Live variable slots follow captures
 
@@ -2263,6 +2357,12 @@ public sealed record IrFunction(
     /// placement must not run again over its state-dispatch form.
     /// </summary>
     public bool LifetimesPlaced { get; init; }
+
+    /// <summary>
+    /// True when the function returns a scalar: one word that points at nothing, so no value the
+    /// function holds is reachable from its result.
+    /// </summary>
+    public bool ReturnsScalar { get; init; }
 }
 
 /// <summary>A stable description of one hidden trait dictionary parameter in the evidence ABI.</summary>
@@ -2349,6 +2449,13 @@ public sealed record IrProgram(
     /// arena pointer.
     /// </summary>
     public IReadOnlySet<string> EnvironmentOwnedWhenCopiedLabels { get; init; } = new HashSet<string>(StringComparer.Ordinal);
+
+    /// <summary>
+    /// For each closure label without an environment normalizer, the environment offsets of the
+    /// captures that point to values which may not outlive a copy of the closure. Filled in builds with
+    /// ASHES_RC_POISON only, which check them where such a closure is copied.
+    /// </summary>
+    public IReadOnlyDictionary<string, IReadOnlyList<int>> UncopiedClosurePointerCaptures { get; init; } = new Dictionary<string, IReadOnlyList<int>>(StringComparer.Ordinal);
 
     /// <summary>Convenience constructor for a program with no external functions or opaque types, defaulting
     /// those to empty collections.</summary>

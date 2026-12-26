@@ -2838,6 +2838,163 @@ public sealed class LinuxBackendCoverageTests
     }
 
     [Test]
+    public async Task Linux_backend_loop_rotating_closures_under_a_wrapping_closure_memory_should_plateau()
+    {
+        if (!OperatingSystem.IsLinux())
+        {
+            return;
+        }
+
+        // A loop that makes one closure a round, rotates it through three parameters and wraps two of
+        // them in a closure literal, beside a stored closure that keeps the function type out of
+        // counted data. The loop kept an owner for every closure it made until it returned, though
+        // none is reachable four rounds after it was made.
+        int[] roundCounts = [20_000, 40_000, 80_000];
+        List<MemoryExecutionResult> samples = new(roundCounts.Length);
+        foreach (int rounds in roundCounts)
+        {
+            IrProgram ir = LowerProgram(BuildLoopRotatingClosuresUnderWrappingClosureProgram(rounds));
+            MemoryExecutionResult sample = await CompileRunWithLinuxLlvmPeakRssAsync(ir).ConfigureAwait(false);
+            sample.Stdout.ShouldBe("4\n");
+            samples.Add(sample);
+        }
+
+        AssertMemoryPlateaus("loop rotating closures under a wrapping closure", samples, maxRssKb: 16_000);
+    }
+
+    [Test]
+    public async Task Linux_backend_loop_handing_its_state_on_in_one_arm_and_replacing_it_in_another_memory_should_plateau()
+    {
+        if (!OperatingSystem.IsLinux())
+        {
+            return;
+        }
+
+        // The state is a list of closures over a part of the round's matched value, so the loop parks
+        // the matched value. One arm replaces the state, the other hands it on by its name: handing
+        // on was taken for a flow of the state to itself, and every round's value stayed parked.
+        int[] roundCounts = [20_000, 40_000, 80_000];
+        List<MemoryExecutionResult> samples = new(roundCounts.Length);
+        foreach (int rounds in roundCounts)
+        {
+            IrProgram ir = LowerProgram(BuildLoopHandingStateOnOrReplacingItProgram(rounds));
+            MemoryExecutionResult sample = await CompileRunWithLinuxLlvmPeakRssAsync(ir).ConfigureAwait(false);
+            sample.Stdout.ShouldBe("9\n");
+            samples.Add(sample);
+        }
+
+        AssertMemoryPlateaus("loop handing its state on or replacing it", samples, maxRssKb: 16_000);
+    }
+
+    [Test]
+    public async Task Linux_backend_loop_replacing_its_state_beside_a_list_of_some_states_memory_should_plateau()
+    {
+        if (!OperatingSystem.IsLinux())
+        {
+            return;
+        }
+
+        // The list flows to itself (`st :: acc`), which gave no bound for the rounds that may reach a
+        // parked value. Both parameters are counted and own what they hold, so none is reached.
+        int[] roundCounts = [20_000, 40_000, 80_000];
+        List<MemoryExecutionResult> samples = new(roundCounts.Length);
+        foreach (int rounds in roundCounts)
+        {
+            IrProgram ir = LowerProgram(BuildLoopKeepingSomeStatesOnAListProgram(rounds));
+            samples.Add(await CompileRunWithLinuxLlvmPeakRssAsync(ir).ConfigureAwait(false));
+        }
+
+        AssertMemoryPlateaus("loop replacing its state beside a list of some states", samples, maxRssKb: 16_000);
+    }
+
+    [Test]
+    public async Task Linux_backend_loop_rebinding_its_closure_parameters_name_in_one_arm_memory_should_stay_below_ceiling()
+    {
+        if (!OperatingSystem.IsLinux())
+        {
+            return;
+        }
+
+        // One arm matches a new closure under the parameter's name and hands that on, the other hands
+        // the parameter on. Both were taken for the parameter, so no back edge cut what the rounds
+        // parked: 64 MB at 80,000 rounds.
+        int[] roundCounts = [20_000, 40_000, 80_000];
+        List<MemoryExecutionResult> samples = new(roundCounts.Length);
+        foreach (int rounds in roundCounts)
+        {
+            IrProgram ir = LowerProgram(BuildLoopRebindingItsClosureParameterProgram(rounds));
+            samples.Add(await CompileRunWithLinuxLlvmPeakRssAsync(ir).ConfigureAwait(false));
+        }
+
+        AssertMemorySamplesBelowCeiling("loop rebinding its closure parameter's name", samples, maxRssKb: 24_000);
+    }
+
+    [Test]
+    public async Task Linux_backend_loop_handing_a_captured_closure_to_each_rounds_call_should_share_its_data()
+    {
+        if (!OperatingSystem.IsLinux())
+        {
+            return;
+        }
+
+        // 20,000 kept pairs hold one closure over a list. A copy of the list for each of them takes
+        // 300 MB at 160 texts; shared, the length of the list makes no difference.
+        int[] textCounts = [4, 40, 160];
+        List<MemoryExecutionResult> samples = new(textCounts.Length);
+        foreach (int texts in textCounts)
+        {
+            IrProgram ir = LowerProgram(BuildLoopHandingACapturedClosureProgram(texts));
+            samples.Add(await CompileRunWithLinuxLlvmPeakRssAsync(ir).ConfigureAwait(false));
+        }
+
+        AssertMemorySamplesBelowCeiling("loop handing a captured closure to each round's call", samples, maxRssKb: 24_000);
+    }
+
+    [Test]
+    public async Task Linux_backend_records_of_one_text_and_a_closure_over_it_memory_should_plateau()
+    {
+        if (!OperatingSystem.IsLinux())
+        {
+            return;
+        }
+
+        // Each record holds the same 48 KB text twice, as a field and as its closure's capture. Two
+        // references a record, no text of its own.
+        int[] recordCounts = [500, 1_000, 2_000];
+        List<MemoryExecutionResult> samples = new(recordCounts.Length);
+        foreach (int records in recordCounts)
+        {
+            IrProgram ir = LowerProgram(BuildRecordsOfOneTextProgram(records));
+            MemoryExecutionResult sample = await CompileRunWithLinuxLlvmPeakRssAsync(ir).ConfigureAwait(false);
+            sample.Stdout.ShouldBe($"{records * 2}\n");
+            samples.Add(sample);
+        }
+
+        AssertMemoryPlateaus("records of one text and a closure over it", samples, maxRssKb: 16_000);
+    }
+
+    [Test]
+    public async Task Linux_backend_closure_a_recursive_call_hands_over_should_keep_one_text_a_level()
+    {
+        if (!OperatingSystem.IsLinux())
+        {
+            return;
+        }
+
+        // Each of the levels captures a 48 KB text of its own: about 48 MB at 1,000 levels. The
+        // window of the recursive call, with the text the closure was copied from, is given back.
+        int[] levelCounts = [250, 500, 1_000];
+        List<MemoryExecutionResult> samples = new(levelCounts.Length);
+        foreach (int levels in levelCounts)
+        {
+            IrProgram ir = LowerProgramWithStandardTraits(BuildClosureHandedOverByRecursiveCallProgram(levels));
+            samples.Add(await CompileRunWithLinuxLlvmPeakRssAsync(ir).ConfigureAwait(false));
+        }
+
+        AssertMemorySamplesBelowCeiling("closure a recursive call hands over", samples, maxRssKb: 76_000);
+    }
+
+    [Test]
     public async Task Linux_backend_empty_list_field_under_cons_pattern_handed_to_curried_call_should_run()
     {
         if (!OperatingSystem.IsLinux())
@@ -3095,8 +3252,10 @@ public sealed class LinuxBackendCoverageTests
         SourceLocation edge = FindSourceLocation(source, recursiveCall);
         List<IrInst> instructions = loop.Instructions;
         // Before installing the new call result, lowering saves the old slot in a separate
-        // predecessor slot. Follow that value to its drop, independently of other owners.
-        int saveIndex = Enumerable.Range(1, instructions.Count - 2).Single(i =>
+        // predecessor slot. A curried call installs each of its stages before the result, so several
+        // saves can share the producer's location; the last one is the result's own installation.
+        // Follow that value to its drop, independently of other owners.
+        int saveIndex = Enumerable.Range(1, instructions.Count - 2).Last(i =>
             instructions[i] is IrInst.StoreLocal save && save.Location == producer
             && instructions[i - 1] is IrInst.LoadLocal old && old.Target == save.Source
             && instructions[i + 1] is IrInst.StoreLocal update && update.Slot == old.Slot);
@@ -3108,10 +3267,20 @@ public sealed class LinuxBackendCoverageTests
         List<IrCfgBlock> blocks = IrControlFlowGraph.Build(instructions);
         int edgeBlock = IrControlFlowGraph.FindBlock(blocks, jumpIndex);
         int[] dominators = IrControlFlowGraph.ComputeImmediateDominators(blocks);
+        // The predecessor's release is one of three shapes: a direct call of the general dropper; a
+        // counted drop through a structural helper (a retained stage result settles behind the arena
+        // result); or a store into a freshly owned cell behind the arena, whose window reclaims the
+        // value on every round the back edge takes. The consuming load sits on the path to the back
+        // edge, or ahead of it: a gate branch inside the iteration may read the slot without its
+        // block dominating the whole release region.
         instructions.OfType<IrInst.LoadLocal>().Count(load => load.Slot == predecessor
-            && IrControlFlowGraph.Dominates(dominators, IrControlFlowGraph.FindBlock(blocks, instructions.IndexOf(load)), edgeBlock)
-            && instructions.OfType<IrInst.CallKnown>().Any(drop =>
-                drop.ArgTemp == load.Target && drop.FuncLabel.StartsWith(dropperPrefix, StringComparison.Ordinal)))
+            && (IrControlFlowGraph.Dominates(dominators, IrControlFlowGraph.FindBlock(blocks, instructions.IndexOf(load)), edgeBlock)
+                || instructions.IndexOf(load) < jumpIndex)
+            && (instructions.OfType<IrInst.CallKnown>().Any(drop =>
+                    drop.ArgTemp == load.Target && drop.FuncLabel.StartsWith(dropperPrefix, StringComparison.Ordinal))
+                || instructions.OfType<IrInst.RcDrop>().Any(drop =>
+                    drop.SourceTemp == load.Target && drop.RuntimeManaged && drop.StructuralDropperLabel is not null)
+                || instructions.OfType<IrInst.StoreMemOffset>().Any(store => store.Source == load.Target)))
             .ShouldBe(1, $"the back edge at '{recursiveCall}' must release the predecessor saved at '{producerExpression}'");
     }
 
@@ -6641,6 +6810,26 @@ public sealed class LinuxBackendCoverageTests
         }
 
         AssertMemoryPlateaus("accumulator with differing self-call shapes", samples, maxRssKb: 16_000);
+    }
+
+    [Test]
+    public async Task Linux_backend_call_result_a_sibling_parameter_takes_is_read_in_the_next_round()
+    {
+        if (!OperatingSystem.IsLinux())
+        {
+            return;
+        }
+
+        // The loop above with a sibling parameter that takes each round's list as it is. The scalar
+        // accumulator's type is inferred after the call, so the result is kept as one a successor
+        // may borrow; the back edge releases such a result only when no parameter can hold a part
+        // of it, and here the sibling holds all of it into the next round.
+        foreach (int rounds in new[] { 0, 1, 2, 2000 })
+        {
+            IrProgram ir = LowerProgram(BuildDifferingShapeAccumulatorProgram(rounds, heldBySibling: true));
+            MemoryExecutionResult sample = await CompileRunWithLinuxLlvmPeakRssAsync(ir).ConfigureAwait(false);
+            sample.Stdout.ShouldBe($"{rounds * 40}\n");
+        }
     }
 
     [Test]
@@ -14877,6 +15066,272 @@ public sealed class LinuxBackendCoverageTests
             Ashes.IO.print(rounds({{rounds}})(0))
             """;
 
+    private static string BuildLoopHandingStateOnOrReplacingItProgram(int rounds)
+        => $$"""
+            let tx i = "t" + Ashes.Text.fromInt(i)
+
+            let cl s = given (u: Unit) -> s
+
+            let mk i =
+                if i % 4 == 3
+                then []
+                else [cl(tx(i)), cl(tx(i + 9))]
+
+            let recursive show (v: List(Unit -> Str)) =
+                match v with
+                    | [] -> ""
+                    | f :: rest -> f(Unit) + ";" + show(rest)
+
+            let recursive showAll vs =
+                match vs with
+                    | [] -> ""
+                    | v :: rest -> show(v) + "#" + showAll(rest)
+
+            let mks i =
+                if i % 4 == 3
+                then []
+                else [mk(i), mk(i + 100), mk(i + 200)]
+
+            let part (x: List(Unit -> Str)) =
+                match x with
+                    | f :: _ -> [given (u: Unit) -> f(Unit) + "."]
+                    | [] -> []
+
+            let recursive loop i n st =
+                if i == n
+                then [st]
+                else
+                    match mks(i) with
+                        | _ :: x :: _ -> loop(i + 1)(n)(part(x))
+                        | _ -> loop(i + 1)(n)(st)
+
+            Ashes.IO.print(Ashes.Text.fromInt(Ashes.Text.byteLength(showAll(loop(0)({{rounds}})(mk(900))))))
+            """;
+
+    private static string BuildLoopKeepingSomeStatesOnAListProgram(int rounds)
+        => $$"""
+            let tx i = "t" + Ashes.Text.fromInt(i)
+
+            let cl s = given (u: Unit) -> s
+
+            let mk i =
+                if i % 4 == 3
+                then []
+                else [cl(tx(i)), cl(tx(i + 9))]
+
+            let recursive show (v: List(Unit -> Str)) =
+                match v with
+                    | [] -> ""
+                    | f :: rest -> f(Unit) + ";" + show(rest)
+
+            let recursive showAll vs =
+                match vs with
+                    | [] -> ""
+                    | v :: rest -> show(v) + "#" + showAll(rest)
+
+            let mks i =
+                if i % 4 == 3
+                then []
+                else [mk(i), mk(i + 100), mk(i + 200)]
+
+            let part (x: List(Unit -> Str)) =
+                match x with
+                    | f :: _ -> [given (u: Unit) -> f(Unit) + "."]
+                    | [] -> []
+
+            let recursive loop i n st acc =
+                if i == n
+                then st :: acc
+                else
+                    match mks(i) with
+                        | _ :: x :: _ ->
+                            if i == 50
+                            then loop(i + 1)(n)(part(x))(st :: acc)
+                            else loop(i + 1)(n)(part(x))(acc)
+                        | _ -> loop(i + 1)(n)(st)(acc)
+
+            Ashes.IO.print(Ashes.Text.fromInt(Ashes.Text.byteLength(showAll(loop(0)({{rounds}})(mk(900))([])))))
+            """;
+
+    private static string BuildLoopRebindingItsClosureParameterProgram(int rounds)
+        => $$"""
+            let tx i = "t" + Ashes.Text.fromInt(i)
+
+            let cl s = given (u: Unit) -> s
+
+            let mk i =
+                if i % 4 == 3
+                then []
+                else [cl(tx(i)), cl(tx(i + 9))]
+
+            let recursive size (v: List(Unit -> Str)) =
+                match v with
+                    | [] -> 0
+                    | f :: rest -> Ashes.Text.byteLength(f(Unit)) + size(rest)
+
+            let mks i =
+                if i % 4 == 3
+                then []
+                else [mk(i), mk(i + 100), mk(i + 200)]
+
+            let part (x: List(Unit -> Str)) =
+                match x with
+                    | f :: _ -> [given (u: Unit) -> f(Unit) + "."]
+                    | [] -> []
+
+            let recursive loop i n (k: Unit -> Str) st sum =
+                if i == n
+                then sum + size(st) + Ashes.Text.byteLength(k(Unit))
+                else
+                    let s = sum + size(st) + Ashes.Text.byteLength(k(Unit))
+                    in
+                        match mks(i) with
+                            | (k :: _) :: x :: _ -> loop(i + 1)(n)(k)(part(x))(s)
+                            | _ -> loop(i + 1)(n)(k)([k])(s)
+
+            Ashes.IO.print(Ashes.Text.fromInt(loop(0)({{rounds}})(cl(tx(5)))(mk(900))(0)))
+            """;
+
+    private static string BuildLoopHandingACapturedClosureProgram(int texts)
+        => $$"""
+            let thunk f x = given (_u) -> f(x)
+
+            let storedThunks = [thunk(given (s: Str) -> s + "!")("used"), thunk(given (s: Str) -> s + "?")("kept")]
+
+            let usedThunk =
+                match storedThunks with
+                    | t :: _ -> t
+                    | [] -> thunk(given (s: Str) -> s + "?")("none")
+
+            let recursive build (i: Int) (acc: List(Str)) =
+                if i <= 0
+                then acc
+                else build(i - 1)("b" + Ashes.Text.fromInt(i) :: acc)
+
+            let recursive count (xs: List(Str)) (n: Int) =
+                match xs with
+                    | [] -> n
+                    | _ :: rest -> count(rest)(n + 1)
+
+            let mk (n: Int) =
+                let xs = build(n)([])
+                in given (x: Int) -> x + count(xs)(0)
+
+            let recursive pick (n: Int) (a: Int -> Int) (b: Int -> Int) =
+                if n == 0
+                then (a, b)
+                else pick(n - 1)(b)(a)
+
+            let shared = mk({{texts}})
+
+            let recursive keep (i: Int) acc =
+                if i <= 0
+                then acc
+                else keep(i - 1)(pick(i % 5)(shared)(shared) :: acc)
+
+            let recursive total ps (acc: Int) =
+                match ps with
+                    | [] -> acc
+                    | (f, g) :: rest -> total(rest)(acc + f(1) + g(1))
+
+            Ashes.IO.print(usedThunk(0) + Ashes.Text.fromInt(total(keep(20000)([]))(0)))
+            """;
+
+    private static string BuildRecordsOfOneTextProgram(int records)
+        => $$"""
+            type Box =
+                | name: Str
+                | run: Int -> Int
+
+            let size (text: Str) = Ashes.Text.byteLength(text)
+
+            let box h = Box(name = h, run = (given (n) -> n + (if n == 1 then 1 else size(h))))
+
+            let recursive grow (n: Int) (acc: Str) =
+                if n == 0
+                then acc
+                else grow(n - 1)(acc + acc)
+
+            let long = grow(12)("0123456789" + Ashes.Text.fromInt(12))
+
+            let recursive keeps (n: Int) (s: Str) acc =
+                if n == 0
+                then acc
+                else keeps(n - 1)(s)(box(s) :: acc)
+
+            let recursive total xs (n: Int) =
+                match xs with
+                    | [] -> n
+                    | b :: rest -> total(rest)(n + b.run(1))
+
+            Ashes.IO.print(total(keeps({{records}})(long)([]))(0))
+            """;
+
+    private static string BuildClosureHandedOverByRecursiveCallProgram(int levels)
+        => $$"""
+            let recursive grow (n: Int) (s: Str) =
+                if n == 0
+                then s
+                else grow(n - 1)(s + s)
+
+            let base = grow(12)("0123456789" + Ashes.Text.fromInt(12))
+
+            let recursive deep (n: Int) =
+                if n == 0
+                then given (x: Int) -> x
+                else
+                    let prev = deep(n - 1)
+                    in
+                        let text = base + Ashes.Text.fromInt(n)
+                        in given (x: Int) -> prev(x) + Ashes.Text.byteLength(text) - 49000
+
+            Ashes.IO.print(deep({{levels}})(1))
+            """;
+
+    private static string BuildLoopRotatingClosuresUnderWrappingClosureProgram(int rounds)
+        => $$"""
+            let thunk f x =
+                given (_u) -> f(x)
+
+            let storedThunks =
+                [thunk(given (s: Str) -> s + "!")("used"), thunk(given (s: Str) -> s + "?")("kept")]
+
+            let usedThunk =
+                match storedThunks with
+                    | t :: _ -> t
+                    | [] ->
+                        thunk(given (s: Str) -> s + "?")("none")
+
+            let recursive build (i: Int) acc =
+                if i <= 0
+                then acc
+                else build(i - 1)(Ashes.Text.fromInt(i) :: acc)
+
+            let headLen xs =
+                match xs with
+                    | x :: _ -> Ashes.Text.byteLength(x)
+                    | [] -> 0
+
+            let push x xs = x :: xs
+
+            let mk (xs: List(Str)) =
+                (let ys = push("q")(xs)
+                in
+                    given (k: Str) ->
+                        k + Ashes.Text.fromInt(headLen(ys)))
+
+            let recursive turnOut (i: Int) (a: Str -> Str) (b: Str -> Str) (c: Str -> Str) (w: Str -> Str) xs =
+                if i <= 0
+                then w
+                else
+                    let next = mk(xs)
+                    in
+                        turnOut(i - 1)(b)(c)(next)(given (u) -> a(u) + c(u))(xs)
+            let big = build(5)([])
+
+            Ashes.IO.print(turnOut({{rounds}})(mk(big))(mk("z" :: big))(mk("zz" :: big))(mk(big))(big)("t") |> Ashes.Text.byteLength |> Ashes.Text.fromInt)
+            """;
+
     private static string BuildWorklistFrontWalkedAndRefilledProgram(int rounds)
         => $$"""
             type Seen =
@@ -19134,7 +19589,7 @@ public sealed class LinuxBackendCoverageTests
 
     // The element carries a string, which makes it one of the general ownership contract's types;
     // the inner loop is a local closure, as in the self-hosted optimizer this shape comes from.
-    private static string BuildDifferingShapeAccumulatorProgram(int rounds)
+    private static string BuildDifferingShapeAccumulatorProgram(int rounds, bool heldBySibling = false)
         => $$"""
             type Instruction =
                 | InstConst(Int)
@@ -19188,6 +19643,11 @@ public sealed class LinuxBackendCoverageTests
                 if n == 0 then acc
                 else counts(n - 1)((n * 2, 1) :: acc)
 
+            {{(heldBySibling ? DifferingShapeLoopHeldBySibling(rounds) : DifferingShapeLoop(rounds))}}
+            """;
+
+    private static string DifferingShapeLoop(int rounds)
+        => $$"""
             let recursive repeat times total =
                 if times == 0 then total
                 else
@@ -19195,6 +19655,19 @@ public sealed class LinuxBackendCoverageTests
                     in repeat(times - 1)(total + countEntries(singleDefs)(0))
 
             Ashes.IO.print(repeat({{rounds}})(0))
+            """;
+
+    // The same loop with a second unannotated parameter that takes the round's list as it is and is
+    // read in the next round and after the last.
+    private static string DifferingShapeLoopHeldBySibling(int rounds)
+        => $$"""
+            let recursive repeat times last total =
+                if times == 0 then total + countEntries(last)(0)
+                else
+                    let singleDefs = collect(program(20)([]))(counts(20)([]))([])
+                    in repeat(times - 1)(singleDefs)(total + countEntries(singleDefs)(0) + countEntries(last)(0))
+
+            Ashes.IO.print(repeat({{rounds}})([])(0))
             """;
 
     private static string BuildStateBesideVariantParameterProgram(int rounds)
@@ -24173,9 +24646,9 @@ public sealed class LinuxBackendCoverageTests
         // Each top-level item's escape body is bound to no name and handed to one argument of a
         // curried call. The value an earlier iteration left in its slot was released only when the
         // call's result was kept in an owned slot, and that result is a partial application, so the
-        // loop kept every escape body until its exit. The
-        // program's own arena grows with the rounds for another reason, so this checks the release
-        // directly. The same shape has a leak-check property in CurriedChainPredecessorLeakTests.
+        // loop kept every escape body until its exit. The program's own arena grows with the rounds
+        // for another reason, so this checks the release directly. The same shape has a leak-check
+        // property as an end-to-end test (curried_call_argument_predecessor_released.ash).
         string source = BuildCurriedChainPredecessorProgram(2);
         IrFunction loop = GetTailLoop(LowerProgramWithSourceLocations(source, new(EnableReuse: false)), "lowerItems");
         AssertPredecessorReleasedAtEdge(loop, source, "topLevelEscapeBody(nextAnalysis)", "lowerItems(rest)(trailing)", "__rcdrop_general");

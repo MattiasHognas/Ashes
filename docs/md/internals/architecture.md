@@ -486,16 +486,47 @@ queue drains and the main task is incomplete, an **aggregate wait** blocks until
 the earliest timer deadline or, when socket/TLS/HTTP leaves are parked, on socket
 readiness — an `epoll_wait` on a persistent epoll set on Linux, or one `WSAPoll`
 over a pollfd array rebuilt from the parked list on Windows — then re-queues the
-parked leaves.
+parked leaves. A registration in the epoll set outlives the wait it was made for, and
+readiness is a level, so an event of a socket no parked leaf asked for in this wait
+takes the socket out of the set (`ashes_epoll_wait`): left in, a peer that hung up
+while its handler slept ended every wait at once, which kept a core busy and, each
+wait taking less than a millisecond, never let the handler's timer run out.
 `Ashes.Task.all` / `race` are **parking composite tasks**: children carry the
 composite as their `Waiter`, each completion decrements the composite's counter
 (`all`) or delivers the first result (`race`), and the composite completes to its
-own waiter — a handler blocked in `all` never serializes its peers.
+own waiter — a handler blocked in `all` never serializes its peers. A completion
+is delivered only to a waiter that is still waiting: a waiter that is itself
+complete (a race that resolved and finished, a cancelled loser whose awaited
+sub-task is found complete afterwards) is skipped. Delivering to it replaced the
+race's result with the cancelled loser's `Ok(0)` and enqueued the race again, so
+a race won at once by a task behind a parked one returned 0, and three such
+tasks spun forever (`GRC_NO_COMPLETEDWAITERSKIP=1`, read by the backend at
+compile time, restores that).
+`Ashes.Task.fork` puts its child on the ready queue at once and marks it
+(`SchedulerFlagForked` in the flag word). A task that later waits for a marked
+child that has not completed (`join`, also as an element of `all` or `race`)
+only becomes its waiter; the child is not queued a second time. Queued twice,
+it was stepped before what it awaited had finished, so the join returned 0 or
+the program crashed (`GRC_NO_FORKEDCHILDQUEUEDONCE=1` restores that). A sleep
+task zeroes its scheduler fields like every other task, since its memory may be
+a reused arena range holding another task's flags.
 `Ashes.Task.spawn` enqueues a detached task with a **private region**
 (`ArenaOwner` = itself): each scheduler step installs the owning task's arena
 cursor as the global bump allocator and writes it back after, sub-tasks inherit
 the awaiter's owner (zero-copy awaits), and a spawned root's arena is reaped when
 it completes — a server handling many connections does not grow without bound.
+The task outlives the memory it was made in, so `spawn` makes it independent
+before it returns (`Lowering.DetachedTask.cs`, `LlvmCodegenExpressions.DetachedTask.cs`).
+With the private region installed, the frame dropper is called with the request 1
+(0 releases the frame, a pointer relinquishes a socket): every captured word the frame
+does not own is retained if counted and copied into counted form otherwise, and the
+reference lies in an extra word behind the frame that the ordinary teardown releases.
+A value the task's result can hold a part of is copied into the region instead, since
+an awaiting task reads the result behind the teardown. A task inside the task (a
+scope's parent, the children of `all` and `race`, a captured task) is copied with its
+frame, and an operation's arena text with the operation. `GRC_NO_DETACHEDCAPTURES=1`
+copies the frame alone. A detached task runs on the thread of its scheduler, so the
+counts are the ordinary ones.
 
 #### Async tail-recursive loops
 
@@ -515,14 +546,41 @@ every suspend), since positional before/after analysis is unsound across a
 backward jump. Awaits inside *nested plain lambdas* still lower to a blocking
 `RunTask` — only the helper's own coroutine scope suspends.
 
+The loop's task has **no task group of its own**: the end of a group reads its
+parent's result as a `Result`, and the loop's is a bare value. An activation gets a
+scope composite when its body forks, defines a loop that forks, or calls one
+(`Lowering.TaskForks.cs`), and `fork` finds that composite by walking the waiters
+up from the running task, marking every task on the way as interleaved
+(`GRC_NO_LOOPFORKSCOPE=1` gives the loop its own group back). The child outlives
+the round and the loop, which release their parameters and names, so `fork` asks the
+child's frame to take its captures as its own, as `spawn` does; the frame stays where
+it is, and a child forked before is only registered again. The result of a task that was
+complete before the fork is copied into the arena at the fork, where its type is known.
+A fork also makes the scope watermarks saved before it stale, like
+an await: child and join node are allocated above them. The join node is built
+in the persistent to-space beside the task structs, so it survives the round's
+arena reclaim even when the activation is abandoned mid-run — a race loser, a
+spawn never joined — and its scope-close walk never releases it.
+
 The restart back-edge also carries a **per-iteration region reset** (the same
 watermark and explicitly classified compaction machinery as region-managed synchronous TCO loops), so a long-lived loop —
 an HTTP keep-alive connection serving thousands of requests — reclaims each
 iteration's allocations instead of growing its arena per request. Loop-invariant
 and scalar arguments take the plain reset (flat memory); fresh heap-typed
 arguments are copied out to the watermark (the loop retains only the live
-loop-carried state per iteration). The reset is gated twice for soundness: it is
-emitted only when the loop body contains no `spawn` (a detached task's captures
+loop-carried state per iteration). Where the arguments cannot all be copied out
+as scalars — a closure parameter, a tuple or record holding text — the back edge
+normalizes each non-scalar argument onto the RC heap before the entry watermark
+is restored, reclaims the abandoned chunks, and releases the replaced
+argument's reference-counted contents (`GRC_NO_ASYNCCOROUTINEBACKEDGERESET=1`
+leaves only the transfer step, and the replaced argument leaks one cell a
+round). A replaced closure parameter's old reference is parked on a bounded
+list rather than released at once, since the round's bindings — a match arm's
+extracted value — still name the cell (`GRC_NO_COROUTINELOOPPARKREPLACEDCLOSURE`
+releases it by runtime shape instead, freeing the cell under their cleanup
+reads). The reset is gated twice for soundness: it is off for a loop that
+spawns when a coroutine of the program captures a value
+`spawn` cannot make the task's own (one of an unresolved type, a TLS session: it
 could reference iteration allocations), and at runtime it runs only while the
 task is not *interleaved* (see below), where siblings could allocate above a
 stale watermark.
@@ -618,12 +676,15 @@ is a clean stop, `Error(...)` a bind/listener failure.
 no shared connection state and no cross-worker scheduler. The two per-target mechanisms
 sit behind one `forkWorkers` intrinsic:
 
-- **Linux (x64 / arm64):** the parent `fork`s the workers up front; each binds the port
-  with `SO_REUSEPORT` so the kernel load-balances new connections. Children set
+- **Linux (x64 / arm64):** the parent binds the port and listens, so that a taken port
+  fails in one process, then `fork`s the workers up front; each closes the socket it
+  inherited and binds the port itself with `SO_REUSEPORT` so the kernel load-balances new
+  connections. The parent's `listen` takes the socket bound first (`__ashes_worker_listener`);
+  a worker that cannot bind ends without a word. Children set
   `PR_SET_PDEATHSIG` so they die with the parent (the crash backstop).
 - **Windows:** no `fork` / `SO_REUSEPORT`, so the parent creates one inheritable listener,
   publishes it (a `__ashes_worker_listener` global + `ASHES_WORKER_FD` env var) and
-  relaunches itself with `CreateProcessA(bInheritHandles=TRUE)`; each worker accepts on
+  relaunches itself with `CreateProcessW(bInheritHandles=TRUE)`; each worker accepts on
   the shared inherited handle, and a Job Object with `KILL_ON_JOB_CLOSE` ties their
   lifetime to the parent.
 
@@ -635,7 +696,8 @@ cap (`serveParallel` overrides it).
 console-ctrl event (Windows, via `SetConsoleCtrlHandler`) sets a shutdown flag; the accept
 step stops accepting and holds the shutdown sentinel until the live spawned-handler count
 reaches zero or a drain bound (default 10 s, configurable through `serveWithDrainTimeout`)
-elapses, then `serve` returns `Ok(())`. A second signal exits immediately. A multi-reactor
+elapses, then `serve` returns `Ok(())`; in a worker the process ends there, since the rest of
+the program is the parent's. A second signal exits immediately. A multi-reactor
 parent forwards the signal to its workers and reaps them (`wait4(WNOHANG)`) before exiting,
 so no worker is cut mid-request. The signal interrupts the parked `epoll_wait` via `EINTR`
 on Linux; on Windows another thread cannot interrupt a parked `WSAPoll`, so the aggregate
@@ -1171,7 +1233,9 @@ flags for global or unmodelled reach and internal sharing. The existing
 projections of those facts.
 
 Result reach records the depth a parameter is reached at, so a result that embeds
-a parameter is distinguished from one rebuilt out of its destructured parts.
+a parameter is distinguished from one rebuilt out of its destructured parts. A cell the
+function builds itself is tracked by its parts: what a pattern takes out of `(st, i)` is `st`
+itself, not a component of it (`GRC_NO_HELDPARTREACH`).
 Whether the result is confined and whether that account is complete are separate
 questions. A construct this analysis cannot see through still contributes the
 values it was given: an unknown callee — a parameter applied as a function, a
@@ -1254,7 +1318,83 @@ close-out from forcing an arena cell over a reference-counted tail, which nothin
   result held a reference-counted copy of that result nothing released. A head that is a closure's
   result moves into the cell as it is when it is reference-counted, since the closure handed it over
   owned, and only an arena result is copied (`GRC_NO_PRODUCERCALLHEAD`): a generic map over tuples of
-  scalars retained every element once more than it released.
+  scalars retained every element once more than it released. A list head built in the arena by
+  this function (`(t :: "m" :: ts) :: built(n - 1)`: the literal is no counted head, and the cell
+  in front of it follows it into the arena) takes the same copy, which shares the counted list the
+  arena cells were built over (`GRC_NO_PRODUCERARENALISTHEAD`): the copy that closes the function's
+  result moved such a head as it was, and the result pointed at reclaimed arena cells.
+- A counted `let` of a loop's round that the self call hands on and also stores in a constructor
+  consed onto the arena accumulator (`let more = grow(prev)(i) in loop(more)(Cell(more) :: acc)`)
+  has the reference the cell took kept on the list beside the loop
+  (`GRC_NO_HANDEDONLETOWNERKEPT`), and only then: the `let` must be an argument of that self call
+  (`GRC_NO_HANDEDONLETISSELFCALLARGUMENT`). A constructor merely standing inside a self call's
+  argument (`loop(i - 1)(acc + length(show(Jobs(names))))`) holds a `let` its own scope releases.
+- A constructor written as a tail self call's argument takes over the reference of a counted `let`
+  it stores once only when no later argument of that call reads the name again
+  (`loop(Cell(more))(more)`, `loop(Cell(more))(Cell(more) :: acc)`): otherwise it takes a
+  reference of its own and the back edge releases the binding's
+  (`GRC_NO_SUCCESSORCHILDREADLATER`).
+- An arena cell built in a tail self call's argument that stored only borrows of bindings, and
+  whose copy (at the back edge, or as the head of a counted list cell) retains each field for
+  itself and releases none, borrows those bindings in lifetime placement as well: the store takes
+  no reference, and the binding stays live until the copy has read the field
+  (`loop(Some(more))(more)`, where the second argument makes `more` counted after the cell was
+  built; a constructor written in a field of such a cell is judged on its own;
+  `GRC_NO_BORROWEDLETSUCCESSORCOPY`). A constructor written as an element of a counted tuple,
+  which the tuple copies the same way, borrows them too (`GRC_NO_COUNTEDTUPLECELLBORROW`), and so
+  does a cell that goes only into a tuple successor and stores parts of a loop parameter's value,
+  which lives until the back edge's copies are done (`GRC_NO_TUPLESUCCESSORCELLBORROW`). In an
+  arena tuple a loop's `let` only takes apart again, the constructor borrows its pattern owners and
+  an owned slot holds a reference of each until the next turn's tuple replaces it
+  (`GRC_NO_MATCHEDLETTUPLECELL`). An arena cell only closures hold borrows its bindings whatever is
+  copied beside it: a copied closure takes references of its own (`GRC_NO_CLOSUREHELDCELLBORROWS`).
+- A reference-counted cell owns a reference of its tail, whatever names the tail
+  (`GRC_NO_COUNTEDCELLLETTAIL`). The reference of a `let` that owns its list is duplicated
+  (`(let ts = make(n) in t :: ts) :: built(n - 1)`); a loop parameter other than the one the cell
+  is the successor of, and a `let` left in the arena (`let ts = t :: kept in step(n - 1)(ts)((t ::
+  ts) :: acc)`), take a reference when they are reference-counted and a copy sharing their
+  reference-counted suffix when they are not. Before, only a name holding the function's own
+  recursive result was treated so, and the other cells pointed at a released list, at the caller's
+  list without a reference, or at an arena cell. A list bound out of a pattern and read through
+  the duplicate its placement made for the cell (`(argument :: sources) :: recordCall(rest)(flow)`)
+  has its reference already and takes no second one (`GRC_NO_NAMEDTAILPATTERNDUPLICATE`).
+- An arena cell built over a counted tail and then stored in an arena aggregate (`(None, "b" ::
+  ts)`) is copied whole into the arena, as a counted list stored there is, so the aggregate holds
+  nothing of the tail and the reference the cell took is released with the function's other owners
+  (`GRC_NO_ARENACELLOVERCOUNTEDCOPY`), and so is a cell whose head is such a cell (`(None, ("b" ::
+  ts) :: [])`, `GRC_NO_ARENACELLOVERCOUNTEDHEADCELL`). Any other arena cell built by the function
+  keeps the slot it passed through within the result's reach (`GRC_NO_DEMOTEDARENACELLREACH`): the
+  slot was taken to hold no counted part, and the reference was released under a result still
+  reading the list.
+- A match arm whose result was written over a part of the matched value and, the cell copied, no
+  longer reaches it (`| x :: rest -> (None, "b" :: rest)`) leaves the matched value to the arm's
+  scope, which releases it; parked for the result, it was released nowhere
+  (`GRC_NO_ARMRESULTREACHESOWNER`).
+- An arena cell a loop builds outside every successor, over a tail it owns (a call's result, or a
+  choice made to own a reference on each arm: `(t :: "m" :: (if c then ts else us)) :: built(n -
+  1)`), keeps that tail in an owned slot, like the cell of a function that is no loop
+  (`GRC_NO_LOOPCELLOWNEDTAILSLOT`): whatever holds the cell copies it with a reference of its own.
+- A loop that hands on a closure a call built over a `let` of the round parks a second reference to
+  the `let` on a list it releases at its return. Where the closure is handed on inside another value
+  (`latest(n - 1)(Some(two(t)(g(Unit))))`, a tuple, a record, a constructor), the loop returns that
+  arena value still borrowing the `let`: the list is tied to the `let`'s slot, kept behind a result
+  that reaches the slot and handed to the caller asking for the owners behind the result
+  (`GRC_NO_PARKEDBORROWREACHEDBYSLOT`).
+- A named value handed to a call that returns a closure is passed as a reference of its own, which
+  waits in an owned slot behind the closure; the `let` is then released at its scope's end as if the
+  value had been passed as a copy, when it holds no closure (`GRC_NO_PARKEDARGUMENTCLOSUREBORROW`).
+  In a loop the slot's earlier value moves to a predecessor slot, released at the back edge where
+  no successor can reach it and kept on a list until the return where one can
+  (`GRC_NO_PREDECESSORBEHINDREPLACEDSUCCESSORS`, `GRC_NO_OVERWRITTENPREDECESSORKEPT`). So does the
+  slot of a reference handed over for a call's arena result to keep
+  (`GRC_NO_HANDEDOVERARGUMENTPREDECESSOR`), and in a loop with a tuple or list state over arena
+  closures that of an owned call result a back edge left unreleased
+  (`GRC_NO_UNRELEASEDPREDECESSORKEPT`).
+- A `let` bound to a concatenation is promoted onto the counted heap once the loop parameter it is
+  handed to is placed there, which is after the round's other calls were lowered. A closure call
+  lowered before that with the text as its argument (`carried(n - 1)(s)(mk(s))`) passes no
+  ownership word, so its callee borrows the text; the call is recorded as borrowing, and lifetime
+  placement gives it no reference to consume (`GRC_NO_PROMOTEDCONCATCALLBORROWS`).
 - A tail-modulo-cons function whose base case is a borrowed list (`else rest`) gives that list a
   reference of its own on both close-out branches, so the joined result is an owned
   reference-counted list rather than one the caller copies out of an arena it assumes, stranding the
@@ -1477,6 +1617,19 @@ edge releases the accumulator it came from, so a sibling whose type an accumulat
 contain blocks the accumulator like one that may receive it whole
 (`GRC_NO_ACCUMULATORPARTSIBLING`, both stages).
 
+A self-call argument that is a choice, an `if` or a `match` (usually the value of a `let` the
+self-call passes on), is classified arm by arm, as that many self-calls would be: `let reaches =
+match known with [] -> compute(a) | _ -> if c then compute(b) else known` replaces the list with a
+call's result in two arms and hands it on in the third, an accumulator edge; arms that each build
+the list afresh (calls, literals, cons cells onto one) are a fresh rebuild; and a list of scalars
+built afresh or handed on is the handed-on fresh list above. Read as one unknown expression, the
+parameter stayed in the arena while the join handed it a reference-counted call result that no
+iteration released, every call's list leaking (`GRC_NO_JOINEDLISTREBUILD`, stage 0). An arm may
+also hand on the tail a `_ :: tail` pattern matched out of the parameter itself: the join takes a
+reference of its own to what each arm yields, so the back edge releases the predecessor whole and
+the tail lives on in the successor (`GRC_NO_JOINEDMATCHEDTAIL`, stage 0). An arm that hands on
+another part of the parameter or a sibling parameter still declines the choice.
+
 A list parameter's placement decides who owns what a successor's cells store. A parameter on the
 reference-counted heap has its successor copied at the back edge, with references of its own,
 before the iteration's owners are released; a cell built for it therefore borrows its children,
@@ -1494,55 +1647,70 @@ that sibling's predecessor is released at the same back edge. A self-call that s
 afresh (`[first]`, or `first :: []`) with elements reading no loop parameter holds nothing of the
 predecessor, so beside self-calls that hand the parameter on it keeps the list a choice accumulator
 (`GRC_NO_RESETACCUMULATOR`): left in the arena, each fresh start stored a reference-counted element
-built from a call's parts in an arena cell that nothing released. An arm of a match over a call's result that hands on a value its own pattern bound (`match lookup(name)(saved) with Some(si) -> si | None -> []`, the saved table of a jump target taken at its label) counts as an accumulator arm too (`GRC_NO_CALLPARTACCUMULATOR`; both stages): the join takes a reference of its own to the part, a retain when it is reference-counted and a copy when it is not, so nothing is assumed about where the callee placed its result. In stage 0 the callee may be any function, a loop parameter included, the arm may have a guard, and it may hand on a local value bound outside the match (not a loop parameter), each joined with a reference of its own (`GRC_NO_COMPUTEDCALLPARTARM`); stage 1 still admits only a named callee, an unguarded arm and the pattern's own binding. Left in the arena, the known and saved tables of the optimizer's branch-folding loop took each helper's owned result and never released it. When such an arena parameter remains, a join that becomes the parameter (the value of a `let` the self-call passes on, or the self-call's argument written in place) and mixes a reference-counted arm with an arena one copies the reference-counted arm into the arena, releasing it when the arm owned it, instead of copying the arena arm onto the reference-counted heap: the parameter releases nothing it is given (`GRC_NO_ARENASUCCESSORJOIN`; both stages). Such a fresh start places a string
-accumulator beside it on the reference-counted heap as well, so the loop's string promotion leaves
-alone a concatenation that the exit's join normalization already retained or copied
-(`acc + fromInt(length(table))`; `GRC_NO_NORMALIZEDARMCONCAT`): promoted, it became a fresh
-reference-counted string the normalization retained and nothing released. A list whose every self-call
-hands on its consumed tail, or a single cons cell onto it
-(`((x :: xs) :: rest, same) -> walk(xs :: rest)(same)`), at least one the cell and its head reading
-no loop parameter, is a choice accumulator too (`GRC_NO_CONSEDTAILREBUILD`): matched in a tuple, the
-list is a counted copy, and left in the arena the rebuilt cell kept the references its parts were
-retained with for it, which no later iteration released. A tail matched out of the parameter alone
-counts the same way (`GRC_NO_CONSEDTAILANYMATCH` counts only a tuple scrutinee's): placed on the
-reference-counted heap, its successor's cell releases the duplicates it took once the back edge has
-copied it. A choice between such cells, an arm of which may hand on the consumed tail itself
-(`walk(if x > 2 then (x - 1 :: xs) :: rest else xs :: rest)`), hands on the same list whichever arm
-runs and counts as a cell (`GRC_NO_CONSEDTAILCHOICE`). An arm handing on the bare tail (`else rest`) retains that pattern binding
-before the binding's scope releases it, so the arm hands the join a reference of its own whenever the binding's root parameter is placed on
-the reference-counted heap, at the loop's entry or by its back edge, in both stages; under an arena
-root the retain stays an identity marker and the arm a plain read. A chain of two or more cells pushed onto the
-consumed tail (`walk(targets(name) :: more :: rest)`, a worklist's push) is not one: placed on the
-reference-counted heap its cells were never released, so it keeps the placement it had before
-(`GRC_NO_CONSEDTAILSINGLECELL` takes chains again). In a list of lists of copy-type values the
-inner cells of such a successor
-(`walk((x - 1 :: xs) :: rest)`) are copied with the outer cell, and their counted suffix is shared
-with a reference of the copy's own, so they borrow their tail as the outer cell borrows its parts
-(`GRC_NO_COPIEDINNERCELL`). A successor known to be copied only once its types resolve (a loop over
-unannotated parameters) keeps the duplicates its cell took for its head and for its tail until the
-copy and then releases them (`GRC_NO_LATECOPIEDCELLTAIL` for the tail's). A binder matched out of a
-tuple scrutinee on the reference-counted heap at a parameter's own position and handed back to that
-position (`(_, same) -> walk(..)(same)`) is passed as the parameter itself
-(`GRC_NO_TUPLEBINDERPASSTHROUGH`): the binder is the tuple's counted copy, and a list parameter left
-in the arena took it over with a reference nothing released. A cons written as an updated field of
-a record successor (`state with labels = name :: state.labels`) is copied when a record parameter on
-the reference-counted heap normalizes the arena record at the back edge, string heads copied
-outright and other parts retained by the copy, so the duplicates the cell took are released after
-that copy (`GRC_NO_RECORDFIELDCELL`). A cons written as a field of a record literal successor
-(`State(labels = name :: state.labels, current = state.current)`) is the same cell when the record's
-type is copied by its normalizer, and its duplicates are released after the copy too
+built from a call's parts in an arena cell that nothing released. An arm of a match over a call's
+result that hands on a value its own pattern bound (`match lookup(name)(saved) with Some(si) -> si |
+None -> []`, the saved table of a jump target taken at its label) counts as an accumulator arm too
+(`GRC_NO_CALLPARTACCUMULATOR`; both stages): the join takes a reference of its own to the part, a
+retain when it is reference-counted and a copy when it is not, so nothing is assumed about where the
+callee placed its result. In stage 0 the callee may be any function, a loop parameter included, the
+arm may have a guard, and it may hand on a local value bound outside the match (not a loop
+parameter), each joined with a reference of its own (`GRC_NO_COMPUTEDCALLPARTARM`); stage 1 still
+admits only a named callee, an unguarded arm and the pattern's own binding. Left in the arena, the
+known and saved tables of the optimizer's branch-folding loop took each helper's owned result and
+never released it. When such an arena parameter remains, a join that becomes the parameter (the
+value of a `let` the self-call passes on, or the self-call's argument written in place) and mixes a
+reference-counted arm with an arena one copies the reference-counted arm into the arena, releasing
+it when the arm owned it, instead of copying the arena arm onto the reference-counted heap: the
+parameter releases nothing it is given (`GRC_NO_ARENASUCCESSORJOIN`; both stages). Such a fresh
+start places a string accumulator beside it on the reference-counted heap as well, so the loop's
+string promotion leaves alone a concatenation that the exit's join normalization already retained or
+copied (`acc + fromInt(length(table))`; `GRC_NO_NORMALIZEDARMCONCAT`): promoted, it became a fresh
+reference-counted string the normalization retained and nothing released. A list whose every
+self-call hands on its consumed tail, or a single cons cell onto it (`((x :: xs) :: rest, same) ->
+walk(xs :: rest)(same)`), at least one the cell and its head reading no loop parameter, is a choice
+accumulator too (`GRC_NO_CONSEDTAILREBUILD`): matched in a tuple, the list is a counted copy, and
+left in the arena the rebuilt cell kept the references its parts were retained with for it, which no
+later iteration released. A tail matched out of the parameter alone counts the same way
+(`GRC_NO_CONSEDTAILANYMATCH` counts only a tuple scrutinee's): placed on the reference-counted heap,
+its successor's cell releases the duplicates it took once the back edge has copied it. A choice
+between such cells, an arm of which may hand on the consumed tail itself (`walk(if x > 2 then (x - 1
+:: xs) :: rest else xs :: rest)`), hands on the same list whichever arm runs and counts as a cell
+(`GRC_NO_CONSEDTAILCHOICE`). An arm handing on the bare tail (`else rest`) retains that pattern
+binding before the binding's scope releases it, so the arm hands the join a reference of its own
+whenever the binding's root parameter is placed on the reference-counted heap, at the loop's entry
+or by its back edge, in both stages; under an arena root the retain stays an identity marker and the
+arm a plain read. A chain of two or more cells pushed onto the consumed tail (`walk(targets(name) ::
+more :: rest)`, a worklist's push) counts like a single cell in stage 0: the back edge copies every
+arena cell of the chain down to the counted tail, so each of them borrows its parts as the first one
+does (`GRC_NO_COPIEDCHAINCELLS`). Stage 1 still counts a single cell only, since the cells below the
+first keep references there that nothing releases. In a list of lists of copy-type values the inner
+cells of such a successor (`walk((x - 1 :: xs) :: rest)`) are copied with the outer cell, and their
+counted suffix is shared with a reference of the copy's own, so they borrow their tail as the outer
+cell borrows its parts (`GRC_NO_COPIEDINNERCELL`). A successor known to be copied only once its
+types resolve (a loop over unannotated parameters) keeps the duplicates its cell took for its head
+and for its tail until the copy and then releases them (`GRC_NO_LATECOPIEDCELLTAIL` for the tail's).
+A binder matched out of a tuple scrutinee on the reference-counted heap at a parameter's own
+position and handed back to that position (`(_, same) -> walk(..)(same)`) is passed as the parameter
+itself (`GRC_NO_TUPLEBINDERPASSTHROUGH`): the binder is the tuple's counted copy, and a list
+parameter left in the arena took it over with a reference nothing released. A cons written as an
+updated field of a record successor (`state with labels = name :: state.labels`) is copied when a
+record parameter on the reference-counted heap normalizes the arena record at the back edge, string
+heads copied outright and other parts retained by the copy, so the duplicates the cell took are
+released after that copy (`GRC_NO_RECORDFIELDCELL`). A cons written as a field of a record literal
+successor (`State(labels = name :: state.labels, current = state.current)`) is the same cell when
+the record's type is copied by its normalizer, and its duplicates are released after the copy too
 (`GRC_NO_LITERALFIELDCELL`); a literal the back edge copies inline already releases its children
 after the copy, the cell's parts among them, so its duplicates are not released a second time. The
-literal's cells are copied at
-the back edge like a cons cell's, so a head produced right there keeps an owner of its own,
-released once the copy holds its reference (`GRC_NO_COPIEDLITERALCELL`). A tuple that holds a
-reference-counted element is placed on the reference-counted heap with its arena siblings copied
-there, so that whoever matches on it releases all of it; an arena tuple releases nothing, and a
-reference-counted value stored in one is stranded. A list whose elements hold `Bytes` is placed the
-same way whatever its heads' provenance: its cells are reference-counted regardless (a borrowed view
-is materialized or stays uncounted inside the cell), and a list left in the arena for an unproven head
-(a record literal, a let-bound value, a helper's result) retained its result at the loop's exit and
-never released the list it built (`GRC_NO_UNGATEDBYTESLIST` restores the provenance gate).
+literal's cells are copied at the back edge like a cons cell's, so a head produced right there keeps
+an owner of its own, released once the copy holds its reference (`GRC_NO_COPIEDLITERALCELL`). A
+tuple that holds a reference-counted element is placed on the reference-counted heap with its arena
+siblings copied there, so that whoever matches on it releases all of it; an arena tuple releases
+nothing, and a reference-counted value stored in one is stranded. A list whose elements hold `Bytes`
+is placed the same way whatever its heads' provenance: its cells are reference-counted regardless (a
+borrowed view is materialized or stays uncounted inside the cell), and a list left in the arena for
+an unproven head (a record literal, a let-bound value, a helper's result) retained its result at the
+loop's exit and never released the list it built (`GRC_NO_UNGATEDBYTESLIST` restores the provenance
+gate).
 
 A chain pushed at once onto a list parameter (`a :: b :: acc`) is reference-counted cell by cell.
 A cell whose head the arena would keep (a pattern-bound or borrowed value) gives that head a
@@ -1599,7 +1767,16 @@ where it saves each value; lowering turns those offsets and the capture words
 into slot descriptors and, when the frame owns references, generates a frame
 dropper that releases each owned word and clears it. Scheduler completion,
 `ashes_cancel_task` and spawned-task reaping each run it, so a cancelled or
-abandoned task releases what it held without any path releasing it twice.
+abandoned task releases what it held without any path releasing it twice. A
+task still pending when the outermost `ashes_scheduler_run` returns (a spawned
+task suspended on a sleep or a socket, one that never completes) is abandoned
+there: before the run drops its lists it walks the parked leaves and, from each
+one not completed, the waiter words upward, and runs the frame dropper of every
+task on the way, stopping at a completed one
+(`GRC_NO_ABANDONEDFRAMETEARDOWN=1`, read at compile time, on all four targets).
+An inner run leaves the lists to the run around it. A program that ends through
+`Ashes.IO.exit` inside a run does not pass this point: the frames of its
+suspended tasks stay, as the next section says of coroutine bodies.
 Completion runs the dropper before the awaiter reads the result, so a captured
 word the result can share (its value flows into the returned value and the
 result's type can hold a part of the capture's type) is not released there: the
@@ -1607,9 +1784,165 @@ frame keeps that reference rather than free a value the result points into.
 When an awaited operation closes a socket, it first walks its waiter chain. Each
 frame relinquishes the matching direct socket cleanup before the operating
 system can reuse the handle. Other frame words retain their teardown obligations.
-Ordinary RC placement is scoped by a per-function "may execute inside a
-coroutine" effect, so creating a task does not force unrelated functions onto
-region placement.
+Only the task body itself is placed by the coroutine rules. A function the body
+calls, and a lambda written inside it, returns before the body can suspend, so
+nothing it holds is alive across an `await`: it is lowered under the ownership
+contract of ordinary code, for its callers in tasks and outside them
+(`GRC_NO_ASYNCCALLEECONTRACT=1` restores the earlier rule, which placed every
+function reachable from an `async` body as coroutine code and left the lists it
+built to nobody).
+
+A suspending body follows the contract too (`GRC_NO_ASYNCBODYCONTRACT=1` restores
+the older rules there). A call's owned result sits in an owned slot of the body.
+At its end the body makes its value independent of the slots, as a function
+does at its return, releases them, and copies the value into the task's region,
+releasing the reference-counted original: nobody owns a task's result. An owned
+slot alive across an `await` is a saved local of the frame; the frame dropper
+releases it, behind the same test of its representation the body uses, when the
+task ends while suspended (a race loser, a cancelled or reaped task). Resuming
+clears the frame word, so the body and the dropper never both release it. Under
+the contract a reference-counted value in a saved word can be borrowed (a view
+of an owned text, a part read out of an owned record), so its representation no
+longer says that the frame owns it: a saved temp or local is frame-owned only
+when the body itself releases it, by a release of that temp, a synthesized
+dropper called on it, or a release loop walking it. A viewing builtin's new
+argument is bound by a let of its own in such a body, as in a function, and a
+scope of the body copies a result that may view a value before it releases the
+value (`GRC_NO_TASKBODYVIEWCOPY=1` restores the earlier behaviour: no such
+binding, and a viewed value kept for the program's life, one text per
+`match Ashes.Text.uncons(label(n)) with ...` a body ran). A result the arena
+copy cannot reproduce still keeps the value it may view. A closure a call
+returns is asked for whole in such a body, as in a function, and kept in an
+owned slot (`GRC_NO_ASYNCBODYCLOSURERULES=1` declines the request there again).
+
+The looping coroutine of an async `let recursive` helper follows the contract as
+an ordinary loop does (`GRC_NO_ASYNCLOOPCONTRACT=1`). Its loop context is built
+from the helper's own parameter facts and the types of the parameters it binds
+(`GRC_NO_ASYNCLOOPPARAMETERTYPES=1` leaves the types unrecorded, as they were:
+a cell consed onto a list parameter in one arm only then kept a reference the
+back edge's copy took again); its parameters are placed, normalized in
+front of the restart label, replaced at the back edge and released at the exit
+by the code an ordinary loop uses, and the back edge's arena reset and reclaim
+carry the coroutine-loop flag, so a task interleaved with others skips them. A
+value a scope of the turn owns is released by the scope's own release, which
+lifetime placement moves in front of the back edge; the release of a value the
+scope's result may view is not placed, so the back edge releases that one, as an
+ordinary loop's does (`GRC_NO_ASYNCLOOPTURNOWNERS=1`: a text split in place in
+a turn and read after an await stayed, one a turn). Neither is a release that
+walks a record's, tuple's or list's parts, nor that of the references an arena
+cell's binding took: the back edge releases those, and clears the slot of the
+first kind, which the frame would release again
+(`GRC_NO_SUSPENDINGLOOPTURNGRAPH=1`). A
+parameter the body never reads starts empty and inactive. A closure parameter
+is not placed: it stays the arena value it was, because the rules that keep a
+counted closure across a back edge have no part for a loop that suspends (one
+such loop released a closure twice). A reference-counted
+parameter saved across an `await` is a frame word guarded by the word of its
+active slot: the frame dropper releases it only while the loop owns it, since
+the exit that would release it is never reached by a task that ends suspended.
+
+A loop that keeps an owner for an arena value, or the old value of a closure
+parameter a successor may borrow, pushes it onto a list released when the
+function returns. Such a list is cut at the back edge where the rounds that may
+still reach a value are bounded (`GRC_NO_NEXTROUNDREACH=1` keeps every list
+whole). A round receives earlier rounds' values through the loop's parameters
+only, so the bound is the longest path of flows between parameters, a flow being
+a successor that names another parameter or a name bound from it; a flow that
+returns to a parameter, a coroutine body, or a body with a handler or an
+operation gives no bound and the list is kept. A parameter a back edge hands on
+by its own name holds what it held: that is no flow, and such an edge is not
+counted, so the bound is in back edges that hand no holding parameter on and the
+lists are cut at those (`GRC_NO_HANDEDONPARAMETERSTAYS=1` takes it for a flow
+again). The scope of the self-call decides whether the name is the parameter: a new
+value a match or a let bound to the same name replaces it, and the edge is
+counted (`GRC_NO_REBOUNDPARAMETERNAMEISNEW=1`). A parameter every back edge hands on as it is holds
+the value the loop was entered with and nothing a round made, so it is no holder at all
+(`GRC_NO_UNCHANGEDPARAMETERHOLDSNOROUNDSVALUE=1`). A parameter placed reference-counted whose type
+is admitted whole owns every value it points to, where every back edge normalizes its successors: it
+ends a path of flows as one step, whatever it hands to itself or to another such parameter
+(`GRC_NO_COUNTEDPARAMETEROWNS=1`). It stays an ordinary holder when it flows to a parameter that
+takes no references. A closure parameter kept in the arena takes them: a successor that names the
+counted parameter is copied, as the next paragraph says. With a bound, a counted closure an arena
+closure of the round captures is kept by a reference on such a list instead of copied to the arena
+(`GRC_NO_BOUNDEDOWNEROVERARENACOPY=1`). A counted closure the function itself captured is the same
+in every round, so a call's arena answer that may hold it needs one reference on such a list however
+often it is handed out (`GRC_NO_CAPTUREDCLOSUREKEPTONCE=1`), and so do all the arena cells the loop
+builds over it (`GRC_NO_CAPTUREDCLOSUREOFLOOPCELL=1`).
+
+An arena closure handed to the next round that may name a part of a counted
+parameter the same back edge replaces is copied onto the counted heap before the
+old value is released, so its environment owns what it captured
+(`GRC_NO_SUCCESSORCLOSUREBESIDEREPLACEDPARAMETER=1`). The same holds for one that
+may name a part of a value the round itself owns: the round's reference to the
+value is then released at that back edge, where every successor able to hold a
+part of it is found at run time to own its captures
+(`GRC_NO_SUCCESSORCLOSUREOVERROUNDVALUE=1`). A closure whose copy would
+not own its environment stays in the arena, and the old value it reads is kept by
+a reference on a list of the kind described above
+(`GRC_NO_REPLACEDPARAMETERBEHINDARENACLOSURE=1`).
+
+One body stays with the older rules: one that completes without suspending. It
+is lowered inside the function creating the task, keeps every value in the
+arena and owns no counted one, while the functions it calls follow the contract.
+Its calls therefore ask the callee for the arena form of a result
+(`GRC_NO_OLDERRULEBODYARENARESULT=1` takes the counted result instead: nothing
+released a call result matched on directly, and a part of a `let`-bound one
+returned as the task's value was read after its release): the callee copies its
+result into the arena and releases its own, and the caller drops the static
+claim that the result is counted. A result holding a closure comes back counted
+however it is asked for, so the call itself copies it into the arena, each
+counted closure as its arena copy, and releases it where the callee's answer
+says it was handed over
+(`GRC_NO_TASKBODYCLOSURERESULTCOPY=1`). The same holds for a suspending body lowered
+with `GRC_NO_ASYNCBODYCONTRACT=1`. A
+handler given to `serve`, `serveParallel` or `serveTls` is ordinary task code:
+those start reactor processes, not threads, so its frame is never resumed on
+another thread, and its body follows the contract.
+
+A text a runtime operation reads (the text of a `send`, the url and body of an
+HTTP request, the host of a `connect`) is read by the operation's task until it
+completes. When the text is a value nothing else owns (a call's result written
+in place), the task takes it over (`GRC_NO_TASKOWNEDTEXT=1` leaves it, one cell
+a send): it is stored in one of the two owned text words behind the header of
+the leaf task, and the task's teardown word names one shared function that
+releases and clears those words. The scheduler runs the teardown when the task
+completes and when it is cancelled, after the operation itself is torn down, so
+it makes no difference whether the task is awaited at once, bound first, handed
+to `all` or `race`, run by `Ashes.Task.run`, or cancelled while its send is
+pending. A text something else owns (a name, a part of a record or list bound
+by a name) stays its owner's. When it is a reference-counted text the task
+takes a reference of its own, kept in an owned word and released by the same
+teardown (`GRC_NO_OPERATIONTASKRETAINSTEXT=1`), so a task handed out of the
+owner's scope (returned by the function that named the text) still reads live
+bytes. The task also holds the owner as a borrow does:
+lifetime placement treats the task, and whatever the task is handed to (a
+spawned copy, an `all` or `race` over a list holding it, a forked or joined
+handle), as an alias of the owner, so the owner's release lands behind the
+last use of the task, an `await` of it included, never right behind the
+instruction creating it (`GRC_NO_OPERATIONTASKKEEPSTEXT=1`; without it a
+pending send read freed bytes and a cancelled one crashed on a large text). A
+text live across the `await` is a saved local the body releases, so a
+cancelled frame releases it. A task that is created and never started is torn down by the binding
+that holds it: a `let` whose value creates the task, and whose name is used
+only as the operand of an `await` of the same body or not at all, keeps the
+task in an owned slot of its own kind, released like every owned slot (at the
+scope's end, at a back edge leaving the scope, at the function's exit) by
+running the task's teardown unless the task has completed
+(`GRC_NO_UNSTARTEDTASKSLOT=1`, one cell a task). The operand of an `await`
+may also choose the task: the name as the whole result of a branch of an `if`
+or of an arm of a `match` that is the operand counts as awaited there, and the
+task of the branch not taken is torn down by its binding
+(`GRC_NO_UNSTARTEDTASKCHOSEN=1`). A task bound and used in any
+other way (handed to a combinator, to `spawn`, to a call, chosen by an `if`
+outside an `await`'s operand, captured) may be pending in the scheduler and is left alone: never
+started, it keeps its text. With the first switch set, an operation written as the operand of the
+`await` itself still has its text released behind the `await` (`GRC_NO_AWAITEDOPERATIONTEXT=1` turns
+that off as well; with both a keep-alive server grows by its response for every request).
+
+Under the older
+rules a list the body returns is copied into the task's region and released
+cell by cell behind the copy (`GRC_NO_TASKRESULTLISTCELLS`), an empty list
+having no cell to release (`GRC_NO_EMPTYTASKRESULTLIST`).
 
 A coroutine is placed before its state machine transform rather than by the
 program-wide pass. On the linear body an `AwaitTask` is an ordinary control-flow
@@ -1829,7 +2162,10 @@ The public value pointer still addresses the legacy payload, so field/tag
 offsets do not depend on whether a value is RC- or region-managed. New RC cells
 start at count 1. `RcDup` increments the count. `RcDrop` decrements a shared
 cell; on the last reference it first releases owned children through the
-type-directed drop path, then releases the cell. Known constructors use
+type-directed drop path, then releases the cell. Both operations are
+region-tolerant: a value outside the reserved range has no header to
+update, so `RcDup` passes it through unchanged and `RcDrop` does nothing.
+Known constructors use
 specialized drop paths that avoid unnecessary tag checks; each cell is still
 tested for another owner, since a copy may share part of its source (see the
 representation test below).
@@ -1845,6 +2181,13 @@ their last drop. Thread teardown releases its RC chunks and any cached cells.
 Address space handed out is never handed out again. A program that cannot
 reserve the range, or runs through it, falls back to ordinary mappings, which
 the representation test below reports as not reference-counted.
+
+All targets reserve the range. Linux maps it inaccessible without reserving
+memory for it and commits by mapping over it. Windows reserves it with
+`MEM_RESERVE` at an address the system chooses, commits with `MEM_COMMIT` and
+gives a large cell's pages back with `MEM_DECOMMIT`; a reservation adds nothing
+to the commit charge there, and only the pages a cell needs are committed. A
+Windows program compiled with `GRC_NO_WINDOWSRCREGION=1` has no range.
 
 ### The representation test
 
@@ -1873,15 +2216,18 @@ blocks up to 1 KB on per-size free lists and larger ones in whole pages it hands
 back to the kernel on release, and falls back to libc when the reservation is
 refused.
 
-Four debugging aids check the model; all are read by the compiler, so the
+These debugging aids check the model; all are read by the compiler, so the
 program has to be recompiled with the variable set:
 
 | Variable | Effect on the compiled program |
 |---|---|
-| `ASHES_RC_POISON=1` | On final release, a cached RC cell’s payload is overwritten with `0xDD` before the allocator links the cell into its free list. The self-hosted backend applies this to its own small-block cache. Shared references and cells taken for immediate reuse keep their payloads. |
+| `ASHES_RC_POISON=1` | On final release, a cached RC cell’s payload is overwritten with `0xDD` before the allocator links the cell into its free list. The self-hosted backend applies this to its own small-block cache. Shared references and cells taken for immediate reuse keep their payloads. A reference taken or released on a freed cell ends the program: `freed cell used` on standard error and exit code 134 on Linux, a panic with the same text on Windows. A freed cell’s count word holds its free-list link, which without the check reads as a large count, so a second release went unnoticed and left the live-cell count right. A closure copied onto the counted heap word for word, because its label has no environment normalizer, ends the program the same way with `closure copied without its captures` when a capture points into a region: the capture would go with that region while the copy lives on. Copies whose holders all keep that region are left out: those of a constrained function's closure result, and those a caller asks for whole of a closure type kept out of counted data. Stage 0 only. |
+| `ASHES_RC_POISON=2` | The same, and freed cells of up to 1 KB are never handed out again, so a second release is found even where the cell would already have a new owner. Memory grows with every release. Stage 0 only. |
 | `ASHES_ARENA_POISON=1` | Every region release overwrites the bytes it gives back with `0xA5`: `RestoreArenaState` records the cursor it abandons, and the `ReclaimArenaChunks` that follows it, behind the copy-outs that still read the abandoned range, fills from the cursor those copy-outs left up to the recorded one (to the end of the saved chunk when the released range ran on into later chunks, which the reclaim unmaps). A value read after its region was reset then shows an invalid pointer, an implausible length or an unknown tag instead of the bytes that happened to survive until a later allocation. Stage 0 only, all four targets. The fill costs one pass over the bytes released, so a loop that resets its region every iteration pays for what the iteration allocated. |
+| `ASHES_ARENA_POISON=2` | Released region memory is never handed out again. With `=1` the poison lasts until the next allocation, and a loop allocates the same shapes at the same addresses each round, so a stale read finds a valid value of the current round. Here a restore leaves the cursor in place, and the reclaim behind it releases everything from the saved cursor to the abandoned one: whole pages become inaccessible, which also gives their memory back, and the rest is filled with a poison word. Every load of a cell's word, a tag, a captured variable or a string's length that finds the poison ends the program with `released region read` on standard error and exit code 134 on Linux (a panic with the same text on Windows); a read of an inaccessible page faults. The chunks of a finished worker or task become inaccessible too. With `ASHES_RC_LEAKCHECK=1` the live count is reported in either case but a fault. Memory stays near the normal build's; time grows with what is released. Stage 0 only, all four targets. |
 | `ASHES_RC_VERIFY=1` | Every lowered store into an RC cell checks that the stored value does not point at arena or stack memory, raising `SIGABRT` at the first violating store (linux-x64). |
-| `ASHES_RC_LEAKCHECK=1` | The program counts the RC cells it allocates and releases and, when it ends normally or through `Ashes.IO.exit`, writes `ashes-rc-live N` (the cells still live) to standard error (Linux). A value kept to the end counts as live, so a leak shows as the difference between one round of the same work and two. The count is not synchronized: only single-threaded programs report an exact figure. The self-hosted compiler honours the same variable, counting in its region allocator (`__ashes_rc_alloc` up, `__ashes_rc_free` down), so a C string it builds for a system call counts as live where stage 0's arena copy does not. |
+| `ASHES_RC_LEAKCHECK=1` | The program counts the RC cells it allocates and releases and, when it ends normally or through `Ashes.IO.exit`, writes `ashes-rc-live N` (the cells still live) to standard error. A value kept to the end counts as live, so a leak shows as the difference between one round of the same work and two. The count is updated atomically, so it is exact with worker threads; the cells a worker still holds when it ends are taken out of it before the worker's region is reclaimed. The self-hosted compiler honours the same variable, counting in its region allocator (`__ashes_rc_alloc` up, `__ashes_rc_free` down), so a C string it builds for a system call counts as live where stage 0's arena copy does not. |
+| `ASHES_RC_LEAKCHECK=2` | As `=1`, and a second line `ashes-rc-worker-live N`: the total, over all `Ashes.Task.Parallel` workers, of the cells each still held when it ended. A worker ends with its result and what the result reaches; what grows beyond that with the work it did was leaked inside the worker, which `ashes-rc-live` cannot show. Stage 0 only. |
 
 Running the end-to-end suite with `ASHES_RC_POISON=1` set is the quickest way
 to surface a latent use-after-free of a counted cell, and with
@@ -1910,6 +2256,11 @@ RC copy of a closure (`CopyOutClosure`) runs the closure's environment
 normalizer, which copies each capture into an owned value and attaches the
 dropper to the copy; an arena copy of a reference-counted closure shares the
 captures the original still owns and carries no dropper.
+Within one outermost copy each source environment is copied once: a normalizer that can copy
+several closures keeps a table from environments to copies, handed down through the third argument
+of `$env_normalize` and `__rcnorm_*`, and an environment met again gives a reference to its copy. So
+a captured closure of a fresh copy may have a count above 1; only the closure the copy answers is
+solely owned (`GRC_NO_SHAREDCLOSURECOPIES`).
 A closure that outlives the scope of a reference-counted `let` owner it captures (the result of
 its function or `let` chain, or an operation arm's post) is an RC closure whatever its body returns:
 its environment takes the owner over and an arena-owned capture beside it is copied in, both released
@@ -1926,41 +2277,100 @@ so a reference-counted value never holds an arena pointer; data of a type that i
 stays in the arena as before. A label capturing a value of a type variable (a generic function's
 closure over its argument) has no such normalizer and keeps its type out, which is the static
 decline: no loop accumulator is ever promoted to the reference-counted heap and then met by a
-closure it cannot own. The labels are known only after lowering, so a program whose lowering asked
-about a function type for data is lowered a second time with the admissions its labels allow; the
-second lowering checks its own labels against what it admitted and the first lowering's program is
-kept when they differ (`GRC_NO_CLOSUREDATA` admits nothing; `ASHES_CLOSURE_DATA_TRACE=1` prints the
-admissions). `ASHES_RC_VERIFY=1` also checks bit 58 at every reference-counted closure copy. List
-cells take closure heads under this rule (`GRC_NO_CLOSURELISTHEAD`), and a curry stage's closure a
-`match` or `if` joins from its arms is copied out like a single stage's when its type is admitted
-(`GRC_NO_STAGECLOSUREJOIN`).
-Tuples, records and variants take closure fields of an admitted type as reference-counted children
-(`GRC_NO_CLOSUREFIELD`); a closure value on its own keeps the rules above. The rules that leave a
-parameter the caller's when only a closure-field record or variant reaches it (`GRC_NO_CLOSURERECORDPARAM`,
-`GRC_NO_CLOSURERECORDSTRINGPARAM`) hold in both cases: an arena record releases nothing, and a
-reference-counted one copies its fields into references of its own as it is built.
-A curry stage's arena closure that a function or `let` returns over an owned value it reads
-(`sumList(makeList(n))`, the stage's closure borrowing the list) is copied onto the
+closure it cannot own. A local function that reads nothing of the functions around it is lowered
+as a top-level one, declared in front of the item that holds it (`GRC_NO_CLOSEDLOCALFUNCTIONLIFT`;
+the compiler's own tables call it `name$localN`, reports and debug information by its name). Some
+stay where they are: those of the standard library (`GRC_NO_LIBRARYFUNCTIONSUNLIFTED`), one that
+reads the name of the item around it or of that item's group, one whose annotations name a type
+variable, and every function of an item that awaits, performs or handles, or of a program that
+declares capabilities. What follows concerns these, and among the lifted ones those with a trait
+requirement or a closure result of an open type. A local function without annotations (`let f n =
+given (acc) -> acc + n` inside a function) would be such a generic function by generalization alone;
+when every read of it settles on one closed type it is lowered at that type instead, with no
+dictionary parameter, and its closures decline nothing (`GRC_NO_SINGLEINSTANCELOCALFUNCTION`; the
+first pass over the program records the reads, and a function read at two types, at an open type or
+handed on uninstantiated stays generalized). A local loop is settled the same way
+(`GRC_NO_SINGLEINSTANCELOCALRECURSION`), a variable no read fixes taken as any other such variable
+is, so the list of partly open values it collects has a layout and is counted. The labels are known
+only after lowering, so a program whose lowering asked about a function type for data is lowered a
+second time with the admissions its labels allow; the second lowering checks its own labels against
+what it admitted and the first lowering's program is kept when they differ (`GRC_NO_CLOSUREDATA`
+admits nothing; `ASHES_CLOSURE_DATA_TRACE=1` prints the admissions). `ASHES_RC_VERIFY=1` also checks
+bit 58 at every reference-counted closure copy. List cells take closure heads under this rule
+(`GRC_NO_CLOSURELISTHEAD`), and a curry stage's closure a `match` or `if` joins from its arms is
+copied out like a single stage's when its type is admitted (`GRC_NO_STAGECLOSUREJOIN`). A call's
+list of closures of an admitted type has no fixed copy-out, and a callee storing the closure it was
+handed in an arena cell (`one (f) = [f]`) left a fresh counted argument with no owner but the
+caller, who could not release it while the result read it. Such a result is copied onto the
+reference-counted heap at the call: an arena cell is rebuilt with a reference to its counted head or
+a counted copy of its arena head, the first counted cell is linked, retained, as the copy's tail (so
+a list consed onto a counted one costs its new cells only), and the caller's arguments are released
+behind the copy (`GRC_NO_CLOSURELISTCALLRESULT`, stage 0). A counted suffix the callee handed over
+in an arena cell is still retained by the copy and leaks, as it did before. A function that returns
+such a list as a reference-counted value of its own (another function's result handed on as it is, a
+closure parameter's result copied at the return, a join retained to match) says so in the mask of a
+caller that asks, so a caller that cannot name it takes the reference over as one that can does
+(`GRC_NO_RUNTIMEMANAGEDCLOSURELISTRESULT`, stage 0). A sequential `Ashes.Task.Parallel.both` over a
+thunk returning such a list is lowered as the tuple literal of the two applications, whose elements
+ask and own what they are handed; the arena pair it built before asked nothing and released nothing
+(`GRC_NO_SEQUENTIALBOTHCLOSURELIST`, stage 0). With a list of closures on the left the right thunk
+no longer runs on a worker. Tuples, records and variants take closure fields of an admitted type as
+reference-counted children (`GRC_NO_CLOSUREFIELD`); a closure value on its own keeps the rules
+above. The rules that leave a parameter the caller's when only a closure-field record or variant
+reaches it (`GRC_NO_CLOSURERECORDPARAM`, `GRC_NO_CLOSURERECORDSTRINGPARAM`) hold in both cases: an
+arena record releases nothing, and a reference-counted one copies its fields into references of its
+own as it is built. A curry stage's arena closure that a function or `let` returns over an owned
+value it reads (`sumList(makeList(n))`, the stage's closure borrowing the list) is copied onto the
 reference-counted heap through its environment normalizer when it has one, so the copy holds a
 reference of its own, the owner is released behind it, and the caller owns the closure
-(`GRC_NO_STAGECLOSURERESULTOWNS`).
-A closure capturing a value of a named type only the general contract's normalizer copies (a
-recursive syntax tree whose graph holds no closure) gets an environment normalizer that copies the
-capture as a call result of the type is normalized, and a dropper that releases it through the
-type's general dropper (`GRC_NO_CONTRACTCLOSURECAPTURE`). A function result of an admitted closure
-type, or data holding only admitted closures, that reaches an owned value of the function is copied
-onto the reference-counted heap wherever the closure was made, the owned values are released behind
-the copy, and the caller owns it (`GRC_NO_ADMITTEDCLOSURERESULTCOPY`).
-Such a closure applied where it is made (`make(n)("a")`) is lowered as the `let` it stands for
-(`let f = make(n) in f("a")`), whose release follows the use (`GRC_NO_APPLIEDCLOSURELET`). An `if`
-choosing between closures that take the same owner over moves it on both branches, and the branch
-whose closure does not take it releases it (`GRC_NO_IFBRANCHCLOSUREMOVE`).
-The same holds for such a closure stored into an aggregate the function returns. A reference-counted
-tuple, record or single-constructor value takes the RC closure as a child it releases; an arena
-aggregate (a generic `Option` or a list cell whose layout refuses a closure child, and a tuple inside
-one, which then stays in the arena too) keeps an arena closure whose environment holds an arena copy
-of the owner, living as long as the aggregate. A second RC closure taking over an owner the first
-already took retains it, so each dropper releases its own reference.
+(`GRC_NO_STAGECLOSURERESULTOWNS`). A field read out of a counted value a `let` or a match arm
+releases at its end (`let r = rec(i) in r.tags`, a record with a closure among its fields) is a part
+of that value: as the scope's result it takes a reference of its own ahead of the release
+(`GRC_NO_LETOWNERPARTRESULT`). A counted closure an unknown callee answers without handing it over,
+and without its header saying that its results are its caller's, is borrowed, and is retained where
+the function returns it (`GRC_NO_UNANSWEREDCLOSURERESULT`). A closure capturing a value of a named
+type only the general contract's normalizer copies (a recursive syntax tree whose graph holds no
+closure) gets an environment normalizer that copies the capture as a call result of the type is
+normalized, and a dropper that releases it through the type's general dropper
+(`GRC_NO_CONTRACTCLOSURECAPTURE`). A function result of an admitted closure type, or data holding
+only admitted closures, that reaches an owned value of the function is copied onto the
+reference-counted heap wherever the closure was made, the owned values are released behind the copy,
+and the caller owns it (`GRC_NO_ADMITTEDCLOSURERESULTCOPY`). A record of the function's string
+parameter beside a closure over it holds the parameter in both places, and the copy takes a
+reference for each instead of a text for each (`GRC_NO_STRINGSHAREDBYRECORDANDCLOSURE`). Such a
+closure applied where it is made (`make(n)("a")`) is lowered as the `let` it stands for (`let f =
+make(n) in f("a")`), whose release follows the use (`GRC_NO_APPLIEDCLOSURELET`), and a lambda under
+a `let` applied where it is written (`(let s = f(x) in given (u) -> s)(y)`) as the `let` around the
+application, so its closure is on the stack (`GRC_NO_APPLIEDLETCLOSURE`). A closure hands a capture
+to its result without a reference (`given (x) -> (x, text)` builds an arena pair pointing at the
+text its environment owns), so a `let` owning a counted closure does not release it at its end when
+its body applies the closure and yields an unowned value with heap parts: outside a loop the let's
+local becomes an owned slot of the function, released behind the function's result or handed over
+with it. In a loop the closure sits in an owned slot of the iteration that every back edge empties:
+it is released there when no successor can hold a part of what the application yielded (each
+successor is an inline value, the parameter handed on as it is, a parameter that path normalized
+onto the reference-counted heap, or a value that, followed back through what it was built from, is
+never read out of the closure's slot), and otherwise moved onto a list beside the loop that is
+released when the function returns unless its result reaches the application's value
+(`GRC_NO_APPLIEDCLOSURECAPTUREBORROW`). A result that is itself a closure takes a reference of its
+own instead (`GRC_NO_ADMITTEDCLOSURERESULTCOPY`); so does the counted closure a call answers without
+handing it over when the closure applied is read out of an owned slot of the function (an element of
+a list, an Option or a record it built and matched): the reference is kept in the slot of the call's
+handed-over result, moved to the function's result when it is that result and released with the slot
+otherwise (`GRC_NO_CLOSURERESULTOFOWNEDCLOSURE`). In a loop that hands such an answer on as its next
+state, the applied closure's slot is released at the back edge when every successor that could hold
+a part of it is such an answer and is counted at run time
+(`GRC_NO_OWNEDCLOSUREBEHINDITSCOUNTEDRESULT`). A closure matched out of a tuple the function built
+counts as read out of an owned slot too, the tuple being a counted cell its match scope owns
+(`GRC_NO_CLOSURERESULTOFOWNEDTUPLEFIELD`). An `if` choosing between closures that take the same
+owner over moves it on both branches, and the branch whose closure does not take it releases it
+(`GRC_NO_IFBRANCHCLOSUREMOVE`). The same holds for such a closure stored into an aggregate the
+function returns. A reference-counted tuple, record or single-constructor value takes the RC closure
+as a child it releases; an arena aggregate (a generic `Option` or a list cell whose layout refuses a
+closure child, and a tuple inside one, which then stays in the arena too) keeps an arena closure
+whose environment holds an arena copy of the owner, living as long as the aggregate. A second RC
+closure taking over an owner the first already took retains it, so each dropper releases its own
+reference.
 
 The IR makes every remaining copy operation declare its purpose:
 
@@ -1974,18 +2384,25 @@ The IR makes every remaining copy operation declare its purpose:
 | `ArenaResultBoundary` | A reference-counted result handed to a caller that cannot own one (a generic body applying a closure parameter): the callee clones it into the arena and releases the original. |
 
 A scope that releases a value its result may view (a split of a let-bound string) copies the result
-into the arena first. When the result is a join that owns its reference (normalized, or every arm
-handing over one of its own: nil, a value it just produced, a retain it took, or another such join),
-the join is released behind the copy (`GRC_NO_VIEWCOPYRELEASE`); before, a path function returning
-its parts this way leaked the tuple, its strings and the parts list on every call. A result of the
-contract's types that has no arena copy (a record with a recursive child) is normalized onto the
-reference-counted heap instead, retained when it already is and copied otherwise, and the values
-it may view are released behind it; it is handed on as a value just produced
-(`GRC_NO_VIEWBACKINGNORMALIZE`, stage 0 only, since stage 1 keeps no such backing). Before, the
-backing was kept for the program's life: stage 1's optimizer kept one label table per program
-this way. An explicit
-`deepCopy` of a value just produced on the reference-counted heap (a call's owned result) releases
-that value once the clone stands in for it, in both stages (`GRC_NO_DEEPCOPYRELEASE`).
+into the arena first. A scope whose result is itself the viewing builtin's call on the bound value
+(`let s = trim(text) in Ashes.Byte.fromText(s)`, and the anonymous binding of a text produced in
+place: `Ashes.Byte.fromText(build(n))` as a function result, a field, or the value of a `let`
+behind another one) is such a scope (`GRC_NO_VIEWINGCALLRESULT`); before, the view left the scope
+naming the text the scope had just released. `Ashes.Byte.fromText(s)` is the cell of `s` itself, so
+a branch, a cell or a loop's next state holding it takes a reference to `s` as one holding `s` does
+(`GRC_NO_TEXTREADASBYTES`), and a view of a value the round releases is copied into a counted text
+before it becomes the next round's parameter (`GRC_NO_SUCCESSORVIEWOFROUNDOWNER`). When the result
+is a join that owns its reference (normalized, or every arm handing over one of its own: nil, a
+value it just produced, a retain it took, or another such join), the join is released behind the
+copy (`GRC_NO_VIEWCOPYRELEASE`); before, a path function returning its parts this way leaked the
+tuple, its strings and the parts list on every call. A result of the contract's types that has no
+arena copy (a record with a recursive child) is normalized onto the reference-counted heap instead,
+retained when it already is and copied otherwise, and the values it may view are released behind it;
+it is handed on as a value just produced (`GRC_NO_VIEWBACKINGNORMALIZE`, stage 0 only, since stage 1
+keeps no such backing). Before, the backing was kept for the program's life: stage 1's optimizer
+kept one label table per program this way. An explicit `deepCopy` of a value just produced on the
+reference-counted heap (a call's owned result) releases that value once the clone stands in for it,
+in both stages (`GRC_NO_DEEPCOPYRELEASE`).
 
 `AllocAdtToSpace` and `CopyOutArenaToSpace` are not general escape mechanisms;
 they belong only to the persistent `Map`/`HashMap` region described below.
@@ -2087,7 +2504,8 @@ whose result takes a shallow copy-out (a string, or a cell of scalar fields) beh
 releases a consumed argument with its parts on the bit's arena branch, as a head-copying list
 copy-out does: the copy shares nothing with the argument, so a perform's list passed straight to a
 callee that returns one of its heads (`first(perform Fetch.get(Unit))`) no longer keeps that head
-(`GRC_NO_SHALLOWCOPYPARTS`). The owned branch keeps the spine-only release.
+(`GRC_NO_SHALLOWCOPYPARTS`), and so does a call whose result is a list of scalars
+(`GRC_NO_SCALARLISTCOPYPARTS`). The owned branch keeps the spine-only release.
 
 A reference handed over to a closure the caller cannot name, where the result's type has no place
 for the argument itself but may hold its parts (a fresh `List(Str)` passed to a `List((Str, Int))`
@@ -2157,7 +2575,12 @@ in tail position) left a variant with no fixed copy-out, a `Maybe(Str)`, in the 
 window, where nothing released the reference-counted value the callee turned out to return. Such
 a call now reads the returns bit for any ADT the runtime can copy into an owned value: it takes a
 reference-counted result over and copies an arena one, so it owns the result on both paths
-(`GRC_NO_LOOPSELFADTRESULT`).
+(`GRC_NO_LOOPSELFADTRESULT`). A closure result the callee says at run time it handed over (`let
+prev = deep(n - 1)` inside `deep`) owns all it captured when its type is admitted to
+reference-counted data, so the call's window is given back on that path; without it every level's
+captures stayed in the arena beside the closure's own. Only for a call whose arguments are scalars
+computed without a call, so nothing the caller made in the window is read later
+(`GRC_NO_HANDEDOVERCLOSUREWINDOW`).
 
 A curried call applies every argument but the last to the closure the previous one returned. When
 the callee is a local `let recursive` whose environment holds a reference-counted capture (`find`
@@ -2385,6 +2808,48 @@ takes no copy-out, and on bit 62 keeps the result in an owned slot, released at 
 loop's back edge, as it keeps a closure handed over whole. A matched parameter is borrowed, not
 owned, and takes no part of this; a callee the caller cannot name is not asked and still keeps its
 owned value (`GRC_NO_OWNEDSCRUTINEEPART`).
+
+A result that stays in the arena owns nothing, and may still read values its function owns: a
+closure of a type declined for counted data borrows its captures, and so does a value of a
+non-regular type or an aggregate holding such a closure. The owned values such a result reads are
+its owners: call results the function kept, lists and strings bound by a `let` (in a loop, each
+round's on a list beside it, `GRC_NO_LOOPLETBEHINDESCAPINGCLOSURE`), counted closures.
+The function cannot release them behind the result, so it hands them to its caller
+(`GRC_NO_KEPTOWNERHANDOVER`):
+
+- **Who may ask.** A caller that names the function and finds its contract, which is the
+  function's identity and the type of what it hands over; and, once any function of the program
+  has a contract for a closure result, a caller of a closure it cannot name. A contract made only
+  for the owned closures behind a declined copy, described below, does not count for that
+  (`GRC_NO_DECLINEDCOPYCONTRACTAPART`). The request is the
+  one a tuple's parts are asked with, bit 2 of the hidden ownership word, carrying the address of
+  an arena cell of two words: the accept word (bit 57, which no hand-over mask sets) and the
+  identity of the function asked, or zero for a callee without a name.
+- **Who may answer.** A function whose return has owners to hand over, when the request bit is
+  set, the cell starts with the accept word, and its second word names this function or nobody. It
+  writes the owners into the second word and clears the slots that held them. A function that is
+  not asked keeps its owners unreleased: a leak, never a release under the result. The result
+  itself can be handed over through the same cell, by the mask in its first word. The mask
+  replaces the accept word, so a return that does both writes its owners first: after the mask the
+  cell no longer accepts any.
+- **The forms of the bag.** One owner goes as its own value, of the contract's type. A plain owned
+  slot's value goes as a list of one, empty when the slot holds nothing counted. Several owners go
+  as a counted tuple with one place each, and not at all when every place is empty
+  (`GRC_NO_EMPTYOWNERBAG`). A bag for a caller that named nobody is wrapped in a
+  counted closure whose dropper releases it by its type, since that caller knows none. A place for
+  an owned closure is left empty at the return and filled on the one branch where the result's
+  counted copy is declined (a closure whose capture is an arena list is never copied): there the
+  result stays the arena closure that borrows the owned one (`GRC_NO_OWNEDCLOSUREBEHINDDECLINEDCOPY`).
+  For a caller that accepts owners the copy is not tried at all, and the closure is handed over the
+  same way. The copy is judged by its own captures only: a captured closure copied without the
+  captures of that one would outlive them (`GRC_NO_HANDONBEFORECLOSURECOPY`).
+- **What the caller does with it.** It keeps the bag in an owned slot like a call result of its
+  own that an arena value borrows: released at its return or at the loop's back edge, unless its
+  own result still reaches the call's result, in which case it hands the bag on as it is, under
+  its own contract.
+
+The one predicate decides on both sides: what a function would hand over for a result type is what
+its caller asks for.
 
 A result built as an arena record of a type with one constructor and copied onto the
 reference-counted heap is garbage once the copy holds references of its own. A field joining
@@ -2668,7 +3133,11 @@ both arms; a value an earlier iteration left there is released at that arm's own
 loop's exit. A join takes its ownership from the arms that reach it: when every one of them hands
 over a value it just produced (a loop exit building its result while the other arms jump back), the
 join's value is fresh and the function's return takes it over rather than retaining it again, and a
-`let` passing a join's value on keeps that fact.
+`let` passing a join's value on keeps that fact. An arena value a loop answers whose cells store a
+counted parameter or a part of one, with or without a reference of their own, is copied before the
+exit releases that parameter, and the references the cells held are withdrawn or released behind the
+copy (`GRC_NO_EXITCELLSOVERMATCHEDPARTS`, `GRC_NO_EXITCELLSREACHEDTHROUGHLET`,
+`GRC_NO_OWNEDJOINBEHINDEXITCELL`).
 A value the iteration itself stored is released at a back edge whose successors may hold a part of
 it by type when none of them names anything bound from it. A loop matching `Some((definition,
 through))` that conses a value built from `definition` onto one accumulator and, behind `if
@@ -2706,6 +3175,15 @@ tuple that retains each counted element it keeps (`GRC_NO_TUPLEJOIN`). The calle
 tuple it takes apart and releases it with its elements at the end of the arm. A pattern binding of
 such a tuple that a constructor stores beyond the arm is copied into a string of its own first, since
 the binding only borrows from the tuple (`GRC_NO_OWNERPARTCHILD`).
+What a branch's result needs is decided from the result expression once the branch is lowered, when
+the `let`s of its chain are out of scope, so the result of a `let` chain is read through the chain's
+aliases: in `| x :: _ -> let a = x in a` the result is `x`, the arm takes the reference `x` itself
+would get before the matched list is released, and a name the chain bound to a value of its own is
+never taken for a binding of the same name outside (`GRC_NO_LETALIASRESULT`).
+A `let` that only renames a closure parameter of the loop it stands in (`let st = st0 in ..`, or the
+`let` the dispatch loop of a mutually recursive group makes for a member's parameter) owns nothing:
+the name borrows the parameter, whose reference the loop holds and releases at its back edge, and a
+`let` renaming that name borrows it too (`GRC_NO_CLOSUREPARAMETERRENAMEBORROWS`).
 A join of such a normalized join and an arm handing over a value it just built (the parser's
 `if in then (items, Some(expression), state) else <normalized join>`) owns its value too, so the
 function's return takes it over instead of retaining it a second time (`GRC_NO_FRESHUNIFORMJOIN`).
@@ -2775,6 +3253,110 @@ released (`GRC_NO_FULLDERIVATION` limits the trace to the last 256 instructions,
 A cell built as a call's argument inside a successor (`loop(wrap(Call(current, x)))`) is not one of
 the successor's cells, the call's result is: the retain it takes of a loop parameter read is
 released after the call with the other call-argument retains (`GRC_NO_CTORARGRETAIN`).
+
+### File handles
+
+A `FileHandle` is one word: the number the operating system gave the file (a descriptor, or a Windows
+`HANDLE`) in the lower half, and in the upper half how often that number had been closed when the file was
+opened. The counts are a table the program maps with its first file or socket
+(`LlvmCodegenBuiltins.FileNumber.cs`, `GRC_NO_FILENUMBERCOUNT`). A number beyond its end, and every number
+where the mapping failed, has no count and is closed as it is. Reads and closes compare the two: behind a
+close they differ, the handle stands for no file, a read answers an error and a close does nothing and
+answers `Error`. A close the compiler could not prove to be the second one therefore never reaches the file
+that got the same number in between. A close moves the count on with one compare-and-exchange from the
+count in its handle, and only the thread that succeeds calls the system. The pipes of a `Process` are kept
+the same way; its id is a bare number. Every operation that takes a `FileHandle` or a pipe decodes it
+(`EmitOpenFileNumber`), and an external function cannot take one, as neither type is allowed in an
+external declaration.
+
+A `Socket` is the same word over the same table, since a socket's number and a file's come from one place
+(`GRC_NO_SOCKETNUMBERCOUNT`): made where a socket is connected, accepted or listened on, decoded
+where a send, a receive, an accept or a close starts. A task waits with the bare number, which is
+what epoll and the Windows calls take; a cancelled operation closes its socket through the handle
+again. On Windows a `SOCKET` of the system's own provider is a kernel handle like a file's: at most
+32 significant bits and a multiple of four. A number that is not a multiple of four (a layered
+provider's) has no count and is closed as it is. A TLS session holds its socket's handle, which the
+Mbed TLS callbacks decode at each read and write, and forgets its connection where the close frees
+it, so a second close neither frees the connection nor reaches the socket.
+
+### Resource keepers
+
+A resource a match arm binds and a function literal of the arm reads is closed with the function's
+last holder (the language reference §16.6, `GRC_NO_RESOURCEKEEPER`). The arm is lowered as if it
+bound a keeper beside the resource and each such literal held it: a reference-counted cell of two
+words, the resource and an armed flag, of a built-in type no program can name (`TResourceKeeper`).
+Its release runs `__rcdrop_keeper_N`, which closes the resource when the cell is unique and still
+armed. The keeper is an ordinary counted value to every other rule: a counted closure retains it and
+its dropper releases it, a copy of the closure retains it again and never copies it, a region or
+stack closure borrows it from the arm's owner, which is kept or released as a text such a closure
+reads is. The resource itself is a plain word in each environment and is closed by nothing else. An
+explicit close, or a move of the resource, clears the flag, so the close stays immediate and happens
+once. The closure layout is unchanged. A match whose value type holds no resource, or whose binder no
+function literal mentions, is lowered as before. A `let?` whose payload type holds a resource is
+lowered as the match it abbreviates (`GRC_NO_RESOURCELETRESULTMATCH`), so its binder is owned, closed
+and kept exactly as an arm's is; the discovery pass, which knows the payload types, names the sites.
+
+A parallel worker handed such a function borrows it: a thread writes only the headers of cells it
+allocated, so a worker's copy cannot take the parent's count down, and the capability check
+(`ASH018`) keeps a worker from applying the function or opening a resource of its own, so no keeper
+is allocated on a worker. In 170 runs of the two hand-over shapes (the round holding the function
+beside the workers, and the workers' callback as its only holder) every file was closed exactly once,
+by the thread that opened it.
+
+### Resources inside values
+
+A binding whose value holds a resource (`let opened = Ashes.IO.File.open(path)`) has an owner that
+walks the value at the end of its scope and closes what it finds. A `match` over the binding used to
+hand the resource to the arm's binder and mark the binding moved, whatever the arm did. When every
+arm only reads the resources it takes out (the first argument of a reading built-in, or an argument a
+named function is proven to borrow), the binders get no owner and the binding keeps its own
+(`Lowering.BorrowedResourceArm.cs`, `GRC_NO_BORROWEDRESOURCEARM`), so the value can be matched again
+and the resource is closed once. The walk types tuple, constructor and record patterns and
+alternatives; through a pattern it cannot type (a list cell, a binder whose type is still a
+variable) an arm that only reads every name it binds borrows as well. When the walk could read every
+arm and one of them does more than read, the binding's owner is recorded as consumed by an arm, and a
+later match over the binding while it is still moved is reported as `ASH008`
+(`GRC_NO_CONSUMEDRESOURCEVALUEMATCH`), once per match however often its body is lowered.
+
+Two more matches close nothing implicitly (`Lowering.UnclosedResourceArm.cs`). An arm over a name
+its function has no owner for, a parameter, gives the resources it takes out no owner: the value
+belongs to the caller (`GRC_NO_UNOWNEDRESOURCEVALUEARM`). And when the walk cannot tell what the
+arms do and the binding is named more than once in its scope, the binders get no owner and the
+binding is marked moved, so the resource stays open instead of being closed by one match and read by
+the next (`GRC_NO_REUSEDRESOURCEVALUEARM`). A binder a function of the arm captures keeps its owner,
+because the keeper is what closes it; over a parameter only when the call census proves that every
+call of the function hands over, as its last argument, a value just opened or a `let` of one named
+nowhere else, since two calls with one value would bind two keepers of one resource
+(`Lowering.HandedOverResourceValue.cs`, `GRC_NO_HANDEDOVERRESOURCEVALUE`). For such a match the
+discovery pass also hands over the scrutinee's type, which is given to the parameter before the arms
+are lowered. A binding named once keeps the hand-over to the arm.
+
+A function literal that captures a keeper has to be a counted closure, which is decided from the
+types of its captures before its body is lowered. A parameter captured beside the resource whose
+type only that body settles takes the type the discovery pass found for it when the arm binds the
+keeper (`Lowering.ResourceHolderCaptureTypes.cs`, `GRC_NO_RESOURCEHOLDERCAPTURETYPES`). A parameter
+whose type is a variable the function's own type names nowhere else can be read by no one, and is not
+captured at all (`Lowering.UnreadCapturedValue.cs`, `GRC_NO_UNREADCAPTUREDVALUE`). A member of a
+recursive group that calls such a function before it is lowered asks for the closure the way a call
+of an unknown callee does (`Lowering.CallBeforeHolderFunction.cs`, `GRC_NO_CALLBEFOREHOLDERFUNCTION`).
+Such a literal has an owner in its caller only when its function type is admitted to counted data. The
+curry stage of a reader it calls, which captures the resource itself, does not count against the type
+when it is proven to be only called (`Lowering.ResourceStageLabels.cs`, `GRC_NO_CALLEEHELDBYVALUE`),
+nor do the stages of a curried function the literal names (`GRC_NO_CALLEEHELDSTAGE`), and the name of
+its own function or group is a captured closure like any other
+(`Lowering.KeeperBesideOwnName.cs`, `GRC_NO_KEEPERBESIDEOWNNAME`).
+
+Across a call the same borrow needs a fact about the callee (`Lowering.ResourceReadingParameter.cs`,
+`GRC_NO_RESOURCEREADINGPARAMETER`). The ownership summaries are computed before types are known, so
+the fact is put together during lowering: the discovery pass records every match over a name its
+function has no owner for, with the scrutinee's type, and hands the emitting pass the ones whose
+type holds a resource; the emitting pass tests the arms of those when it lowers them, with the
+scopes of that place. A call then asks whether the callee's last parameter is mentioned only as the
+scrutinee of such matches, outside any function literal, in a body that awaits nothing. If so, a
+named argument is passed as a borrow and its binding is not marked moved, and an argument written
+as a call is lowered as if a `let` bound it first, which gives it an owner that closes it behind
+the call. A callee is lowered before its callers (declarations are sequential), so only a
+recursive call asks before the answer exists, and gets "not proven".
 
 ### Scoped arenas
 
@@ -2916,6 +3498,15 @@ boundary through independent deep copies, and each worker owns its arena, RC
 region, and free list. The parent waits for true worker exit before reclaiming
 the worker stack, TCB, regions, and copied result source.
 
+A closure never crosses a fork. A `both` whose thunks yield a function value, bare or inside a
+constructor or a tuple, is lowered sequentially: both thunks run on the forking thread and in its
+arena, and no thread is created (measured as `clone` calls of a program running
+`Ashes.Task.Parallel.map` over 60 and then 40 elements: 0 when the mapped function returns a
+closure, 73 when it returns an `Int`). The same holds for a list or tuple without an arena copy, such as
+a list of lists of strings, on either side: the pair owns both counted results. Closures a worker
+builds, keeps and applies stay inside the worker and end with its arena and RC region. A closure
+copied onto the counted heap may therefore keep pointing into the arena it was made in.
+
 Per-thread allocator state is reached through `%gs` on linux-x64, the TEB
 `ArbitraryUserPointer` on Windows, and ELF local-exec TLS via `TPIDR_EL0` on
 linux-arm64. The worker cap comes from `--parallel-workers` or the detected core
@@ -2975,10 +3566,19 @@ reference instead (a retain of a reference-counted string, a reference-counted
 copy of any other) and hands it over unadopted, so it is released once the
 result is copied out, or parked in an owned slot while an arena result may hold
 it (`GRC_NO_GENERICSTRARG`, both stages). A loop inserting into a generic tree
-used to grow by one blob copy of the key per call. A partial application still
-copies, since its closure may outlive the call, and so does a call inside a
-generic body whose result type is still unresolved there (`Map`'s own worker,
-for one), which has no point at which the result is copied out.
+used to grow by one blob copy of the key per call. A call inside a generic body
+whose result type is still unresolved there (`Map`'s own worker, for one) still
+copies, since it has no point at which the result is copied out.
+
+An argument of a call whose final result is a closure or holds one
+(`delay(join(""))(names)`, a partial application) may be read by that closure for
+as long as it lives. The caller passes a counted reference (a retain, the
+reference of a fresh value, or one counted copy of an arena value) and keeps it
+behind the result: released at its own return, or with the round of a loop that
+hands nothing on, and given with the other owners to a caller that asks
+(`GRC_NO_GENERICARGUMENTBEHINDRESULT`, stage 0). The persistent copy used to cost
+the argument's whole length at every call: 2,000 calls with a list of 8,000
+strings took 762 MB, and take 8 MB.
 
 A value of the contract's types passed to a quantified parameter goes the same way: it is
 retained when it is reference-counted, or copied onto the reference-counted heap when it is still
@@ -3030,7 +3630,7 @@ must add cycle handling or be explicitly excluded from RC admission.
 
 | Value | Payload addressed by the value pointer |
 |---|---|
-| Rune | Inline `i64` Unicode scalar value; no allocation |
+| String / Bytes | `[length_and_view_flag:i64][bytes...]`, or for a view `[length_and_view_flag:i64][pointer_to_bytes:i64]`: every reader of a text the program supplies finds the bytes through the flag, the socket send and the file write included |
 | String / Bytes | `[length_and_view_flag:i64][bytes...]` |
 | BigInt | `[sign_and_limb_count:i64][limb0:i64]...` |
 | List cons | `[head:i64][tail:i64]`; nil is zero |
@@ -3051,7 +3651,9 @@ loads a tag or field.
 
 The closure packed word reserves bit 63 for runtime-managed result ownership,
 bit 62 for RC-argument adoption, bit 61 for a reference-counted closure, bit 60
-for a result owned under the general contract, bit 59 for a curried stage whose
+for a result owned under the general contract, or one of another type the function
+always retains or copies at its return, so that it holds a reference of its own
+even where it is the argument (`GRC_NO_RETAINEDRESULTBESIDEARGUMENT`), bit 59 for a curried stage whose
 call returns a fresh closure holding a take-over record (below), bit 58 for a
 closure whose environment is owned when copied, and the low 58 bits for
 environment size. Bit 58 is set when the environment is empty or when the
@@ -3430,7 +4032,7 @@ shallow-copyable ADT, or a list over such heads), the site reads that bit at the
 call, keeps a reference-counted result as newly produced, and normalizes an arena result into a
 reference-counted copy. Every other result (one whose layout is still unresolved, or a heap shape
 with no flat copy-out such as a constructor or `Result` holding a string), and every result at a
-site in a function that may execute inside a coroutine, asks the arm for the arena form through
+site in an `async` body that completes without suspending, asks the arm for the arena form through
 bit 1 of the ownership word instead; the arm's epilogue copies a reference-counted result into
 the arena and releases the original, and does nothing when its result never was
 reference-counted. The self-hosted compiler's perform site follows the same plan (it has no
@@ -3599,7 +4201,11 @@ results is that result's part. Example: a worklist step
 the tuple and the appended list from two iterations back, where they were overwritten unreleased
 before. A successor that conses the head it matched onto an arena accumulator (`call :: nodes`) still
 keeps them, since that head may be a part the earlier tuple borrowed
-(`GRC_NO_OWNEDRESULTSUCCESSORPARTS`, both stages).
+(`GRC_NO_OWNEDRESULTSUCCESSORPARTS`, both stages). A name bound to a join that is the owned call
+result in one arm and a parameter, or a cell built over a parameter's part, in another
+(`let a = match mk(i) with | Ls(js, _) -> (match st with | Ls(_, g) -> Ls(js, g) | o -> o) | o -> o`)
+is both: it stays a parameter part, since the parameter may be the earlier iteration's result
+(`GRC_NO_OWNEDBINDERHOLDINGPARAMETERPART`, stage 0).
 A pattern owner's duplicate is an identity marker until the loop's placement is settled, and only the
 owners of a root parameter placed on the reference-counted heap have their markers promoted to
 retains. A root left in the arena keeps them as identities, yet a reference-counted aggregate that
@@ -3782,8 +4388,8 @@ executable images.
 3. Data sections (`.rdata`, `.data`) are packed into a single PE `.rdata`
    section; `.bss` becomes a separate zero-filled PE section.
 4. Import tables are constructed for **KERNEL32.DLL** (`ExitProcess`,
-   `GetStdHandle`, `WriteFile`, `ReadFile`, `CreateFileA`, `CloseHandle`,
-   `VirtualAlloc`, `VirtualFree`, `Sleep`, `CreatePipe`, `CreateProcessA`,
+   `GetStdHandle`, `WriteFile`, `ReadFile`, `CreateFileW`, `CloseHandle`,
+   `VirtualAlloc`, `VirtualFree`, `Sleep`, `CreatePipe`, `CreateProcessW`,
    `TerminateProcess`, `WaitForSingleObject`, etc.), **SHELL32.DLL**
    (`CommandLineToArgvW`), **WS2_32.DLL** (socket APIs), and **CRYPT32.DLL**
    (certificate store APIs).
@@ -3797,6 +4403,9 @@ executable images.
 Import-table slots are positional: KERNEL32 entries are declared in a fixed hint array, each slot's
 IAT address is computed from its index, and the `__imp_<Name>` symbol map points at that address.
 Adding an import changes all three together; skipping one leaves a symbol unresolved at link time.
+A function that takes or returns text is called in its wide form (`...W`): `Str` is UTF-8, and the
+`...A` form reads it in the system's code page. `EmitWindowsWidePath` converts an argument; text that
+is not UTF-8 becomes the empty string, so the call fails instead of naming another file.
 On the codegen side a Windows `HANDLE` is an `i64` throughout — the `ReadFile`/`WriteFile` wrappers
 take it as `i64`, so a pipe or process handle is never converted to a pointer first. On a Linux host
 a win-x64 executable runs under Wine with `WINEDEBUG=-all` and `WINEDLLOVERRIDES="mscoree,mshtml=d"`:

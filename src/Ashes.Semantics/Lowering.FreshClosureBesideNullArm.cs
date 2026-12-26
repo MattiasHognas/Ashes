@@ -10,7 +10,7 @@ public sealed partial class Lowering
     // its environment and the references it holds, behind (`ap(pairUp)`, pairUp constrained and
     // capturing a counted value). The hand-over is skipped at run time for the null arm.
     private static bool FreshClosureBesideNullArmEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_FRESHCLOSUREBESIDENULLARM") is null;
+        => RuleSwitches.FRESHCLOSUREBESIDENULLARM;
 
     private bool IsFreshClosureBesideNullArm(int temp, out bool besideNullArm)
     {
@@ -23,7 +23,7 @@ public sealed partial class Lowering
         List<IrInst.StoreLocal> stores = [.. _inst.OfType<IrInst.StoreLocal>().Where(store => store.Slot == slot)];
         int fresh = stores.Count(store => IsFreshRuntimeManagedClosure(store.Source, 1));
         int nulls = stores.Count(store => DefinitionOf(store.Source) is IrInst.LoadConstInt { Value: 0 });
-        besideNullArm = fresh == 1 && nulls >= 1 && fresh + nulls == stores.Count;
+        besideNullArm = (fresh == 1 || (fresh > 1 && SeveralFreshClosureArmsEnabled)) && nulls >= 1 && fresh + nulls == stores.Count;
         return besideNullArm;
     }
 

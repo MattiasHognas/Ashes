@@ -7,7 +7,7 @@ Function: extend
     state: consumed, move-safe yes
     result fresh: no
   perceus [lambda_1]
-    dup:                  1
+    dup:                  5
     drop:                 0
     uniqueness checks:    0
   perceus [lambda_1$env_normalize]
@@ -15,22 +15,17 @@ Function: extend
     drop:                 0
     uniqueness checks:    0
   perceus [lambda_0]
-    dup:                  0
-    drop:                 0
-    uniqueness checks:    0
-  perceus [lambda_1__scalarenv1]
     dup:                  1
-    drop:                 0
+    drop:                 2
     uniqueness checks:    0
   representation [lambda_1]
     conservative unknown: 17
     region:               10
-    runtime rc:           12
+    runtime rc:           14
     copy value:           2
   representation [lambda_0]
     conservative unknown: 1
-    region:               2
-    runtime rc:           3
+    runtime rc:           10
 
 Function: joinAll
   ownership
@@ -38,7 +33,7 @@ Function: joinAll
     acc: consumed, move-safe yes
     result fresh: no
   perceus [lambda_11]
-    dup:                  3
+    dup:                  4
     drop:                 11
     uniqueness checks:    3
   perceus [lambda_11$env_normalize]
@@ -46,50 +41,46 @@ Function: joinAll
     drop:                 0
     uniqueness checks:    0
   perceus [lambda_10]
-    dup:                  0
-    drop:                 0
+    dup:                  1
+    drop:                 2
     uniqueness checks:    0
-  perceus [lambda_11__scalarenv0]
-    dup:                  3
-    drop:                 11
-    uniqueness checks:    3
   representation [lambda_11]
     conservative unknown: 3
     region:               1
-    runtime rc:           17
+    runtime rc:           20
   representation [lambda_10]
     conservative unknown: 1
-    region:               3
-    runtime rc:           3
+    region:               1
+    runtime rc:           13
 
 Function: scan
   ownership
     tokens: consumed, move-safe yes
     state: consumed, move-safe yes
     result fresh: no
-  perceus [lambda_7]
-    dup:                  18
-    drop:                 34
-    uniqueness checks:    9
-  perceus [lambda_7$env_normalize]
+  perceus [lambda_6]
+    dup:                  36
+    drop:                 50
+    uniqueness checks:    13
+  perceus [lambda_6$env_normalize]
     dup:                  2
     drop:                 0
     uniqueness checks:    0
-  perceus [lambda_6]
-    dup:                  0
-    drop:                 0
+  perceus [lambda_5]
+    dup:                  1
+    drop:                 2
     uniqueness checks:    0
-  perceus [lambda_6$env_normalize]
+  perceus [lambda_5$env_normalize]
     dup:                  1
     drop:                 0
     uniqueness checks:    0
-  representation [lambda_7]
-    conservative unknown: 11
-    region:               3
-    runtime rc:           41
-    copy value:           4
   representation [lambda_6]
+    conservative unknown: 9
+    region:               4
+    runtime rc:           69
+    copy value:           4
+  representation [lambda_5]
     conservative unknown: 2
-    region:               3
-    runtime rc:           6
+    region:               1
+    runtime rc:           16
 

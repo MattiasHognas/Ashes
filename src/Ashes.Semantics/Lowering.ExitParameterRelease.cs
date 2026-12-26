@@ -23,10 +23,10 @@ public sealed partial class Lowering
     // A replacing arm (IsReplacingArm) may build a successor cell where the parameter held one
     // (GRC_NO_EXITREPLACEDCELL).
     private static bool ExitReplacedCellRuleEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_EXITREPLACEDCELL") is null;
+        RuleSwitches.EXITREPLACEDCELL;
 
     private static bool ExitParameterOwnFieldsRuleEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_EXITPARAMOWNFIELDS") is null;
+        RuleSwitches.EXITPARAMOWNFIELDS;
 
     private sealed class ExitParameterOwnFields
     {
@@ -332,10 +332,20 @@ public sealed partial class Lowering
         int transferTemp = tco?.TmcExitTransfer is { } transfer && transfer.ClosedResult == bodyTemp
             ? transfer.Base
             : bodyTemp;
+        if (tco is null && bodyRuntimeManaged)
+        {
+            AnswerCallerWithOwnedClosureJoin(bodyTemp, bodyType);
+        }
+
         InsertProcessExitLoopParameterReleases(tco);
         EmitSharedNormalizerTableRelease(tco);
+        _loopExitParametersKept = tco is null ? [] : SettleLoopExitClosureCaptures(tco, transferTemp, bodyType);
+        NoteLoopExitCountedResult(bodyTemp, bodyType);
         LowerLambdaCoreEmitRuntimeManagedTcoExitDrops(lam, tco, transferTemp);
+        EmitClosureTupleExitPartsMask(lam, tco, bodyTemp, bodyType);
         EmitExitParameterOwnFieldReleases(tco, bodyTemp, bodyType, bodyRuntimeManaged);
+        EmitKeptOwnerSlotExitReleases(tco);
+        ReleaseLetCellsOfLoopBody(lam, tco, bodyType, bodyRuntimeManaged);
     }
 
     // At the return, ahead of the result's normalization: a set flag releases the arena cell's own

@@ -13,7 +13,7 @@ public sealed partial class Lowering
     private readonly Dictionary<string, Dictionary<string, TextSpan?>> _specializableReferenceSpans = new(StringComparer.Ordinal);
 
     private static bool SpecializableReferenceIdentityRuleEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_SPECIALIZABLEREFERENCEIDENTITY") is null;
+        => RuleSwitches.SPECIALIZABLEREFERENCEIDENTITY;
 
     // Called while a top-level definition is lowered; the function's own name is its self reference.
     private void RecordSpecializableReferences(string name)

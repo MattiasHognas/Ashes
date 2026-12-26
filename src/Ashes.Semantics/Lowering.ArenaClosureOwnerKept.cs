@@ -11,10 +11,11 @@ public sealed partial class Lowering
     // reference-counted heap holds references of its own; any other arena closure keeps the arena
     // lifetime, so the owner is kept for the rest of the program (GRC_NO_ARENACLOSUREOWNERKEPT).
     private static bool ArenaClosureOwnerKeptEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_ARENACLOSUREOWNERKEPT") is null;
+        => RuleSwitches.ARENACLOSUREOWNERKEPT;
 
-    private static void NoteArenaClosureBorrow(OwnershipInfo? owned)
+    private void NoteArenaClosureBorrow(OwnershipInfo? owned)
     {
+        NoteBorrowPath(owned);
         if (ArenaClosureOwnerKeptEnabled
             && owned is { RuntimeManaged: true, IsResource: false, IsResourceBearing: false, IsDropped: false })
         {
@@ -27,20 +28,68 @@ public sealed partial class Lowering
     {
         if (!ArenaClosureOwnerKeptEnabled
             || HoldsNoArenaClosure(resultType, new HashSet<string>(StringComparer.Ordinal))
-            || (Prune(resultType) is TypeRef.TFun && IsRuntimeManagedResultTemp(resultTemp)))
+            || (Prune(resultType) is TypeRef.TFun && IsRuntimeManagedResultTemp(resultTemp))
+            || IsCountedResultOwningItsClosures(resultTemp, resultType))
         {
             return;
         }
 
         foreach (Expr argument in arguments)
         {
+            if (WasPassedAsDeepCopy(argument))
+            {
+                continue;
+            }
+
             if (argument is Expr.Var variable && !_arenaCopiedClosureArguments.Remove(argument))
             {
                 KeepArenaCellRetainsWithCapture(LookupOwnedValue(variable.Name));
-                NoteArenaClosureBorrow(LookupOwnedValue(variable.Name));
+                NoteUnlistedArenaClosureBorrow(LookupOwnedValue(variable.Name));
+            }
+            else if (argument is Expr.TupleLit tuple && TupleArgumentClosureBorrowEnabled)
+            {
+                NoteCallResultClosureBorrows([.. tuple.Elements], resultTemp, resultType);
+            }
+            else if (BuiltCellArgumentParts(argument) is { Count: > 0 } parts)
+            {
+                NoteCallResultClosureBorrows(parts, resultTemp, resultType);
             }
         }
     }
+
+    // A callee handing over a counted aggregate copied the closures in it onto the counted heap when
+    // their type is admitted to counted data, each with references of its own to what it captured
+    // from the arguments (`facts(rest)(Some(reaches))`, a list of closures): the arguments' owners
+    // are released at the end of their lets (GRC_NO_COUNTEDAGGREGATERESULTOWNS).
+    private bool IsCountedResultOwningItsClosures(int resultTemp, TypeRef resultType)
+        => RuleSwitches.COUNTEDAGGREGATERESULTOWNS
+            && IsRuntimeManagedResultTemp(resultTemp)
+            && CountedResultOwnsItsClosures(resultType, new HashSet<string>(StringComparer.Ordinal));
+
+    // The values a cell built as the argument itself holds as they are: `countOf("0" :: xs)` makes an
+    // arena cell over `xs`, and the closure over the cell reads `xs` through it. With the owner taken
+    // for unread, a closure returned in a tuple or a constructor outlived the list it walked. The
+    // same holds for a list literal, a record and a constructor (GRC_NO_CELLARGUMENTCLOSUREBORROW).
+    private List<Expr> BuiltCellArgumentParts(Expr argument)
+    {
+        if (!RuleSwitches.CELLARGUMENTCLOSUREBORROW)
+        {
+            return [];
+        }
+
+        return argument switch
+        {
+            Expr.Cons or Expr.ListLit or Expr.RecordLit or Expr.RecordUpdate => [.. EnumerateChildren(argument)],
+            Expr.Call call when IsConstructorApplication(call, out List<Expr> fields) => [.. fields.Where(field => !_letOwnerReadsWithOwnValue.Contains(field))],
+            _ => [],
+        };
+    }
+
+    // A tuple literal argument is an arena tuple holding its elements as they are: a closure the
+    // call builds over it (`capturePair((a, b))`) reads the let owners named in it, so they are
+    // borrowed as a variable argument is (GRC_NO_TUPLEARGUMENTCLOSUREBORROW).
+    private static bool TupleArgumentClosureBorrowEnabled
+        => RuleSwitches.TUPLEARGUMENTCLOSUREBORROW;
 
     private void KeepOwnerBorrowedByEscapingArenaClosure(string name, (int Temp, TypeRef Type) result)
     {
@@ -49,23 +98,38 @@ public sealed partial class Lowering
             || (IsRuntimeManagedResultTemp(result.Temp)
                 && (Prune(result.Type) is TypeRef.TFun || CountedResultOwnsItsClosures(result.Type, new HashSet<string>(StringComparer.Ordinal))))
             || HoldsNoArenaClosure(result.Type, new HashSet<string>(StringComparer.Ordinal))
+            || LeavesLoopOwnerToOuterScope(owner)
             || ProgramEntryPlacesOwnerRelease(owner)
             || ResultIsRetainingClosureOfLocalCall(result.Temp, result.Type)
             || ResultIsRetainingClosureJoin(result.Temp, result.Type)
-            || ResultIsTupleOfRetainingClosures(result.Temp, result.Type))
+            || ResultIsTupleOfRetainingClosures(result.Temp, result.Type)
+            || BorrowersAllApplyTheirEvidence(owner)
+            || TryReleaseOwnerBehindSelfCallProof(owner)
+            || TryKeepAppliedClosureInOwnedSlot(owner)
+            || TryKeepMatchArmOwnerInOwnedSlot(owner))
         {
             return;
         }
 
+        _keptOwnerScopeResultType = result.Type;
+        NoteKeptOwnerAwaitingResultCopy(owner);
+        KeepLoopLetBehindEscapingClosure(owner, result.Temp);
         owner.ReleaseKind = ResourceReleaseKind.Moved;
+        NoteEscapingArenaClosureKeptOwner(owner);
     }
 
     // An external opaque handle is a foreign word: no foreign function takes or returns an Ashes
     // closure, so a handle (or an aggregate of handles and closure-free values) never holds one that
     // read the owner (GRC_NO_OPAQUEHANDLEHOLDSNOCLOSURE).
     private bool HoldsNoArenaClosure(TypeRef type, HashSet<string> visiting)
+        => visiting.Count == 0
+            ? RememberedTypeAnswer(TypeQuestion.HoldsNoArenaClosure, type, static (lowering, asked) =>
+                lowering.WalkHoldsNoArenaClosure(asked, new HashSet<string>(StringComparer.Ordinal)))
+            : WalkHoldsNoArenaClosure(type, visiting);
+
+    private bool WalkHoldsNoArenaClosure(TypeRef type, HashSet<string> visiting)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_OPAQUEHANDLEHOLDSNOCLOSURE") is not null)
+        if (!RuleSwitches.OPAQUEHANDLEHOLDSNOCLOSURE)
         {
             return ResultCopyHoldsNoClosure(type, visiting);
         }
@@ -108,15 +172,13 @@ public sealed partial class Lowering
     // owns: a closure capturing it still qualifies for the counted heap, so its environment can take
     // the let owners it reads over (GRC_NO_EMPTYENVFUNCTIONCAPTUREOWNS).
     private bool IsEmptyEnvironmentFunctionCapture(string name, OwnershipInfo owned)
-        => Environment.GetEnvironmentVariable("GRC_NO_EMPTYENVFUNCTIONCAPTUREOWNS") is null
+        => RuleSwitches.EMPTYENVFUNCTIONCAPTUREOWNS
             && IsFunctionOwnership(owned)
             && !owned.IsResource
             && !owned.IsResourceBearing
             && Lookup(name) is not Binding.Self
             && TryResolveKnownFunctionLabel(name, out string label)
-            && _closureLayoutsByLabel.TryGetValue(label, out var layout)
-            && layout.Captures.Count == 0
-            && layout.Records == 0;
+            && IsStaticClosureLabel(label);
 }
 
 public sealed partial class Lowering
@@ -152,7 +214,7 @@ public sealed partial class Lowering
 
     private void HideArenaCopiedCapture(Expr.Lambda lambda, OwnershipInfo owner)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_ARENACOPIEDCAPTUREVIEW") is not null)
+        if (!RuleSwitches.ARENACOPIEDCAPTUREVIEW)
         {
             return;
         }

@@ -13,7 +13,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool LateCopiedCellHeadPartRuleEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_LATECOPIEDCELLHEADPART") is null;
+        => RuleSwitches.LATECOPIEDCELLHEADPART;
 
     // While the head of a late-copied successor cell is lowered: the argument expressions of the
     // constructors, records and tuples it is built of, and the retains taken for them.
@@ -34,10 +34,15 @@ public sealed partial class Lowering
         _lateCopiedCellHeadPartRetainsInProgress = null;
         try
         {
-            LoweredValue head = LowerRuntimeManagedListElement(cons.Head, request, expectedElementType);
+            LoweredValue head = NotingCopiedHeads(cons, () => LowerRuntimeManagedListElement(cons.Head, request, expectedElementType));
             if (collects)
             {
                 _lateCopiedCellHeadPartRetains[cons] = _lateCopiedCellHeadPartRetainsInProgress ?? [];
+            }
+            else if (FunctionScopedStateEnabled)
+            {
+                // The same cell lowered before, in a body lowered again as another function.
+                _lateCopiedCellHeadPartRetains.Remove(cons);
             }
 
             return head;

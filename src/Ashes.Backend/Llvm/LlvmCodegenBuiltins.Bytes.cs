@@ -91,7 +91,7 @@ internal static partial class LlvmCodegen
         LlvmApi.BuildCondBr(builder, oob, panicBlock, okBlock);
 
         LlvmApi.PositionBuilderAtEnd(builder, panicBlock);
-        EmitPanic(state, EmitStackStringObject(state, "Bytes.get: index out of bounds"));
+        EmitPanicWithText(state, "Bytes.get: index out of bounds");
 
         LlvmApi.PositionBuilderAtEnd(builder, okBlock);
         LlvmValueHandle dataPtr = GetStringBytesPointer(state, bytesRef, "bytes_get_data");
@@ -678,7 +678,7 @@ internal static partial class LlvmCodegen
             state.Target.Context, state.Function, "bytes_update_valid");
         LlvmApi.BuildCondBr(builder, invalid, panic, valid);
         LlvmApi.PositionBuilderAtEnd(builder, panic);
-        EmitPanic(state, EmitStackStringObject(state, message));
+        EmitPanicWithText(state, message);
         LlvmApi.PositionBuilderAtEnd(builder, valid);
     }
 
@@ -688,11 +688,64 @@ internal static partial class LlvmCodegen
         bool reuseInput,
         string prefix)
     {
-        if (reuseInput)
+        if (!reuseInput)
+        {
+            return EmitBytesCopy(state, source, prefix);
+        }
+
+        return HasCellOwners(state) ? EmitBytesCopyUnlessSoleOwner(state, source, prefix) : EmitBytesSoleOwnerCheck(state, source, prefix);
+    }
+
+    // The lowering's claim that the buffer is written in place rests on where the value came from,
+    // not on its count. In a program that starts worker threads the count decides: a buffer another
+    // thread allocated, or one with a second reference, is copied first.
+    private static LlvmValueHandle EmitBytesCopyUnlessSoleOwner(LlvmCodegenState state, LlvmValueHandle source, string prefix)
+    {
+        LlvmBuilderHandle builder = state.Target.Builder;
+        LlvmValueHandle resultSlot = EmitEntryScratchSlot(state, state.I64, prefix + "_reuse_slot");
+        LlvmValueHandle count = EmitRuntimeRcCount(state, source, prefix + "_reuse");
+        LlvmBasicBlockHandle sharedBlock = AppendCellOwnerBlock(state, prefix + "_reuse_shared");
+        LlvmBasicBlockHandle doneBlock = AppendCellOwnerBlock(state, prefix + "_reuse_done");
+        LlvmApi.BuildStore(builder, source, resultSlot);
+        LlvmApi.BuildCondBr(builder,
+            LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq, count, LlvmApi.ConstInt(state.I64, 1, 0), prefix + "_reuse_sole"),
+            doneBlock, sharedBlock);
+
+        LlvmApi.PositionBuilderAtEnd(builder, sharedBlock);
+        LlvmApi.BuildStore(builder, EmitBytesCopy(state, source, prefix), resultSlot);
+        // The update was handed the buffer's reference and gives its copy back instead.
+        _ = EmitRuntimeRcDrop(state, source);
+        LlvmApi.BuildBr(builder, doneBlock);
+
+        LlvmApi.PositionBuilderAtEnd(builder, doneBlock);
+        return LlvmApi.BuildLoad2(builder, state.I64, resultSlot, prefix + "_reuse_target");
+    }
+
+    // In every other program the claim is checked when compiling with ASHES_RC_POISON: a buffer
+    // written in place while its count is not 1 ends the program with a message of its own.
+    private static LlvmValueHandle EmitBytesSoleOwnerCheck(LlvmCodegenState state, LlvmValueHandle source, string prefix)
+    {
+        if (!RcPoisonEnabled)
         {
             return source;
         }
 
+        LlvmBuilderHandle builder = state.Target.Builder;
+        LlvmValueHandle count = EmitRuntimeRcCount(state, source, prefix + "_reuse");
+        LlvmBasicBlockHandle sharedBlock = AppendCellOwnerBlock(state, prefix + "_reuse_shared");
+        LlvmBasicBlockHandle soleBlock = AppendCellOwnerBlock(state, prefix + "_reuse_sole_owner");
+        LlvmApi.BuildCondBr(builder,
+            LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq, count, LlvmApi.ConstInt(state.I64, 1, 0), prefix + "_reuse_sole"),
+            soleBlock, sharedBlock);
+
+        LlvmApi.PositionBuilderAtEnd(builder, sharedBlock);
+        EmitPoisonedBuildAbort(state, "shared bytes written in place\n");
+        LlvmApi.PositionBuilderAtEnd(builder, soleBlock);
+        return source;
+    }
+
+    private static LlvmValueHandle EmitBytesCopy(LlvmCodegenState state, LlvmValueHandle source, string prefix)
+    {
         LlvmValueHandle length = LoadStringLength(state, source, prefix + "_copy_len");
         LlvmValueHandle totalBytes = LlvmApi.BuildAdd(
             state.Target.Builder,
@@ -941,7 +994,7 @@ internal static partial class LlvmCodegen
         LlvmApi.BuildCondBr(builder, oob, panicBlock, okBlock);
 
         LlvmApi.PositionBuilderAtEnd(builder, panicBlock);
-        EmitPanic(state, EmitStackStringObject(state, $"Bytes.getU{byteCount * 8}Le: offset out of bounds"));
+        EmitPanicWithText(state, $"Bytes.getU{byteCount * 8}Le: offset out of bounds");
 
         LlvmApi.PositionBuilderAtEnd(builder, okBlock);
         LlvmValueHandle dataPtr = GetStringBytesPointer(state, bytesRef, prefix + "_data");

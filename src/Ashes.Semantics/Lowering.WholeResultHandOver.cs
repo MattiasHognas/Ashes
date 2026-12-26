@@ -21,17 +21,23 @@ public sealed partial class Lowering
     private const long WholeResultHandedOverBit = 1L << 62;
 
     private static bool WholeResultHandOverEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_WHOLERESULTHANDOVER") is null;
+        RuleSwitches.WHOLERESULTHANDOVER;
 
     private static bool WrappedResultHandOverEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_WRAPPEDRESULTHANDOVER") is null;
+        RuleSwitches.WRAPPEDRESULTHANDOVER;
 
     // The functions, by label, that may hand their whole result over when asked.
     private readonly HashSet<string> _wholeResultHandOverLabels = new(StringComparer.Ordinal);
 
     // A constructor whose cell can be handed over: its tag, arity, layout, and the one field of a
     // contract type, the others scalars.
-    private sealed record WrappedResultConstructor(int Tag, int Arity, bool Tagless, int ContractField);
+    private sealed record WrappedResultConstructor(int Tag, int Arity, bool Tagless, int ContractField, int[] StringFields);
+
+    // A string field beside the wrapped value (`Two(Str, List(Str))`): the reference-counted copy of the
+    // cell takes a reference of its own to it, a retain of a counted string or a counted copy of an
+    // arena one, so the copy owns every field its release reads (GRC_NO_WRAPPEDSTRINGFIELDS).
+    private static bool WrappedStringFieldsEnabled =>
+        RuleSwitches.WRAPPEDSTRINGFIELDS;
 
     /// <summary>
     /// The return of a result outside the contract's types that may be an owned slot's value or a
@@ -42,12 +48,12 @@ public sealed partial class Lowering
     private int TryHandOverOwnedResultWhole(string label, int resultTemp, TypeRef resultType, List<GeneralRcOwnedSlot> releasable, bool inLoop)
     {
         List<GeneralRcOwnedSlot> candidates = WholeResultCandidates(releasable, inLoop);
-        if (candidates.Count == 0)
+        List<GeneralRcOwnedSlot> wrapped = [.. candidates, .. WrappedOwnFieldLoopCandidates(releasable)];
+        if (wrapped.Count == 0)
         {
             return -1;
         }
 
-        List<WrappedResultConstructor> wrappers = WrappedResultConstructors(resultType);
         int resultSlot = NewLocal();
         Emit(new IrInst.StoreLocal(resultSlot, resultTemp));
         string keepLabel = NewLabel("whole_result_not_requested");
@@ -62,7 +68,7 @@ public sealed partial class Lowering
         {
             int valueTemp = NewTemp();
             Emit(new IrInst.LoadLocal(valueTemp, candidate.Slot));
-            EmitHandOverIfSame(resultTemp, valueTemp, releasable, doneLabel, () => { }, () => EmitOtherClosureCandidateDrops(resultTemp, resultType, candidate, candidates));
+            EmitHandOverIfSame(resultTemp, valueTemp, releasable, HandedOverValueLabel(resultType, candidates, doneLabel), () => { }, () => EmitOtherClosureCandidateDrops(resultTemp, resultType, candidate, candidates));
         }
 
         EmitOwnedPartResultHandOvers(label, resultTemp, resultType, candidates, releasable, doneLabel);
@@ -71,19 +77,17 @@ public sealed partial class Lowering
         string closureCopyLabel = NewLabel("whole_result_closure_copy");
         Emit(new IrInst.Jump(closureCandidates.Count > 0 ? closureCopyLabel : keepLabel));
         Emit(new IrInst.Label(arenaLabel));
-        foreach (WrappedResultConstructor wrapper in wrappers)
-        {
-            EmitWrappedResultHandOver(resultTemp, resultSlot, wrapper, candidates, releasable, keepLabel, doneLabel);
-        }
-
+        EmitArenaResultHandOvers(resultTemp, resultSlot, resultType, wrapped, candidates, releasable, keepLabel, doneLabel);
         Emit(new IrInst.Label(closureCopyLabel));
         if (closureCandidates.Count > 0)
         {
-            EmitClosureResultCopyHandOver(resultTemp, resultSlot, releasable, closureCandidates, keepLabel, doneLabel);
+            EmitClosureResultCopyOrHandOn(label, resultTemp, resultSlot, resultType, releasable, closureCandidates, keepLabel, doneLabel);
         }
 
         Emit(new IrInst.Label(keepLabel));
+        EmitFillValuePlacesBehindKeptArenaResult(resultTemp, candidates);
         EmitGeneralRcOwnedSlotDrops(releasable);
+        EmitOtherResultValueReleases(resultTemp, resultType, candidates, doneLabel);
         Emit(new IrInst.Label(doneLabel));
         _wholeResultHandOverLabels.Add(label);
         _tupleResultPartLabels.TryAdd(label, []);
@@ -92,15 +96,49 @@ public sealed partial class Lowering
         return handedTemp;
     }
 
+    // An arena result handed over as a counted copy: a cell around one owned value, around several,
+    // and last a cell around parts of owned values.
+    private void EmitArenaResultHandOvers(
+        int resultTemp,
+        int resultSlot,
+        TypeRef resultType,
+        List<GeneralRcOwnedSlot> wrapped,
+        List<GeneralRcOwnedSlot> candidates,
+        List<GeneralRcOwnedSlot> releasable,
+        string keepLabel,
+        string doneLabel)
+    {
+        List<WrappedResultConstructor> wrappers = WrappedResultConstructors(resultType);
+        foreach (WrappedResultConstructor wrapper in wrappers)
+        {
+            EmitWrappedResultHandOver(resultTemp, resultSlot, wrapper, wrapped, releasable, keepLabel, doneLabel);
+        }
+
+        foreach (SeveralHeapFieldConstructor constructor in SeveralHeapFieldConstructors(resultType))
+        {
+            EmitSeveralHeapFieldHandOver(resultTemp, resultSlot, constructor, wrapped, releasable, keepLabel, doneLabel);
+        }
+
+        EmitResultOfOwnedPartsHandOver(resultTemp, resultSlot, resultType, wrappers, candidates, releasable, doneLabel);
+    }
+
     private static bool ClosureResultCopyEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_CLOSURERESULTCOPY") is null;
+        RuleSwitches.CLOSURERESULTCOPY;
 
     // The owned closures a function result that is none of them may still point into: the closures
     // a function applied to its static evidence keeps, say, while returning another closure.
     private List<GeneralRcOwnedSlot> ClosureResultCopyCandidates(TypeRef resultType, List<GeneralRcOwnedSlot> candidates)
-        => ClosureResultCopyEnabled && Prune(resultType) is TypeRef.TFun
+    {
+        List<GeneralRcOwnedSlot> closures = ClosureResultCopyEnabled && Prune(resultType) is TypeRef.TFun
             ? [.. candidates.Where(candidate => candidate.Type is TypeRef.TFun)]
             : [];
+        if (closures.Count > 0)
+        {
+            DemandCountedCopyOfClosureType(resultType);
+        }
+
+        return closures;
+    }
 
     // A requested closure result that is none of the owned closures: copied onto the
     // reference-counted heap, where it holds its own references to whatever it captured, so the
@@ -109,23 +147,25 @@ public sealed partial class Lowering
     private void EmitClosureResultCopyHandOver(
         int resultTemp,
         int resultSlot,
+        TypeRef resultType,
         List<GeneralRcOwnedSlot> releasable,
         List<GeneralRcOwnedSlot> closureCandidates,
         string keepLabel,
         string doneLabel)
     {
         int copyTemp = NewTemp();
-        Emit(new IrInst.CopyOutClosure(copyTemp, resultTemp, RuntimeManaged: true, IrInst.CopyOutPurpose.RcNormalization));
+        Emit(ClosureResultCopy(copyTemp, resultTemp, resultType));
         EmitSharedCaptureCopyDecline(copyTemp, keepLabel);
         Emit(new IrInst.StoreLocal(resultSlot, copyTemp));
         EmitResultHandOverMask(WholeResultHandedOverBit);
         EmitGeneralRcOwnedSlotDrops(releasable);
         EmitGeneralRcOwnedSlotDrops(closureCandidates);
+        EmitGeneralRcOwnedSlotDrops(OwnStageArgumentsBehindCopy(releasable));
         Emit(new IrInst.Jump(doneLabel));
     }
 
     private static bool SharedCaptureCopyDeclineEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_SHAREDCAPTURECOPYDECLINE") is null;
+        RuleSwitches.SHAREDCAPTURECOPYDECLINE;
 
     private const long ClosureEnvironmentSizeMask = (1L << 58) - 1;
 
@@ -138,6 +178,8 @@ public sealed partial class Lowering
         {
             return;
         }
+
+        NoteSharedCaptureCopyDeclined(copyTemp);
 
         string ownsLabel = NewLabel("closure_copy_owns_captures");
         int dropperTemp = NewTemp();
@@ -181,7 +223,7 @@ public sealed partial class Lowering
     }
 
     private static bool OtherClosureCandidateReleaseEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_OTHERCLOSURECANDIDATERELEASE") is null;
+        RuleSwitches.OTHERCLOSURECANDIDATERELEASE;
 
     // A closure result handed over as one owned slot's value (`if b then f else g`, both closures
     // kept in owned slots) left every other owned closure unreleased. A counted closure that owns
@@ -196,6 +238,7 @@ public sealed partial class Lowering
             return;
         }
 
+        ReleaseOtherSlotsHoldingHandedClosure(resultTemp, others);
         string skipLabel = NewLabel("whole_result_closure_shares_captures");
         string ownsLabel = NewLabel("whole_result_closure_owns_captures");
         int zeroTemp = NewTemp();
@@ -271,7 +314,7 @@ public sealed partial class Lowering
         Emit(new IrInst.Label(otherLabel));
     }
 
-    private void EmitWrappedResultCopy(int resultTemp, int resultSlot, WrappedResultConstructor wrapper)
+    private void EmitWrappedResultCopy(int resultTemp, int resultSlot, WrappedResultConstructor wrapper, Func<int, int>? ownContractField = null)
     {
         int copyTemp = NewTemp();
         Emit(new IrInst.AllocAdt(copyTemp, wrapper.Tag, wrapper.Arity, RuntimeManaged: true, Tagless: wrapper.Tagless));
@@ -279,10 +322,54 @@ public sealed partial class Lowering
         {
             int valueTemp = NewTemp();
             Emit(new IrInst.GetAdtField(valueTemp, resultTemp, field, wrapper.Tagless));
-            Emit(new IrInst.SetAdtField(copyTemp, field, valueTemp, wrapper.Tagless));
+            int storedTemp = wrapper.StringFields.Contains(field) ? EmitOwnedStringFieldCopy(valueTemp)
+                : ownContractField is not null && field == wrapper.ContractField ? ownContractField(valueTemp)
+                : valueTemp;
+            Emit(new IrInst.SetAdtField(copyTemp, field, storedTemp, wrapper.Tagless));
         }
 
         Emit(new IrInst.StoreLocal(resultSlot, copyTemp));
+    }
+
+    // The first field other than a string that can be the wrapped value; -1 when none is, so a lone
+    // string field may still be the wrapped value.
+    private int WrappedFieldBesideStrings(ConstructorSymbol constructor, TypeRef.TNamedType named)
+    {
+        for (int field = 0; field < constructor.Arity; field++)
+        {
+            TypeRef fieldType = Prune(InstantiateConstructorParameterType(constructor, field, named));
+            if (fieldType is not TypeRef.TStr
+                && (IsGeneralRcValueType(fieldType) || (IsWrappedOwnFieldType(fieldType) && !DeclinesFunctionFieldType(named))))
+            {
+                return field;
+            }
+        }
+
+        return -1;
+    }
+
+    // A reference of the copy's own to a string field: retained when counted, copied onto the
+    // reference-counted heap when in the arena.
+    private int EmitOwnedStringFieldCopy(int valueTemp)
+    {
+        int ownedSlot = NewLocal();
+        string copyLabel = NewLabel("wrapped_string_field_copy");
+        string doneLabel = NewLabel("wrapped_string_field_done");
+        int countedTemp = NewTemp();
+        Emit(new IrInst.IsReferenceCounted(countedTemp, valueTemp));
+        Emit(new IrInst.JumpIfFalse(countedTemp, copyLabel));
+        int retainedTemp = NewTemp();
+        Emit(new IrInst.RcDup(retainedTemp, valueTemp, RuntimeManaged: true));
+        Emit(new IrInst.StoreLocal(ownedSlot, retainedTemp));
+        Emit(new IrInst.Jump(doneLabel));
+        Emit(new IrInst.Label(copyLabel));
+        int copiedTemp = NewTemp();
+        Emit(new IrInst.CopyOutArena(copiedTemp, valueTemp, StaticSizeBytes: -1, RuntimeManaged: true, IrInst.CopyOutPurpose.RcNormalization));
+        Emit(new IrInst.StoreLocal(ownedSlot, copiedTemp));
+        Emit(new IrInst.Label(doneLabel));
+        int ownedTemp = NewTemp();
+        Emit(new IrInst.LoadLocal(ownedTemp, ownedSlot));
+        return ownedTemp;
     }
 
     private void EmitSkipUnlessPresent(int valueTemp, string skipLabel)
@@ -306,14 +393,24 @@ public sealed partial class Lowering
 
         foreach (ConstructorSymbol constructor in named.Symbol.Constructors)
         {
-            int contractField = -1;
+            int contractField = WrappedStringFieldsEnabled ? WrappedFieldBesideStrings(constructor, named) : -1;
+            List<int> stringFields = [];
             bool eligible = constructor.Arity > 0;
             for (int field = 0; field < constructor.Arity && eligible; field++)
             {
                 TypeRef fieldType = Prune(InstantiateConstructorParameterType(constructor, field, named));
-                if (IsGeneralRcValueType(fieldType) && contractField < 0)
+                if (field == contractField)
+                {
+                    continue;
+                }
+
+                if ((IsGeneralRcValueType(fieldType) || (IsWrappedOwnFieldType(fieldType) && !DeclinesFunctionFieldType(named))) && contractField < 0)
                 {
                     contractField = field;
+                }
+                else if (fieldType is TypeRef.TStr && WrappedStringFieldsEnabled)
+                {
+                    stringFields.Add(field);
                 }
                 else if (fieldType is not (TypeRef.TInt or TypeRef.TUInt or TypeRef.TFloat or TypeRef.TBool or TypeRef.TRune))
                 {
@@ -323,7 +420,7 @@ public sealed partial class Lowering
 
             if (eligible && contractField >= 0)
             {
-                wrappers.Add(new WrappedResultConstructor(GetConstructorTag(constructor), constructor.Arity, IsTaglessConstructor(constructor), contractField));
+                wrappers.Add(new WrappedResultConstructor(GetConstructorTag(constructor), constructor.Arity, IsTaglessConstructor(constructor), contractField, [.. stringFields]));
             }
         }
 
@@ -340,11 +437,11 @@ public sealed partial class Lowering
             return [];
         }
 
-        return [.. _generalRcOwnedSlots.Where(owned => !owned.Predecessor && owned.Loop is null && !releasable.Contains(owned))];
+        return [.. _generalRcOwnedSlots.Where(owned => !owned.Predecessor && owned.Loop is null && owned.HandedOwnersOf < 0 && !releasable.Contains(owned))];
     }
 
     private static bool OwnedClosureCaptureNormalizerEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_OWNEDCLOSURECAPTURENORMALIZER") is null;
+        RuleSwitches.OWNEDCLOSURECAPTURENORMALIZER;
 
     // The closure results of the function being lowered that a callee may have handed over whole
     // into an owned slot, and the let names bound to them.
@@ -375,6 +472,18 @@ public sealed partial class Lowering
         }
     }
 
+    // An arm naming the whole result (`match make(n) with | g -> ..`) binds it as a let does
+    // (GRC_NO_MATCHEDCLOSUREBINDING).
+    private void NoteMatchedHandedOverClosure(Pattern pattern, int valueTemp, IReadOnlyDictionary<string, TypeRef> bindings)
+    {
+        if (pattern is Pattern.Var whole
+            && bindings.ContainsKey(whole.Name)
+            && RuleSwitches.MATCHEDCLOSUREBINDING)
+        {
+            NoteHandedOverClosureBinding(valueTemp, whole.Name);
+        }
+    }
+
     // A closure capture bound to a closure an owned slot may hold: a copy of the capturing closure
     // takes its own reference to it (a retain, or a copy of an arena closure), released by the
     // copy's dropper, so the owned slot can be released behind the copy.
@@ -385,7 +494,7 @@ public sealed partial class Lowering
             && results.Names.Contains(name);
 
     private static bool IntermediateStageClosureRequestEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_INTERMEDIATESTAGECLOSUREREQUEST") is null;
+        RuleSwitches.INTERMEDIATESTAGECLOSUREREQUEST;
 
     // The parts the application of argument `index` asks its callee for: the last application asks
     // for the call's result; an earlier one asks only for the closure stage a known callee may hand
@@ -406,11 +515,11 @@ public sealed partial class Lowering
         int[]? parts = TryResolveKnownFunctionLabel(rootExpr, out _)
             ? CalleeTupleResultParts(rootExpr, index + 1, resultType)
             : null;
-        return parts ?? (ThreadsEvidenceIntoStages(arguments) ? [] : null);
+        return parts ?? (ThreadsEvidenceIntoStages(arguments) || AsksClosureVariableStage(rootExpr, argumentCount, index, resultType) ? [] : null);
     }
 
     private static bool ThreadedEvidenceStageRequestEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_THREADEDEVIDENCESTAGEREQUEST") is null;
+        RuleSwitches.THREADEDEVIDENCESTAGEREQUEST;
 
     // A call applying its enclosing function's threaded evidence (`worker(__trait_evidence_0)(u)(x)`)
     // whose callee this lowering cannot follow to its stages: a recursive sibling lowered later, or
@@ -441,7 +550,7 @@ public sealed partial class Lowering
     }
 
     private static bool WholeClosureResultRequestEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_WHOLECLOSURERESULTREQUEST") is null;
+        RuleSwitches.WHOLECLOSURERESULTREQUEST;
 
     // A closure result of a known callee that may hand it over whole is asked for: such a callee
     // keeps a reference-counted closure in an owned slot (a constrained call's result, say) and,
@@ -450,7 +559,7 @@ public sealed partial class Lowering
         => WholeClosureResultRequestEnabled
             && GeneralRcEnabled
             && WholeResultHandOverEnabled
-            && !_inCoroutineBody
+            && !DeclinesClosureRulesInTaskBody
             && Prune(resultType) is TypeRef.TFun;
 
     // The whole-result request of the call producing a closure result, or a named result a callee
@@ -458,24 +567,32 @@ public sealed partial class Lowering
     // requests so the arena path does not withdraw it; null when it asked for none.
     private TupleResultPartsRequest? TakeWholeClosureResultRequest(int resultTemp, TypeRef resultType)
         => RequestsWholeClosureResult(resultType) || TakesOwnedPartResult(resultType) || RequestsClosureHolderResult(resultType)
+            || TakesWrappedOwnFieldResult(resultType)
             ? TakeTupleResultPartsRequest(resultTemp, withdraw: false)
-            : null;
+            : TakeRequestMadeWith(resultTemp, WholeStringTupleParts)
+                ?? TakeRequestMadeWith(resultTemp, FreshClosureTupleParts)
+                ?? TakeProvisionalWrappedRequest(resultTemp, resultType);
 
     // A closure the callee handed over whole is the caller's own reference-counted value: kept in
     // an owned slot released at the function's exit (a loop releases the slot's earlier value at
     // its back edge). A closure not handed over stays the arena value it was, and the slot holds
     // nothing.
-    private int KeepHandedOverClosureResult(int resultTemp, TypeRef resultType, TupleResultPartsRequest? request)
+    private int KeepHandedOverClosureResult(int resultTemp, TypeRef resultType, TupleResultPartsRequest? request, int adoptedFlagTemp = -1)
     {
+        _keptCallResultSlot = -1;
         if (request is null)
         {
             return resultTemp;
         }
 
-        int maskTemp = NewTemp();
-        Emit(new IrInst.LoadMemOffset(maskTemp, request.MaskCellTemp, 0));
+        if (ReferenceEquals(request.Parts, ProvisionalWrappedOwnFieldParts))
+        {
+            return KeepProvisionalWrappedResult(resultTemp, resultType, request);
+        }
+
+        int maskTemp = EmitHandOverMaskLoad(request.MaskCellTemp);
         int ownedSlot = NewLocal();
-        int predecessorSlot = SaveGeneralRcOwnedPredecessor(ownedSlot);
+        int predecessorSlot = SaveGeneralRcOwnedPredecessor(ownedSlot, RequestsClosureHolderResult(resultType) ? resultType : null, movesClosureResult: Prune(resultType) is TypeRef.TFun);
         int zeroTemp = NewTemp();
         Emit(new IrInst.LoadConstInt(zeroTemp, 0));
         Emit(new IrInst.StoreLocal(ownedSlot, zeroTemp));
@@ -487,13 +604,54 @@ public sealed partial class Lowering
         int handedTemp = NewTemp();
         Emit(new IrInst.CmpIntNe(handedTemp, wholeTemp, zeroTemp));
         Emit(new IrInst.JumpIfFalse(handedTemp, keptLabel));
+        EmitSkipIfAdoptedByHeader(adoptedFlagTemp, keptLabel);
+        EmitSkipUnlessWrappedConstructor(resultTemp, KeptCallResultConstructors(resultType), keptLabel);
         Emit(new IrInst.StoreLocal(ownedSlot, resultTemp));
-        Emit(new IrInst.Label(keptLabel));
+        if (AppliesClosureOfOwnedSlot(resultTemp, resultType))
+        {
+            string handedLabel = NewLabel("closure_result_handed_over");
+            Emit(new IrInst.Jump(handedLabel));
+            Emit(new IrInst.Label(keptLabel));
+            KeepBorrowedClosureResultOfOwnedClosure(resultTemp, ownedSlot);
+            Emit(new IrInst.Label(handedLabel));
+        }
+        else
+        {
+            Emit(new IrInst.Label(keptLabel));
+        }
+
+        _keptCallResultSlot = ownedSlot;
         HandedOverClosureResults().Temps.Add(resultTemp);
+        NoteHandedOverClosureResultSlotOf(resultTemp, ownedSlot);
         GeneralRcOwnedSlot owned = RegisterGeneralRcOwnedSlot(ownedSlot, Prune(resultType));
         NoteHandedOverClosureResultSlot(owned);
-        RegisterGeneralRcOwnedPredecessor(predecessorSlot, Prune(resultType), owned.Binders, ownedSlot);
+        NoteKeptCallResultSlot(owned);
+        NoteWrappedOwnFieldSlotRequest(owned, resultTemp, request);
+        NoteKeptClosureHolderResult(owned, resultTemp, resultType);
+        RegisterClosureResultPredecessor(predecessorSlot, owned);
+        KeepClosureTuplePartsHandedOver(resultTemp, resultType, request);
         return resultTemp;
+    }
+
+    private static bool HeaderAdoptedResultUnkeptEnabled =>
+        RuleSwitches.HEADERADOPTEDRESULTUNKEPT;
+
+    // A result the call already took owned by the closure header's returns bit is released as that
+    // owned result: a slot keeping the handed-over reference too would release it a second time.
+    private void EmitSkipIfAdoptedByHeader(int adoptedFlagTemp, string keptLabel)
+    {
+        if (adoptedFlagTemp < 0 || !HeaderAdoptedResultUnkeptEnabled)
+        {
+            return;
+        }
+
+        int oneTemp = NewTemp();
+        Emit(new IrInst.LoadConstInt(oneTemp, 1));
+        int notAdoptedTemp = NewTemp();
+        Emit(new IrInst.XorInt(notAdoptedTemp, adoptedFlagTemp, oneTemp));
+        int notAdoptedBitTemp = NewTemp();
+        Emit(new IrInst.AndInt(notAdoptedBitTemp, notAdoptedTemp, oneTemp));
+        Emit(new IrInst.JumpIfFalse(notAdoptedBitTemp, keptLabel));
     }
 
     // After a call that asked for its result's hand-over: falls through to the caller's own copy

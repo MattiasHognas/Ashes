@@ -8,7 +8,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool StaticKnownFunctionCaptureEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_STATICKNOWNFUNCTIONCAPTURE") is null;
+        => RuleSwitches.STATICKNOWNFUNCTIONCAPTURE;
 
     private bool IsStaticFunctionCapture(string name, Binding binding, TypeRef type)
         => IsStaticGenericFunctionCapture(name, binding, type) || IsStaticKnownFunctionCapture(name, binding, type);
@@ -19,7 +19,5 @@ public sealed partial class Lowering
             && binding is not Binding.Self
             && !ValueTypeRemainsAbstract(type)
             && TryResolveKnownFunctionLabel(name, out string label)
-            && _closureLayoutsByLabel.TryGetValue(label, out (IReadOnlyList<string> Captures, int Records) layout)
-            && layout.Captures.Count == 0
-            && layout.Records == 0;
+            && IsStaticClosureLabel(label);
 }

@@ -17,7 +17,7 @@ public sealed partial class Lowering
 
         RecordBorrowedScrutinee(match, valueTemp, valueType);
         NoteMatchScrutineeBinders(match, valueTemp);
-        MarkDestructuredResourceScrutineeMoved(match.Value);
+        MarkDestructuredResourceScrutineeMoved(match, valueType);
         var resultType = NewTypeVar();
         var resultSlot = NewLocal();
         var endLabel = NewLabel("match_end");
@@ -37,13 +37,14 @@ public sealed partial class Lowering
         // list exactly as before (this is a pure lowering/codegen optimization, invisible to
         // diagnostics: it only ever fires on a prefix already proven exhaustive, so the
         // exhaustiveness diagnostic below sees the same "nothing missing" verdict either way).
-        match = match with { Cases = TrimProvablyUnreachableTrailingCases(match.Cases, valueType) };
+        match = BindResourceKeepers(match with { Cases = TrimProvablyUnreachableTrailingCases(match.Cases, valueType) }, valueType);
 
         // In-place reuse (#2): if we're matching a linear (uniquely-owned, deep-copied-at-entry)
         // accumulator, its deconstructed node becomes a reuse token for same-arity constructions in
         // arms that don't reference the accumulator again (so its cell is dead).
         (string? reuseScrutineeName, TypeRef.TNamedType? runtimeReuseType) =
             GetMatchReuseScrutinee(match, valueType, savedTailPos);
+        RunTimeCountedArms? runTimeCountedArms = RegisterRunTimeCountedArms(match, valueTemp, savedTailPos, request);
         List<MatchArmResultOwnership>? runtimeManagedResultArms = WithCountedReuseScrutinee(valueType, () => LowerMatchArms(
             match, valueTemp, valueType, resultType, resultSlot,
             endLabel,
@@ -52,7 +53,7 @@ public sealed partial class Lowering
             reuseScrutineeName,
             runtimeReuseType,
             ShouldNormalizeStaticStringMatchJoin(match, request),
-            WithReconcilableFreshStringJoinRequest(match, request)));
+            WithCountedMatchArmClosures(match, valueTemp, savedTailPos, WithReconcilableFreshStringJoinRequest(match, request))));
 
         Emit(new IrInst.Label(noMatchLabel));
         EmitMatchExhaustivenessDiagnostics(match, diagnosticCases, valueType, hasAnyTuplePattern);
@@ -64,7 +65,9 @@ public sealed partial class Lowering
 
         int resultTemp = NewTemp();
         Emit(new IrInst.LoadLocal(resultTemp, resultSlot));
-        return CompleteMatchResult(resultTemp, resultType, runtimeManagedResultArms, match.Cases);
+        // Arms counted at run time build their capture-free closures by the same request.
+        runtimeManagedResultArms = runTimeCountedArms is null ? PromoteCapturelessClosureMatchArms(runtimeManagedResultArms, match.Cases, resultType) : runtimeManagedResultArms;
+        return KeepRunTimeCountedArmResult(runTimeCountedArms, JudgedAsLoopAnswer(savedTailPos, () => CompleteMatchResult(resultTemp, resultType, runtimeManagedResultArms, match.Cases)));
     }
 
     /// <summary>
@@ -72,14 +75,36 @@ public sealed partial class Lowering
     /// arm's pattern bindings, which take over its cleanup. Marks the binding moved so its own
     /// recursive drop is skipped — otherwise the same resource would be closed twice (once by the
     /// extracted binding, once by the aggregate's recursive Drop).
+    /// A match whose arms only read what they take out borrows instead, and the binding keeps its
+    /// cleanup.
     /// </summary>
-    private void MarkDestructuredResourceScrutineeMoved(Expr scrutinee)
+    private void MarkDestructuredResourceScrutineeMoved(Expr.Match match, TypeRef valueType)
     {
-        if (scrutinee is Expr.Var scrutineeVar
+        SettleHandedOverScrutineeType(match, valueType);
+        NoteHolderCaptureTypes(match, valueType);
+        Expr scrutinee = match.Value;
+        ReportMatchOfConsumedResourceValue(scrutinee);
+        if (TakesResourceFieldLeavingItOpen(scrutinee))
+        {
+            _unclosedResourceScrutinees.Add(scrutinee);
+        }
+        else if (ArmsBorrowOwnedResourceValue(match, valueType))
+        {
+            _borrowedResourceScrutinees.Add(scrutinee);
+        }
+        else if (ArmsCloseNothingOfValue(match, valueType))
+        {
+            _unclosedResourceScrutinees.Add(scrutinee);
+        }
+        else if (scrutinee is Expr.Var scrutineeVar
             && LookupOwnedValue(scrutineeVar.Name) is { IsDropped: false } scrutineeInfo
             && (scrutineeInfo.IsResource || scrutineeInfo.IsResourceBearing))
         {
             scrutineeInfo.ReleaseKind = ResourceReleaseKind.Moved;
+        }
+        else if (scrutinee is Expr.Var releasedVar)
+        {
+            NoteLaterRelease(LookupOwnedValue(releasedVar.Name));
         }
     }
 
@@ -95,6 +120,11 @@ public sealed partial class Lowering
             prunedResultType,
             runtimeManagedResultArms,
             cases);
+        if (joinArms is not null && !IsRuntimeManagedResultTemp(resultTemp))
+        {
+            KeepOwnedClosureArmsOfMixedJoin(resultTemp, joinArms, prunedResultType);
+        }
+
         return (DemoteScalarTupleJoin(resultTemp, joinArms, prunedResultType), prunedResultType);
     }
 
@@ -128,7 +158,8 @@ public sealed partial class Lowering
             return joinArms;
         }
 
-        bool normalized = besideBorrowed || (!uniform && joinArms is not null && NormalizeMixedJoinArms(joinArms, resultType));
+        bool normalized = besideBorrowed
+            || (joinArms is not null && (!uniform || JoinsOnlyBorrowedParameters(joinArms)) && NormalizeMixedJoinArms(joinArms, resultType));
         if (!uniform && !normalized && joinArms is not null && DemoteOwnedArmsBesideArenaJoin(resultTemp, joinArms, resultType))
         {
             return joinArms;
@@ -151,10 +182,16 @@ public sealed partial class Lowering
             && runtimeManagedResultArms.All(arm => arm.NewlyProduced))
             || retainedBesideFresh
             || (joinArms is not null && ReachingArmsAllNewlyProduced(joinArms))
+            || (uniform && OwnedUniformJoinIsFresh(resultTemp, joinArms))
             || (normalized && NormalizedArmsAllOwnTheirReference(joinArms!))
-            || (uniform && joinArms is not null && TryTakeOverNilBesideFreshCells(joinArms))
+            || (uniform && joinArms is not null && (TryTakeOverNilBesideFreshCells(joinArms) || NullaryBesideNewlyProducedArms(joinArms)))
             || (uniform && runtimeManagedResultArms is not null && NilBesideNewlyProducedArms(cases, runtimeManagedResultArms));
         RecordControlFlowJoinTemp(resultTemp, resultType, runtimeManaged, allNewlyProduced);
+        if (!runtimeManaged && joinArms is not null)
+        {
+            KeepOwnedArmsOfMixedJoin(resultTemp, joinArms, resultType);
+        }
+
         return joinArms;
     }
 
@@ -179,7 +216,7 @@ public sealed partial class Lowering
     // an arm returning a retained pattern binding): nil holds no reference, so the join is fresh and
     // its own (`GRC_NO_NILBESIDENEWLYPRODUCED`).
     private static bool NilBesideNewlyProducedArms(IReadOnlyList<MatchCase> cases, IReadOnlyList<MatchArmResultOwnership> arms)
-        => Environment.GetEnvironmentVariable("GRC_NO_NILBESIDENEWLYPRODUCED") is null
+        => RuleSwitches.NILBESIDENEWLYPRODUCED
             && arms.Count == cases.Count
             && arms.Any(arm => arm.NewlyProduced)
             && Enumerable.Range(0, arms.Count).All(index => arms[index].NewlyProduced || IsEmptyListLiteral(cases[index].Body));
@@ -200,6 +237,7 @@ public sealed partial class Lowering
     {
         List<MatchArmResultOwnership>? runtimeManagedResultArms = [];
         _runtimeManagedMatchResultArms.Push(runtimeManagedResultArms);
+        _matchArmResources.Push(BeginResourceBranches(match));
         if (TryPlanTagSwitch(match.Cases, out var switchPlan))
         {
             LowerMatchArmsViaTagSwitch(match.Value, match.Cases, switchPlan, valueTemp, valueType, resultType, resultSlot, endLabel, noMatchLabel, savedTailPos, reuseScrutineeName, runtimeReuseType, normalizeStaticStringArms, request);
@@ -212,6 +250,7 @@ public sealed partial class Lowering
         {
             LowerMatchArmsLinear(match, valueTemp, valueType, resultType, resultSlot, endLabel, noMatchLabel, savedTailPos, reuseScrutineeName, runtimeReuseType, normalizeStaticStringArms, request);
         }
+        _matchArmResources.Pop().Join();
         _runtimeManagedMatchResultArms.Pop();
         return runtimeManagedResultArms;
     }
@@ -274,7 +313,7 @@ public sealed partial class Lowering
         if (IsStaticConstructorArm(body, out TypeRef.TNamedType? staticType) && staticType is not null)
         {
             var (arenaTemp, arenaType) = LowerExpr(body, request).AsPair();
-            return (EmitRuntimeManagedTcoDeepCopy(arenaTemp, staticType), arenaType);
+            return (IsSettledLoopHeadBranch(body) ? arenaTemp : EmitRuntimeManagedTcoDeepCopy(arenaTemp, staticType), arenaType);
         }
 
         return null;
@@ -808,6 +847,7 @@ public sealed partial class Lowering
         var patternBindings = new Dictionary<string, TypeRef>(StringComparer.Ordinal);
         var patternType = InferPatternType(match.Cases[i].Pattern, patternBindings);
         NoteResolvedMatchBinders(valueTemp, patternBindings.Keys);
+        NoteMatchedHandedOverClosure(match.Cases[i].Pattern, valueTemp, patternBindings);
         var hasTupleArityMismatch = ValidateTuplePatternArity(Prune(valueType), match.Cases[i].Pattern);
         if (hasTupleArityMismatch)
         {
@@ -825,7 +865,7 @@ public sealed partial class Lowering
         }
 
         // Track owned bindings created by pattern matching
-        TrackOwnedBindingsInPattern(patternBindings);
+        TrackOwnedBindingsInPattern(patternBindings, match.Value, match.Cases[i].Body);
 
         // If the case has a guard, evaluate it and jump to cleanup label if false
         if (match.Cases[i].Guard is { } guard)
@@ -935,21 +975,21 @@ public sealed partial class Lowering
         bool normalizeStaticStringArms,
         LoweredValueRequest request)
     {
+        ResourceBranches resources = _matchArmResources.Peek();
+        resources.BeginArmBody();
         // Each case body IS in tail position (if the match itself is)
         if (_tcoCtx is not null) _tcoCtx.InTailPosition = savedTailPos;
         var armCredits = BeginExclusiveBranch(cases.Where((_, j) => j != i).Select(c => c.Body));
         EnterGeneralRcBranch(endLabel, i);
+        ReleaseLetBoundLiteralRetainsUnreadInBranch(cases[i].Body, cases.Where((_, j) => j != i).Select(c => c.Body));
         List<Expr> registeredArmResultBranches = [];
         if (ArmResultCopyCandidate(savedTailPos, request) && _ownershipScopes.Count > 0)
         {
             RegisterArmResultBranches(cases[i].Body, _ownershipScopes.Peek(), registeredArmResultBranches);
         }
 
-        var (bodyTemp, bodyType) = LowerMatchArmExpressionWithReuseContext(
-            cases[i].Body,
-            reuseContext.TokensBefore,
-            normalizeStaticStringArms,
-            request);
+        var (bodyTemp, bodyType) = NotingMatchArmBody(() => WithMatchArmResultClosures(cases[i].Body, () => LowerMatchArmExpressionWithReuseContext(
+            cases[i].Body, reuseContext.TokensBefore, normalizeStaticStringArms, request)));
         UnregisterArmResultBranches(registeredArmResultBranches);
         LeaveGeneralRcBranch();
         foreach (string name in reuseContext.AddedLinearNames)
@@ -970,9 +1010,12 @@ public sealed partial class Lowering
         }
         bodyTemp = NormalizeParameterPassthroughBranch(cases[i].Body, bodyTemp);
         bodyTemp = TransferDirectRuntimeManagedBranchResult(cases[i].Body, bodyTemp, savedTailPos, matchArm: true);
-        bodyTemp = NormalizeArmResultBorrowingArmOwner(cases[i].Body, bodyTemp, bodyType, savedTailPos, request, endLabel, i);
+        bodyTemp = OwnPartOfArmOwner(NormalizeArmResultBorrowingArmOwner(cases[i].Body, bodyTemp, bodyType, savedTailPos, request, endLabel, i), bodyType);
         Emit(new IrInst.StoreLocal(resultSlot, bodyTemp));
         IrInst.StoreLocal armStore = (IrInst.StoreLocal)_inst[^1];
+        NoteOwnersReadThroughLetsOfArm(cases[i].Body, bodyTemp, bodyType);
+        KeepOwnersReadByArmResult(bodyTemp, bodyType);
+        KeepArmOwnersBorrowedByResultClosure((bodyTemp, bodyType));
         int armFinalTemp = PopOwnershipScope(bodyType, bodyTemp);
         if (armFinalTemp != bodyTemp)
         {
@@ -989,7 +1032,8 @@ public sealed partial class Lowering
                 armStore,
                 bodyType));
         }
-        Emit(new IrInst.Jump(endLabel));
+        EmitArmEnd(armStore, new IrInst.Jump(endLabel), resources);
+        resources.EndBranch();
     }
 
     // An arm whose result is an arena aggregate built from parts of a reference-counted owner the
@@ -1004,7 +1048,7 @@ public sealed partial class Lowering
     // released at the function's exit, as a call result is (LowerGeneralRcCallResult), so the
     // consuming call or let leaves nothing behind.
     private static bool ArmResultOwnerCopyEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_ARMRESULTOWNERCOPY") is null;
+        => RuleSwitches.ARMRESULTOWNERCOPY;
 
     // The result-position branches of the arms being lowered (through `let` bodies, `if` branches
     // and nested `match` arms), each with the scopes of the arms whose result it is.
@@ -1116,18 +1160,18 @@ public sealed partial class Lowering
             scopes.AddRange(outer);
         }
 
-        Expr result = body;
-        while (result is Expr.Let let)
-        {
-            result = let.Body;
-        }
-
+        Expr result = ResultThroughLetAliases(body);
         if (!BorrowsOwnerOfScopes(result, scopes))
         {
             return bodyTemp;
         }
 
-        int copyTemp = NormalizeBranchResultBorrowingRuntimeOwner(bodyTemp);
+        int copyTemp = CopyArenaResultBorrowingArmOwner(bodyTemp);
+        if (copyTemp == bodyTemp)
+        {
+            NoteOwnersReadByArmResult(result, bodyType, scopes);
+        }
+
         EnterGeneralRcBranch(endLabel, arm);
         int keptTemp = KeepArmResultCopyOwned(copyTemp, bodyType);
         LeaveGeneralRcBranch();
@@ -1149,7 +1193,28 @@ public sealed partial class Lowering
             return branchTemp;
         }
 
-        return KeepArmResultCopyOwned(NormalizeBranchResultBorrowingRuntimeOwner(branchTemp), type);
+        int copyTemp = CopyArenaResultBorrowingArmOwner(branchTemp);
+        if (copyTemp == branchTemp)
+        {
+            NoteOwnersReadByArmResult(result, type, scopes);
+        }
+
+        return KeepArmResultCopyOwned(copyTemp, type);
+    }
+
+    // The copy takes a reference to every counted part. An arena cell over a part of the loop's
+    // parameter beside one of the arm's (`match st with | Ls(_, g) -> Ls(js)(g)` in the arm that
+    // bound `js`) took one of its own to `g`, and nothing releases an arena cell's: it is given back
+    // behind the copy (GRC_NO_ARMRESULTCELLRETAINS).
+    private int CopyArenaResultBorrowingArmOwner(int resultTemp)
+    {
+        int copyTemp = NormalizeBranchResultBorrowingRuntimeOwner(resultTemp);
+        if (RuleSwitches.ARMRESULTCELLRETAINS)
+        {
+            ReleaseRetainsOfCopiedArenaCell(resultTemp, copyTemp);
+        }
+
+        return copyTemp;
     }
 
     private (int Temp, TypeRef Type) LowerMatchArmExpressionWithReuseContext(
@@ -1746,7 +1811,7 @@ public sealed partial class Lowering
             EmitConstructorFieldBindings(ctor, ctorPattern, valueTemp, noMatchLabel, patternBindings);
         }
 
-        TrackOwnedBindingsInPattern(patternBindings);
+        TrackOwnedBindingsInPattern(patternBindings, matchValue, cases[i].Body);
         TrackRuntimeManagedMatchScrutinee(matchValue, valueTemp, valueType, patternBindings, cases[i].Pattern);
     }
 
@@ -1796,13 +1861,32 @@ public sealed partial class Lowering
                 && bindingOwner.PerceusPatternOwner;
             if (!CanArenaReset(Prune(bindingType)) && !hasIndependentPatternOwner)
             {
+                LeaveClosurePartToItsOwner(bindingName, ownerName);
                 SetScopedOwnershipAlias(bindingName, ownerName);
+                NoteMatchedPart(bindingName, ownerName);
             }
         }
     }
 
+    // A closure bound out of a reference-counted value (`match make(n) with (Action(f), ns) -> ns`)
+    // is reference-counted itself and released with that value. The cleanup the scope's exit gives a
+    // closure of its own does nothing to a counted one but read it, and the value's release is placed
+    // after its last use, ahead of that exit: the cleanup then read a released closure
+    // (GRC_NO_MATCHEDCLOSUREPARTCLEANUP).
+    private void LeaveClosurePartToItsOwner(string bindingName, string ownerName)
+    {
+        if (RuleSwitches.MATCHEDCLOSUREPARTCLEANUP
+            && _ownershipScopes.Peek().TryGetValue(bindingName, out OwnershipInfo? part)
+            && part is { RuntimeManaged: false, IsDropped: false, PerceusPatternOwner: false }
+            && IsFunctionOwnership(part)
+            && LookupOwnedValue(ownerName) is { RuntimeManaged: true })
+        {
+            part.ReleaseKind = ResourceReleaseKind.Moved;
+        }
+    }
+
     private static bool PerformScrutineeOwnerRuleEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_PERFORMSCRUTINEE") is null;
+        RuleSwitches.PERFORMSCRUTINEE;
 
     /// <summary>
     /// A match directly on a perform result, in a function that may run under a live handler post,
@@ -1815,6 +1899,11 @@ public sealed partial class Lowering
     /// </summary>
     private (int, TypeRef) LowerMatchOrPerformScrutineeBinding(Expr.Match match, LoweredValueRequest request)
     {
+        if (ResourceChoiceLet(match) is { } boundChoice)
+        {
+            return LowerExpr(boundChoice, request).AsPair();
+        }
+
         if (!PerformScrutineeOwnerRuleEnabled
             || match.Value is not Expr.Perform
             || !AllowsAsyncIndependentRcPlacement
@@ -2012,7 +2101,7 @@ public sealed partial class Lowering
     // needs an independent one before its eventual drop or move.
     private void EnsureMatchFieldTransferFlag(int scrutineeTemp, ref int transferFlagSlot)
     {
-        if (transferFlagSlot >= 0 || !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("GRC_NO_SHAREDMATCHFIELD")))
+        if (transferFlagSlot >= 0 || !RuleSwitches.SHAREDMATCHFIELD)
         {
             return;
         }
@@ -2108,19 +2197,14 @@ public sealed partial class Lowering
     // it was normalized from, and the copy is released with the tuple at the end of the arm.
     private bool ScrutineeIsReferenceCountedTuple(Expr matchValue, int valueTemp)
         => matchValue is Expr.TupleLit
-            && Environment.GetEnvironmentVariable("GRC_NO_TUPLEROOTCOPY") is null
+            && RuleSwitches.TUPLEROOTCOPY
             && IsRuntimeManagedResultTemp(valueTemp);
 
     // `matchArm` is true for a match arm, whose own ownership scope is the innermost one while its
     // result is transferred, and false for an `if` branch, which opens no scope of its own.
     private int TransferDirectRuntimeManagedMatchResult(Expr body, int bodyTemp, bool matchArm, bool tailPosition)
     {
-        Expr result = body;
-        while (result is Expr.Let let)
-        {
-            result = let.Body;
-        }
-
+        Expr result = ResultThroughLetAliases(body);
         if (result is Expr.Var variable
             && LookupOwnedValue(variable.Name) is { IsDropped: false } owner)
         {
@@ -2156,7 +2240,7 @@ public sealed partial class Lowering
         => tailPosition || (matchArm && OwnedByInnermostScope(owner));
 
     private static bool TailBranchKeepsOwnerEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_TAILBRANCHKEEPSOWNER") is null;
+        RuleSwitches.TAILBRANCHKEEPSOWNER;
 
     // A branch returning the owner binding itself. The owner's one reference moves into the join
     // when nothing can read the binding after it: an arm returning an owner its own pattern bound,
@@ -2171,7 +2255,9 @@ public sealed partial class Lowering
             return bodyTemp;
         }
 
-        int duplicatedTemp = DuplicateRuntimeManagedMatchResult(bodyTemp, owner);
+        int duplicatedTemp = DeclinedBranchClosureType(owner, matchArm) is { } declined
+            ? EmitArenaClosureCaptureCopy(bodyTemp, declined)
+            : DuplicateRuntimeManagedMatchResult(bodyTemp, owner);
         if (!BranchMovesOwner(owner, matchArm, tailPosition && !TailBranchKeepsOwnerEnabled))
         {
             return duplicatedTemp;
@@ -2541,7 +2627,7 @@ public sealed partial class Lowering
     // window, which the arm's reset reclaims; a reused cell lives where its token's cell lived,
     // outside that window, and the window's copy-out never sees it. Such a cell takes no token.
     private bool HeadIsFreshArenaAggregate(int headTemp, TypeRef headType)
-        => Environment.GetEnvironmentVariable("GRC_NO_FRESHHEADREUSE") is null
+        => RuleSwitches.FRESHHEADREUSE
             && !CanArenaReset(Prune(headType))
             && IsArenaCellConstruction(headTemp);
 
@@ -2945,6 +3031,11 @@ public sealed partial class Lowering
         {
             _tcoCtx?.RegisterPatternBindingSlot(binder, slot);
         }
+
+        // A task taken out of a list, record or tuple by the pattern is kept like one a `let` names:
+        // each `spawn` of it takes references of its own, and the frame the binding holds gives its
+        // captures back at the binding's scope exit when it was only ever copied.
+        KeepSpawnedTaskPattern(name, slot, valueTemp, bindingTypes[name]);
     }
 
     private void EmitConstructorPattern(

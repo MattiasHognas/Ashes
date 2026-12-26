@@ -2,7 +2,7 @@ IR (lowered)
 ============
 
 function _start_main  [ProgramEntry]
-  locals=20 temps=35
+  locals=21 temps=37
     SaveArenaState        CursorLocalSlot=0 EndLocalSlot=1
     LoadConstInt          Target=0 Value=1   (reuse_shared_falls_back.ash:5:16)
     LoadConstInt          Target=1 Value=2   (reuse_shared_falls_back.ash:5:24)
@@ -77,5 +77,8 @@ function _start_main  [ProgramEntry]
     LoadLocal             Target=32 Slot=6   (reuse_shared_falls_back.ash:9:1)
     StoreLocal            Slot=18 Source=32   (reuse_shared_falls_back.ash:5:1)
     LoadLocal             Target=34 Slot=18   (reuse_shared_falls_back.ash:5:1)
-    Return                Source=34
+    StoreLocal            Slot=20 Source=34   (reuse_shared_falls_back.ash:9:1)
+    RcDrop                SourceTemp=34 TypeName=Lst OwnerSlot=20
+    LoadConstInt          Target=35 Value=0
+    Return                Source=35
 

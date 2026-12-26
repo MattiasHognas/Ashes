@@ -172,6 +172,35 @@ static byte[] CompileToImage(
     bool disableReuse = false,
     bool disableTraitOperatorSpecialization = false)
 {
+    IrProgram ir = LowerToFinalIr(source, importedStdModules, moduleAliases, sourceLayout, explain, emitIr, disableReuse, disableTraitOperatorSpecialization);
+
+    // Lowering leaves its heap behind as garbage and code generation allocates mostly native memory,
+    // which never triggers a collection, so without one here the lowering heap would stay committed
+    // underneath the backend's peak. An aggressive collection also returns the freed memory to the
+    // operating system.
+#pragma warning disable S1215
+    CompilePhaseTiming.Measure("collect", () => GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, blocking: true, compacting: true));
+#pragma warning restore S1215
+    var effectiveOptions = backendOptions ?? BackendCompileOptions.Default;
+    var backend = BackendFactory.Create(targetId);
+    return CompilePhaseTiming.Measure("backend", () => backend.Compile(ir, effectiveOptions));
+}
+
+// Parses, lowers, optimizes and prunes the program, and writes the requested dumps and reports. Kept
+// apart from code generation, and never inlined into it, so that nothing of parsing or lowering (the
+// syntax tree, the lowering and every lowering it superseded, the unoptimized program) is reachable
+// while the backend runs.
+[System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+static IrProgram LowerToFinalIr(
+    string source,
+    IReadOnlySet<string>? importedStdModules,
+    IReadOnlyDictionary<string, string>? moduleAliases,
+    CombinedCompilationLayout? sourceLayout,
+    ExplainRequest? explain,
+    IrDumpRequest? emitIr,
+    bool disableReuse,
+    bool disableTraitOperatorSpecialization)
+{
     var diag = new Diagnostics();
     var program = new Parser(source, diag).ParseProgram();
     diag.ThrowIfAny();
@@ -211,10 +240,7 @@ static byte[] CompileToImage(
     // about to receive. Reporting reads both and writes neither, so the image below is the same
     // whether or not anyone asked for a report.
     WriteExplainReport(explain, lowering, ir);
-
-    var effectiveOptions = backendOptions ?? BackendCompileOptions.Default;
-    var backend = BackendFactory.Create(targetId);
-    return CompilePhaseTiming.Measure("backend", () => backend.Compile(ir, effectiveOptions));
+    return ir;
 }
 
 // Prints how many persistent-region instructions the program the backend receives still holds,

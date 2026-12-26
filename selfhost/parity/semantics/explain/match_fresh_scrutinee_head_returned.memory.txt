@@ -22,6 +22,10 @@ Function: first
     dup:                  2
     drop:                 10
     uniqueness checks:    3
+  perceus [lambda_4$env_normalize]
+    dup:                  2
+    drop:                 0
+    uniqueness checks:    0
   representation [lambda_4]
     conservative unknown: 5
     region:               1

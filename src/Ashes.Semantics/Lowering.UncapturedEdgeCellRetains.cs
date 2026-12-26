@@ -35,7 +35,7 @@ public sealed partial class Lowering
 
     private static bool UncapturedEdgeCellRetainRuleEnabled
         => CapturedArenaCellRetainRuleEnabled
-            && Environment.GetEnvironmentVariable("GRC_NO_UNCAPTUREDEDGECELLRETAIN") is null;
+            && RuleSwitches.UNCAPTUREDEDGECELLRETAIN;
 
     // The capturing closures a back edge has to account for: those whose creation can have run
     // before it. One created in a sibling arm (a `match` with two closure arms) is another path's.
@@ -170,6 +170,13 @@ public sealed partial class Lowering
         Dictionary<OwnershipInfo, (int Temp, TypeRef Type)[]> UncapturedRetains,
         Dictionary<OwnershipInfo, List<(string Label, int ClosureTemp, List<IrInst> Body)>> Closures)
     {
+        // The capturing closures settled at this back edge's tail call (NoteCellClosureSettledInBody).
+        public HashSet<(List<IrInst> Body, int ClosureTemp)> Settled { get; init; } = [];
+
+        // The capturing closures stored into successor closures of this back edge, with those hosts
+        // (NoteHostedCellClosure); each is settled only once its hosts are copied on this edge.
+        public Dictionary<(List<IrInst> Body, int ClosureTemp), int[]> Hosted { get; init; } = [];
+
         public static ArenaCellEdgeCaptures None { get; } = new(
             new(ReferenceEqualityComparer.Instance),
             new(ReferenceEqualityComparer.Instance));

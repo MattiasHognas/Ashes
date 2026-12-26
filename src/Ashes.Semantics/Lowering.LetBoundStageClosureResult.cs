@@ -15,7 +15,7 @@ public sealed partial class Lowering
     private readonly Dictionary<(TextSpan Definition, int Slot), string> _letBoundCallStageLabels = [];
 
     private static bool LetBoundStageClosureResultEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_LETBOUNDSTAGECLOSURERESULT") is null;
+        => RuleSwitches.LETBOUNDSTAGECLOSURERESULT;
 
     private void RegisterLetBoundCallStageLabel(Expr.Let let, int slot)
     {
@@ -59,10 +59,65 @@ public sealed partial class Lowering
 
         return _bodyRuntimeManagedByLabel.TryGetValue(stage, out bool stageReturnsCounted)
             && stageReturnsCounted
-            && BuildsOnlyCountedClosuresOf(stage, result)
-            && _ownsEveryCaptureLabels.Contains(result)
-            && !_borrowsSomeCaptureLabels.Contains(result)
+            && (BuildsOnlyCountedClosuresOf(stage, result) && _ownsEveryCaptureLabels.Contains(result) && !_borrowsSomeCaptureLabels.Contains(result)
+                || ReturnsOwnedLiteralCopyOf(stage, result))
             && !AppliedResultMayBorrowEnvironment(result);
+    }
+
+    // A stage that builds its result as an arena closure literal reading the stage's own values
+    // (`let expanded = expandCases(cases) in given (prefix) -> render(expanded)`) and returns the
+    // copy its normalizer makes (EmitStageClosureResultCopy at the function's return) hands the
+    // caller a counted closure holding references of its own, as a stage building it counted does;
+    // the caller had retained that fresh copy as a borrowed closure and leaked it, together with
+    // everything its environment holds (GRC_NO_LETBOUNDSTAGELITERALCOPY).
+    private readonly Dictionary<string, string> _stageOwnedLiteralCopyLabels = new(StringComparer.Ordinal);
+
+    private static bool LetBoundStageLiteralCopyEnabled
+        => RuleSwitches.LETBOUNDSTAGELITERALCOPY;
+
+    private void NoteStageOwnedLiteralCopy(string label, int bodyTemp, int copyTemp, int returnedTemp, bool loop)
+    {
+        if (LetBoundStageLiteralCopyEnabled
+            && !loop
+            && copyTemp == returnedTemp
+            && DefinitionOf(copyTemp) is { } copy
+            && _stageClosureResultCopies.Contains(copy)
+            && ReturnedArenaClosureLiteral(bodyTemp, 0) is { } make)
+        {
+            _stageOwnedLiteralCopyLabels[label] = make.FuncLabel;
+        }
+    }
+
+    private bool ReturnsOwnedLiteralCopyOf(string stage, string result)
+        => LetBoundStageLiteralCopyEnabled
+            && _stageOwnedLiteralCopyLabels.TryGetValue(stage, out string? copied)
+            && string.Equals(copied, result, StringComparison.Ordinal)
+            && !BuildsClosureOtherThanByLiteral(stage, result)
+            && HasSoundClosureNormalizer(result)
+            && IsEnvironmentOwnedWhenCopiedLabel(result);
+
+    // Whether the stage's function makes a closure of the label in any form but one arena literal.
+    private bool BuildsClosureOtherThanByLiteral(string stage, string result)
+    {
+        int literals = 0;
+        foreach (IrFunction function in _funcs.Where(function => string.Equals(function.Label, stage, StringComparison.Ordinal)))
+        {
+            foreach (IrInst instruction in function.Instructions)
+            {
+                switch (instruction)
+                {
+                    case IrInst.MakeClosureStack stack when string.Equals(stack.FuncLabel, result, StringComparison.Ordinal):
+                        return true;
+                    case IrInst.MakeClosure { RuntimeManaged: true } closure when string.Equals(closure.FuncLabel, result, StringComparison.Ordinal):
+                        return true;
+                    case IrInst.MakeClosure closure when string.Equals(closure.FuncLabel, result, StringComparison.Ordinal):
+                        literals++;
+                        break;
+                }
+            }
+        }
+
+        return literals != 1;
     }
 }
 

@@ -5,83 +5,75 @@ Function: allDeps
   ownership
     nodes: consumed, move-safe yes
     result fresh: no
-  perceus [lambda_3]
-    dup:                  4
+  perceus [lambda_2]
+    dup:                  7
     drop:                 11
     uniqueness checks:    5
-  representation [lambda_3]
+  representation [lambda_2]
     conservative unknown: 2
     region:               1
-    runtime rc:           21
+    runtime rc:           29
 
 Function: countLists
   ownership
     lists: consumed, move-safe yes
     n: consumed, move-safe yes
     result fresh: no
-  perceus [lambda_9]
+  perceus [lambda_8]
     dup:                  2
     drop:                 12
     uniqueness checks:    6
-  perceus [lambda_9$env_normalize]
+  perceus [lambda_8$env_normalize]
     dup:                  1
     drop:                 0
     uniqueness checks:    0
-  perceus [lambda_8]
-    dup:                  0
-    drop:                 0
+  perceus [lambda_7]
+    dup:                  1
+    drop:                 2
     uniqueness checks:    0
-  perceus [lambda_9__scalarenv1]
-    dup:                  2
-    drop:                 12
-    uniqueness checks:    6
-  representation [lambda_9]
+  representation [lambda_8]
     runtime rc:           7
     copy value:           6
-  representation [lambda_8]
+  representation [lambda_7]
     conservative unknown: 1
-    region:               3
-    runtime rc:           3
+    region:               1
+    runtime rc:           13
 
 Function: countNames
   ownership
     names: consumed, move-safe yes
     n: consumed, move-safe yes
     result fresh: no
-  perceus [lambda_6]
+  perceus [lambda_5]
     dup:                  2
     drop:                 9
     uniqueness checks:    3
-  perceus [lambda_6$env_normalize]
+  perceus [lambda_5$env_normalize]
     dup:                  1
     drop:                 0
     uniqueness checks:    0
-  perceus [lambda_5]
-    dup:                  0
-    drop:                 0
+  perceus [lambda_4]
+    dup:                  1
+    drop:                 2
     uniqueness checks:    0
-  perceus [lambda_6__scalarenv0]
-    dup:                  2
-    drop:                 9
-    uniqueness checks:    3
-  representation [lambda_6]
+  representation [lambda_5]
     runtime rc:           7
     copy value:           6
-  representation [lambda_5]
+  representation [lambda_4]
     conservative unknown: 1
-    region:               3
-    runtime rc:           3
+    region:               1
+    runtime rc:           13
 
 Function: getNodeNames
   ownership
     nodes: consumed, move-safe yes
     result fresh: no
   perceus [lambda_0]
-    dup:                  4
+    dup:                  7
     drop:                 10
     uniqueness checks:    4
   representation [lambda_0]
     conservative unknown: 2
     region:               1
-    runtime rc:           30
+    runtime rc:           29
 

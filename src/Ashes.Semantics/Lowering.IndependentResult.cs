@@ -14,7 +14,7 @@ public sealed partial class Lowering
     private const long IndependentResultBit = 1L << 61;
 
     private static bool IndependentResultSignalEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_INDEPENDENTRESULT") is null;
+        RuleSwitches.INDEPENDENTRESULT;
 
     // The result temp of the call the function being finished forwarded its caller's request to; -1
     // when it forwarded none.
@@ -38,11 +38,19 @@ public sealed partial class Lowering
     }
 
     private static bool IndependentCountedResultEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_INDEPENDENTCOUNTEDRESULT") is null;
+        RuleSwitches.INDEPENDENTCOUNTEDRESULT;
+
+    // A list of the contract's values a function the caller cannot name returned (`through(f)(1)([])`,
+    // `f` consing a recursive variant onto its argument) is that function's own as a variant is:
+    // retained a second time, the reference it was returned with was released by nobody
+    // (GRC_NO_INDEPENDENTCOUNTEDLIST).
+    private static bool IndependentCountedListEnabled =>
+        RuleSwitches.INDEPENDENTCOUNTEDLIST;
 
     /// <summary>
-    /// After a call that asked for a record or variant result of the contract's types and named no
-    /// parts, or a dictionary call that asked whether its list result is independent: jumps to the owned path when the mask says the result is independent and the result is
+    /// After a call that asked for a list, record or variant result of the contract's types and
+    /// named no parts, or a dictionary call that asked whether its list result is independent: jumps
+    /// to the owned path when the mask says the result is independent and the result is
     /// reference-counted. Only a function of a contract result type writes that bit, and a function
     /// in between forwards the request only to a call whose result it returns as it is, so the value
     /// is that function's owned result. An arena result is the copy that function made when a
@@ -54,7 +62,7 @@ public sealed partial class Lowering
             || !IndependentResultSignalEnabled
             || maskTemp < 0
             || request is not { Parts.Length: 0 }
-            || !(Prune(resultType) is TypeRef.TNamedType || (request.AsksIndependence && Prune(resultType) is TypeRef.TList))
+            || !(Prune(resultType) is TypeRef.TNamedType || ((request.AsksIndependence || IndependentCountedListEnabled) && Prune(resultType) is TypeRef.TList))
             || !IsGeneralRcValueType(resultType))
         {
             return;

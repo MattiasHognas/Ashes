@@ -109,7 +109,10 @@ Lists and cons
   multiline list: every element appears on its own line, indented one level; commas follow every
   element except the last; and the closing bracket aligns with the list expression's indentation.
 - Cons expressions use spaces around `::`.
-- Subexpressions are parenthesized when needed to preserve meaning.
+- Subexpressions are parenthesized when needed to preserve meaning: an operand of lower precedence
+  than its operator, the right operand of a left-associative operator at the same level (`a * (b % c)`,
+  `a - (b - c)`, and also `a + (b + c)`: the formatter never regroups an operator chain), and the
+  left operand of `::` when it is itself a cons.
 
 Example:
 

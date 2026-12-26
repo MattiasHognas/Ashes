@@ -183,6 +183,49 @@ public sealed class LspHoverCoverageTests
         HoverAt(source, "strlen(\"Ashes\")").ShouldContain("strlen : Str -> Int");
     }
 
+    [Test]
+    public void Hover_shows_an_element_type_nothing_fixes_as_an_open_variable()
+    {
+        const string source = """
+            let recursive drive i acc =
+                if i == 0
+                then (i, acc)
+                else drive(i - 1)([] :: acc)
+
+            let size (n: Int) =
+                match drive(n)([]) with
+                    | (_, kept) -> Ashes.Collection.List.length(kept)
+
+            Ashes.IO.print(size(2))
+            """;
+
+        HoverAt(source, "kept) ->").ShouldContain("kept : List<List<a>>");
+        HoverAt(source, "kept)\n").ShouldContain("kept : List<List<a>>");
+    }
+
+    [Test]
+    public void Hover_shows_a_value_of_an_open_type_as_open_and_each_use_at_its_own_type()
+    {
+        const string source = """
+            let recursive repeat n x acc =
+                if n == 0
+                then acc
+                else repeat(n - 1)(x)(x :: acc)
+
+            let empties = repeat(4)([])([])
+
+            let numbers = [1, 2] :: empties
+
+            let texts = ["a"] :: empties
+
+            Ashes.IO.print(Ashes.Collection.List.length(numbers) + Ashes.Collection.List.length(texts))
+            """;
+
+        HoverAt(source, "empties = repeat").ShouldContain("empties : List<List<a>>");
+        HoverAt(source, "numbers = [").ShouldContain("numbers : List<List<Int>>");
+        HoverAt(source, "texts = [").ShouldContain("texts : List<List<Str>>");
+    }
+
     private static string HoverAt(string source, string marker)
     {
         int position = source.IndexOf(marker, StringComparison.Ordinal);

@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Ashes.Frontend;
 
 namespace Ashes.Semantics;
@@ -5,7 +6,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool ArenaSuccessorJoinEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_ARENASUCCESSORJOIN") is null;
+        => RuleSwitches.ARENASUCCESSORJOIN;
 
     // The if or match whose value becomes a loop parameter left in the arena: a tail self-call's
     // argument written in place, or the value of a `let` the self-call passes on.
@@ -53,14 +54,17 @@ public sealed partial class Lowering
             case Expr.Let let:
                 return string.Equals(let.Name, name, StringComparison.Ordinal)
                     ? null
-                    : TailSelfCallOrdinalPassing(let.Body, name, selfName);
+                    : TailSelfCallOrdinalPassing(let.Body, name, selfName)
+                        ?? (IsSuccessorLetAlias(let, name) ? TailSelfCallOrdinalPassing(let.Body, let.Name, selfName) : null);
             case Expr.If iff:
                 return TailSelfCallOrdinalPassing(iff.Then, name, selfName)
                     ?? TailSelfCallOrdinalPassing(iff.Else, name, selfName);
             case Expr.Match match:
                 foreach (MatchCase matchCase in match.Cases)
                 {
-                    if (TailSelfCallOrdinalPassing(matchCase.Body, name, selfName) is int found)
+                    // An arm whose pattern binds the name passes that binding, not the one asked about.
+                    if (!(MoveArgumentIdentityEnabled && PatternBinds(matchCase.Pattern, name))
+                        && TailSelfCallOrdinalPassing(matchCase.Body, name, selfName) is int found)
                     {
                         return found;
                     }
@@ -126,11 +130,103 @@ public sealed partial class Lowering
         {
             if (IsReferenceCountedJoinArm(arm))
             {
-                bool owned = IsOwnedJoinArm(arm);
-                ReplaceJoinArmStore(arm.Store!, source => EmitArenaCopyOfReferenceCounted(source, pruned, releasesSource: owned), runtimeManaged: false);
+                DemoteCountedJoinArm(arm, pruned);
             }
         }
 
         return true;
+    }
+
+    // The arena copy of an arm's value must outlive the arm: an arm that produced a counted value
+    // resets its own arena windows right behind its store, and a copy written before those resets
+    // would be reclaimed with them (`let reaches = match known with | [] -> compute(..) | _ -> known`,
+    // the copy of the call's result read after the arm's reset). The store moves behind the run of resets
+    // that directly follows it, so the copy is allocated in the window the join's value lives in; the
+    // counted source survives those resets (GRC_NO_ARENAJOINCOPYBEHINDRESTORE).
+    private void MoveJoinArmStoreBehindArmRestores(IrInst.StoreLocal store)
+    {
+        if (!RuleSwitches.ARENAJOINCOPYBEHINDRESTORE)
+        {
+            return;
+        }
+
+        int index = _inst.FindLastIndex(instruction => ReferenceEquals(instruction, store));
+        if (index < 0)
+        {
+            return;
+        }
+
+        int target = LastArmResetBehindReleases(store, index);
+        for (int i = target + 1; i < _inst.Count; i++)
+        {
+            IrInst instruction = _inst[i];
+            if (instruction is IrInst.RestoreArenaState or IrInst.ReclaimArenaChunks)
+            {
+                target = i;
+                continue;
+            }
+
+            break;
+        }
+
+        if (target == index)
+        {
+            return;
+        }
+
+        _inst.RemoveAt(index);
+        _inst.Insert(target, store);
+        ShiftRecordedInstructionIndices(index, -1);
+        ShiftRecordedInstructionIndices(target - 1, 1);
+    }
+
+    // The instruction that ends each match arm and if branch (its jump to the join, or the join's
+    // label for a branch falling into it), by the store of the arm's value.
+    private readonly Dictionary<IrInst.StoreLocal, IrInst> _armEndByStore = new(ReferenceEqualityComparer.Instance);
+
+    private void EmitArmEnd(IrInst.StoreLocal armStore, IrInst end, ResourceBranches? branches = null)
+    {
+        branches?.EmitReleases();
+        Emit(end);
+        _armEndByStore[armStore] = _inst[^1];
+    }
+
+    // The store a join normalization writes in place of an arm's store ends where that one did.
+    private void CarryArmEnd(IrInst.StoreLocal replaced, IrInst replacement)
+    {
+        if (replacement is IrInst.StoreLocal store && _armEndByStore.TryGetValue(replaced, out IrInst? end))
+        {
+            _armEndByStore[store] = end;
+        }
+    }
+
+    // An arm that owns what it matched or bound releases those owners between its store and its
+    // arena resets (`| s :: js -> let x = [s] in match x with ..`, the cells of the scrutinee released
+    // there), so the resets do not directly follow the store. The last reset before the arm's end
+    // is the place: the value copied holds a reference of its own, or is borrowed from a loop
+    // parameter, and so outlives the arm's releases (GRC_NO_ARENAJOINCOPYBEHINDARMRELEASES).
+    private int LastArmResetBehindReleases(IrInst.StoreLocal store, int index)
+    {
+        if (!RuleSwitches.ARENAJOINCOPYBEHINDARMRELEASES)
+        {
+            return index;
+        }
+
+        if (!_armEndByStore.TryGetValue(store, out IrInst? end))
+        {
+            Debug.Assert(false, "An arena successor join arm's store has no recorded arm end: a reset of the arm's window behind it would reclaim the copy.");
+            return index;
+        }
+
+        int target = index;
+        for (int i = index + 1; i < _inst.Count && !ReferenceEquals(_inst[i], end); i++)
+        {
+            if (_inst[i] is IrInst.RestoreArenaState or IrInst.ReclaimArenaChunks)
+            {
+                target = i;
+            }
+        }
+
+        return target;
     }
 }

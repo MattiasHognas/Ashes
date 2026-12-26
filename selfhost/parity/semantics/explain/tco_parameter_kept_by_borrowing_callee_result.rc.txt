@@ -1,26 +1,6 @@
 RC report
 =========
 
-Function: __rcnorm_2
-  Operations
-    dup:                  4
-    drop:                 0
-    uniqueness checks:    0
-    allocations:          0
-    reused allocations:   0
-    reuse tokens:         0
-    copies:               5
-
-Function: __deepcopy_4
-  Operations
-    dup:                  0
-    drop:                 0
-    uniqueness checks:    0
-    allocations:          2
-    reused allocations:   0
-    reuse tokens:         0
-    copies:               1
-
 Function: __deepcopy_3
   Operations
     dup:                  0
@@ -31,7 +11,17 @@ Function: __deepcopy_3
     reuse tokens:         0
     copies:               1
 
-Function: __rcdrop_6
+Function: __deepcopy_2
+  Operations
+    dup:                  0
+    drop:                 0
+    uniqueness checks:    0
+    allocations:          2
+    reused allocations:   0
+    reuse tokens:         0
+    copies:               1
+
+Function: __rcdrop_5
   Operations
     dup:                  0
     drop:                 2
@@ -41,7 +31,7 @@ Function: __rcdrop_6
     reuse tokens:         0
     copies:               0
 
-Function: __rcdrop_record_5
+Function: __rcdrop_record_4
   Operations
     dup:                  0
     drop:                 2
@@ -53,25 +43,25 @@ Function: __rcdrop_record_5
 
 Function: placed [lambda_1]
   Operations
-    dup:                  1
+    dup:                  4
     drop:                 0
     uniqueness checks:    0
     allocations:          2
     reused allocations:   0
     reuse tokens:         0
-    copies:               0
+    copies:               5
 
 Function: placed
   Operations
     dup:                  0
-    drop:                 0
+    drop:                 2
     uniqueness checks:    0
     allocations:          1
     reused allocations:   0
     reuse tokens:         0
     copies:               0
 
-Function: __rcdrop_record_10
+Function: __rcdrop_record_9
   Operations
     dup:                  0
     drop:                 2
@@ -81,17 +71,7 @@ Function: __rcdrop_record_10
     reuse tokens:         0
     copies:               0
 
-Function: __rcnorm_11
-  Operations
-    dup:                  4
-    drop:                 0
-    uniqueness checks:    0
-    allocations:          0
-    reused allocations:   0
-    reuse tokens:         0
-    copies:               5
-
-Function: __deepcopy_list_12
+Function: __deepcopy_list_10
   Operations
     dup:                  0
     drop:                 0
@@ -101,17 +81,27 @@ Function: __deepcopy_list_12
     reuse tokens:         0
     copies:               0
 
-Function: collect [lambda_9]
+Function: collect [lambda_8]
   Operations
-    dup:                  19
-    drop:                 6
-    uniqueness checks:    4
+    dup:                  40
+    drop:                 11
+    uniqueness checks:    5
     allocations:          12
+    reused allocations:   0
+    reuse tokens:         0
+    copies:               35
+
+Function: __rc_cdrop_11
+  Operations
+    dup:                  0
+    drop:                 2
+    uniqueness checks:    1
+    allocations:          0
     reused allocations:   0
     reuse tokens:         0
     copies:               0
 
-Function: __rc_cdrop_13
+Function: __rc_cdrop_12
   Operations
     dup:                  0
     drop:                 3
@@ -121,25 +111,25 @@ Function: __rc_cdrop_13
     reuse tokens:         0
     copies:               0
 
-Function: collect [lambda_9$env_normalize]
+Function: collect [lambda_8$env_normalize]
   Operations
-    dup:                  3
+    dup:                  6
     drop:                 0
     uniqueness checks:    0
     allocations:          0
     reused allocations:   0
     reuse tokens:         0
-    copies:               1
+    copies:               6
 
-Function: collect [lambda_8]
+Function: collect [lambda_7]
   Operations
-    dup:                  0
-    drop:                 0
+    dup:                  5
+    drop:                 2
     uniqueness checks:    0
     allocations:          1
     reused allocations:   0
     reuse tokens:         0
-    copies:               0
+    copies:               6
 
 Function: __rc_cdrop_14
   Operations
@@ -151,25 +141,25 @@ Function: __rc_cdrop_14
     reuse tokens:         0
     copies:               0
 
-Function: collect [lambda_8$env_normalize]
+Function: collect [lambda_7$env_normalize]
   Operations
-    dup:                  2
+    dup:                  5
     drop:                 0
     uniqueness checks:    0
     allocations:          0
     reused allocations:   0
     reuse tokens:         0
-    copies:               0
+    copies:               5
 
 Function: collect
   Operations
-    dup:                  0
-    drop:                 0
+    dup:                  4
+    drop:                 2
     uniqueness checks:    0
     allocations:          1
     reused allocations:   0
     reuse tokens:         0
-    copies:               0
+    copies:               5
 
 Function: __rc_cdrop_15
   Operations
@@ -181,7 +171,7 @@ Function: __rc_cdrop_15
     reuse tokens:         0
     copies:               0
 
-Function: collect [lambda_7$env_normalize]
+Function: collect [lambda_6$env_normalize]
   Operations
     dup:                  1
     drop:                 0
@@ -213,23 +203,23 @@ Function: __deepcopy_18
 
 Function: build
   Operations
-    dup:                  3
+    dup:                  6
     drop:                 0
     uniqueness checks:    0
     allocations:          3
     reused allocations:   0
     reuse tokens:         0
-    copies:               3
+    copies:               8
 
 Function: joinAll [lambda_20]
   Operations
-    dup:                  5
+    dup:                  9
     drop:                 12
     uniqueness checks:    6
     allocations:          2
     reused allocations:   0
     reuse tokens:         0
-    copies:               2
+    copies:               8
 
 Function: __rc_cdrop_21
   Operations
@@ -243,23 +233,23 @@ Function: __rc_cdrop_21
 
 Function: joinAll [lambda_20$env_normalize]
   Operations
-    dup:                  5
+    dup:                  8
     drop:                 0
     uniqueness checks:    0
     allocations:          2
     reused allocations:   0
     reuse tokens:         0
-    copies:               0
+    copies:               5
 
 Function: joinAll
   Operations
-    dup:                  0
-    drop:                 0
+    dup:                  8
+    drop:                 2
     uniqueness checks:    0
-    allocations:          1
+    allocations:          3
     reused allocations:   0
     reuse tokens:         0
-    copies:               0
+    copies:               5
 
 Function: __rc_cdrop_22
   Operations
@@ -281,33 +271,23 @@ Function: joinAll [lambda_19$env_normalize]
     reuse tokens:         0
     copies:               0
 
-Function: joinAll [lambda_20__scalarenv0]
+Function: __rc_stage_release_23
   Operations
-    dup:                  5
-    drop:                 12
-    uniqueness checks:    6
-    allocations:          2
-    reused allocations:   0
-    reuse tokens:         0
-    copies:               2
-
-Function: placed [lambda_1__scalarenv1]
-  Operations
-    dup:                  1
-    drop:                 0
+    dup:                  0
+    drop:                 1
     uniqueness checks:    0
-    allocations:          2
+    allocations:          0
     reused allocations:   0
     reuse tokens:         0
     copies:               0
 
 Function: _start_main
   Operations
-    dup:                  0
-    drop:                 4
-    uniqueness checks:    2
-    allocations:          7
+    dup:                  9
+    drop:                 8
+    uniqueness checks:    3
+    allocations:          10
     reused allocations:   0
     reuse tokens:         0
-    copies:               0
+    copies:               6
 

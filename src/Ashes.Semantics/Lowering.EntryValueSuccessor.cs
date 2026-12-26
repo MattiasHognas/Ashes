@@ -7,6 +7,6 @@ public sealed partial class Lowering
     // loop was entered with, which holds nothing of a value an iteration produced, so naming it
     // bare keeps no earlier iteration's value.
     private static bool SuccessorIsEntryValue(PendingTcoReset info, int index)
-        => Environment.GetEnvironmentVariable("GRC_NO_ENTRYVALUESUCCESSOR") is null
+        => RuleSwitches.ENTRYVALUESUCCESSOR
             && SuccessorPredatesTheLoop(info, index);
 }

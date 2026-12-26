@@ -4,7 +4,8 @@ namespace Ashes.Semantics;
 
 /// <summary>
 /// A builtin whose result views its argument's bytes (`Ashes.Text.uncons` and `unconsText`, whose
-/// tail is a view of the text, `Ashes.Byte.subView` and `Ashes.Byte.fromText`) cannot release a
+/// tail is a view of the text, `Ashes.Byte.subView` and `Ashes.Byte.fromText`, and
+/// `Ashes.Internal.Regex.capturesFrom`, whose groups view the subject) cannot release a
 /// newly produced argument behind itself, as a builtin that only reads its argument does
 /// (`ReleaseConsumedOwnedOperand`): the views would point into freed bytes. Such an argument,
 /// written in place (`match Ashes.Text.unconsText(trim(text)) with ...`), is bound by an anonymous
@@ -24,26 +25,63 @@ public sealed partial class Lowering
     private int _viewedBuiltinArgumentCount;
 
     private static bool ViewedBuiltinArgumentRuleEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_VIEWEDBUILTINARGUMENT") is null;
+        RuleSwitches.VIEWEDBUILTINARGUMENT;
 
-    private static bool IsViewingBuiltinKind(BuiltinRegistry.BuiltinValueKind kind)
-        => kind is BuiltinRegistry.BuiltinValueKind.TextUncons
-            or BuiltinRegistry.BuiltinValueKind.TextUnconsText
-            or BuiltinRegistry.BuiltinValueKind.BytesSubView
-            or BuiltinRegistry.BuiltinValueKind.BytesFromText;
+    // The builtins whose result views an argument's bytes: how many arguments a saturated call has
+    // and which of them is viewed. The capture groups view the subject, behind the compiled pattern.
+    private static (int Arity, int Viewed)? ViewingBuiltin(BuiltinRegistry.BuiltinValueKind kind)
+        => kind switch
+        {
+            BuiltinRegistry.BuiltinValueKind.TextUncons
+                or BuiltinRegistry.BuiltinValueKind.TextUnconsText
+                or BuiltinRegistry.BuiltinValueKind.BytesFromText => (1, 0),
+            BuiltinRegistry.BuiltinValueKind.BytesSubView => (3, 0),
+            BuiltinRegistry.BuiltinValueKind.RegexCaptures when PerceusLifetimePlacement.CapturesViewSubjectEnabled => (3, 1),
+            _ => null,
+        };
 
-    private static bool IsViewingIntrinsicKind(IntrinsicKind kind)
-        => kind is IntrinsicKind.TextUncons
-            or IntrinsicKind.TextUnconsText
-            or IntrinsicKind.BytesSubView
-            or IntrinsicKind.BytesFromText;
+    private static (int Arity, int Viewed)? ViewingIntrinsic(IntrinsicKind kind)
+        => kind switch
+        {
+            IntrinsicKind.TextUncons or IntrinsicKind.TextUnconsText or IntrinsicKind.BytesFromText => (1, 0),
+            IntrinsicKind.BytesSubView => (3, 0),
+            IntrinsicKind.RegexCaptures when PerceusLifetimePlacement.CapturesViewSubjectEnabled => (3, 1),
+            _ => null,
+        };
 
-    private static int ViewingBuiltinArity(BuiltinRegistry.BuiltinValueKind? kind, IntrinsicKind? intrinsic)
-        => kind is BuiltinRegistry.BuiltinValueKind.BytesSubView || intrinsic is IntrinsicKind.BytesSubView ? 3 : 1;
+    // Whether an argument may produce a value of its own (not a name or a literal, which have their
+    // owners already).
+    private static bool MayProduceArgumentValue(Expr argument)
+        => argument is not (Expr.Var or Expr.QualifiedVar or Expr.StrLit or Expr.IntLit);
 
-    // The viewed argument of a saturated call to a viewing builtin, when it is an expression that
-    // may produce a value of its own (not a name or a literal, which have their owners already).
+    // The viewed argument of a saturated call to a viewing builtin, when it may produce a value of
+    // its own.
     private Expr? ViewedBuiltinArgument(Expr expression)
+        => ViewingBuiltinCallArgument(expression) is { } argument && MayProduceArgumentValue(argument)
+            ? argument
+            : null;
+
+    // A task body under the ownership contract treats a viewed value as a function does: a viewing
+    // builtin's new argument is bound by a let of its own, and a scope copies a result that may view
+    // a value before releasing the value. A body under the older rules, or with the switch set,
+    // binds no such argument and keeps a viewed value for the program's life.
+    private bool KeepsViewedBackingsOfTaskBody
+        => _inCoroutineBody
+            && !(_asyncBodyContract && RuleSwitches.TASKBODYVIEWCOPY);
+
+    private static bool ViewingCallResultRuleEnabled =>
+        RuleSwitches.VIEWINGCALLRESULT;
+
+    // Whether `expression` is a saturated call to a viewing builtin on the binding `ownerName`: its
+    // result is a view of that binding's bytes.
+    private bool IsViewingBuiltinCallOf(Expr expression, string ownerName)
+        => ViewingCallResultRuleEnabled
+            && GeneralRcEnabled
+            && ViewingBuiltinCallArgument(expression) is Expr.Var variable
+            && string.Equals(variable.Name, ownerName, StringComparison.Ordinal);
+
+    // The viewed argument of a saturated call to a viewing builtin.
+    private Expr? ViewingBuiltinCallArgument(Expr expression)
     {
         if (expression is not Expr.Call)
         {
@@ -52,33 +90,16 @@ public sealed partial class Lowering
 
         List<Expr> arguments = [];
         Expr root = CollectCallArgs(expression, arguments);
-        bool viewing = false;
-        int arity = 0;
-        switch (root)
+        (int Arity, int Viewed)? viewing = root switch
         {
-            case Expr.QualifiedVar qualified when Lookup(qualified.Module) is null
+            Expr.QualifiedVar qualified when Lookup(qualified.Module) is null
                 && BuiltinRegistry.TryGetModule(ResolveModuleAlias(qualified.Module), out var module)
                 && module.Members.TryGetValue(qualified.Name, out var member)
-                && member.IsCallable
-                && IsViewingBuiltinKind(member.Kind):
-                viewing = true;
-                arity = ViewingBuiltinArity(member.Kind, null);
-                break;
-            case Expr.Var variable when Lookup(variable.Name) is Binding.Intrinsic intrinsic
-                && IsViewingIntrinsicKind(intrinsic.Kind):
-                viewing = true;
-                arity = ViewingBuiltinArity(null, intrinsic.Kind);
-                break;
-        }
-
-        if (!viewing || arguments.Count != arity)
-        {
-            return null;
-        }
-
-        return arguments[0] is Expr.Var or Expr.QualifiedVar or Expr.StrLit or Expr.IntLit
-            ? null
-            : arguments[0];
+                && member.IsCallable => ViewingBuiltin(member.Kind),
+            Expr.Var variable when Lookup(variable.Name) is Binding.Intrinsic intrinsic => ViewingIntrinsic(intrinsic.Kind),
+            _ => null,
+        };
+        return viewing is { } builtin && arguments.Count == builtin.Arity ? arguments[builtin.Viewed] : null;
     }
 
     // The builtin call with its viewed argument replaced by the anonymous binding's name.
@@ -96,22 +117,38 @@ public sealed partial class Lowering
     }
 
     // `expression` with the viewed argument of the builtin call `builtin` (one of its parts) bound
-    // by an anonymous let around the whole expression.
+    // by an anonymous let around the whole expression. An argument in front of the viewed one that
+    // may produce a value is bound first, so the arguments are still evaluated in order.
     private Expr BindViewedArgument(Expr expression, Expr builtin, Expr viewed, Func<Expr, Expr> rebuild)
     {
-        string name = $"$viewed{_viewedBuiltinArgumentCount++}";
-        Expr body = rebuild(ReplaceViewedArgument(builtin, viewed, name));
-        CopySpan(expression, body);
-        var binding = new Expr.Let(name, viewed, body);
-        AstSpans.Set(binding, AstSpans.GetOrDefault(expression));
-        return binding;
+        List<Expr> arguments = [];
+        CollectCallArgs(builtin, arguments);
+        int viewedIndex = arguments.FindIndex(argument => ReferenceEquals(argument, viewed));
+        var bindings = new List<(string Name, Expr Value)>();
+        Expr call = builtin;
+        foreach (Expr argument in arguments.Take(viewedIndex + 1).Where(MayProduceArgumentValue))
+        {
+            string name = $"$viewed{_viewedBuiltinArgumentCount++}";
+            bindings.Add((name, argument));
+            call = ReplaceViewedArgument(call, argument, name);
+        }
+
+        Expr result = rebuild(call);
+        CopySpan(expression, result);
+        for (int index = bindings.Count - 1; index >= 0; index--)
+        {
+            result = new Expr.Let(bindings[index].Name, bindings[index].Value, result);
+            AstSpans.Set(result, AstSpans.GetOrDefault(expression));
+        }
+
+        return result;
     }
 
     // The consuming expression rewritten so a viewing builtin's newly produced argument is bound by
     // an anonymous let of that expression's scope, or null when there is none.
     private Expr? BindViewedBuiltinArgument(Expr expression)
     {
-        if (!ViewedBuiltinArgumentRuleEnabled || !GeneralRcEnabled)
+        if (!ViewedBuiltinArgumentRuleEnabled || !GeneralRcEnabled || KeepsViewedBackingsOfTaskBody)
         {
             return null;
         }

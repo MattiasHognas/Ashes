@@ -235,14 +235,19 @@ public sealed partial class Lowering
                 FtvType(argument, typeFtv);
             }
         }
-        var envFtv = new HashSet<int>();
-        FtvEnv(envFtv);
-        typeFtv.ExceptWith(envFtv);
+        // Most bindings have a closed type, and the environment is every name in scope.
+        if (typeFtv.Count > 0)
+        {
+            var envFtv = new HashSet<int>();
+            FtvEnv(envFtv);
+            typeFtv.ExceptWith(envFtv);
+        }
+
         var quantified = typeFtv
             .OrderBy(id => id)
             .Select(id => new TypeVar(id, $"t{id}"))
             .ToList();
-        return new TypeScheme(quantified, t, normalizedConstraints);
+        return NoteQuantifiedVariables(new TypeScheme(quantified, t, normalizedConstraints));
     }
 
     // Rename a scheme's quantified variables to brand-new, unbound type-variable IDs (rewriting the
@@ -283,6 +288,7 @@ public sealed partial class Lowering
         InstantiateDemands(scheme, instance.Body, renaming);
         NoteInstantiatedCallConstraints(instance.Body, instance.Constraints);
         RecordQuantifiedInstantiations(renaming);
+        NoteLocalFunctionInstance(scheme, instance.Body);
         return instance;
     }
 
@@ -601,6 +607,7 @@ public sealed partial class Lowering
         bool isParameter = false,
         bool isDefinition = true)
     {
+        name = SourceNameOfRenamedLet(name);
         // A compiler-generated binding (trait evidence, a derived implementation, a recursive-group
         // wrapper) borrows the span of the source it was generated from; it is never a hover target.
         if (_collectInferredTraitElaboration || _suppressHoverRecording || !IsValidSpan(span)

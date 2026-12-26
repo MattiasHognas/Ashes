@@ -7,9 +7,11 @@ internal static partial class LlvmCodegen
 {
 
     /// <summary>
-    /// The shared listener handle for the Windows fork-based multi-reactor (0 = none). The parent sets
-    /// it to the socket it bound; a relaunched worker sets it to the inherited handle. When non-zero,
-    /// <c>listen</c> returns it instead of binding, so every worker accepts on the one shared listener.
+    /// The listener `forkWorkers` leaves to the `listen` behind it (0 = none). On Windows the parent sets
+    /// it to the socket it bound and a relaunched worker to the inherited handle; `listen` returns it
+    /// instead of binding, so every worker accepts on the one shared listener. On Linux it is the number of
+    /// the socket the parent bound before the first fork, plus one, taken by the parent's `listen`; a
+    /// worker binds a socket of its own and finds <see cref="WorkerMustListen"/> here.
     /// </summary>
     private static LlvmValueHandle WorkerListenerGlobal(LlvmCodegenState state) =>
         state.Target.GetOrAddNamedGlobal("__ashes_worker_listener", () =>
@@ -20,6 +22,20 @@ internal static partial class LlvmCodegen
             return global;
         });
 
+    // The number of the socket a Linux worker bound for the server it was forked for; -1 before.
+    private static LlvmValueHandle WorkerServedListenerGlobal(LlvmCodegenState state) =>
+        state.Target.GetOrAddNamedGlobal("__ashes_worker_served_listener", () =>
+        {
+            LlvmValueHandle global = LlvmApi.AddGlobal(state.Target.Module, state.I64, "__ashes_worker_served_listener");
+            LlvmApi.SetInitializer(global, LlvmApi.ConstInt(state.I64, unchecked((ulong)-1L), 1));
+            LlvmApi.SetLinkage(global, LlvmLinkage.Internal);
+            return global;
+        });
+
+    // In a Linux worker until its first `listen`: when that fails, the worker ends without a word. The
+    // server runs in the parent, which holds the port, and the program behind `serve` is the parent's.
+    private const long WorkerMustListen = -1;
+
     private static LlvmValueHandle EpollFdGlobal(LlvmCodegenState state) =>
         state.Target.GetOrAddNamedGlobal("__ashes_epoll_fd", () =>
         {
@@ -29,57 +45,171 @@ internal static partial class LlvmCodegen
             return global;
         });
 
-    // One byte per fd: 0 = not in the epoll set, else the registered event mask. Lets ashes_epoll_register
-    // skip the epoll_ctl syscall when a socket is already registered with the wanted mask.
+    // One byte per fd, 0 when the socket is not in the epoll set. Bits 0 and 2 are the registered
+    // EPOLLIN and EPOLLOUT; the bit above each says that a task waits for it in the wait whose number,
+    // modulo 16, is in the high half. The registrations outlive a wait, so ashes_epoll_register skips
+    // the epoll_ctl of a socket that is registered already.
     private static LlvmValueHandle EpollMasksGlobal(LlvmCodegenState state) =>
         ReadLineScratchGlobal(state, "__ashes_epoll_masks", LlvmApi.ArrayType2(state.I8, EpollMaskTableSize));
 
+    private const ulong EpollDirections = EpollIn | EpollOut;
+    private const ulong EpollIn = 0x001;
+    private const ulong EpollOut = 0x004;
+    private const ulong EpollErrorOrHangUp = 0x018;
+    private const ulong EpollOneShot = 0x4000_0000;
+    private const ulong EpollWaitNumberBits = 0xF0;
+    private const ulong EpollControlAdd = 1;
+    private const ulong EpollControlDelete = 2;
+    private const ulong EpollControlModify = 3;
+    private const long LinuxErrExists = -17;
+
+    // The number of the coming wait, in the place it has in a mask byte.
+    private static LlvmValueHandle EmitEpollWaitNumberBits(LlvmCodegenState state, string name)
+    {
+        LlvmBuilderHandle builder = state.Target.Builder;
+        LlvmValueHandle number = LlvmApi.BuildLoad2(builder, state.I64, EpollWaitNumberGlobal(state), name);
+        return LlvmApi.BuildAnd(builder, LlvmApi.BuildShl(builder, number, LlvmApi.ConstInt(state.I64, 4, 0), name + "_shifted"),
+            LlvmApi.ConstInt(state.I64, EpollWaitNumberBits, 0), name + "_bits");
+    }
+
+    private static LlvmValueHandle EpollWaitNumberGlobal(LlvmCodegenState state) =>
+        ReadLineScratchGlobal(state, "__ashes_epoll_wait_number", state.I64);
+
+    // The directions, one bit up, that were asked for since the last wait.
+    private static LlvmValueHandle EmitEpollWantedBits(LlvmCodegenState state, LlvmValueHandle maskWord, LlvmValueHandle waitNumberBits, string name)
+    {
+        LlvmBuilderHandle builder = state.Target.Builder;
+        LlvmValueHandle current = LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq,
+            LlvmApi.BuildAnd(builder, maskWord, LlvmApi.ConstInt(state.I64, EpollWaitNumberBits, 0), name + "_number"), waitNumberBits, name + "_is_current");
+        return LlvmApi.BuildSelect(builder, current,
+            LlvmApi.BuildAnd(builder, maskWord, LlvmApi.ConstInt(state.I64, EpollDirections << 1, 0), name + "_asked"),
+            LlvmApi.ConstInt(state.I64, 0, 0), name);
+    }
+
     /// <summary>
-    /// ashes_epoll_register(epollFd, handle, mask): ensures fd `handle` is in the persistent epoll set
-    /// with event mask `mask` (EPOLLIN=1 / EPOLLOUT=4). The per-fd mask table means EPOLL_CTL_ADD only
-    /// for a newly-parked socket, EPOLL_CTL_MOD only when the mask changed, nothing when already correct
-    /// — a wait over N parked sockets costs O(newly-parked) syscalls, not O(N).
+    /// ashes_epoll_wait(epollFd, timeout): waits for one event and answers what epoll_wait does. A
+    /// registration stays when no task waits for its socket any more, and readiness is a level, so
+    /// such a socket (a peer that hung up while the handler sleeps, a connection whose send never
+    /// blocks again) would end every later wait at once and keep a core busy. An event nobody asked
+    /// for since the last wait takes the socket out of the set; the next task that waits for it
+    /// enters it again.
+    /// </summary>
+    private static LlvmValueHandle EmitEpollWaitBody(LlvmCodegenState state, LlvmValueHandle epollFd, LlvmValueHandle timeout)
+    {
+        LlvmBuilderHandle builder = state.Target.Builder;
+        LlvmValueHandle zero = LlvmApi.ConstInt(state.I64, 0, 0);
+        LlvmValueHandle one = LlvmApi.ConstInt(state.I64, 1, 0);
+        LlvmTypeHandle eventType = LlvmApi.ArrayType2(state.I8, 16);
+        LlvmValueHandle eventStorage = EmitEntryScratchSlot(state, eventType, "epw_event");
+        LlvmValueHandle eventPtr = GetArrayElementPointer(state, eventType, eventStorage, zero, "epw_event_ptr");
+        LlvmValueHandle eventArg = LlvmApi.BuildPtrToInt(builder, eventPtr, state.I64, "epw_event_arg");
+        LlvmValueHandle count = IsLinuxArm64Flavor(state.Flavor)
+            ? EmitLinuxSyscall6(state, SyscallEpollWait, epollFd, eventArg, one, timeout, zero, zero, "epw_call")
+            : EmitLinuxSyscall4(state, SyscallEpollWait, epollFd, eventArg, one, timeout, "epw_call");
+        LlvmValueHandle numberBits = EmitEpollWaitNumberBits(state, "epw_wait_number");
+        LlvmValueHandle numberGlobal = EpollWaitNumberGlobal(state);
+        LlvmApi.BuildStore(builder, LlvmApi.BuildAdd(builder,
+            LlvmApi.BuildLoad2(builder, state.I64, numberGlobal, "epw_number"), one, "epw_next_number"), numberGlobal);
+
+        LlvmBasicBlockHandle eventBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "epw_event_arrived");
+        LlvmBasicBlockHandle knownBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "epw_in_range");
+        LlvmBasicBlockHandle removeBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "epw_remove");
+        LlvmBasicBlockHandle doneBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "epw_done");
+        LlvmApi.BuildCondBr(builder, LlvmApi.BuildICmp(builder, LlvmIntPredicate.Sgt, count, zero, "epw_has_event"), eventBlock, doneBlock);
+
+        // The registration writes the handle at offset 8, inside the event's data word on both targets.
+        LlvmApi.PositionBuilderAtEnd(builder, eventBlock);
+        LlvmValueHandle EventWord(ulong offset, string name) => LlvmApi.BuildZExt(builder, LlvmApi.BuildLoad2(builder, state.I32,
+            LlvmApi.BuildBitCast(builder, LlvmApi.BuildGEP2(builder, state.I8, eventPtr, [LlvmApi.ConstInt(state.I64, offset, 0)], name + "_byte"), state.I32Ptr, name + "_ptr"),
+            name + "_i32"), state.I64, name);
+        LlvmValueHandle events = EventWord(0, "epw_events");
+        LlvmValueHandle handle = EventWord(8, "epw_handle");
+        LlvmApi.BuildCondBr(builder, EmitHasEpollMask(state, handle, "epw_has_mask"), knownBlock, doneBlock);
+
+        LlvmApi.PositionBuilderAtEnd(builder, knownBlock);
+        LlvmValueHandle slot = EmitEpollMaskSlot(state, handle, "epw_slot");
+        LlvmValueHandle maskWord = LlvmApi.BuildZExt(builder, LlvmApi.BuildLoad2(builder, state.I8, slot, "epw_mask"), state.I64, "epw_mask_word");
+        LlvmValueHandle wanted = LlvmApi.BuildLShr(builder, EmitEpollWantedBits(state, maskWord, numberBits, "epw_wanted"), one, "epw_wanted_directions");
+        LlvmValueHandle answered = LlvmApi.BuildAnd(builder, events,
+            LlvmApi.BuildOr(builder, wanted, LlvmApi.ConstInt(state.I64, EpollErrorOrHangUp, 0), "epw_answering"), "epw_answered");
+        LlvmValueHandle asked = LlvmApi.BuildAnd(builder,
+            LlvmApi.BuildICmp(builder, LlvmIntPredicate.Ne, wanted, zero, "epw_is_wanted"),
+            LlvmApi.BuildICmp(builder, LlvmIntPredicate.Ne, answered, zero, "epw_is_answered"), "epw_was_asked_for");
+        LlvmApi.BuildCondBr(builder, asked, doneBlock, removeBlock);
+
+        LlvmApi.PositionBuilderAtEnd(builder, removeBlock);
+        _ = EmitLinuxSyscall4(state, SyscallEpollCtl, epollFd, LlvmApi.ConstInt(state.I64, EpollControlDelete, 0), handle, eventArg, "epw_remove_call");
+        LlvmApi.BuildStore(builder, LlvmApi.ConstInt(state.I8, 0, 0), slot);
+        LlvmApi.BuildBr(builder, doneBlock);
+
+        LlvmApi.PositionBuilderAtEnd(builder, doneBlock);
+        return count;
+    }
+
+    private static LlvmValueHandle EmitHasEpollMask(LlvmCodegenState state, LlvmValueHandle handle, string name)
+        => LlvmApi.BuildICmp(state.Target.Builder, LlvmIntPredicate.Ult, handle, LlvmApi.ConstInt(state.I64, EpollMaskTableSize, 0), name);
+
+    private static LlvmValueHandle EmitEpollMaskSlot(LlvmCodegenState state, LlvmValueHandle handle, string name)
+    {
+        LlvmValueHandle masksBase = GetArrayElementPointer(state, LlvmApi.ArrayType2(state.I8, EpollMaskTableSize), EpollMasksGlobal(state), LlvmApi.ConstInt(state.I64, 0, 0), name + "_base");
+        return LlvmApi.BuildGEP2(state.Target.Builder, state.I8, masksBase, [handle], name);
+    }
+
+    /// <summary>
+    /// ashes_epoll_register(epollFd, handle, mask): a task waits for `mask` (EPOLLIN=1 / EPOLLOUT=4) of
+    /// fd `handle` in the coming wait. The per-fd mask table means EPOLL_CTL_ADD only for a
+    /// newly-parked socket, EPOLL_CTL_MOD only when a direction is added to those registered (a receive
+    /// and a send may wait on one connection), nothing when already correct — a wait over N parked
+    /// sockets costs O(newly-parked) syscalls, not O(N). A handle beyond the table is entered for one
+    /// event at every wait.
     /// </summary>
     private static LlvmValueHandle EmitEpollRegisterBody(LlvmCodegenState state, LlvmValueHandle epollFd, LlvmValueHandle handle, LlvmValueHandle mask)
     {
         LlvmBuilderHandle builder = state.Target.Builder;
-        LlvmValueHandle masksBase = GetArrayElementPointer(state, LlvmApi.ArrayType2(state.I8, EpollMaskTableSize), EpollMasksGlobal(state), LlvmApi.ConstInt(state.I64, 0, 0), "epr_masks_base");
-
         LlvmTypeHandle eventType = LlvmApi.ArrayType2(state.I8, 16);
         LlvmValueHandle eventStorage = EmitEntryScratchSlot(state, eventType, "epr_event");
         LlvmValueHandle eventPtr = GetArrayElementPointer(state, eventType, eventStorage, LlvmApi.ConstInt(state.I64, 0, 0), "epr_event_ptr");
-        LlvmApi.BuildStore(builder, LlvmApi.BuildTrunc(builder, mask, state.I32, "epr_mask32"), LlvmApi.BuildBitCast(builder, eventPtr, state.I32Ptr, "epr_event_mask_ptr"));
+        void StoreEvents(LlvmValueHandle events) => LlvmApi.BuildStore(builder,
+            LlvmApi.BuildTrunc(builder, events, state.I32, "epr_mask32"), LlvmApi.BuildBitCast(builder, eventPtr, state.I32Ptr, "epr_event_mask_ptr"));
         LlvmApi.BuildStore(builder, handle, LlvmApi.BuildBitCast(builder, LlvmApi.BuildGEP2(builder, state.I8, eventPtr, [LlvmApi.ConstInt(state.I64, 8, 0)], "epr_event_data_byte"), state.I64Ptr, "epr_event_data_ptr"));
         LlvmValueHandle eventArg = LlvmApi.BuildPtrToInt(builder, eventPtr, state.I64, "epr_event_arg");
-        LlvmValueHandle maskByte = LlvmApi.BuildTrunc(builder, mask, state.I8, "epr_mask_byte");
+        LlvmValueHandle zero = LlvmApi.ConstInt(state.I64, 0, 0);
+        LlvmValueHandle add = LlvmApi.ConstInt(state.I64, EpollControlAdd, 0);
+        LlvmValueHandle modify = LlvmApi.ConstInt(state.I64, EpollControlModify, 0);
 
         LlvmBasicBlockHandle inRangeBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "epr_in_range");
         LlvmBasicBlockHandle oorBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "epr_oor");
+        LlvmBasicBlockHandle oorKnownBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "epr_oor_known");
         LlvmBasicBlockHandle ctlBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "epr_ctl");
         LlvmBasicBlockHandle doneBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "epr_done");
-        LlvmValueHandle inRange = LlvmApi.BuildAnd(builder,
-            LlvmApi.BuildICmp(builder, LlvmIntPredicate.Sge, handle, LlvmApi.ConstInt(state.I64, 0, 0), "epr_ge0"),
-            LlvmApi.BuildICmp(builder, LlvmIntPredicate.Slt, handle, LlvmApi.ConstInt(state.I64, EpollMaskTableSize, 0), "epr_lt_max"),
-            "epr_in_range_cond");
-        LlvmApi.BuildCondBr(builder, inRange, inRangeBlock, oorBlock);
+        LlvmApi.BuildCondBr(builder, EmitHasEpollMask(state, handle, "epr_has_mask"), inRangeBlock, oorBlock);
 
         LlvmApi.PositionBuilderAtEnd(builder, oorBlock);
-        _ = EmitLinuxSyscall4(state, SyscallEpollCtl, epollFd, LlvmApi.ConstInt(state.I64, 1, 0), handle, eventArg, "epr_oor_add");
+        StoreEvents(LlvmApi.BuildOr(builder, mask, LlvmApi.ConstInt(state.I64, EpollOneShot, 0), "epr_oor_events"));
+        LlvmValueHandle added = EmitLinuxSyscall4(state, SyscallEpollCtl, epollFd, add, handle, eventArg, "epr_oor_add");
+        LlvmApi.BuildCondBr(builder,
+            LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq, added, LlvmApi.ConstInt(state.I64, unchecked((ulong)LinuxErrExists), 1), "epr_oor_exists"),
+            oorKnownBlock, doneBlock);
+        LlvmApi.PositionBuilderAtEnd(builder, oorKnownBlock);
+        _ = EmitLinuxSyscall4(state, SyscallEpollCtl, epollFd, modify, handle, eventArg, "epr_oor_modify");
         LlvmApi.BuildBr(builder, doneBlock);
 
         LlvmApi.PositionBuilderAtEnd(builder, inRangeBlock);
-        LlvmValueHandle slot = LlvmApi.BuildGEP2(builder, state.I8, masksBase, [handle], "epr_slot");
-        LlvmValueHandle cur = LlvmApi.BuildLoad2(builder, state.I8, slot, "epr_cur");
-        LlvmApi.BuildCondBr(builder,
-            LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq, cur, maskByte, "epr_same"),
-            doneBlock, ctlBlock);
+        LlvmValueHandle slot = EmitEpollMaskSlot(state, handle, "epr_slot");
+        LlvmValueHandle maskWord = LlvmApi.BuildZExt(builder, LlvmApi.BuildLoad2(builder, state.I8, slot, "epr_cur"), state.I64, "epr_cur_word");
+        LlvmValueHandle numberBits = EmitEpollWaitNumberBits(state, "epr_wait_number");
+        LlvmValueHandle registered = LlvmApi.BuildAnd(builder, maskWord, LlvmApi.ConstInt(state.I64, EpollDirections, 0), "epr_registered");
+        LlvmValueHandle directions = LlvmApi.BuildOr(builder, registered, mask, "epr_directions");
+        LlvmValueHandle wanted = LlvmApi.BuildOr(builder, EmitEpollWantedBits(state, maskWord, numberBits, "epr_wanted"),
+            LlvmApi.BuildShl(builder, mask, LlvmApi.ConstInt(state.I64, 1, 0), "epr_wants"), "epr_wanted_now");
+        LlvmValueHandle entry = LlvmApi.BuildOr(builder, LlvmApi.BuildOr(builder, directions, wanted, "epr_directions_wanted"), numberBits, "epr_entry");
+        LlvmApi.BuildStore(builder, LlvmApi.BuildTrunc(builder, entry, state.I8, "epr_entry_byte"), slot);
+        LlvmApi.BuildCondBr(builder, LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq, directions, registered, "epr_same"), doneBlock, ctlBlock);
 
         LlvmApi.PositionBuilderAtEnd(builder, ctlBlock);
-        LlvmValueHandle op = LlvmApi.BuildSelect(builder,
-            LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq, cur, LlvmApi.ConstInt(state.I8, 0, 0), "epr_new"),
-            LlvmApi.ConstInt(state.I64, 1, 0), LlvmApi.ConstInt(state.I64, 3, 0), "epr_op");
+        StoreEvents(directions);
+        LlvmValueHandle op = LlvmApi.BuildSelect(builder, LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq, registered, zero, "epr_new"), add, modify, "epr_op");
         _ = EmitLinuxSyscall4(state, SyscallEpollCtl, epollFd, op, handle, eventArg, "epr_ctl_call");
-        LlvmApi.BuildStore(builder, maskByte, slot);
         LlvmApi.BuildBr(builder, doneBlock);
 
         LlvmApi.PositionBuilderAtEnd(builder, doneBlock);
@@ -93,16 +223,11 @@ internal static partial class LlvmCodegen
     private static LlvmValueHandle EmitEpollForgetBody(LlvmCodegenState state, LlvmValueHandle handle)
     {
         LlvmBuilderHandle builder = state.Target.Builder;
-        LlvmValueHandle masksBase = GetArrayElementPointer(state, LlvmApi.ArrayType2(state.I8, EpollMaskTableSize), EpollMasksGlobal(state), LlvmApi.ConstInt(state.I64, 0, 0), "epf_masks_base");
         LlvmBasicBlockHandle clearBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "epf_clear");
         LlvmBasicBlockHandle doneBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "epf_done");
-        LlvmValueHandle inRange = LlvmApi.BuildAnd(builder,
-            LlvmApi.BuildICmp(builder, LlvmIntPredicate.Sge, handle, LlvmApi.ConstInt(state.I64, 0, 0), "epf_ge0"),
-            LlvmApi.BuildICmp(builder, LlvmIntPredicate.Slt, handle, LlvmApi.ConstInt(state.I64, EpollMaskTableSize, 0), "epf_lt_max"),
-            "epf_in_range");
-        LlvmApi.BuildCondBr(builder, inRange, clearBlock, doneBlock);
+        LlvmApi.BuildCondBr(builder, EmitHasEpollMask(state, handle, "epf_has_mask"), clearBlock, doneBlock);
         LlvmApi.PositionBuilderAtEnd(builder, clearBlock);
-        LlvmApi.BuildStore(builder, LlvmApi.ConstInt(state.I8, 0, 0), LlvmApi.BuildGEP2(builder, state.I8, masksBase, [handle], "epf_slot"));
+        LlvmApi.BuildStore(builder, LlvmApi.ConstInt(state.I8, 0, 0), EmitEpollMaskSlot(state, handle, "epf_slot"));
         LlvmApi.BuildBr(builder, doneBlock);
         LlvmApi.PositionBuilderAtEnd(builder, doneBlock);
         return LlvmApi.ConstInt(state.I64, 0, 0);
@@ -321,8 +446,10 @@ internal static partial class LlvmCodegen
         LlvmApi.BuildCondBr(builder, LlvmApi.BuildAnd(builder, noChild, hasSocket, "cancel_owns_wait"), closeBlock, afterCloseBlock);
 
         LlvmApi.PositionBuilderAtEnd(builder, closeBlock);
-        EmitRelinquishFrameSocket(state, taskPtr, waitHandle);
-        _ = EmitTcpClose(state, waitHandle);
+        // The frames hold the socket's handle, the task waits with its number.
+        LlvmValueHandle waitedSocket = EmitSocketHandleOfNumber(state, waitHandle);
+        EmitRelinquishFrameSocket(state, taskPtr, waitedSocket);
+        _ = EmitTcpClose(state, waitedSocket);
         StoreMemory(state, taskPtr, TaskStructLayout.WaitHandle, LlvmApi.ConstInt(state.I64, 0, 0), "cancel_clear_wait_handle");
         StoreMemory(state, taskPtr, TaskStructLayout.WaitKind, LlvmApi.ConstInt(state.I64, TaskStructLayout.WaitNone, 0), "cancel_clear_wait_kind");
         LlvmApi.BuildBr(builder, afterCloseBlock);
@@ -332,7 +459,7 @@ internal static partial class LlvmCodegen
         {
             EmitCancelStructuredScopeChildren(state, taskPtr, stateIdx);
         }
-        LlvmApi.BuildCondBr(builder, noChild, afterAwaitedBlock, cancelAwaitedBlock);
+        EmitUnlinkParkedLeaf(state, taskPtr, noChild, cancelAwaitedBlock, afterAwaitedBlock);
 
         LlvmApi.PositionBuilderAtEnd(builder, cancelAwaitedBlock);
         _ = EmitNetworkingRuntimeCall(state, "ashes_cancel_task", [awaited], "cancel_recurse");
@@ -351,6 +478,63 @@ internal static partial class LlvmCodegen
 
         LlvmApi.PositionBuilderAtEnd(builder, doneBlock);
         return LlvmApi.ConstInt(state.I64, 0, 0);
+    }
+
+    /// <summary>
+    /// Takes a cancelled task that awaits no other out of the list of parked leaves, if it is there,
+    /// and goes on at <paramref name="doneBlock"/>; one that awaits a task goes on at
+    /// <paramref name="parentBlock"/>. The leaf's frame lies in the
+    /// arena of the code that made it, which may give that memory back as soon as the race is decided;
+    /// the end of the outermost run walks the list, and read the word that names the frame's teardown
+    /// out of reclaimed memory.
+    /// </summary>
+    private static void EmitUnlinkParkedLeaf(
+        LlvmCodegenState state, LlvmValueHandle taskPtr, LlvmValueHandle isLeaf, LlvmBasicBlockHandle parentBlock, LlvmBasicBlockHandle doneBlock)
+    {
+        LlvmBuilderHandle builder = state.Target.Builder;
+        LlvmValueHandle zero = LlvmApi.ConstInt(state.I64, 0, 0);
+        LlvmValueHandle headGlobal = ParkedLeavesHeadGlobal(state);
+        LlvmValueHandle previousSlot = EmitEntryScratchSlot(state, state.I64, "unlink_previous");
+        LlvmValueHandle leafSlot = EmitEntryScratchSlot(state, state.I64, "unlink_leaf");
+        LlvmBasicBlockHandle Block(string name) => LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "unlink_" + name);
+        LlvmBasicBlockHandle checkBlock = Block("check");
+        LlvmBasicBlockHandle bodyBlock = Block("body");
+        LlvmBasicBlockHandle advanceBlock = Block("advance");
+        LlvmBasicBlockHandle foundBlock = Block("found");
+        LlvmBasicBlockHandle firstBlock = Block("first");
+        LlvmBasicBlockHandle laterBlock = Block("later");
+        LlvmBasicBlockHandle startBlock = Block("start");
+        LlvmApi.BuildCondBr(builder, isLeaf, startBlock, parentBlock);
+
+        LlvmApi.PositionBuilderAtEnd(builder, startBlock);
+        LlvmApi.BuildStore(builder, zero, previousSlot);
+        LlvmApi.BuildStore(builder, LlvmApi.BuildLoad2(builder, state.I64, headGlobal, "unlink_head"), leafSlot);
+        LlvmApi.BuildBr(builder, checkBlock);
+
+        LlvmApi.PositionBuilderAtEnd(builder, checkBlock);
+        LlvmValueHandle leaf = LlvmApi.BuildLoad2(builder, state.I64, leafSlot, "unlink_leaf_value");
+        LlvmApi.BuildCondBr(builder, LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq, leaf, zero, "unlink_is_absent"), doneBlock, bodyBlock);
+
+        LlvmApi.PositionBuilderAtEnd(builder, bodyBlock);
+        LlvmValueHandle next = LoadMemory(state, leaf, TaskStructLayout.ReadyNext, "unlink_next");
+        LlvmApi.BuildCondBr(builder, LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq, leaf, taskPtr, "unlink_is_task"), foundBlock, advanceBlock);
+
+        LlvmApi.PositionBuilderAtEnd(builder, advanceBlock);
+        LlvmApi.BuildStore(builder, leaf, previousSlot);
+        LlvmApi.BuildStore(builder, next, leafSlot);
+        LlvmApi.BuildBr(builder, checkBlock);
+
+        LlvmApi.PositionBuilderAtEnd(builder, foundBlock);
+        LlvmValueHandle previous = LlvmApi.BuildLoad2(builder, state.I64, previousSlot, "unlink_previous_value");
+        LlvmApi.BuildCondBr(builder, LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq, previous, zero, "unlink_is_first"), firstBlock, laterBlock);
+
+        LlvmApi.PositionBuilderAtEnd(builder, firstBlock);
+        LlvmApi.BuildStore(builder, next, headGlobal);
+        LlvmApi.BuildBr(builder, doneBlock);
+
+        LlvmApi.PositionBuilderAtEnd(builder, laterBlock);
+        StoreMemory(state, previous, TaskStructLayout.ReadyNext, next, "unlink_store_next");
+        LlvmApi.BuildBr(builder, doneBlock);
     }
 
     private static LlvmValueHandle EmitHasSocketWait(LlvmCodegenState state, LlvmValueHandle task)
@@ -411,9 +595,11 @@ internal static partial class LlvmCodegen
 
     private static LlvmValueHandle EmitStepTcpConnectTask(LlvmCodegenState state, LlvmValueHandle taskPtr)
     {
+        // Mbed TLS and HTTP connect through this step as well.
         LlvmBuilderHandle builder = state.Target.Builder;
         LlvmValueHandle hostRef = LoadMemory(state, taskPtr, TaskStructLayout.IoArg0, "step_tcp_connect_host");
         LlvmValueHandle port = LoadMemory(state, taskPtr, TaskStructLayout.IoArg1, "step_tcp_connect_port");
+        EmitRefusePortOutsideRange(state, taskPtr, port, lowest: 1, TcpConnectInvalidPortMessage, "step_tcp_connect");
         LlvmValueHandle socketSlot = EmitEntryScratchSlot(state, state.I64, "step_tcp_connect_socket_slot");
         LlvmValueHandle addrSlot = EmitEntryScratchSlot(state, state.I64, "step_tcp_connect_addr_slot");
         LlvmValueHandle statusSlot = EmitEntryScratchSlot(state, state.I64, "step_tcp_connect_status_slot");
@@ -440,6 +626,28 @@ internal static partial class LlvmCodegen
 
         LlvmApi.PositionBuilderAtEnd(builder, doneBlock);
         return LlvmApi.BuildLoad2(builder, state.I64, statusSlot, "step_tcp_connect_status");
+    }
+
+    /// <summary>
+    /// At the start of a step function: completes the task with an error for a port a socket address
+    /// cannot hold. Its field has 16 bits, which cut 70000 to 4464 and -1 to 65535. Port 0 asks a
+    /// listener for any free port; nothing can be reached at it.
+    /// </summary>
+    private static void EmitRefusePortOutsideRange(LlvmCodegenState state, LlvmValueHandle taskPtr, LlvmValueHandle port, ulong lowest, string message, string prefix)
+    {
+        LlvmBuilderHandle builder = state.Target.Builder;
+        LlvmBasicBlockHandle refusedBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, prefix + "_port_refused");
+        LlvmBasicBlockHandle acceptedBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, prefix + "_port_accepted");
+        LlvmValueHandle inRange = LlvmApi.BuildAnd(builder,
+            LlvmApi.BuildICmp(builder, LlvmIntPredicate.Sge, port, LlvmApi.ConstInt(state.I64, lowest, 0), prefix + "_port_not_below"),
+            LlvmApi.BuildICmp(builder, LlvmIntPredicate.Sle, port, LlvmApi.ConstInt(state.I64, 65535, 0), prefix + "_port_not_above"),
+            prefix + "_port_in_range");
+        LlvmApi.BuildCondBr(builder, inRange, acceptedBlock, refusedBlock);
+
+        LlvmApi.PositionBuilderAtEnd(builder, refusedBlock);
+        LlvmApi.BuildRet(builder, EmitCompleteLeafTask(state, taskPtr, EmitResultError(state, EmitHeapStringLiteral(state, message)), prefix + "_port_refused"));
+
+        LlvmApi.PositionBuilderAtEnd(builder, acceptedBlock);
     }
 
     private static void EmitStepTcpConnectSetup(LlvmCodegenState state, LlvmValueHandle taskPtr, LlvmValueHandle hostRef, LlvmValueHandle port, LlvmValueHandle socketSlot, LlvmValueHandle addrSlot, LlvmBasicBlockHandle setupSocketBlock, LlvmBasicBlockHandle connectBlock, LlvmBasicBlockHandle failBlock)
@@ -564,7 +772,7 @@ internal static partial class LlvmCodegen
 
         LlvmApi.PositionBuilderAtEnd(builder, successBlock);
         LlvmApi.BuildStore(builder,
-            EmitCompleteLeafTask(state, taskPtr, EmitResultOk(state, LlvmApi.BuildLoad2(builder, state.I64, socketSlot, "step_tcp_connect_socket_ok")), "step_tcp_connect_complete"),
+            EmitCompleteLeafTask(state, taskPtr, EmitResultOk(state, EmitSocketHandleOfNumber(state, LlvmApi.BuildLoad2(builder, state.I64, socketSlot, "step_tcp_connect_socket_ok"))), "step_tcp_connect_complete"),
             statusSlot);
         LlvmApi.BuildBr(builder, doneBlock);
     }
@@ -588,7 +796,7 @@ internal static partial class LlvmCodegen
     private static LlvmValueHandle EmitStepTcpSendTask(LlvmCodegenState state, LlvmValueHandle taskPtr)
     {
         LlvmBuilderHandle builder = state.Target.Builder;
-        LlvmValueHandle socket = LoadMemory(state, taskPtr, TaskStructLayout.IoArg0, "step_tcp_send_socket");
+        LlvmValueHandle socket = EmitOpenSocketNumber(state, LoadMemory(state, taskPtr, TaskStructLayout.IoArg0, "step_tcp_send_socket"));
         LlvmValueHandle textRef = LoadMemory(state, taskPtr, TaskStructLayout.IoArg1, "step_tcp_send_text");
         LlvmValueHandle sentSoFar = LoadMemory(state, taskPtr, TaskStructLayout.WaitData0, "step_tcp_send_sent_so_far");
         LlvmValueHandle totalLen = LoadStringLength(state, textRef, "step_tcp_send_total_len");
@@ -619,11 +827,11 @@ internal static partial class LlvmCodegen
         LlvmBuilderHandle builder = state.Target.Builder;
         LlvmApi.PositionBuilderAtEnd(builder, sendBlock);
         LlvmValueHandle cursorPtr = LlvmApi.BuildIntToPtr(builder,
-            LlvmApi.BuildAdd(builder, GetStringBytesAddress(state, textRef, "step_tcp_send_base"), sentSoFar, "step_tcp_send_cursor_addr"),
+            LlvmApi.BuildAdd(builder, GetTextBytesAddress(state, textRef, "step_tcp_send_base"), sentSoFar, "step_tcp_send_cursor_addr"),
             state.I8Ptr,
             "step_tcp_send_cursor_ptr");
         LlvmValueHandle sentRaw = IsLinuxFlavor(state.Flavor)
-            ? EmitLinuxSyscall(state, SyscallWrite, socket, LlvmApi.BuildPtrToInt(builder, cursorPtr, state.I64, "step_tcp_send_cursor_i64"), remaining, "step_tcp_send_call")
+            ? EmitLinuxSocketSend(state, socket, LlvmApi.BuildPtrToInt(builder, cursorPtr, state.I64, "step_tcp_send_cursor_i64"), remaining, "step_tcp_send_call")
             : LlvmApi.BuildSExt(builder,
                 EmitWindowsSend(state, socket, cursorPtr,
                     LlvmApi.BuildTrunc(builder,
@@ -688,7 +896,7 @@ internal static partial class LlvmCodegen
     private static LlvmValueHandle EmitStepTcpReceiveTask(LlvmCodegenState state, LlvmValueHandle taskPtr)
     {
         LlvmBuilderHandle builder = state.Target.Builder;
-        LlvmValueHandle socket = LoadMemory(state, taskPtr, TaskStructLayout.IoArg0, "step_tcp_receive_socket");
+        LlvmValueHandle socket = EmitOpenSocketNumber(state, LoadMemory(state, taskPtr, TaskStructLayout.IoArg0, "step_tcp_receive_socket"));
         LlvmValueHandle maxBytes = LoadMemory(state, taskPtr, TaskStructLayout.IoArg1, "step_tcp_receive_max");
         LlvmValueHandle statusSlot = EmitEntryScratchSlot(state, state.I64, "step_tcp_receive_status_slot");
         LlvmApi.BuildStore(builder, EmitLeafTaskPendingStatus(state), statusSlot);
@@ -840,6 +1048,7 @@ internal static partial class LlvmCodegen
         LlvmBuilderHandle builder = state.Target.Builder;
         bool linux = IsLinuxFlavor(state.Flavor);
         LlvmValueHandle port = LoadMemory(state, taskPtr, TaskStructLayout.IoArg0, "step_tcp_listen_port");
+        EmitRefusePortOutsideRange(state, taskPtr, port, lowest: 0, TcpListenInvalidPortMessage, "step_tcp_listen");
         LlvmValueHandle statusSlot = EmitEntryScratchSlot(state, state.I64, "step_tcp_listen_status_slot");
         LlvmApi.BuildStore(builder, EmitLeafTaskPendingStatus(state), statusSlot);
 
@@ -849,32 +1058,98 @@ internal static partial class LlvmCodegen
         LlvmBasicBlockHandle failBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "step_tcp_listen_fail");
         LlvmBasicBlockHandle finishBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "step_tcp_listen_finish");
 
-        // Windows fork-based multi-reactor: if a shared listener handle has been published (by
-        // forkWorkers, in the parent that bound it or a worker that inherited it), reuse it instead of
-        // binding a second socket to the same port — Windows has no SO_REUSEPORT, so all reactors must
-        // accept on the one shared listener.
-        if (!linux)
-        {
-            LlvmBasicBlockHandle bindNormallyBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "step_tcp_listen_bind_normally");
-            LlvmBasicBlockHandle reuseSharedBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "step_tcp_listen_reuse_shared");
-            LlvmValueHandle sharedListener = LlvmApi.BuildLoad2(builder, state.I64, WorkerListenerGlobal(state), "step_tcp_listen_shared");
-            LlvmApi.BuildCondBr(builder,
-                LlvmApi.BuildICmp(builder, LlvmIntPredicate.Ne, sharedListener, LlvmApi.ConstInt(state.I64, 0, 0), "step_tcp_listen_have_shared"),
-                reuseSharedBlock, bindNormallyBlock);
-            LlvmApi.PositionBuilderAtEnd(builder, reuseSharedBlock);
-            LlvmApi.BuildStore(builder,
-                EmitCompleteLeafTask(state, taskPtr, EmitResultOk(state, sharedListener), "step_tcp_listen_reuse_complete"),
-                statusSlot);
-            LlvmApi.BuildBr(builder, finishBlock);
-            LlvmApi.PositionBuilderAtEnd(builder, bindNormallyBlock);
-        }
-
+        LlvmValueHandle leftListener = EmitStepTcpListenTakeLeftListener(state, linux, taskPtr, statusSlot, finishBlock);
         (LlvmValueHandle socketFd, LlvmValueHandle socketSlot) = EmitStepTcpListenOpenSocket(state, linux, afterSocketBlock, failBlock);
         EmitStepTcpListenAfterSocket(state, linux, socketFd, port, afterSocketBlock, afterBindBlock, failBlock);
-        EmitStepTcpListenAfterBind(state, linux, taskPtr, socketFd, socketSlot, statusSlot, afterBindBlock, successBlock, failBlock, finishBlock);
+        LlvmApi.PositionBuilderAtEnd(builder, afterBindBlock);
+        EmitListenOnBoundSocket(state, linux, socketFd, successBlock, failBlock);
+
+        LlvmApi.PositionBuilderAtEnd(builder, successBlock);
+        LlvmValueHandle listener = LlvmApi.BuildLoad2(builder, state.I64, socketSlot, "step_tcp_listen_socket_ok_value");
+        if (linux)
+        {
+            LlvmApi.BuildStore(builder,
+                LlvmApi.BuildSelect(builder,
+                    LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq, leftListener, LlvmApi.ConstInt(state.I64, unchecked((ulong)WorkerMustListen), 1), "step_tcp_listen_serves"),
+                    listener,
+                    LlvmApi.BuildLoad2(builder, state.I64, WorkerServedListenerGlobal(state), "step_tcp_listen_served_before"),
+                    "step_tcp_listen_served"),
+                WorkerServedListenerGlobal(state));
+        }
+
+        LlvmApi.BuildStore(builder,
+            EmitCompleteLeafTask(state, taskPtr, EmitResultOk(state, EmitSocketHandleOfNumber(state, listener)), "step_tcp_listen_complete"),
+            statusSlot);
+        LlvmApi.BuildBr(builder, finishBlock);
+
+        LlvmApi.PositionBuilderAtEnd(builder, failBlock);
+        EmitCloseUnusedListener(state, linux, LlvmApi.BuildLoad2(builder, state.I64, socketSlot, "step_tcp_listen_failed_socket"));
+        if (linux)
+        {
+            EmitExitOfWorkerWithoutListener(state, leftListener);
+        }
+
+        LlvmApi.BuildStore(builder,
+            EmitCompleteLeafTask(state, taskPtr, EmitResultError(state, EmitHeapStringLiteral(state, TcpListenFailedMessage)), "step_tcp_listen_fail_complete"),
+            statusSlot);
+        LlvmApi.BuildBr(builder, finishBlock);
 
         LlvmApi.PositionBuilderAtEnd(builder, finishBlock);
         return LlvmApi.BuildLoad2(builder, state.I64, statusSlot, "step_tcp_listen_status");
+    }
+
+    // Completes the task with the listener forkWorkers left, if there is one, and goes on behind it
+    // otherwise. On Windows every reactor accepts on the one shared listener, since there is no
+    // SO_REUSEPORT. On Linux the parent takes the socket it bound before the first fork, once.
+    private static LlvmValueHandle EmitStepTcpListenTakeLeftListener(LlvmCodegenState state, bool linux, LlvmValueHandle taskPtr, LlvmValueHandle statusSlot, LlvmBasicBlockHandle finishBlock)
+    {
+        LlvmBuilderHandle builder = state.Target.Builder;
+        LlvmValueHandle zero = LlvmApi.ConstInt(state.I64, 0, 0);
+        LlvmBasicBlockHandle bindBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "step_tcp_listen_bind_normally");
+        LlvmBasicBlockHandle takeBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "step_tcp_listen_reuse_shared");
+        LlvmValueHandle left = LlvmApi.BuildLoad2(builder, state.I64, WorkerListenerGlobal(state), "step_tcp_listen_shared");
+        LlvmValueHandle socket = left;
+        if (linux)
+        {
+            LlvmApi.BuildStore(builder, zero, WorkerListenerGlobal(state));
+            socket = LlvmApi.BuildSub(builder, left, LlvmApi.ConstInt(state.I64, 1, 0), "step_tcp_listen_left_socket");
+        }
+
+        LlvmApi.BuildCondBr(builder,
+            LlvmApi.BuildICmp(builder, linux ? LlvmIntPredicate.Sgt : LlvmIntPredicate.Ne, left, zero, "step_tcp_listen_have_shared"),
+            takeBlock, bindBlock);
+        LlvmApi.PositionBuilderAtEnd(builder, takeBlock);
+        LlvmApi.BuildStore(builder,
+            EmitCompleteLeafTask(state, taskPtr, EmitResultOk(state, EmitSocketHandleOfNumber(state, socket)), "step_tcp_listen_reuse_complete"),
+            statusSlot);
+        LlvmApi.BuildBr(builder, finishBlock);
+        LlvmApi.PositionBuilderAtEnd(builder, bindBlock);
+        return left;
+    }
+
+    private static void EmitExitOfWorkerWithoutListener(LlvmCodegenState state, LlvmValueHandle leftListener)
+    {
+        LlvmBuilderHandle builder = state.Target.Builder;
+        LlvmBasicBlockHandle exitBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "step_tcp_listen_worker_exit");
+        LlvmBasicBlockHandle goOnBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "step_tcp_listen_no_worker");
+        LlvmApi.BuildCondBr(builder,
+            LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq, leftListener, LlvmApi.ConstInt(state.I64, unchecked((ulong)WorkerMustListen), 1), "step_tcp_listen_is_worker"),
+            exitBlock, goOnBlock);
+        LlvmApi.PositionBuilderAtEnd(builder, exitBlock);
+        LlvmValueHandle zero = LlvmApi.ConstInt(state.I64, 0, 0);
+        _ = EmitLinuxSyscall(state, SyscallExitGroup, LlvmApi.ConstInt(state.I64, 1, 0), zero, zero, "step_tcp_listen_worker_exit_call");
+        LlvmApi.BuildUnreachable(builder);
+        LlvmApi.PositionBuilderAtEnd(builder, goOnBlock);
+    }
+
+    // The number of a socket that could not be bound, or what a failed `socket` answered, which a close
+    // refuses.
+    private static void EmitCloseUnusedListener(LlvmCodegenState state, bool linux, LlvmValueHandle socket)
+    {
+        LlvmValueHandle zero = LlvmApi.ConstInt(state.I64, 0, 0);
+        _ = linux
+            ? EmitLinuxSyscall(state, SyscallClose, socket, zero, zero, "close_unused_listener")
+            : EmitWindowsCloseSocket(state, socket, "close_unused_listener");
     }
 
     private static (LlvmValueHandle SocketFd, LlvmValueHandle SocketSlot) EmitStepTcpListenOpenSocket(LlvmCodegenState state, bool linux, LlvmBasicBlockHandle afterSocketBlock, LlvmBasicBlockHandle failBlock)
@@ -983,10 +1258,11 @@ internal static partial class LlvmCodegen
         LlvmApi.BuildCondBr(builder, bindOk, afterBindBlock, failBlock);
     }
 
-    private static void EmitStepTcpListenAfterBind(LlvmCodegenState state, bool linux, LlvmValueHandle taskPtr, LlvmValueHandle socketFd, LlvmValueHandle socketSlot, LlvmValueHandle statusSlot, LlvmBasicBlockHandle afterBindBlock, LlvmBasicBlockHandle successBlock, LlvmBasicBlockHandle failBlock, LlvmBasicBlockHandle finishBlock)
+    // Leaves a listening, non-blocking socket at <paramref name="successBlock"/>.
+    private static void EmitListenOnBoundSocket(LlvmCodegenState state, bool linux, LlvmValueHandle socketFd, LlvmBasicBlockHandle successBlock, LlvmBasicBlockHandle failBlock)
     {
         LlvmBuilderHandle builder = state.Target.Builder;
-        LlvmApi.PositionBuilderAtEnd(builder, afterBindBlock);
+        LlvmBasicBlockHandle listeningBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "step_tcp_listen_listening");
         LlvmValueHandle listenOk;
         if (linux)
         {
@@ -1004,20 +1280,11 @@ internal static partial class LlvmCodegen
             LlvmValueHandle listenResult = EmitWindowsListen(state, socketFd, 128, "step_tcp_listen_listen_call");
             listenOk = LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq, listenResult, LlvmApi.ConstInt(state.I32, 0, 0), "step_tcp_listen_listen_ok");
         }
-        LlvmApi.BuildCondBr(builder, listenOk, successBlock, failBlock);
+        LlvmApi.BuildCondBr(builder, listenOk, listeningBlock, failBlock);
 
-        LlvmApi.PositionBuilderAtEnd(builder, successBlock);
+        LlvmApi.PositionBuilderAtEnd(builder, listeningBlock);
         EmitSetSocketNonBlocking(state, socketFd, "step_tcp_listen_nonblocking");
-        LlvmApi.BuildStore(builder,
-            EmitCompleteLeafTask(state, taskPtr, EmitResultOk(state, LlvmApi.BuildLoad2(builder, state.I64, socketSlot, "step_tcp_listen_socket_ok_value")), "step_tcp_listen_complete"),
-            statusSlot);
-        LlvmApi.BuildBr(builder, finishBlock);
-
-        LlvmApi.PositionBuilderAtEnd(builder, failBlock);
-        LlvmApi.BuildStore(builder,
-            EmitCompleteLeafTask(state, taskPtr, EmitResultError(state, EmitHeapStringLiteral(state, TcpListenFailedMessage)), "step_tcp_listen_fail_complete"),
-            statusSlot);
-        LlvmApi.BuildBr(builder, finishBlock);
+        LlvmApi.BuildBr(builder, successBlock);
     }
 
     /// <summary>
@@ -1032,6 +1299,7 @@ internal static partial class LlvmCodegen
     {
         LlvmBuilderHandle builder = state.Target.Builder;
         LlvmValueHandle port = LoadMemory(state, taskPtr, TaskStructLayout.IoArg0, "step_fork_workers_port");
+        EmitRefusePortOutsideRange(state, taskPtr, port, lowest: 0, TcpListenInvalidPortMessage, "step_fork_workers");
         LlvmValueHandle requested = LoadMemory(state, taskPtr, TaskStructLayout.IoArg1, "step_fork_workers_count");
         LlvmValueHandle idxSlot = EmitEntryScratchSlot(state, state.I64, "step_fork_workers_idx");
         LlvmApi.BuildStore(builder, LlvmApi.ConstInt(state.I64, 0, 0), idxSlot);
@@ -1041,17 +1309,44 @@ internal static partial class LlvmCodegen
             return EmitStepForkWorkersTaskWindows(state, taskPtr, port, requested);
         }
 
+        EmitStepForkWorkersBindFirst(state, taskPtr, port);
+
         // Install SIGINT/SIGTERM handlers before forking so every reactor inherits them (graceful
         // shutdown: the signal interrupts the parked accept, which then stops and returns Ok(())).
         EmitInstallShutdownHandlers(state);
 
-        if (IsLinuxFlavor(state.Flavor))
-        {
-            EmitStepForkWorkersLoop(state, requested, idxSlot);
-        }
+        // A worker would write what the parent has buffered once more.
+        EmitFlushStdout(state);
+        EmitStepForkWorkersLoop(state, requested, idxSlot);
 
         LlvmValueHandle idx = LlvmApi.BuildLoad2(builder, state.I64, idxSlot, "step_fork_workers_idx_val");
         return EmitCompleteLeafTask(state, taskPtr, EmitResultOk(state, idx), "step_fork_workers_complete");
+    }
+
+    // Binds the port and listens on it while there is one process: a port that is taken ends the server
+    // with one error, before anything is forked. The parent's `listen` takes the socket over.
+    private static void EmitStepForkWorkersBindFirst(LlvmCodegenState state, LlvmValueHandle taskPtr, LlvmValueHandle port)
+    {
+        LlvmBuilderHandle builder = state.Target.Builder;
+        LlvmBasicBlockHandle Block(string name) => LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "step_fork_workers_" + name);
+        LlvmBasicBlockHandle openedBlock = Block("opened");
+        LlvmBasicBlockHandle boundBlock = Block("bound");
+        LlvmBasicBlockHandle listensBlock = Block("listens");
+        LlvmBasicBlockHandle failBlock = Block("bind_failed");
+        (LlvmValueHandle socket, LlvmValueHandle socketSlot) = EmitStepTcpListenOpenSocket(state, linux: true, openedBlock, failBlock);
+        EmitStepTcpListenAfterSocket(state, linux: true, socket, port, openedBlock, boundBlock, failBlock);
+        LlvmApi.PositionBuilderAtEnd(builder, boundBlock);
+        EmitListenOnBoundSocket(state, linux: true, socket, listensBlock, failBlock);
+
+        LlvmApi.PositionBuilderAtEnd(builder, failBlock);
+        EmitCloseUnusedListener(state, linux: true, LlvmApi.BuildLoad2(builder, state.I64, socketSlot, "step_fork_workers_failed_socket"));
+        LlvmApi.BuildRet(builder,
+            EmitCompleteLeafTask(state, taskPtr, EmitResultError(state, EmitHeapStringLiteral(state, TcpListenFailedMessage)), "step_fork_workers_bind_fail_complete"));
+
+        LlvmApi.PositionBuilderAtEnd(builder, listensBlock);
+        LlvmApi.BuildStore(builder,
+            LlvmApi.BuildAdd(builder, LlvmApi.BuildLoad2(builder, state.I64, socketSlot, "step_fork_workers_socket"), LlvmApi.ConstInt(state.I64, 1, 0), "step_fork_workers_left_listener"),
+            WorkerListenerGlobal(state));
     }
 
     // Linux fork loop for forkWorkers: spawns workers 1..count-1, each child setting its worker index
@@ -1102,6 +1397,10 @@ internal static partial class LlvmCodegen
         // count; it has no children of its own to forward to or reap, so zero it.
         LlvmApi.BuildStore(builder, LlvmApi.ConstInt(state.I64, 0, 0), ChildCountGlobal(state));
         LlvmApi.BuildStore(builder, LlvmApi.ConstInt(state.I64, 1, 0), IsWorkerGlobal(state));
+        LlvmValueHandle parentListener = LlvmApi.BuildSub(builder,
+            LlvmApi.BuildLoad2(builder, state.I64, WorkerListenerGlobal(state), "step_fork_workers_parent_listener"), LlvmApi.ConstInt(state.I64, 1, 0), "step_fork_workers_inherited_listener");
+        EmitCloseUnusedListener(state, linux: true, parentListener);
+        LlvmApi.BuildStore(builder, LlvmApi.ConstInt(state.I64, unchecked((ulong)WorkerMustListen), 1), WorkerListenerGlobal(state));
         LlvmApi.BuildStore(builder, i, idxSlot);
         LlvmApi.BuildBr(builder, doneBlock);
 
@@ -1306,8 +1605,8 @@ internal static partial class LlvmCodegen
             [LlvmApi.BuildBitCast(builder, ctrlHandler, state.I8Ptr, p + "_handler_ptr"), LlvmApi.ConstInt(state.I32, 1, 0)], p + "_scc_call");
         LlvmValueHandle getEnvFn = EmitWindowsGetProcAddress(state, kernel32, EmitStringToCString(state, EmitHeapStringLiteral(state, "GetEnvironmentVariableA"), p + "_getenv_sym"), p + "_getenv");
         LlvmValueHandle setEnvFn = EmitWindowsGetProcAddress(state, kernel32, EmitStringToCString(state, EmitHeapStringLiteral(state, "SetEnvironmentVariableA"), p + "_setenv_sym"), p + "_setenv");
-        LlvmValueHandle getModFn = EmitWindowsGetProcAddress(state, kernel32, EmitStringToCString(state, EmitHeapStringLiteral(state, "GetModuleFileNameA"), p + "_getmod_sym"), p + "_getmod");
-        LlvmValueHandle createProcFn = EmitWindowsGetProcAddress(state, kernel32, EmitStringToCString(state, EmitHeapStringLiteral(state, "CreateProcessA"), p + "_cp_sym"), p + "_cp");
+        LlvmValueHandle getModFn = EmitWindowsGetProcAddress(state, kernel32, EmitStringToCString(state, EmitHeapStringLiteral(state, "GetModuleFileNameW"), p + "_getmod_sym"), p + "_getmod");
+        LlvmValueHandle createProcFn = EmitWindowsGetProcAddress(state, kernel32, EmitStringToCString(state, EmitHeapStringLiteral(state, "CreateProcessW"), p + "_cp_sym"), p + "_cp");
         LlvmValueHandle getSysInfoFn = EmitWindowsGetProcAddress(state, kernel32, EmitStringToCString(state, EmitHeapStringLiteral(state, "GetSystemInfo"), p + "_gsi_sym"), p + "_gsi");
         LlvmValueHandle createJobFn = EmitWindowsGetProcAddress(state, kernel32, EmitStringToCString(state, EmitHeapStringLiteral(state, "CreateJobObjectA"), p + "_cj_sym"), p + "_cj");
         LlvmValueHandle setJobInfoFn = EmitWindowsGetProcAddress(state, kernel32, EmitStringToCString(state, EmitHeapStringLiteral(state, "SetInformationJobObject"), p + "_sij_sym"), p + "_sij");
@@ -1358,7 +1657,7 @@ internal static partial class LlvmCodegen
     }
 
     // Parent: compute the worker count, publish the listener handle into the child env, and lay out
-    // the exe path + STARTUPINFOA/PROCESS_INFORMATION buffers for the relaunch loop.
+    // the exe path + STARTUPINFOW/PROCESS_INFORMATION buffers for the relaunch loop.
     private static (LlvmValueHandle ExeBufPtr, LlvmValueHandle SuPtr, LlvmValueHandle PiPtr, LlvmValueHandle Count) EmitStepForkWorkersWinParentPrepare(LlvmCodegenState state, string p, StepForkWorkersWinFns fns, LlvmValueHandle listener, LlvmValueHandle requested)
     {
         LlvmBuilderHandle builder = state.Target.Builder;
@@ -1383,13 +1682,13 @@ internal static partial class LlvmCodegen
         EmitI64ToCString(state, listener, handleStrPtr, p + "_itoa");
         EmitCallFunctionAddress(state, fns.SetEnvFn, LlvmApi.FunctionType(state.I32, [state.I8Ptr, state.I8Ptr]), [fns.EnvName, handleStrPtr], p + "_setenv_call");
 
-        // exe path for the relaunch command line.
-        LlvmTypeHandle exeType = LlvmApi.ArrayType2(state.I8, 520);
+        // exe path for the relaunch command line: 520 UTF-16 code units.
+        LlvmTypeHandle exeType = LlvmApi.ArrayType2(LlvmApi.Int16TypeInContext(state.Target.Context), 520);
         LlvmValueHandle exeBuf = EmitEntryScratchSlot(state, exeType, p + "_exe");
         LlvmValueHandle exeBufPtr = GetArrayElementPointer(state, exeType, exeBuf, LlvmApi.ConstInt(state.I64, 0, 0), p + "_exe_ptr");
         EmitCallFunctionAddress(state, fns.GetModFn, LlvmApi.FunctionType(state.I32, [state.I8Ptr, state.I8Ptr, state.I32]), [LlvmApi.ConstNull(state.I8Ptr), exeBufPtr, LlvmApi.ConstInt(state.I32, 520, 0)], p + "_getmod_call");
 
-        // STARTUPINFOA (104 bytes, cb at 0) and PROCESS_INFORMATION (24 bytes), zeroed.
+        // STARTUPINFOW (104 bytes, cb at 0) and PROCESS_INFORMATION (24 bytes), zeroed.
         LlvmTypeHandle suType = LlvmApi.ArrayType2(state.I8, 104);
         LlvmValueHandle suBuf = EmitEntryScratchSlot(state, suType, p + "_startupinfo");
         LlvmValueHandle suPtr = GetArrayElementPointer(state, suType, suBuf, LlvmApi.ConstInt(state.I64, 0, 0), p + "_startupinfo_ptr");
@@ -1405,11 +1704,11 @@ internal static partial class LlvmCodegen
         return (exeBufPtr, suPtr, piPtr, count);
     }
 
-    // Parent: relaunch (count - 1) worker processes via CreateProcessA, then complete with Ok(0).
+    // Parent: relaunch (count - 1) worker processes via CreateProcessW, then complete with Ok(0).
     private static void EmitStepForkWorkersWinParentSpawn(LlvmCodegenState state, string p, StepForkWorkersWinFns fns, LlvmValueHandle taskPtr, LlvmValueHandle resultSlot, LlvmValueHandle exeBufPtr, LlvmValueHandle suPtr, LlvmValueHandle piPtr, LlvmValueHandle count, LlvmBasicBlockHandle finishBlock)
     {
         LlvmBuilderHandle builder = state.Target.Builder;
-        // CreateProcessA(NULL, exe, NULL, NULL, TRUE, 0, NULL, NULL, &si, &pi) for i in 1..count-1.
+        // CreateProcessW(NULL, exe, NULL, NULL, TRUE, 0, NULL, NULL, &si, &pi) for i in 1..count-1.
         LlvmTypeHandle cpType = LlvmApi.FunctionType(state.I32, [state.I8Ptr, state.I8Ptr, state.I8Ptr, state.I8Ptr, state.I32, state.I32, state.I8Ptr, state.I8Ptr, state.I8Ptr, state.I8Ptr]);
         LlvmValueHandle iSlot = EmitEntryScratchSlot(state, state.I64, p + "_i");
         LlvmApi.BuildStore(builder, LlvmApi.ConstInt(state.I64, 1, 0), iSlot);
@@ -1441,7 +1740,7 @@ internal static partial class LlvmCodegen
     {
         LlvmBuilderHandle builder = state.Target.Builder;
         bool linux = IsLinuxFlavor(state.Flavor);
-        LlvmValueHandle listener = LoadMemory(state, taskPtr, TaskStructLayout.IoArg0, "step_tcp_accept_listener");
+        LlvmValueHandle listener = EmitOpenSocketNumber(state, LoadMemory(state, taskPtr, TaskStructLayout.IoArg0, "step_tcp_accept_listener"));
         LlvmValueHandle statusSlot = EmitEntryScratchSlot(state, state.I64, "step_tcp_accept_status_slot");
         LlvmApi.BuildStore(builder, EmitLeafTaskPendingStatus(state), statusSlot);
 
@@ -1478,7 +1777,7 @@ internal static partial class LlvmCodegen
 
         EmitStepTcpAcceptDrainArm(state, linux, nowMs, drainArmBlock, drainCheckBlock);
         EmitStepTcpAcceptDrainCheck(state, linux, nowMs, drainCheckBlock, shutdownDoneBlock, drainWaitBlock);
-        EmitStepTcpAcceptShutdownComplete(state, taskPtr, statusSlot, drainWaitBlock, shutdownDoneBlock, finishBlock);
+        EmitStepTcpAcceptShutdownComplete(state, listener, taskPtr, statusSlot, drainWaitBlock, shutdownDoneBlock, finishBlock);
         LlvmValueHandle clientFd = EmitStepTcpAcceptGo(state, linux, listener, taskPtr, statusSlot, acceptGoBlock, successBlock, pendingCheckBlock, finishBlock);
         EmitStepTcpAcceptPending(state, linux, listener, taskPtr, statusSlot, clientFd, pendingCheckBlock, pendingBlock, failBlock, finishBlock);
 
@@ -1580,8 +1879,42 @@ internal static partial class LlvmCodegen
         LlvmApi.BuildCondBr(builder, drained, shutdownDoneBlock, drainWaitBlock);
     }
 
+    /// <summary>
+    /// Ends the process of a multi-reactor worker where its server ends: `serve` returns in the parent
+    /// alone, and what the program does behind it happens once. Another listener a handler of the worker
+    /// accepts on is none of this.
+    /// </summary>
+    private static void EmitEndWorkerWithItsServer(LlvmCodegenState state, LlvmValueHandle listener, ulong exitCode)
+    {
+        LlvmBuilderHandle builder = state.Target.Builder;
+        bool linux = IsLinuxFlavor(state.Flavor);
+        LlvmBasicBlockHandle endBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "step_tcp_accept_worker_ends");
+        LlvmBasicBlockHandle goOnBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "step_tcp_accept_no_worker");
+        LlvmValueHandle served = LlvmApi.BuildLoad2(builder, state.I64, linux ? WorkerServedListenerGlobal(state) : WorkerListenerGlobal(state), "step_tcp_accept_served_listener");
+        LlvmValueHandle isWorker = LlvmApi.BuildLoad2(builder, state.I64, IsWorkerGlobal(state), "step_tcp_accept_worker_flag");
+        LlvmApi.BuildCondBr(builder,
+            LlvmApi.BuildAnd(builder,
+                LlvmApi.BuildICmp(builder, LlvmIntPredicate.Ne, isWorker, LlvmApi.ConstInt(state.I64, 0, 0), "step_tcp_accept_is_worker"),
+                LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq, served, listener, "step_tcp_accept_is_served"),
+                "step_tcp_accept_worker_is_done"),
+            endBlock, goOnBlock);
+
+        LlvmApi.PositionBuilderAtEnd(builder, endBlock);
+        EmitFlushStdout(state);
+        if (linux)
+        {
+            EmitExit(state, LlvmApi.ConstInt(state.I64, exitCode, 0));
+        }
+        else
+        {
+            EmitWindowsExitProcess(state, LlvmApi.ConstInt(state.I32, exitCode, 0));
+        }
+
+        LlvmApi.PositionBuilderAtEnd(builder, goOnBlock);
+    }
+
     // Emits the drain-wait park (short timer re-check) and the shutdown-done sentinel completion.
-    private static void EmitStepTcpAcceptShutdownComplete(LlvmCodegenState state, LlvmValueHandle taskPtr, LlvmValueHandle statusSlot, LlvmBasicBlockHandle drainWaitBlock, LlvmBasicBlockHandle shutdownDoneBlock, LlvmBasicBlockHandle finishBlock)
+    private static void EmitStepTcpAcceptShutdownComplete(LlvmCodegenState state, LlvmValueHandle listener, LlvmValueHandle taskPtr, LlvmValueHandle statusSlot, LlvmBasicBlockHandle drainWaitBlock, LlvmBasicBlockHandle shutdownDoneBlock, LlvmBasicBlockHandle finishBlock)
     {
         LlvmBuilderHandle builder = state.Target.Builder;
         // Still draining: park as a short timer so the counter is re-checked promptly even with no
@@ -1593,6 +1926,7 @@ internal static partial class LlvmCodegen
         LlvmApi.BuildBr(builder, finishBlock);
 
         LlvmApi.PositionBuilderAtEnd(builder, shutdownDoneBlock);
+        EmitEndWorkerWithItsServer(state, listener, exitCode: 0);
         LlvmApi.BuildStore(builder,
             EmitCompleteLeafTask(state, taskPtr, EmitResultError(state, EmitHeapStringLiteral(state, ServerShutdownSentinel)), "step_tcp_accept_shutdown_complete"),
             statusSlot);
@@ -1634,29 +1968,37 @@ internal static partial class LlvmCodegen
             EmitSetSocketNonBlocking(state, clientFd, "step_tcp_accept_client_nonblocking");
         }
         LlvmApi.BuildStore(builder,
-            EmitCompleteLeafTask(state, taskPtr, EmitResultOk(state, clientFd), "step_tcp_accept_complete"),
+            EmitCompleteLeafTask(state, taskPtr, EmitResultOk(state, EmitSocketHandleOfNumber(state, clientFd)), "step_tcp_accept_complete"),
             statusSlot);
         LlvmApi.BuildBr(builder, finishBlock);
         return clientFd;
     }
 
+    // The errors accept answers for a connection that failed while it waited to be accepted, not for
+    // the listener. Linux: EPROTO, ENONET, ENOPROTOOPT, EOPNOTSUPP, ENETDOWN, ENETUNREACH,
+    // ECONNABORTED, EHOSTDOWN, EHOSTUNREACH, negated. Windows: WSAECONNABORTED, WSAECONNRESET.
+    private static readonly long[] LinuxAcceptErrorsOfTheConnection = [-71, -64, -92, -95, -100, -101, -103, -112, -113];
+    private static readonly long[] WindowsAcceptErrorsOfTheConnection = [WindowsWsaErrorConnectionAborted, WindowsWsaErrorConnectionReset];
+
     // Pending/fail check for accept: park on WaitSocketRead of the listener when the accept would
-    // block, otherwise complete with an error.
+    // block, or when the connection was gone before it was accepted (the next one waiting makes the
+    // listener ready at once), so a client that gives up does not end a server's accept loop.
+    // Otherwise complete with an error.
     private static void EmitStepTcpAcceptPending(LlvmCodegenState state, bool linux, LlvmValueHandle listener, LlvmValueHandle taskPtr, LlvmValueHandle statusSlot, LlvmValueHandle clientFd, LlvmBasicBlockHandle pendingCheckBlock, LlvmBasicBlockHandle pendingBlock, LlvmBasicBlockHandle failBlock, LlvmBasicBlockHandle finishBlock)
     {
         LlvmBuilderHandle builder = state.Target.Builder;
         LlvmApi.PositionBuilderAtEnd(builder, pendingCheckBlock);
-        LlvmValueHandle wouldBlock;
-        if (linux)
+        LlvmValueHandle error = linux
+            ? clientFd
+            : LlvmApi.BuildSExt(builder, EmitWindowsWsaGetLastError(state, "step_tcp_accept_error"), state.I64, "step_tcp_accept_error_i64");
+        LlvmValueHandle Is(long number, string name) => LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq, error, LlvmApi.ConstInt(state.I64, unchecked((ulong)number), 1), name);
+        LlvmValueHandle waitsAgain = Is(linux ? LinuxErrWouldBlock : WindowsWsaErrorWouldBlock, "step_tcp_accept_would_block");
+        foreach (long number in linux ? LinuxAcceptErrorsOfTheConnection : WindowsAcceptErrorsOfTheConnection)
         {
-            wouldBlock = LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq, clientFd, LlvmApi.ConstInt(state.I64, unchecked((ulong)LinuxErrWouldBlock), 1), "step_tcp_accept_would_block");
+            waitsAgain = LlvmApi.BuildOr(builder, waitsAgain, Is(number, "step_tcp_accept_connection_gone"), "step_tcp_accept_waits_again");
         }
-        else
-        {
-            LlvmValueHandle wsaError = LlvmApi.BuildSExt(builder, EmitWindowsWsaGetLastError(state, "step_tcp_accept_error"), state.I64, "step_tcp_accept_error_i64");
-            wouldBlock = LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq, wsaError, LlvmApi.ConstInt(state.I64, WindowsWsaErrorWouldBlock, 0), "step_tcp_accept_would_block");
-        }
-        LlvmApi.BuildCondBr(builder, wouldBlock, pendingBlock, failBlock);
+
+        LlvmApi.BuildCondBr(builder, waitsAgain, pendingBlock, failBlock);
 
         LlvmApi.PositionBuilderAtEnd(builder, pendingBlock);
         LlvmApi.BuildStore(builder,
@@ -1665,6 +2007,7 @@ internal static partial class LlvmCodegen
         LlvmApi.BuildBr(builder, finishBlock);
 
         LlvmApi.PositionBuilderAtEnd(builder, failBlock);
+        EmitEndWorkerWithItsServer(state, listener, exitCode: 1);
         LlvmApi.BuildStore(builder,
             EmitCompleteLeafTask(state, taskPtr, EmitResultError(state, EmitHeapStringLiteral(state, TcpAcceptFailedMessage)), "step_tcp_accept_fail_complete"),
             statusSlot);
@@ -2117,7 +2460,9 @@ internal static partial class LlvmCodegen
     {
         LlvmBuilderHandle builder = state.Target.Builder;
         LlvmApi.PositionBuilderAtEnd(builder, failBlock);
-        EmitCleanupTlsSession(state, globals, LoadMemory(state, taskPtr, TaskStructLayout.WaitData0, "step_tls_handshake_fail_session"), "step_tls_handshake_fail_cleanup");
+        LlvmValueHandle failedSession = LoadMemory(state, taskPtr, TaskStructLayout.WaitData0, "step_tls_handshake_fail_session");
+        LlvmValueHandle failedConnection = EmitTlsSessionConnection(state, failedSession, "step_tls_handshake_fail");
+        EmitCleanupTlsSession(state, globals, failedSession, "step_tls_handshake_fail_cleanup");
         LlvmValueHandle errorCode = LlvmApi.BuildLoad2(builder, state.I32, errorCodeSlot, "step_tls_handshake_error_code");
         LlvmValueHandle errorStage = LlvmApi.BuildLoad2(builder, state.I32, errorStageSlot, "step_tls_handshake_error_stage");
         LlvmValueHandle hasDetailedError = LlvmApi.BuildICmp(builder, LlvmIntPredicate.Ne, errorCode, LlvmApi.ConstInt(state.I32, 0, 0), "step_tls_handshake_has_detailed_error");
@@ -2141,7 +2486,7 @@ internal static partial class LlvmCodegen
             EmitMbedTlsHandshakeErrorString(
                 state,
                 errorCode,
-                EmitLoadTlsSessionSsl(state, LoadMemory(state, taskPtr, TaskStructLayout.WaitData0, "step_tls_handshake_error_session"), "step_tls_handshake_error_connection"),
+                failedConnection,
                 "step_tls_handshake_error"));
         LlvmApi.BuildStore(builder, EmitCompleteLeafTask(state, taskPtr, EmitResultError(state, detailedMessage), "step_tls_handshake_fail_with_error_complete"), statusSlot);
         LlvmApi.BuildBr(builder, finishBlock);
@@ -2975,7 +3320,7 @@ internal static partial class LlvmCodegen
         EmitWindowsUpdateConnectContext(state, connectedSocket, "step_tcp_connect_win_update_context");
         EmitSetSocketNonBlocking(state, connectedSocket, "step_tcp_connect_win_nonblocking");
         LlvmApi.BuildStore(builder,
-            EmitCompleteLeafTask(state, taskPtr, EmitResultOk(state, connectedSocket), "step_tcp_connect_win_complete"),
+            EmitCompleteLeafTask(state, taskPtr, EmitResultOk(state, EmitSocketHandleOfNumber(state, connectedSocket)), "step_tcp_connect_win_complete"),
             statusSlot);
         LlvmApi.BuildBr(builder, doneBlock);
 
@@ -2995,7 +3340,7 @@ internal static partial class LlvmCodegen
     private static LlvmValueHandle EmitStepTcpSendTaskWindowsIocp(LlvmCodegenState state, LlvmValueHandle taskPtr)
     {
         LlvmBuilderHandle builder = state.Target.Builder;
-        LlvmValueHandle socket = LoadMemory(state, taskPtr, TaskStructLayout.IoArg0, "step_tcp_send_win_socket");
+        LlvmValueHandle socket = EmitOpenSocketNumber(state, LoadMemory(state, taskPtr, TaskStructLayout.IoArg0, "step_tcp_send_win_socket"));
         LlvmValueHandle textRef = LoadMemory(state, taskPtr, TaskStructLayout.IoArg1, "step_tcp_send_win_text");
         LlvmValueHandle totalLen = LoadStringLength(state, textRef, "step_tcp_send_win_total_len");
         LlvmValueHandle statusSlot = EmitEntryScratchSlot(state, state.I64, "step_tcp_send_win_status_slot");
@@ -3086,7 +3431,7 @@ internal static partial class LlvmCodegen
 
         LlvmApi.PositionBuilderAtEnd(builder, issueBlock);
         LlvmValueHandle cursorPtr = LlvmApi.BuildIntToPtr(builder,
-            LlvmApi.BuildAdd(builder, GetStringBytesAddress(state, textRef, "step_tcp_send_win_base"), currentSent, "step_tcp_send_win_cursor_addr"),
+            LlvmApi.BuildAdd(builder, GetTextBytesAddress(state, textRef, "step_tcp_send_win_base"), currentSent, "step_tcp_send_win_cursor_addr"),
             state.I8Ptr,
             "step_tcp_send_win_cursor_ptr");
         LlvmValueHandle chunkLen = LlvmApi.BuildSelect(builder,
@@ -3194,7 +3539,7 @@ internal static partial class LlvmCodegen
     private static LlvmValueHandle EmitStepTcpReceiveTaskWindowsIocp(LlvmCodegenState state, LlvmValueHandle taskPtr)
     {
         LlvmBuilderHandle builder = state.Target.Builder;
-        LlvmValueHandle socket = LoadMemory(state, taskPtr, TaskStructLayout.IoArg0, "step_tcp_receive_win_socket");
+        LlvmValueHandle socket = EmitOpenSocketNumber(state, LoadMemory(state, taskPtr, TaskStructLayout.IoArg0, "step_tcp_receive_win_socket"));
         LlvmValueHandle maxBytes = LoadMemory(state, taskPtr, TaskStructLayout.IoArg1, "step_tcp_receive_win_max");
         LlvmValueHandle statusSlot = EmitEntryScratchSlot(state, state.I64, "step_tcp_receive_win_status_slot");
         LlvmValueHandle readCountSlot = EmitEntryScratchSlot(state, state.I64, "step_tcp_receive_win_read_count_slot");

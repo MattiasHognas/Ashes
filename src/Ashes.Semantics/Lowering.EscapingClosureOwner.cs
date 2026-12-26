@@ -12,7 +12,7 @@ public sealed partial class Lowering
     // declined type keeps the escaping closure in the arena, and the owner is left unreleased, since
     // the arena closure holds it to the end (`GRC_NO_ESCAPINGCLOSURETAKESCLOSURE`).
     private static bool EscapingClosureTakesClosureOwnerEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_ESCAPINGCLOSURETAKESCLOSURE") is null;
+        => RuleSwitches.ESCAPINGCLOSURETAKESCLOSURE;
 
     private bool EscapingClosureTakesClosureOwner(OwnershipInfo owned)
         => IsCapturedCountedClosureOwner(owned)
@@ -29,6 +29,21 @@ public sealed partial class Lowering
     // A `let` bound to an arena closure that is the scope's result escapes with it, as a closure in
     // result position does.
     private (int Temp, TypeRef Type) LowerArenaLetValue(Expr.Let let, LoweredValueRequest request)
+    {
+        List<Expr.Call> calls = EnterEscapingLetValueCalls(let);
+        List<Expr.Call> loopKeptCalls = EnterLoopKeptLetCalls(let);
+        try
+        {
+            return LowerArenaLetValueCore(let, request);
+        }
+        finally
+        {
+            _loopKeptClosureCalls.ExceptWith(loopKeptCalls);
+            LeaveEscapingLetValueCalls(let, calls);
+        }
+    }
+
+    private (int Temp, TypeRef Type) LowerArenaLetValueCore(Expr.Let let, LoweredValueRequest request)
     {
         if (!IsDirectBindingResult(let.Body, let.Name))
         {
@@ -64,23 +79,90 @@ public sealed partial class Lowering
         // shares nothing with it where there is one (a list of a self-recursive type, element by
         // element through the type's own copier; GRC_NO_ARENAELEMENTCAPTURESHARESNOTHING), and is
         // moved in the same way otherwise.
-        if (Environment.GetEnvironmentVariable("GRC_NO_ARENAELEMENTCAPTURECOMPLETE") is null
+        if (RuleSwitches.ARENAELEMENTCAPTURECOMPLETE
             && !EmitDeepCopyIsComplete(ownedType))
         {
-            if (Environment.GetEnvironmentVariable("GRC_NO_ARENAELEMENTCAPTURESHARESNOTHING") is null
+            if (RuleSwitches.ARENAELEMENTCAPTURESHARESNOTHING
                 && ArenaCopySharesNothingValue(ownedType))
             {
                 return EmitSharesNothingArenaCopy(captureTemp, ownedType);
             }
 
-            if (LookupOwnedValue(capture) is { IsDropped: false } shared)
+            // A second closure over a value the first took over reads it as the first does: the
+            // value lives until the function's result is settled, and a copy made for it shared the
+            // value's parts all the same.
+            if (LookupOwnedValue(capture) is { } shared)
             {
-                shared.ReleaseKind = ResourceReleaseKind.Moved;
+                MoveOwnerIntoArenaClosure(shared);
                 return captureTemp;
             }
         }
 
         return EmitDeepCopyBehindRelease(captureTemp, ownedType);
+    }
+
+    // The type of a captured name that is bound to a part of its owner (`y` of `y :: rest`, owned by
+    // the list), null for the owner itself or a value of its type. The arena closure copied such a
+    // part as a value of the owner's type, a string as the list holding it, and read past it
+    // (GRC_NO_ARENAELEMENTPARTCAPTURE).
+    private TypeRef? CapturedPartOfOwnerType(string capture)
+        => RuleSwitches.ARENAELEMENTPARTCAPTURE
+            && LookupOwnedValue(capture) is { Type: { } ownerType } owner
+            && SlotBindingOf(capture) is { } binding
+            && binding.Slot != owner.Slot
+            && !string.Equals(Pretty(Prune(binding.Type)), Pretty(Prune(ownerType)), StringComparison.Ordinal)
+                ? Prune(binding.Type)
+                : null;
+
+    // The part's arena copy; a part no copy covers is stored as it is and its owner is kept.
+    private int CopyArenaElementPartCapture(string capture, int captureTemp, TypeRef partType)
+    {
+        if (CanArenaReset(partType))
+        {
+            return captureTemp;
+        }
+
+        if (!ContainsUnresolvedLayoutType(partType, []))
+        {
+            if (partType is TypeRef.TFun && ArenaClosureTwinEnabled && !HasFreeTypeVariables(partType))
+            {
+                return EmitArenaClosureCaptureCopy(captureTemp, partType);
+            }
+
+            if (ArgumentArenaCopySharesNothing(partType))
+            {
+                return EmitSharesNothingArenaCopy(captureTemp, partType);
+            }
+        }
+
+        if (LookupOwnedValue(capture) is { IsDropped: false } owner)
+        {
+            MoveOwnerIntoArenaClosure(owner);
+        }
+
+        return captureTemp;
+    }
+
+    // An arena closure releases nothing, so a let's owner moved into one (`let rest = kept(n - 1) in
+    // (given (u) -> len(rest)(u)) :: rest`, a list of closures, which has no arena copy of its own) was
+    // released by nobody. The closure only borrows it, as one that captures any other value as it is
+    // does: the end of the let settles the owner, waiting for a counted copy of the function's result
+    // where the let's value may hold the closure (KeepOwnerBorrowedByEscapingArenaClosure). The body
+    // reads the owner as before, so a part of the result that is the owner itself takes a reference of
+    // its own. A name a pattern binds has no such end and is moved
+    // (GRC_NO_MOVEDCAPTUREAWAITSRESULTCOPY).
+    private void MoveOwnerIntoArenaClosure(OwnershipInfo owner)
+    {
+        if (owner.ReleaseKind == ResourceReleaseKind.None
+            && !owner.PerceusPatternOwner
+            && ArenaClosureOwnerKeptEnabled
+            && RuleSwitches.MOVEDCAPTUREAWAITSRESULTCOPY)
+        {
+            NoteUnlistedArenaClosureBorrow(owner);
+            return;
+        }
+
+        owner.ReleaseKind = ResourceReleaseKind.Moved;
     }
 
     private (int Temp, TypeRef Type) LowerArenaEscapingResult(Expr body, LoweredValueRequest request)
@@ -112,6 +194,15 @@ public sealed partial class Lowering
         return false;
     }
 
+    // A function's result closure (the later stage of a curried function) capturing a closure owner
+    // of an enclosing function reads it through the function's own environment, once per call: it
+    // cannot take that owner over, and marking it moved left the enclosing function never releasing
+    // it. The enclosing function's own escape rules answer for a closure leaving the owner's scope
+    // (GRC_NO_OUTERFRAMEESCAPINGCLOSUREOWNER).
+    private bool IsOuterFrameClosureOwner(OwnershipInfo owned)
+        => RuleSwitches.OUTERFRAMEESCAPINGCLOSUREOWNER
+            && owned.FrameDepth < _lambdaDepth;
+
     // The arena closure escaping with a reference-counted closure owner of a declined type: the
     // owner is moved into the closure, which never releases it.
     private void KeepClosureOwnersOfArenaEscapingClosure(Expr body)
@@ -133,7 +224,8 @@ public sealed partial class Lowering
         {
             if (LookupOwnedValue(name) is { } owned
                 && IsCapturedCountedClosureOwner(owned)
-                && !IsArenaCopiedClosureOwner(lambda, owned))
+                && !IsArenaCopiedClosureOwner(lambda, owned)
+                && !IsOuterFrameClosureOwner(owned))
             {
                 owned.ReleaseKind = ResourceReleaseKind.Moved;
             }

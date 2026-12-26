@@ -19,7 +19,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool RecursiveGroupTypeCopiesEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_GROUPTYPECOPIES") is null;
+        => RuleSwitches.GROUPTYPECOPIES;
 
     private sealed record RecursiveGroupCopySource(
         RecursiveGroupExpr Group,

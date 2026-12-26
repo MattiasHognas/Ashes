@@ -223,6 +223,10 @@ public sealed partial class Lowering
         public int? SelfSlot { get; set; }
         public FuncKey? OwnershipFunction { get; init; }
         public string BodyLabel { get; set; } = "";
+
+        // The loop, and the lambda depth, the recursive function was bound in.
+        public TcoContext? EnclosingLoop { get; set; }
+        public int EnclosingDepth { get; set; } = -1;
         public int ParamCount { get; init; }
         public List<string> ParamNames { get; init; }
         public Dictionary<int, string> ParamLabels { get; } = [];
@@ -397,6 +401,9 @@ public sealed partial class Lowering
         // constrained, which changes how the enclosing function generalizes and can leave a caller
         // unable to discharge a trait constraint that used to resolve.
         public TypeRef? ResultType { get; set; }
+
+        // The type of the last full self call lowered in the body, which is the function's result type.
+        public TypeRef? SelfCallResultType { get; set; }
 
         // Pre-slot facts stashed at construction time (before ParamSlots is known) and consumed once
         // by BuildParamStaticFacts below. Loop invariance, whole-list rebuild, direct closure rebuild,
@@ -608,12 +615,28 @@ public sealed partial class Lowering
         // stack allocations in the loop body are freed instead of accumulating until the stack overflows.
         public int StackPtrSlot { get; set; } = -1;
 
+        // Per parameter ordinal: the local holding the owner a back edge kept for the arena closure
+        // it handed to that parameter (-1 for none), the names the body derives from the parameter,
+        // whether an exit may return such a name, and the owner whose release the slot repeats
+        // (Lowering.LoopKeptStageClosureOwnerSlot.cs).
+        public int[] KeptOwnerSlots { get; set; } = [];
+        public HashSet<string>[] KeptOwnerDerivedNames { get; set; } = [];
+        public bool[] KeptOwnerExitMayReturn { get; set; } = [];
+        public bool[] KeptOwnerExitReturnsParameter { get; set; } = [];
+        public int KeptOwnerExitResult { get; set; } = -1;
+        public List<(IReadOnlyList<string> Names, HashSet<string> Uses)> KeptOwnerBinders { get; set; } = [];
+        public OwnershipInfo?[] KeptOwnerPlans { get; set; } = [];
+
         // True for the restart loop of an async tail-recursive helper coroutine: the back-edge's arena
         // save/restore/reclaim are emitted with their CoroutineLoop flag set, so the backend can gate
         // them (no-op on the legacy driver; runtime LoopResetOk check under the scheduler). Stack
         // restore stays disabled in this mode — a stack pointer saved before a suspend belongs to a
         // dead C frame.
         public bool CoroutineLoopReset { get; set; }
+
+        // True for such a loop lowered under the ownership contract: its parameters are placed and
+        // released as an ordinary loop's are.
+        public bool CoroutineLoopFollowsContract { get; set; }
 
         // Ownership-scope stack depth at the loop body start. Scopes pushed above this during the
         // iteration hold iteration-local resources that must be closed at the back-edge (else the
@@ -791,11 +814,22 @@ public sealed partial class Lowering
         Args
     }
 
+
+    private readonly record struct LetLiteralKey(string Name, TextSpan NameSpan, TextSpan ValueSpan);
+
     // Binding kinds: local slot or captured env index
     private abstract record Binding(TypeRef Type)
     {
         public virtual TextSpan? DefinitionSpan => null;
-        public int CoroutineHelperArity { get; init; }
+        public CoroutineHelperShape CoroutineHelper { get; init; }
+        public int CoroutineHelperArity => CoroutineHelper.Arity;
+
+        // The `let` of a lambda literal this binding, or the binding it was captured from, was made for.
+        public LetLiteralKey? BoundLet { get; init; }
+
+        // The number of arguments after which the function this binding names returns a closure
+        // nothing else holds; -1 when that is not proven.
+        public int FreshClosureArity { get; init; } = -1;
 
         public sealed record Local(int Slot, TypeRef T, TextSpan? Span = null) : Binding(T)
         {
@@ -817,7 +851,8 @@ public sealed partial class Lowering
             TypeRef T,
             int EnvSizeBytes,
             TextSpan? Span = null,
-            IReadOnlyList<TraitConstraint>? Requirements = null) : Binding(T)
+            IReadOnlyList<TraitConstraint>? Requirements = null,
+            int EnvSlot = 0) : Binding(T)
         {
             public override TextSpan? DefinitionSpan => Span;
         }
@@ -926,6 +961,13 @@ public sealed partial class Lowering
         public List<OwnershipInfo>? BorrowedRuntimeOwners { get; set; }
 
         /// <summary>
+        /// The runtime-managed owner this pattern binding is a part of a field of
+        /// (<c>match r.tags with | _ :: t -> ..</c>): the owner's release takes the part with it, so a
+        /// transfer of the binding retains it as a transfer of the field would.
+        /// </summary>
+        public OwnershipInfo? PartOfOwner { get; set; }
+
+        /// <summary>
         /// The references an arena cell bound here retained of loop parameters, which
         /// the drop of this binding releases (a move hands them on with the cell).
         /// </summary>
@@ -985,6 +1027,24 @@ public sealed partial class Lowering
         public bool CapturedByClosure { get; set; }
 
         /// <summary>
+        /// The expression a closure binding is in scope of (a `let` body, a match arm), whose value
+        /// may hold the closure.
+        /// </summary>
+        public Expr? ScopeBody { get; set; }
+
+        /// <summary>
+        /// True for a closure a match arm read out of a value that has a name of its own, which goes
+        /// on holding it after the arm.
+        /// </summary>
+        public bool HeldByNamedValue { get; set; }
+
+        /// <summary>
+        /// True for a closure binding whose value is proven to be a closure nothing else holds, so the
+        /// end of the binding may close the resources the closure took with it.
+        /// </summary>
+        public bool ProvenLastClosureHolder { get; set; }
+
+        /// <summary>
         /// True once an arena closure may read this reference-counted value: a closure literal captured
         /// it without taking it over, or a call returned a closure-bearing value it was an argument of.
         /// </summary>
@@ -999,7 +1059,78 @@ public sealed partial class Lowering
         /// use-after-close (ASH006) or use-after-move (ASH008) as appropriate. Only the reason is
         /// resource-specific; the derived <see cref="IsDropped"/> flag applies to every owned value.
         /// </summary>
-        public ResourceReleaseKind ReleaseKind { get; set; }
+        public ResourceReleaseKind ReleaseKind
+        {
+            get => _releaseKind;
+            set
+            {
+                bool handedOn = _releaseKind == ResourceReleaseKind.None && value == ResourceReleaseKind.Moved;
+                _releaseKind = value;
+                ReleasedOnSomePaths &= value != ResourceReleaseKind.None;
+                if (handedOn)
+                {
+                    HandedOn?.Invoke();
+                }
+            }
+        }
+
+        /// <summary>
+        /// Puts a release back that a branch made and that was undone for its siblings. Nothing is
+        /// handed on here: that happened in the branch.
+        /// </summary>
+        public void PutBackRelease(ResourceReleaseKind releaseKind, bool onSomePaths)
+        {
+            _releaseKind = releaseKind;
+            ReleasedOnSomePaths = onSomePaths;
+        }
+
+        /// <summary>
+        /// True for a released resource that some branch did not release: <see cref="OwnedFlagSlot"/>
+        /// holds one where it is still the scope's to close.
+        /// </summary>
+        public bool ReleasedOnSomePaths { get; private set; }
+
+        /// <summary>
+        /// The local telling whether this scope still owns the resource, or -1.
+        /// </summary>
+        public int OwnedFlagSlot { get; set; } = -1;
+
+        private ResourceReleaseKind _releaseKind;
+
+        /// <summary>
+        /// The function whose code closed this resource, or gave it to something that closes it, so
+        /// that another close in that function is certainly a second one. Null for a move into a call
+        /// that is not proven to close it.
+        /// </summary>
+        public object? CertainlyReleasedIn { get; set; }
+
+        /// <summary>
+        /// True when that release may have been of another resource, being the one of a binding chosen
+        /// between several, or did not happen on every path.
+        /// </summary>
+        public bool ReleasedPerhaps { get; set; }
+
+        /// <summary>
+        /// True when the only release so far is the one of a binding chosen between this resource and
+        /// others.
+        /// </summary>
+        public bool ReleasedThroughChoice { get; set; }
+
+        /// <summary>
+        /// True when a branch gave the resource to a call that is not proven to close or keep it.
+        /// </summary>
+        public bool ReleasedUnproven { get; set; }
+
+        /// <summary>
+        /// The name of the keeper bound beside a resource that a function literal captures: a
+        /// reference-counted cell whose last release closes the resource.
+        /// </summary>
+        public string? KeeperName { get; set; }
+
+        /// <summary>
+        /// Run where the value is handed on to another owner, which a keeper must learn of.
+        /// </summary>
+        public Action? HandedOn { get; set; }
 
         /// <summary>
         /// The release a pattern owner's placed protective duplicate is balanced by, set once the
@@ -1015,6 +1146,19 @@ public sealed partial class Lowering
         /// copy — instead of being moved to the last place the value itself was read.
         /// </summary>
         public bool ResultMayViewValue { get; set; }
+
+        /// <summary>
+        /// True when the scope's result may be an arena cell over a counted part of this value (a
+        /// tail or an element matched out of it), whatever the part's type: the scope exit copies
+        /// such a result as it does one viewing the value's bytes.
+        /// </summary>
+        public bool ResultMayHoldPart { get; set; }
+
+        /// <summary>
+        /// True when only some paths store the value (a branch of the scope's value): the slot
+        /// holds zero on the others and the release skips it.
+        /// </summary>
+        public bool MayBeAbsent { get; set; }
 
         /// <summary>
         /// The closure literals that are every result of the scope this value's view may escape

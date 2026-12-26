@@ -8,7 +8,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool SharedSuccessorCellRuleEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_SHAREDSUCCESSORCELL") is null;
+        => RuleSwitches.SHAREDSUCCESSORCELL;
 
     // The sources of the successors this back edge copied before the one being copied.
     private List<int>? _earlierSuccessorSources;
@@ -16,6 +16,7 @@ public sealed partial class Lowering
     private void NoteEarlierSuccessorSources(PendingTcoReset info, int index)
     {
         _earlierSuccessorSources = null;
+        NoteParameterValuesBesideSuccessor(info, index);
         if (!SharedSuccessorCellRuleEnabled)
         {
             return;
@@ -24,7 +25,7 @@ public sealed partial class Lowering
         List<int> earlier = [];
         for (int other = 0; other < index; other++)
         {
-            if (Prune(info.ArgTypes[other]) is TypeRef.TNamedType
+            if (Prune(info.ArgTypes[other]) is TypeRef.TNamedType or TypeRef.TTuple
                 && info.ParamPlacements[other]?.Representation == TcoPlacementRepresentation.RuntimeRc
                 && !info.PassThrough[other])
             {
@@ -39,7 +40,16 @@ public sealed partial class Lowering
     // successor was copied from the same cell; null when there is nothing to compare.
     private string? BeginSharedSuccessorCellGuard(int sourceTemp, bool namedSuccessor)
     {
-        if (!namedSuccessor || _earlierSuccessorSources is not { } earlier)
+        List<int> earlier = _earlierSuccessorSources ?? [];
+        if (namedSuccessor
+            && _successorCopyParameterSlots is { } parameterSlots
+            && TryCollectCellsBesideParameterArms(sourceTemp, parameterSlots, out _, out List<int> parameterValues))
+        {
+            // The value may be the parameter's own, whose children are not the cell's to release.
+            earlier = [.. earlier, .. parameterValues];
+        }
+
+        if (!namedSuccessor || earlier.Count == 0)
         {
             return null;
         }

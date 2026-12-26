@@ -5,11 +5,11 @@ Function: describe
   ownership
     item: consumed, move-safe yes
     result fresh: no
-  perceus [lambda_4]
+  perceus [lambda_3]
     dup:                  0
     drop:                 1
     uniqueness checks:    0
-  representation [lambda_4]
+  representation [lambda_3]
     conservative unknown: 3
     region:               1
     runtime rc:           2
@@ -19,12 +19,12 @@ Function: toEntry
     n: consumed, move-safe yes
     result fresh: no
   perceus [lambda_0]
-    dup:                  2
+    dup:                  3
     drop:                 0
     uniqueness checks:    0
   representation [lambda_0]
     conservative unknown: 3
     region:               4
-    runtime rc:           14
+    runtime rc:           11
     copy value:           1
 

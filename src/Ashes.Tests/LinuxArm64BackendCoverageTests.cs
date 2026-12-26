@@ -1,3 +1,4 @@
+using System.Buffers.Binary;
 using System.Diagnostics;
 using System.Net;
 using System.Net.Security;
@@ -570,6 +571,128 @@ public sealed class LinuxArm64BackendCoverageTests
                 // Server not up yet (or between sequential connections) — retry until the accept timeout.
                 await Task.Delay(50).ConfigureAwait(false);
             }
+        }
+    }
+
+    private const string ReplaceProgram = """match Ashes.IO.File.replace("a")("b") with | Error(message) -> Ashes.IO.print(message) | Ok(_) -> Ashes.IO.print("ok")""";
+    private const string CreateAllProgram = """match Ashes.IO.Directory.createAll("a") with | Error(message) -> Ashes.IO.print(message) | Ok(_) -> Ashes.IO.print("ok")""";
+    private const string EntriesProgram = """match Ashes.IO.Directory.entries("a") with | Error(message) -> Ashes.IO.print(message) | Ok(_) -> Ashes.IO.print("ok")""";
+
+    // O_PATH 0x200000 and O_CLOEXEC 0x80000 are the same on both architectures. O_DIRECTORY and
+    // O_NOFOLLOW are 0x10000 and 0x20000 on x86-64, 0x4000 and 0x8000 on AArch64.
+    [Test]
+    [Arguments(ReplaceProgram, 0x230000u, 0x20C000u)]
+    [Arguments(CreateAllProgram, 0xB0000u, 0x8C000u)]
+    [Arguments(EntriesProgram, 0xB0000u, 0x8C000u)]
+    public void Linux_backends_should_open_directories_with_the_flag_values_of_the_target(string source, uint x64Flags, uint arm64Flags)
+    {
+        byte[] x64 = new LinuxX64LlvmBackend().Compile(LowerExpression(source));
+        LoadsX64Immediate(x64, x64Flags).ShouldBeTrue();
+        LoadsX64Immediate(x64, arm64Flags).ShouldBeFalse();
+
+        byte[] arm64 = CompileForLinuxArm64(source);
+        LoadsArm64Immediate(arm64, arm64Flags).ShouldBeTrue();
+        LoadsArm64Immediate(arm64, x64Flags).ShouldBeFalse();
+    }
+
+    // `mov r32, imm32` (B8+r) with the value.
+    private static bool LoadsX64Immediate(byte[] image, uint value)
+    {
+        for (int index = 1; index + 4 <= image.Length; index++)
+        {
+            if ((image[index - 1] & 0xF8) == 0xB8 && BinaryPrimitives.ReadUInt32LittleEndian(image.AsSpan(index, 4)) == value)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    // `movz rd, #low` with `movk rd, #high, lsl #16` a few instructions on, or a single
+    // `movz rd, #high, lsl #16` when the low half is zero.
+    private static bool LoadsArm64Immediate(byte[] image, uint value)
+    {
+        const int scheduledInstructions = 8;
+        const uint wideMoveMask = 0x7FE00000;
+        const uint moveZero = 0x52800000;
+        const uint moveZeroHigh = 0x52A00000;
+        const uint moveKeepHigh = 0x72A00000;
+        uint low = value & 0xFFFF;
+        uint high = value >> 16;
+        for (int offset = 0; offset + 4 <= image.Length; offset += 4)
+        {
+            uint first = BinaryPrimitives.ReadUInt32LittleEndian(image.AsSpan(offset, 4));
+            uint firstImmediate = (first >> 5) & 0xFFFF;
+            if (low == 0 && (first & wideMoveMask) == moveZeroHigh && firstImmediate == high)
+            {
+                return true;
+            }
+
+            if ((first & wideMoveMask) != moveZero || firstImmediate != low)
+            {
+                continue;
+            }
+
+            for (int next = 1; next <= scheduledInstructions && offset + (next * 4) + 4 <= image.Length; next++)
+            {
+                uint second = BinaryPrimitives.ReadUInt32LittleEndian(image.AsSpan(offset + (next * 4), 4));
+                if ((second & wideMoveMask) == moveKeepHigh && ((second >> 5) & 0xFFFF) == high
+                    && (first & 0x1F) == (second & 0x1F))
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    [Test]
+    public async Task Linux_arm64_directory_operations_should_not_follow_symbolic_links()
+    {
+        if (!CanExecuteLinuxArm64())
+        {
+            return;
+        }
+
+        string directory = CreateTempDirectory();
+        try
+        {
+            string outside = Path.Combine(directory, "outside");
+            string marker = Path.Combine(outside, "marker");
+            string nested = Path.Combine(directory, "tree", "nested");
+            Directory.CreateDirectory(outside);
+            Directory.CreateDirectory(nested);
+            await File.WriteAllTextAsync(marker, "kept").ConfigureAwait(false);
+            await File.WriteAllTextAsync(Path.Combine(directory, "file"), "text").ConfigureAwait(false);
+            Directory.CreateSymbolicLink(Path.Combine(nested, "link"), outside);
+            Directory.CreateSymbolicLink(Path.Combine(directory, "link"), outside);
+
+            string At(string name) => Path.Combine(directory, name);
+            string Outcome(string call) => $"""(match {call} with | Error(_) -> "no " | Ok(_) -> "yes ")""";
+            string source = "Ashes.IO.print(" + string.Join(" + ",
+                Outcome($"""Ashes.IO.Directory.createAll("{At("tree/new")}")"""),
+                Outcome($"""Ashes.IO.Directory.createAll("{At("tree/new")}")"""),
+                Outcome($"""Ashes.IO.Directory.createAll("{At("file")}")"""),
+                Outcome($"""Ashes.IO.Directory.createAll("{At("link")}")"""),
+                Outcome($"""Ashes.IO.Directory.entries("{At("tree")}")"""),
+                Outcome($"""Ashes.IO.Directory.entries("{At("link")}")"""),
+                Outcome($"""Ashes.IO.File.replace("{At("file")}")("{At("moved")}")"""),
+                Outcome($"""Ashes.IO.File.replace("{At("tree")}")("{At("moved")}")"""),
+                Outcome($"""Ashes.IO.Directory.removeTree("{At("tree")}")"""),
+                Outcome($"""Ashes.IO.Directory.removeTree("{At("link")}")""")) + ")";
+
+            ExecutionResult result = await CompileRunWithLinuxArm64LlvmAsync(source).ConfigureAwait(false);
+
+            result.Stdout.ShouldBe("yes yes no no yes no yes no yes yes \n");
+            File.Exists(marker).ShouldBeTrue();
+            Directory.Exists(Path.Combine(directory, "tree")).ShouldBeFalse();
+            Path.Exists(Path.Combine(directory, "link")).ShouldBeFalse();
+        }
+        finally
+        {
+            DeleteDirectoryIfExists(directory);
         }
     }
 

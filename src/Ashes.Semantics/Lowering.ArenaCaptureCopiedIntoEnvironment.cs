@@ -8,6 +8,6 @@ public sealed partial class Lowering
     // a closure whose other captures are retained or scalars still lets the let owners it read be
     // released behind a call returning it (GRC_NO_ARENACAPTURECOPYOWNS).
     private bool IsArenaCaptureCopiedIntoEnvironment(string capture, LoweredValueRequest request)
-        => Environment.GetEnvironmentVariable("GRC_NO_ARENACAPTURECOPYOWNS") is null
+        => RuleSwitches.ARENACAPTURECOPYOWNS
             && NormalizedArenaCaptureType(capture, request) is not null;
 }

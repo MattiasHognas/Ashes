@@ -9,7 +9,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool InPlaceResultPartDuplicateEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_INPLACERESULTPARTDUP") is null;
+        => RuleSwitches.INPLACERESULTPARTDUP;
 
     private bool KeepsResultInPlaceWithoutPartDuplicates(int bodyTemp, TypeRef resultType)
     {

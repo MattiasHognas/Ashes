@@ -35,6 +35,7 @@ public sealed partial class Lowering
     {
         foreach (TopLevelItem item in valueItems)
         {
+            NoteTopLevelPartialStage(item);
             switch (item)
             {
                 case TopLevelItem.LetDecl { Value: Expr.Lambda } declaration:
@@ -55,8 +56,27 @@ public sealed partial class Lowering
         }
     }
 
+    // The dictionary a counted closure captures, or its function's own name: the environment holds a
+    // counted copy or a reference of its own, released by the closure's dropper
+    // (GRC_NO_COPIEDFUNCTIONCAPTUREOWNS).
+    private bool IsCopiedFunctionCapture(string capture, LoweredValueRequest request)
+        => RuleSwitches.COPIEDFUNCTIONCAPTUREOWNS
+            && (CountedClosureDictionaryCaptureType(capture, request) ?? CountedClosureSelfCaptureType(capture, request)) is not null;
+
     private bool IsTopLevelFunctionCapture(string capture)
         => LookupOwnedValue(capture) is null
+            && Lookup(capture)?.DefinitionSpan is { } definition
+            && definition != default
+            && _topLevelFunctionDefinitionSpans.Contains(definition);
+
+    // A top-level function whose arena closure has an owner in the entry function lives as long as the
+    // program too. A counted closure reading it (`else given (u) -> name(u)`) beside a branch that
+    // holds a file was taken for one that borrows: nobody answered for it, the caller copied it, and
+    // the made one was left behind (GRC_NO_ENTRYOWNEDFUNCTIONCAPTURE).
+    private bool IsEntryOwnedFunctionCapture(string capture)
+        => RuleSwitches.ENTRYOWNEDFUNCTIONCAPTURE
+            && LookupOwnedValue(capture) is { RuntimeManaged: false } owner
+            && IsFunctionOwnership(owner)
             && Lookup(capture)?.DefinitionSpan is { } definition
             && definition != default
             && _topLevelFunctionDefinitionSpans.Contains(definition);

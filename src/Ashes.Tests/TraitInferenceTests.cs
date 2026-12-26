@@ -401,6 +401,24 @@ public sealed class TraitInferenceTests
         }
     }
 
+    [Test]
+    public void AnElementTypeNothingFixesIsShownAsAnOpenVariable()
+    {
+        const string source = """
+            let recursive drive i acc =
+                if i == 0
+                then (i, acc)
+                else drive(i - 1)([] :: acc)
+
+            drive(2)([])
+            """;
+
+        Lowering lowering = Lower(source, out Diagnostics diagnostics);
+
+        diagnostics.StructuredErrors.ShouldBeEmpty();
+        lowering.FormatType(lowering.LastLoweredType!).ShouldBe("(Int, List<List<a>>)");
+    }
+
     private static Lowering Lower(string source, out Diagnostics diagnostics)
     {
         diagnostics = new Diagnostics();

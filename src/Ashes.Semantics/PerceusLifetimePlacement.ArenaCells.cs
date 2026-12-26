@@ -3,13 +3,14 @@ namespace Ashes.Semantics;
 internal static partial class PerceusLifetimePlacement
 {
     // How an arena cell the owner is stored into holds the owner: borrowing its reference (the
-    // owner outlives every use of the cell), retaining one the cell's releasing copy at a back edge
-    // takes over, or retaining one that a copy-out past the owner's region reads before a release
-    // the placement adds after that copy.
+    // owner outlives every use of the cell), retaining one, retaining one the cell's releasing copy
+    // at a back edge or the function's result takes over (no cell only closures hold), or retaining one
+    // that a copy-out past the owner's region reads before a release the placement adds after that copy.
     private enum ArenaCellRetain
     {
         Borrow,
         Retain,
+        RetainUnlessClosureHeld,
         RetainUntilCopiedOut,
     }
 
@@ -30,30 +31,34 @@ internal static partial class PerceusLifetimePlacement
     {
         escapeLoad = -1;
         bool ownValueCopy = false;
+        bool callTextCopy = false;
         foreach (IrInst instruction in instructions)
         {
             if (instruction is IrInst.CopyOutArena { RuntimeManaged: true, Purpose: IrInst.CopyOutPurpose.RcNormalization } copy
                 && ownerAliases.Contains(copy.SrcTemp)
                 && childRetainingCopies?.Contains(copy) != true)
             {
-                if (!IsOwnOwnerValue(instructions, copy.SrcTemp, ownerSlot))
+                if (!CopiesBytesOnly(copy) && !IsOwnOwnerValue(instructions, copy.SrcTemp, ownerSlot))
                 {
-                    return ArenaCellRetain.Retain;
+                    return ArenaCellRetain.RetainUnlessClosureHeld;
                 }
 
-                ownValueCopy = true;
+                bool callText = CopiesTextOfACall(instructions, copy, ownerSlot);
+                callTextCopy |= callText;
+                ownValueCopy |= !callText;
             }
         }
 
-        if (!ownValueCopy)
+        if (!ownValueCopy && !callTextCopy)
         {
             return ArenaCellRetain.Borrow;
         }
 
+        ArenaCellRetain retained = ownValueCopy ? ArenaCellRetain.Retain : ArenaCellRetain.RetainUnlessClosureHeld;
         List<int>? escapes = FindRegionEscapes(instructions, blocks, region, ownerSlot, ownerAliases);
         if (escapes is null)
         {
-            return ArenaCellRetain.Retain;
+            return retained;
         }
 
         if (escapes.Count == 0)
@@ -62,8 +67,25 @@ internal static partial class PerceusLifetimePlacement
         }
 
         escapeLoad = escapes.Count == 1 ? escapes[0] : -1;
-        return escapeLoad >= 0 ? ArenaCellRetain.RetainUntilCopiedOut : ArenaCellRetain.Retain;
+        return escapeLoad >= 0 ? ArenaCellRetain.RetainUntilCopiedOut : retained;
     }
+
+    // A copy of a text or a big integer (`acc + show(Some(v))` copies what `show` answered out of the
+    // call's region): the value has no children, so the copy releases none, whatever cell the owner
+    // was stored into for the call (GRC_NO_BYTESCOPYRELEASESNOCELL).
+    private static bool CopiesBytesOnly(IrInst.CopyOutArena copy)
+        => copy is { StaticSizeBytes: -1 or IrInst.CopyOutArena.BigIntSize, DeferredElementType: null }
+            && RuleSwitches.BYTESCOPYRELEASESNOCELL;
+
+    // Such a copy of anything but the owner itself: `go(i - 1)(sum + k(i))(st)(given (j) -> match r with
+    // ..)`, `r` an arena cell over the owner that only the next round's closure reads. The round's copy
+    // of `k(i)` made the store into `r` retain, though no copy of `r` takes that reference over. The
+    // cells only closures hold borrow; one the function answers (`a :: loop(i + 1)(n)(a)`) outlives the
+    // owner and retains as before (GRC_NO_CALLTEXTCOPYNOOWNVALUE).
+    private static bool CopiesTextOfACall(List<IrInst> instructions, IrInst.CopyOutArena copy, int ownerSlot)
+        => CopiesBytesOnly(copy)
+            && RuleSwitches.CALLTEXTCOPYNOOWNVALUE
+            && !IsOwnOwnerValue(instructions, copy.SrcTemp, ownerSlot);
 
     // A borrowing arena cell holds the owner's own reference, so a field read back out of it is
     // the owner (or a part of it) as surely as the stored alias: a copy that reads the cell and
@@ -74,11 +96,19 @@ internal static partial class PerceusLifetimePlacement
         List<Block> blocks,
         HashSet<int> region,
         HashSet<int> ownerAliases,
-        HashSet<int> arenaAdtCells)
+        HashSet<int> arenaAdtCells,
+        IReadOnlySet<IrInst>? callResultCopies)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_BORROWINGCELLFIELDREAD") is not null)
+        if (!RuleSwitches.BORROWINGCELLFIELDREAD)
         {
             return ownerAliases;
+        }
+
+        // A call may answer such a cell out of a closure's captures: the copy of what it answered
+        // reads the owner as the copy of the cell itself does.
+        if (callResultCopies is { Count: > 0 })
+        {
+            arenaAdtCells = [.. arenaAdtCells, .. instructions.OfType<IrInst.CopyOutArena>().Where(callResultCopies.Contains).Select(copy => copy.SrcTemp)];
         }
 
         var aliases = new HashSet<int>(ownerAliases);
@@ -103,11 +133,56 @@ internal static partial class PerceusLifetimePlacement
         return aliases;
     }
 
+    // The borrowing cells and the arena cells holding the owner through another value: a closure over
+    // it (`Some(mk(t))`), or a slot of its own. Only a store of the owner itself gets a retain, so
+    // where the function's cells retain, such a cell still borrows, and a copy reading its field
+    // needs the owner until it has copied the field. The owner's release stood in front of
+    // that copy, which then retained a freed capture (GRC_NO_CELLREACHINGOWNERREADBACK).
+    private static HashSet<int> WithCellsReachingTheOwner(
+        List<IrInst> instructions,
+        List<Block> blocks,
+        HashSet<int> region,
+        int ownerSlot,
+        HashSet<int> ownerAliases,
+        HashSet<int> arenaAdtCells,
+        HashSet<int> borrowingArenaCells)
+    {
+        if (arenaAdtCells.Count == 0 || !RuleSwitches.CELLREACHINGOWNERREADBACK)
+        {
+            return borrowingArenaCells;
+        }
+
+        var own = new HashSet<int>();
+        var cells = new HashSet<int>(borrowingArenaCells);
+        foreach (int blockIndex in region.Order())
+        {
+            for (int i = blocks[blockIndex].Start; i < blocks[blockIndex].End; i++)
+            {
+                switch (instructions[i])
+                {
+                    case IrInst.LoadLocal load when load.Slot == ownerSlot:
+                        own.Add(load.Target);
+                        break;
+                    case IrInst.Borrow borrow when own.Contains(borrow.SourceTemp):
+                        own.Add(borrow.Target);
+                        break;
+                    case IrInst.SetAdtField store when arenaAdtCells.Contains(store.Ptr)
+                        && ownerAliases.Contains(store.Source)
+                        && !own.Contains(store.Source):
+                        cells.Add(store.Ptr);
+                        break;
+                }
+            }
+        }
+
+        return cells;
+    }
+
     // A copy of the owner's own value: its slot read, or a borrow of that read
     // (`GRC_NO_OWNVALUECOPY` turns the distinction off).
     private static bool IsOwnOwnerValue(List<IrInst> instructions, int temp, int ownerSlot)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_OWNVALUECOPY") is not null)
+        if (!RuleSwitches.OWNVALUECOPY)
         {
             return false;
         }
@@ -196,7 +271,7 @@ internal static partial class PerceusLifetimePlacement
         ref int tempCount,
         ref int localCount)
     {
-        if (localCount < 0 || Environment.GetEnvironmentVariable("GRC_NO_ESCAPEDCELLRELEASE") is not null)
+        if (localCount < 0 || !RuleSwitches.ESCAPEDCELLRELEASE)
         {
             return false;
         }
@@ -246,6 +321,7 @@ internal static partial class PerceusLifetimePlacement
         HashSet<int> arenaAdtCells,
         IrInst.RcDrop anchor,
         string functionLabel,
+        bool returnsScalar,
         Dictionary<int, List<IrInst>> insertions,
         ref int tempCount,
         ref int localCount)
@@ -256,50 +332,47 @@ internal static partial class PerceusLifetimePlacement
         if (retain != ArenaCellRetain.Borrow && !escapedReleased)
         {
             AddReturnedCellReleases(
-                instructions, ownerAliases, arenaAdtCells, anchor, functionLabel, insertions, ref tempCount, ref localCount);
+                instructions, blocks, ownerAliases, arenaAdtCells, anchor, functionLabel, returnsScalar, insertions, ref tempCount, ref localCount);
         }
     }
 
     // A retaining arena cell's reference outlives every reader of the cell once the function
     // returns a reference-counted value: such a value never points at arena memory, so nothing the
-    // caller receives reaches the cell, and the reference is released right before the return. A
-    // function with a back edge (whose copy of a successor cell takes its children over) or an
-    // await keeps the reference, as does a return of anything else (GRC_NO_RETURNEDCELLRELEASE).
+    // caller receives reaches the cell, and the reference is released right before the return. In a
+    // function with loops each back edge is decided on its own (PlanBackEdgeCells). An await keeps
+    // the reference, as does a return of anything else (GRC_NO_RETURNEDCELLRELEASE).
     private static void AddReturnedCellReleases(
         List<IrInst> instructions,
+        List<Block> blocks,
         HashSet<int> ownerAliases,
         HashSet<int> arenaAdtCells,
         IrInst.RcDrop anchor,
         string functionLabel,
+        bool returnsScalar,
         Dictionary<int, List<IrInst>> insertions,
         ref int tempCount,
         ref int localCount)
     {
         if (localCount < 0
-            || Environment.GetEnvironmentVariable("GRC_NO_RETURNEDCELLRELEASE") is not null
-            || HasBackEdgeOrAwait(instructions))
+            || !RuleSwitches.RETURNEDCELLRELEASE)
+        {
+            return;
+        }
+
+        List<int> cellStores = RetainingCellStores(instructions, ownerAliases, arenaAdtCells, insertions);
+        BackEdgeCellPlan? loops = null;
+        if (cellStores.Count == 0
+            || (HasBackEdgeOrAwait(instructions) && (loops = PlanBackEdgeCells(instructions, blocks, ownerAliases, cellStores)) is null))
         {
             return;
         }
 
         List<int> pendingSlots = [];
-        foreach ((int index, List<IrInst> added) in insertions.ToList())
+        foreach (int index in cellStores)
         {
-            if (index < instructions.Count
-                && instructions[index] is IrInst.SetAdtField store
-                && arenaAdtCells.Contains(store.Ptr)
-                && ownerAliases.Contains(store.Source)
-                && added.Any(inserted => inserted is IrInst.RcDup dup && dup.SourceTemp == store.Source))
-            {
-                int slot = localCount++;
-                pendingSlots.Add(slot);
-                AddInsertion(insertions, index + 1, new IrInst.StoreLocal(slot, store.Source));
-            }
-        }
-
-        if (pendingSlots.Count == 0)
-        {
-            return;
+            int slot = localCount++;
+            pendingSlots.Add(slot);
+            AddInsertion(insertions, index + 1, new IrInst.StoreLocal(slot, ((IrInst.SetAdtField)instructions[index]).Source));
         }
 
         int zero = tempCount++;
@@ -309,15 +382,61 @@ internal static partial class PerceusLifetimePlacement
             AddInsertion(insertions, 0, new IrInst.StoreLocal(slot, zero));
         }
 
+        if (loops is not null)
+        {
+            AddBackEdgeCellReleases(insertions, loops, pendingSlots, anchor, ref tempCount);
+        }
+
         for (int index = 0; index < instructions.Count; index++)
         {
-            if (instructions[index] is IrInst.Return ret)
+            if (instructions[index] is IrInst.Label copied && copied.Name.StartsWith(Lowering.ReturnedResultCopiedLabel, StringComparison.Ordinal))
             {
-                AddReturnedCellRelease(insertions, index, ret.Source, pendingSlots, anchor, $"{functionLabel}_returned_cell_{anchor.OwnerSlot}_{index}", ref tempCount);
+                AddCopiedResultCellRelease(insertions, index + 1, pendingSlots, anchor, ref tempCount);
+            }
+
+            if (instructions[index] is IrInst.Return ret && loops?.ReturnMayHoldCell(ret) != true)
+            {
+                string skipLabel = returnsScalar && RuleSwitches.SCALARRETURNEDCELLRELEASE
+                    ? ""
+                    : $"{functionLabel}_returned_cell_{anchor.OwnerSlot}_{index}";
+                AddReturnedCellRelease(insertions, index, ret.Source, pendingSlots, anchor, skipLabel, ref tempCount);
             }
         }
     }
 
+    // Where the function has replaced its result by a copy sharing nothing, no cell of its own is
+    // reached any more, though the result it returns is an arena value.
+    private static void AddCopiedResultCellRelease(
+        Dictionary<int, List<IrInst>> insertions,
+        int index,
+        List<int> pendingSlots,
+        IrInst.RcDrop anchor,
+        ref int tempCount)
+    {
+        foreach (int slot in pendingSlots)
+        {
+            int pending = tempCount++;
+            AddInsertion(insertions, index, new IrInst.LoadLocal(pending, slot));
+            AddInsertion(insertions, index, anchor with { SourceTemp = pending, OwnerSlot = -1, MayBeEmpty = true });
+            int cleared = tempCount++;
+            AddInsertion(insertions, index, new IrInst.LoadConstInt(cleared, 0));
+            AddInsertion(insertions, index, new IrInst.StoreLocal(slot, cleared));
+        }
+    }
+
+    // The field stores of arena cells that take a reference of their own to the owner.
+    private static List<int> RetainingCellStores(List<IrInst> instructions, HashSet<int> ownerAliases, HashSet<int> arenaAdtCells, Dictionary<int, List<IrInst>> insertions)
+        => [.. insertions
+            .Where(insertion => insertion.Key < instructions.Count
+                && instructions[insertion.Key] is IrInst.SetAdtField store
+                && arenaAdtCells.Contains(store.Ptr)
+                && ownerAliases.Contains(store.Source)
+                && insertion.Value.Exists(inserted => inserted is IrInst.RcDup dup && dup.SourceTemp == store.Source))
+            .Select(insertion => insertion.Key)];
+
+    // Behind a counted result only, tested at run time, unless the skip label is empty: a function
+    // returning a scalar reaches no cell through its result, whose word tests as uncounted
+    // (GRC_NO_SCALARRETURNEDCELLRELEASE).
     private static void AddReturnedCellRelease(
         Dictionary<int, List<IrInst>> insertions,
         int returnIndex,
@@ -327,9 +446,14 @@ internal static partial class PerceusLifetimePlacement
         string skipLabel,
         ref int tempCount)
     {
-        int counted = tempCount++;
-        AddInsertion(insertions, returnIndex, new IrInst.IsReferenceCounted(counted, returnedTemp));
-        AddInsertion(insertions, returnIndex, new IrInst.JumpIfFalse(counted, skipLabel));
+        bool tested = skipLabel.Length > 0;
+        if (tested)
+        {
+            int counted = tempCount++;
+            AddInsertion(insertions, returnIndex, new IrInst.IsReferenceCounted(counted, returnedTemp));
+            AddInsertion(insertions, returnIndex, new IrInst.JumpIfFalse(counted, skipLabel));
+        }
+
         foreach (int slot in pendingSlots)
         {
             int pending = tempCount++;
@@ -337,19 +461,30 @@ internal static partial class PerceusLifetimePlacement
             AddInsertion(insertions, returnIndex, anchor with { SourceTemp = pending, OwnerSlot = -1, MayBeEmpty = true });
         }
 
-        AddInsertion(insertions, returnIndex, new IrInst.Label(skipLabel));
+        if (tested)
+        {
+            AddInsertion(insertions, returnIndex, new IrInst.Label(skipLabel));
+        }
     }
 
     // A branch to a label defined at or before it (a tail-call loop's back edge), or an await. The
-    // loop of an inline list drop (`rcdrop_list`) only releases, so its back edge does not count.
+    // loop of an inline list drop (`rcdrop_list`) only releases, and the one copying a list into the
+    // arena (`counted_list_arena_copy`) only reads it, so their back edges do not count. Nor does
+    // that of a copy of a call's list onto the counted heap (`rc_normalize_list`, made inline where
+    // the callee is not known to return its list owned: a local function captured by the caller, as
+    // `entriesOf` is by `asCell lower k = match active("b")(entriesOf(k)) with ..`), which retains
+    // what the cells hold (GRC_NO_LISTCOPYNOBACKEDGE).
     private static bool HasBackEdgeOrAwait(List<IrInst> instructions)
     {
+        bool listCopyCounts = !RuleSwitches.LISTCOPYNOBACKEDGE;
         HashSet<string> defined = new(StringComparer.Ordinal);
         foreach (IrInst instruction in instructions)
         {
             switch (instruction)
             {
-                case IrInst.Label label when !label.Name.StartsWith("rcdrop_list_", StringComparison.Ordinal):
+                case IrInst.Label label when !label.Name.StartsWith("rcdrop_list_", StringComparison.Ordinal)
+                    && (listCopyCounts || !label.Name.StartsWith("rc_normalize_list_", StringComparison.Ordinal))
+                    && !label.Name.StartsWith("counted_list_arena_copy_", StringComparison.Ordinal):
                     defined.Add(label.Name);
                     break;
                 case IrInst.Jump jump when defined.Contains(jump.Target):
@@ -409,7 +544,7 @@ internal static partial class PerceusLifetimePlacement
     // alone; the cell's retain is released after the drop (GRC_NO_DROPPEDESCAPEREAD turns this off).
     private static bool IsPresenceTestOrDrop(IrInst instruction, HashSet<int> cell)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_DROPPEDESCAPEREAD") is not null)
+        if (!RuleSwitches.DROPPEDESCAPEREAD)
         {
             return false;
         }

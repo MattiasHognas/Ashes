@@ -1,17 +1,7 @@
 RC report
 =========
 
-Function: __rcnorm_3
-  Operations
-    dup:                  2
-    drop:                 0
-    uniqueness checks:    0
-    allocations:          0
-    reused allocations:   0
-    reuse tokens:         0
-    copies:               2
-
-Function: __rcdrop_record_4
+Function: __rcdrop_record_3
   Operations
     dup:                  0
     drop:                 2
@@ -23,15 +13,15 @@ Function: __rcdrop_record_4
 
 Function: total [lambda_2]
   Operations
-    dup:                  4
+    dup:                  6
     drop:                 8
     uniqueness checks:    3
-    allocations:          3
+    allocations:          4
     reused allocations:   0
     reuse tokens:         0
-    copies:               0
+    copies:               2
 
-Function: __rc_cdrop_5
+Function: __rc_cdrop_4
   Operations
     dup:                  0
     drop:                 2
@@ -43,50 +33,50 @@ Function: __rc_cdrop_5
 
 Function: total [lambda_2$env_normalize]
   Operations
-    dup:                  4
+    dup:                  5
     drop:                 0
     uniqueness checks:    0
     allocations:          1
     reused allocations:   0
     reuse tokens:         0
-    copies:               0
+    copies:               2
 
 Function: total [lambda_1]
   Operations
-    dup:                  0
-    drop:                 0
+    dup:                  5
+    drop:                 2
     uniqueness checks:    0
-    allocations:          1
+    allocations:          2
     reused allocations:   0
     reuse tokens:         0
-    copies:               0
+    copies:               2
 
 Function: total [lambda_1$env_normalize]
   Operations
-    dup:                  4
+    dup:                  5
     drop:                 0
     uniqueness checks:    0
     allocations:          1
     reused allocations:   0
     reuse tokens:         0
-    copies:               0
+    copies:               2
 
 Function: total
   Operations
-    dup:                  0
-    drop:                 0
+    dup:                  5
+    drop:                 2
     uniqueness checks:    0
-    allocations:          1
+    allocations:          2
     reused allocations:   0
     reuse tokens:         0
-    copies:               0
+    copies:               2
 
-Function: total [lambda_2__scalarenv0]
+Function: __rc_stage_release_5
   Operations
-    dup:                  4
-    drop:                 8
-    uniqueness checks:    3
-    allocations:          3
+    dup:                  0
+    drop:                 1
+    uniqueness checks:    0
+    allocations:          0
     reused allocations:   0
     reuse tokens:         0
     copies:               0
@@ -94,7 +84,7 @@ Function: total [lambda_2__scalarenv0]
 Function: _start_main
   Operations
     dup:                  0
-    drop:                 1
+    drop:                 2
     uniqueness checks:    0
     allocations:          6
     reused allocations:   0

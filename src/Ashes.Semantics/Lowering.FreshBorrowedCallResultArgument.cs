@@ -15,7 +15,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool FreshBorrowedCallResultArgumentReleaseEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_FRESHBORROWEDCALLRESULTARG") is null;
+        => RuleSwitches.FRESHBORROWEDCALLRESULTARG;
 
     // The result type of the whole call whose argument is being lowered, after every collected argument.
     private TypeRef? _appliedCallFinalResultType;
@@ -26,7 +26,29 @@ public sealed partial class Lowering
         _appliedCallFinalResultType = finalResultType;
     }
 
-    private void ReleaseFreshBorrowedArgument(
+    // Returns the temp the call passes: the argument itself, or a read of the owned slot it was
+    // stored in (Lowering.CurryStageCallResultOwner).
+    private int ReleaseFreshBorrowedArgument(
+        (Expr Root, int Index) call,
+        Expr argument,
+        (int Original, int Passed) argumentTemps,
+        TypeRef argumentType,
+        (bool FreshBorrowed, bool ResultMayReach) placement,
+        List<ConsumedRuntimeArgument> consumedRuntimeArguments)
+    {
+        Expr rootExpr = call.Root;
+        if (placement.FreshBorrowed)
+        {
+            ReleaseFreshArgumentOfUnusedParameter(rootExpr, call.Index, argument, argumentTemps.Original, argumentType, consumedRuntimeArguments);
+        }
+
+        ReleaseFreshBorrowedLiteralArgument(argument, argumentTemps.Original, argumentType, placement, consumedRuntimeArguments);
+        ReleaseFreshBorrowedCallResultArgument(rootExpr, argument, argumentTemps.Original, argumentType, placement, consumedRuntimeArguments);
+        KeepFreshBorrowedArgumentInOwnedSlot(argument, argumentTemps, argumentType, placement, consumedRuntimeArguments);
+        return OwnCurryStageCallResultArgument(argument, argumentTemps, argumentType, placement.FreshBorrowed, consumedRuntimeArguments);
+    }
+
+    private void ReleaseFreshBorrowedCallResultArgument(
         Expr rootExpr,
         Expr argument,
         int argumentTemp,
@@ -34,7 +56,6 @@ public sealed partial class Lowering
         (bool FreshBorrowed, bool ResultMayReach) placement,
         List<ConsumedRuntimeArgument> consumedRuntimeArguments)
     {
-        ReleaseFreshBorrowedLiteralArgument(argument, argumentTemp, argumentType, placement, consumedRuntimeArguments);
         if (!placement.FreshBorrowed
             || placement.ResultMayReach
             || !FreshBorrowedCallResultArgumentReleaseEnabled
@@ -52,7 +73,7 @@ public sealed partial class Lowering
     }
 
     private static bool UnholdingResultFreshBorrowedArgumentReleaseEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_UNHOLDINGRESULTFRESHBORROWEDARG") is null;
+        => RuleSwitches.UNHOLDINGRESULTFRESHBORROWEDARG;
 
     // The callee's reach account is complete, or the whole call's result is of a type no part of the
     // argument fits in (an opaque handle from a callee whose account an unknown call inside it
@@ -71,7 +92,7 @@ public sealed partial class Lowering
             && Prune(argumentType) is TypeRef.TNamedType
             && !IsGeneralRcValueType(argumentType)
             && GetCallCopyOutKind(argumentType, out _, out _) == CopyOutKind.Shallow
-            && !_inlinedCallResultTemps.Contains(argumentTemp)
+            && !IsNotedFunctionTemp(_inlinedCallResultTemps, argumentTemp)
             && _tempOwnershipFacts.TryGetValue(argumentTemp, out LoweredTempOwnershipFact? fact)
             && fact is
             {

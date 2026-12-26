@@ -12,6 +12,13 @@ internal sealed class ResultIndependentCallSet : HashSet<IrInst>
     }
 
     public HashSet<IrInst> ScalarResults { get; } = new(ReferenceEqualityComparer.Instance);
+
+    // The reads of a call's text or big integer behind its copy out of the call's region.
+    public HashSet<IrInst> OwnedTextLoads { get; } = new(ReferenceEqualityComparer.Instance);
+
+    // The copies of a call's arena result, each child given a reference of its own and none released,
+    // and the reads of the result behind them.
+    public HashSet<IrInst> CallResultCopies { get; } = new(ReferenceEqualityComparer.Instance);
 }
 
 public sealed partial class Lowering
@@ -23,7 +30,7 @@ public sealed partial class Lowering
     // (GRC_NO_SCALARRESULTCALL).
     private TypeRef NoteScalarResultCall(int resultTemp, TypeRef resultType)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_SCALARRESULTCALL") is not null
+        if (!RuleSwitches.SCALARRESULTCALL
             || !CanArenaReset(Prune(resultType))
             || Prune(resultType) is TypeRef.TNever)
         {
@@ -41,6 +48,20 @@ public sealed partial class Lowering
 
         return resultType;
     }
+
+    // What a call answers as text is, behind the call's region, a counted value on either path: the
+    // callee handed it over with a reference, or it was copied. It is no alias of the owners the
+    // argument held, so carrying it to a back edge (`said(show)(rest)(show(Some(v)))`) keeps none of
+    // them alive (GRC_NO_BYTESCOPYRELEASESNOCELL).
+    private void NoteOwnedTextLoad(CopyOutKind copyOutKind, int copySize)
+    {
+        if (copyOutKind == CopyOutKind.Shallow
+            && copySize is -1 or IrInst.CopyOutArena.BigIntSize
+            && RuleSwitches.BYTESCOPYRELEASESNOCELL)
+        {
+            _resultIndependentArgumentCalls.OwnedTextLoads.Add(_inst[^1]);
+        }
+    }
 }
 
 public sealed partial class Lowering
@@ -52,7 +73,7 @@ public sealed partial class Lowering
     // closed with the Bool result (GRC_NO_COMPARISONOPERANDRETAINS).
     private (int, TypeRef) LowerEqualityOp(Expr left, Expr right, bool negate)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_COMPARISONOPERANDRETAINS") is not null)
+        if (!RuleSwitches.COMPARISONOPERANDRETAINS)
         {
             return LowerEqualityOpCore(left, right, negate);
         }

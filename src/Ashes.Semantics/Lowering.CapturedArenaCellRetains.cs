@@ -14,7 +14,7 @@ public sealed partial class Lowering
 {
     private static bool CapturedArenaCellRetainRuleEnabled =>
         LetArenaCellRetainRuleEnabled
-        && Environment.GetEnvironmentVariable("GRC_NO_CAPTUREDARENACELLRETAIN") is null;
+        && RuleSwitches.CAPTUREDARENACELLRETAIN;
 
     // A closure's environment fill captured the binding: its retains wait for the closure's creation.
     private static void ParkArenaCellRetainsForClosureCapture(OwnershipInfo? owned)
@@ -49,7 +49,7 @@ public sealed partial class Lowering
                 continue;
             }
 
-            if (owned is null || owned.ArenaCellRetainsKeptForever)
+            if (owned is null || owned.ArenaCellRetainsKeptForever || KeepsCellRetainsBesideArenaCopy(owned))
             {
                 continue;
             }
@@ -60,6 +60,7 @@ public sealed partial class Lowering
                 continue;
             }
 
+            NoteCapturedCellRetains(owned);
             if (owned.PendingArenaCellCaptures > 0)
             {
                 owned.PendingArenaCellCaptures--;
@@ -95,12 +96,18 @@ public sealed partial class Lowering
     private OwnershipInfo[] ReleasableCapturedArenaCellOwners(IReadOnlyList<OwnershipInfo> iterationOwnedDrops, int[] newArgTemps, TcoContext tco)
     {
         List<OwnershipInfo> releasable = [];
+        _edgePathCache = null;
         foreach (OwnershipInfo owned in iterationOwnedDrops)
         {
             if (IsParkedArenaCellRetainOwner(owned)
                 && owned.PendingArenaCellCaptures == 0
                 && ArenaCellClosuresReachingBackEdge(owned) is { Count: > 0 } closures
-                && closures.All(closure => IsSuccessorOnlyArenaClosure(closure.ClosureTemp, closure.Body, newArgTemps, tco)))
+                && closures.All(closure => IsSuccessorOnlyArenaClosure(closure.ClosureTemp, closure.Body, newArgTemps, tco)
+                    || IsLetBoundSuccessorArenaClosure(closure.ClosureTemp, closure.Body, newArgTemps, tco)
+                    || NoteCellClosureSettledInBody(closure.Label, closure.ClosureTemp, closure.Body)
+                    || NoteStageOfCallOnlyClosure(closure.Label, closure.ClosureTemp, closure.Body, closures)
+                    || SettleNestedCellClosure(closure.ClosureTemp, closure.Body, closures, newArgTemps, tco)
+                    || NoteHostedCellClosure(closure.Label, closure.ClosureTemp, closure.Body, newArgTemps, tco)))
             {
                 releasable.Add(owned);
             }
@@ -136,7 +143,9 @@ public sealed partial class Lowering
         for (int index = 0; index < _inst.Count; index++)
         {
             IrInst instruction = _inst[index];
-            if (instruction is IrInst.MakeClosure || !StateMachineTransform.GetUsedTemps(instruction).Contains(closureTemp))
+            if (instruction is IrInst.MakeClosure
+                || !OnCurrentEdgePath(index)
+                || !StateMachineTransform.GetUsedTemps(instruction).Contains(closureTemp))
             {
                 continue;
             }
@@ -182,20 +191,24 @@ public sealed partial class Lowering
             || !info.ReleasableCapturedArenaCellOwners.Contains(owned)
             || owned.ParkedArenaCellRetains is not { } retains
             || (info.ArenaCellEdgeCaptures.Closures.GetValueOrDefault(owned) ?? owned.ArenaCellCapturingClosures) is not { } closures
-            || !closures.All(closure => IsEnvironmentOwnedWhenCopiedLabel(closure.Label)
-                && SuccessorPositionsCopyClosure(info, closure.ClosureTemp)))
+            || !closures.All(closure => info.ArenaCellEdgeCaptures.Settled.Contains((closure.Body, closure.ClosureTemp))
+                || HostedClosureCopiedOnEdge(info, closure)
+                || IsEnvironmentOwnedWhenCopiedLabel(closure.Label)
+                && SuccessorPositionsCopyClosure(info, closure.ClosureTemp, closure.Body)))
         {
+            EmitSuccessorClosureCellOwnerPushes(info, owned);
             return;
         }
 
         EmitRealRetainReleases(retains, "let_arena_cell_retain_absent");
     }
 
-    private bool SuccessorPositionsCopyClosure(PendingTcoReset info, int closureTemp)
+    private bool SuccessorPositionsCopyClosure(PendingTcoReset info, int closureTemp, List<IrInst> body)
     {
+        HashSet<int> closureTemps = SuccessorClosureTemps(closureTemp, body);
         for (int index = 0; index < info.ArgTemps.Length; index++)
         {
-            if (info.ArgTemps[index] == closureTemp
+            if (closureTemps.Contains(info.ArgTemps[index])
                 && (info.ParamPlacements[index]?.Representation != TcoPlacementRepresentation.RuntimeRc
                     || info.PassThrough[index]
                     || Prune(info.ArgTypes[index]) is not TypeRef.TFun))
@@ -204,10 +217,11 @@ public sealed partial class Lowering
             }
         }
 
-        return _inst.Any(instruction => instruction is IrInst.CopyOutClosure
-        {
-            Purpose: IrInst.CopyOutPurpose.RcNormalization,
-            RuntimeManaged: true,
-        } copy && copy.SrcTemp == closureTemp);
+        return info.ArgTemps.Any(argTemp => IsStageCopiedSuccessorArgument(closureTemps, argTemp))
+            || _inst.Any(instruction => instruction is IrInst.CopyOutClosure
+            {
+                Purpose: IrInst.CopyOutPurpose.RcNormalization,
+                RuntimeManaged: true,
+            } copy && (copy.SrcTemp == closureTemp || closureTemps.Contains(copy.SrcTemp) && info.ArgTemps.Contains(copy.SrcTemp)));
     }
 }
