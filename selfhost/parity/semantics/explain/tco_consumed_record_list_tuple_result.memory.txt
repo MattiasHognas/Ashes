@@ -16,16 +16,16 @@ Function: total
     drop:                 0
     uniqueness checks:    0
   perceus [lambda_1]
-    dup:                  5
-    drop:                 2
+    dup:                  0
+    drop:                 0
     uniqueness checks:    0
   perceus [lambda_1$env_normalize]
     dup:                  5
     drop:                 0
     uniqueness checks:    0
   perceus [lambda_0]
-    dup:                  5
-    drop:                 2
+    dup:                  0
+    drop:                 0
     uniqueness checks:    0
   representation [lambda_2]
     conservative unknown: 1
@@ -34,10 +34,11 @@ Function: total
     copy value:           10
   representation [lambda_1]
     conservative unknown: 1
-    runtime rc:           33
+    region:               2
+    runtime rc:           13
     copy value:           1
   representation [lambda_0]
     conservative unknown: 1
-    region:               1
-    runtime rc:           33
+    region:               3
+    runtime rc:           13
 

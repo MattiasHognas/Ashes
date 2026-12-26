@@ -66,7 +66,7 @@ function __rcnorm_1  [RuntimeManagedAdtNormalizer]
     Return                Source=26   (tco_accumulator_of_owned_call_results.ash:10:1)
 
 function lambda_0  [SourceFunction from build]
-  locals=15 temps=58
+  locals=16 temps=60
     SaveArenaState        CursorLocalSlot=2 EndLocalSlot=3
     LoadConstInt          Target=0 Value=0   (tco_accumulator_of_owned_call_results.ash:10:1)
     StoreLocal            Slot=4 Source=0   (tco_accumulator_of_owned_call_results.ash:10:1)
@@ -80,264 +80,268 @@ function lambda_0  [SourceFunction from build]
     LoadConstInt          Target=4 Value=0   (tco_accumulator_of_owned_call_results.ash:12:16)
     LoadLocal             Target=5 Slot=1   (tco_accumulator_of_owned_call_results.ash:12:10)
     StoreLocal            Slot=1 Source=4   (tco_accumulator_of_owned_call_results.ash:12:10)
-    RestoreArenaState     CursorLocalSlot=5 EndLocalSlot=6 PreRestoreEndSlot=14
-    ReclaimArenaChunks    SavedEndSlot=6 PreRestoreEndSlot=14
+    RestoreArenaState     CursorLocalSlot=5 EndLocalSlot=6 PreRestoreEndSlot=15
+    ReclaimArenaChunks    SavedEndSlot=6 PreRestoreEndSlot=15
     RestoreStackPointer   Slot=7   (tco_accumulator_of_owned_call_results.ash:12:10)
     Jump                  Target=lambda_0_body   (tco_accumulator_of_owned_call_results.ash:12:10)
     LoadConstInt          Target=6 Value=0   (tco_accumulator_of_owned_call_results.ash:12:10)
     StoreLocal            Slot=8 Source=6   (tco_accumulator_of_owned_call_results.ash:11:5)
+    LoadConstInt          Target=7 Value=1   (tco_accumulator_of_owned_call_results.ash:11:5)
+    StoreLocal            Slot=9 Source=7   (tco_accumulator_of_owned_call_results.ash:11:5)
     Jump                  Target=endif_1   (tco_accumulator_of_owned_call_results.ash:11:5)
   else_0:
-    LoadConstStr          Target=7 StrLabel=str_0   (tco_accumulator_of_owned_call_results.ash:13:20)
-    LoadLocal             Target=8 Slot=1   (tco_accumulator_of_owned_call_results.ash:13:45)
-    TextFromInt           Target=9 ValueTemp=8   (tco_accumulator_of_owned_call_results.ash:13:26)
-    ConcatStr             Target=10 Left=7 Right=9   (tco_accumulator_of_owned_call_results.ash:13:20)
-    AllocAdt              Target=11 Tag=0 FieldCount=1   (tco_accumulator_of_owned_call_results.ash:13:15)
-    SetAdtField           Ptr=11 FieldIndex=0 Source=10   (tco_accumulator_of_owned_call_results.ash:13:15)
-    LoadLocal             Target=12 Slot=1   (tco_accumulator_of_owned_call_results.ash:13:79)
-    LoadConstInt          Target=13 Value=1   (tco_accumulator_of_owned_call_results.ash:13:83)
-    AddInt                Target=14 Left=12 Right=13   (tco_accumulator_of_owned_call_results.ash:13:79)
-    TextFromInt           Target=15 ValueTemp=14   (tco_accumulator_of_owned_call_results.ash:13:60)
-    AllocAdt              Target=16 Tag=0 FieldCount=1   (tco_accumulator_of_owned_call_results.ash:13:55)
-    SetAdtField           Ptr=16 FieldIndex=0 Source=15   (tco_accumulator_of_owned_call_results.ash:13:55)
-    LoadConstStr          Target=17 StrLabel=str_1   (tco_accumulator_of_owned_call_results.ash:13:93)
-    AllocAdt              Target=18 Tag=0 FieldCount=1   (tco_accumulator_of_owned_call_results.ash:13:88)
-    SetAdtField           Ptr=18 FieldIndex=0 Source=17   (tco_accumulator_of_owned_call_results.ash:13:88)
-    AllocAdt              Target=19 Tag=1 FieldCount=2   (tco_accumulator_of_owned_call_results.ash:13:50)
-    SetAdtField           Ptr=19 FieldIndex=0 Source=16   (tco_accumulator_of_owned_call_results.ash:13:50)
-    SetAdtField           Ptr=19 FieldIndex=1 Source=18   (tco_accumulator_of_owned_call_results.ash:13:50)
-    AllocAdt              Target=20 Tag=1 FieldCount=2   (tco_accumulator_of_owned_call_results.ash:13:10)
-    SetAdtField           Ptr=20 FieldIndex=0 Source=11   (tco_accumulator_of_owned_call_results.ash:13:10)
-    SetAdtField           Ptr=20 FieldIndex=1 Source=19   (tco_accumulator_of_owned_call_results.ash:13:10)
-    StoreLocal            Slot=8 Source=20   (tco_accumulator_of_owned_call_results.ash:11:5)
+    LoadConstStr          Target=8 StrLabel=str_0   (tco_accumulator_of_owned_call_results.ash:13:20)
+    LoadLocal             Target=9 Slot=1   (tco_accumulator_of_owned_call_results.ash:13:45)
+    TextFromInt           Target=10 ValueTemp=9   (tco_accumulator_of_owned_call_results.ash:13:26)
+    ConcatStr             Target=11 Left=8 Right=10   (tco_accumulator_of_owned_call_results.ash:13:20)
+    AllocAdt              Target=12 Tag=0 FieldCount=1   (tco_accumulator_of_owned_call_results.ash:13:15)
+    SetAdtField           Ptr=12 FieldIndex=0 Source=11   (tco_accumulator_of_owned_call_results.ash:13:15)
+    LoadLocal             Target=13 Slot=1   (tco_accumulator_of_owned_call_results.ash:13:79)
+    LoadConstInt          Target=14 Value=1   (tco_accumulator_of_owned_call_results.ash:13:83)
+    AddInt                Target=15 Left=13 Right=14   (tco_accumulator_of_owned_call_results.ash:13:79)
+    TextFromInt           Target=16 ValueTemp=15   (tco_accumulator_of_owned_call_results.ash:13:60)
+    AllocAdt              Target=17 Tag=0 FieldCount=1   (tco_accumulator_of_owned_call_results.ash:13:55)
+    SetAdtField           Ptr=17 FieldIndex=0 Source=16   (tco_accumulator_of_owned_call_results.ash:13:55)
+    LoadConstStr          Target=18 StrLabel=str_1   (tco_accumulator_of_owned_call_results.ash:13:93)
+    AllocAdt              Target=19 Tag=0 FieldCount=1   (tco_accumulator_of_owned_call_results.ash:13:88)
+    SetAdtField           Ptr=19 FieldIndex=0 Source=18   (tco_accumulator_of_owned_call_results.ash:13:88)
+    AllocAdt              Target=20 Tag=1 FieldCount=2   (tco_accumulator_of_owned_call_results.ash:13:50)
+    SetAdtField           Ptr=20 FieldIndex=0 Source=17   (tco_accumulator_of_owned_call_results.ash:13:50)
+    SetAdtField           Ptr=20 FieldIndex=1 Source=19   (tco_accumulator_of_owned_call_results.ash:13:50)
+    AllocAdt              Target=21 Tag=1 FieldCount=2   (tco_accumulator_of_owned_call_results.ash:13:10)
+    SetAdtField           Ptr=21 FieldIndex=0 Source=12   (tco_accumulator_of_owned_call_results.ash:13:10)
+    SetAdtField           Ptr=21 FieldIndex=1 Source=20   (tco_accumulator_of_owned_call_results.ash:13:10)
+    StoreLocal            Slot=8 Source=21   (tco_accumulator_of_owned_call_results.ash:11:5)
+    LoadConstInt          Target=22 Value=0   (tco_accumulator_of_owned_call_results.ash:11:5)
+    StoreLocal            Slot=9 Source=22   (tco_accumulator_of_owned_call_results.ash:11:5)
   endif_1:
-    LoadLocal             Target=21 Slot=8   (tco_accumulator_of_owned_call_results.ash:11:5)
-    IsReferenceCounted    Target=22 SourceTemp=21
-    JumpIfFalse           CondTemp=22 Target=rc_representation_copy_2   (tco_accumulator_of_owned_call_results.ash:10:1)
-    RcDup                 Target=23 SourceTemp=21 RuntimeManaged=true
-    StoreLocal            Slot=9 Source=23   (tco_accumulator_of_owned_call_results.ash:10:1)
+    LoadLocal             Target=23 Slot=8   (tco_accumulator_of_owned_call_results.ash:11:5)
+    IsReferenceCounted    Target=24 SourceTemp=23
+    JumpIfFalse           CondTemp=24 Target=rc_representation_copy_2   (tco_accumulator_of_owned_call_results.ash:10:1)
+    RcDup                 Target=25 SourceTemp=23 RuntimeManaged=true
+    StoreLocal            Slot=10 Source=25   (tco_accumulator_of_owned_call_results.ash:10:1)
     Jump                  Target=rc_representation_done_3   (tco_accumulator_of_owned_call_results.ash:10:1)
   rc_representation_copy_2:
-    GetAdtTag             Target=25 Ptr=21   (tco_accumulator_of_owned_call_results.ash:10:1)
-    SwitchTag             TagTemp=25 Cases=[2] DefaultLabel=rc_normalize_adt_4   (tco_accumulator_of_owned_call_results.ash:10:1)
+    GetAdtTag             Target=27 Ptr=23   (tco_accumulator_of_owned_call_results.ash:10:1)
+    SwitchTag             TagTemp=27 Cases=[2] DefaultLabel=rc_normalize_adt_4   (tco_accumulator_of_owned_call_results.ash:10:1)
   rc_normalize_adt_4:
-    CopyOutArena          DestTemp=26 SrcTemp=21 StaticSizeBytes=16 RuntimeManaged=true Purpose=RcNormalization
-    GetAdtField           Target=27 Ptr=21 FieldIndex=0   (tco_accumulator_of_owned_call_results.ash:10:1)
-    IsReferenceCounted    Target=28 SourceTemp=27
-    JumpIfFalse           CondTemp=28 Target=rc_representation_copy_7   (tco_accumulator_of_owned_call_results.ash:10:1)
-    RcDup                 Target=29 SourceTemp=27 RuntimeManaged=true
-    StoreLocal            Slot=11 Source=29   (tco_accumulator_of_owned_call_results.ash:10:1)
+    CopyOutArena          DestTemp=28 SrcTemp=23 StaticSizeBytes=16 RuntimeManaged=true Purpose=RcNormalization
+    GetAdtField           Target=29 Ptr=23 FieldIndex=0   (tco_accumulator_of_owned_call_results.ash:10:1)
+    IsReferenceCounted    Target=30 SourceTemp=29
+    JumpIfFalse           CondTemp=30 Target=rc_representation_copy_7   (tco_accumulator_of_owned_call_results.ash:10:1)
+    RcDup                 Target=31 SourceTemp=29 RuntimeManaged=true
+    StoreLocal            Slot=12 Source=31   (tco_accumulator_of_owned_call_results.ash:10:1)
     Jump                  Target=rc_representation_done_8   (tco_accumulator_of_owned_call_results.ash:10:1)
   rc_representation_copy_7:
-    CopyOutArena          DestTemp=30 SrcTemp=27 RuntimeManaged=true Purpose=RcNormalization
-    StoreLocal            Slot=11 Source=30   (tco_accumulator_of_owned_call_results.ash:10:1)
+    CopyOutArena          DestTemp=32 SrcTemp=29 RuntimeManaged=true Purpose=RcNormalization
+    StoreLocal            Slot=12 Source=32   (tco_accumulator_of_owned_call_results.ash:10:1)
   rc_representation_done_8:
-    LoadLocal             Target=31 Slot=11   (tco_accumulator_of_owned_call_results.ash:10:1)
-    SetAdtField           Ptr=26 FieldIndex=0 Source=31   (tco_accumulator_of_owned_call_results.ash:10:1)
-    StoreLocal            Slot=10 Source=26   (tco_accumulator_of_owned_call_results.ash:10:1)
+    LoadLocal             Target=33 Slot=12   (tco_accumulator_of_owned_call_results.ash:10:1)
+    SetAdtField           Ptr=28 FieldIndex=0 Source=33   (tco_accumulator_of_owned_call_results.ash:10:1)
+    StoreLocal            Slot=11 Source=28   (tco_accumulator_of_owned_call_results.ash:10:1)
     Jump                  Target=rc_normalize_adt_end_6   (tco_accumulator_of_owned_call_results.ash:10:1)
   rc_normalize_adt_5:
-    CopyOutArena          DestTemp=32 SrcTemp=21 StaticSizeBytes=24 RuntimeManaged=true Purpose=RcNormalization
-    GetAdtField           Target=33 Ptr=21 FieldIndex=0   (tco_accumulator_of_owned_call_results.ash:10:1)
-    IsReferenceCounted    Target=34 SourceTemp=33
-    JumpIfFalse           CondTemp=34 Target=rc_representation_copy_9   (tco_accumulator_of_owned_call_results.ash:10:1)
-    RcDup                 Target=35 SourceTemp=33 RuntimeManaged=true
-    StoreLocal            Slot=12 Source=35   (tco_accumulator_of_owned_call_results.ash:10:1)
+    CopyOutArena          DestTemp=34 SrcTemp=23 StaticSizeBytes=24 RuntimeManaged=true Purpose=RcNormalization
+    GetAdtField           Target=35 Ptr=23 FieldIndex=0   (tco_accumulator_of_owned_call_results.ash:10:1)
+    IsReferenceCounted    Target=36 SourceTemp=35
+    JumpIfFalse           CondTemp=36 Target=rc_representation_copy_9   (tco_accumulator_of_owned_call_results.ash:10:1)
+    RcDup                 Target=37 SourceTemp=35 RuntimeManaged=true
+    StoreLocal            Slot=13 Source=37   (tco_accumulator_of_owned_call_results.ash:10:1)
     Jump                  Target=rc_representation_done_10   (tco_accumulator_of_owned_call_results.ash:10:1)
   rc_representation_copy_9:
-    LoadConstInt          Target=37 Value=0   (tco_accumulator_of_owned_call_results.ash:10:1)
-    CallKnown             Target=38 FuncLabel=__rcnorm_1 EnvTemp=37 ArgTemp=33   (tco_accumulator_of_owned_call_results.ash:10:1)
-    StoreLocal            Slot=12 Source=38   (tco_accumulator_of_owned_call_results.ash:10:1)
+    LoadConstInt          Target=39 Value=0   (tco_accumulator_of_owned_call_results.ash:10:1)
+    CallKnown             Target=40 FuncLabel=__rcnorm_1 EnvTemp=39 ArgTemp=35   (tco_accumulator_of_owned_call_results.ash:10:1)
+    StoreLocal            Slot=13 Source=40   (tco_accumulator_of_owned_call_results.ash:10:1)
   rc_representation_done_10:
-    LoadLocal             Target=39 Slot=12   (tco_accumulator_of_owned_call_results.ash:10:1)
-    SetAdtField           Ptr=32 FieldIndex=0 Source=39   (tco_accumulator_of_owned_call_results.ash:10:1)
-    GetAdtField           Target=40 Ptr=21 FieldIndex=1   (tco_accumulator_of_owned_call_results.ash:10:1)
-    IsReferenceCounted    Target=41 SourceTemp=40
-    JumpIfFalse           CondTemp=41 Target=rc_representation_copy_22   (tco_accumulator_of_owned_call_results.ash:10:1)
-    RcDup                 Target=42 SourceTemp=40 RuntimeManaged=true
-    StoreLocal            Slot=13 Source=42   (tco_accumulator_of_owned_call_results.ash:10:1)
+    LoadLocal             Target=41 Slot=13   (tco_accumulator_of_owned_call_results.ash:10:1)
+    SetAdtField           Ptr=34 FieldIndex=0 Source=41   (tco_accumulator_of_owned_call_results.ash:10:1)
+    GetAdtField           Target=42 Ptr=23 FieldIndex=1   (tco_accumulator_of_owned_call_results.ash:10:1)
+    IsReferenceCounted    Target=43 SourceTemp=42
+    JumpIfFalse           CondTemp=43 Target=rc_representation_copy_22   (tco_accumulator_of_owned_call_results.ash:10:1)
+    RcDup                 Target=44 SourceTemp=42 RuntimeManaged=true
+    StoreLocal            Slot=14 Source=44   (tco_accumulator_of_owned_call_results.ash:10:1)
     Jump                  Target=rc_representation_done_23   (tco_accumulator_of_owned_call_results.ash:10:1)
   rc_representation_copy_22:
-    LoadConstInt          Target=44 Value=0   (tco_accumulator_of_owned_call_results.ash:10:1)
-    CallKnown             Target=45 FuncLabel=__rcnorm_1 EnvTemp=44 ArgTemp=40   (tco_accumulator_of_owned_call_results.ash:10:1)
-    StoreLocal            Slot=13 Source=45   (tco_accumulator_of_owned_call_results.ash:10:1)
+    LoadConstInt          Target=46 Value=0   (tco_accumulator_of_owned_call_results.ash:10:1)
+    CallKnown             Target=47 FuncLabel=__rcnorm_1 EnvTemp=46 ArgTemp=42   (tco_accumulator_of_owned_call_results.ash:10:1)
+    StoreLocal            Slot=14 Source=47   (tco_accumulator_of_owned_call_results.ash:10:1)
   rc_representation_done_23:
-    LoadLocal             Target=46 Slot=13   (tco_accumulator_of_owned_call_results.ash:10:1)
-    SetAdtField           Ptr=32 FieldIndex=1 Source=46   (tco_accumulator_of_owned_call_results.ash:10:1)
-    StoreLocal            Slot=10 Source=32   (tco_accumulator_of_owned_call_results.ash:10:1)
+    LoadLocal             Target=48 Slot=14   (tco_accumulator_of_owned_call_results.ash:10:1)
+    SetAdtField           Ptr=34 FieldIndex=1 Source=48   (tco_accumulator_of_owned_call_results.ash:10:1)
+    StoreLocal            Slot=11 Source=34   (tco_accumulator_of_owned_call_results.ash:10:1)
     Jump                  Target=rc_normalize_adt_end_6   (tco_accumulator_of_owned_call_results.ash:10:1)
   rc_normalize_adt_end_6:
-    LoadLocal             Target=47 Slot=10   (tco_accumulator_of_owned_call_results.ash:10:1)
-    StoreLocal            Slot=9 Source=47   (tco_accumulator_of_owned_call_results.ash:10:1)
+    LoadLocal             Target=49 Slot=11   (tco_accumulator_of_owned_call_results.ash:10:1)
+    StoreLocal            Slot=10 Source=49   (tco_accumulator_of_owned_call_results.ash:10:1)
   rc_representation_done_3:
-    LoadLocal             Target=48 Slot=9   (tco_accumulator_of_owned_call_results.ash:10:1)
-    LoadArgumentOwnership Target=49   (tco_accumulator_of_owned_call_results.ash:10:1)
-    LoadConstInt          Target=50 Value=2   (tco_accumulator_of_owned_call_results.ash:10:1)
-    ShrInt                Target=51 Left=49 Right=50   (tco_accumulator_of_owned_call_results.ash:10:1)
-    LoadConstInt          Target=52 Value=1   (tco_accumulator_of_owned_call_results.ash:10:1)
-    AndInt                Target=53 Left=51 Right=52   (tco_accumulator_of_owned_call_results.ash:10:1)
-    JumpIfFalse           CondTemp=53 Target=independent_result_not_requested_24   (tco_accumulator_of_owned_call_results.ash:10:1)
-    LoadArgumentOwnership Target=54   (tco_accumulator_of_owned_call_results.ash:10:1)
-    LoadConstInt          Target=55 Value=72057594037927928   (tco_accumulator_of_owned_call_results.ash:10:1)
-    AndInt                Target=56 Left=54 Right=55   (tco_accumulator_of_owned_call_results.ash:10:1)
-    LoadConstInt          Target=57 Value=2305843009213693952   (tco_accumulator_of_owned_call_results.ash:10:1)
-    StoreMemOffset        BasePtr=56 OffsetBytes=0 Source=57   (tco_accumulator_of_owned_call_results.ash:10:1)
+    LoadLocal             Target=50 Slot=10   (tco_accumulator_of_owned_call_results.ash:10:1)
+    LoadArgumentOwnership Target=51   (tco_accumulator_of_owned_call_results.ash:10:1)
+    LoadConstInt          Target=52 Value=2   (tco_accumulator_of_owned_call_results.ash:10:1)
+    ShrInt                Target=53 Left=51 Right=52   (tco_accumulator_of_owned_call_results.ash:10:1)
+    LoadConstInt          Target=54 Value=1   (tco_accumulator_of_owned_call_results.ash:10:1)
+    AndInt                Target=55 Left=53 Right=54   (tco_accumulator_of_owned_call_results.ash:10:1)
+    JumpIfFalse           CondTemp=55 Target=independent_result_not_requested_24   (tco_accumulator_of_owned_call_results.ash:10:1)
+    LoadArgumentOwnership Target=56   (tco_accumulator_of_owned_call_results.ash:10:1)
+    LoadConstInt          Target=57 Value=72057594037927928   (tco_accumulator_of_owned_call_results.ash:10:1)
+    AndInt                Target=58 Left=56 Right=57   (tco_accumulator_of_owned_call_results.ash:10:1)
+    LoadConstInt          Target=59 Value=2305843009213693952   (tco_accumulator_of_owned_call_results.ash:10:1)
+    StoreMemOffset        BasePtr=58 OffsetBytes=0 Source=59   (tco_accumulator_of_owned_call_results.ash:10:1)
   independent_result_not_requested_24:
-    Return                Source=48   (tco_accumulator_of_owned_call_results.ash:10:1)
+    Return                Source=50   (tco_accumulator_of_owned_call_results.ash:10:1)
 
 function __rcdrop_general_4  [RuntimeManagedAdtDropper]
   locals=2 temps=13
     LoadLocal             Target=0 Slot=1   (tco_accumulator_of_owned_call_results.ash:15:1)
     RcIsUnique            Target=1 SourceTemp=0
-    JumpIfFalse           CondTemp=1 Target=rcdrop_general_shared_72   (tco_accumulator_of_owned_call_results.ash:15:1)
+    JumpIfFalse           CondTemp=1 Target=rcdrop_general_shared_70   (tco_accumulator_of_owned_call_results.ash:15:1)
     GetAdtTag             Target=2 Ptr=0   (tco_accumulator_of_owned_call_results.ash:15:1)
-    SwitchTag             TagTemp=2 Cases=[2] DefaultLabel=rcdrop_general_shared_72   (tco_accumulator_of_owned_call_results.ash:15:1)
-  rcdrop_general_ctor_73:
+    SwitchTag             TagTemp=2 Cases=[2] DefaultLabel=rcdrop_general_shared_70   (tco_accumulator_of_owned_call_results.ash:15:1)
+  rcdrop_general_ctor_71:
     GetAdtField           Target=3 Ptr=0 FieldIndex=0   (tco_accumulator_of_owned_call_results.ash:15:1)
     RcDrop                SourceTemp=3 TypeName=String RuntimeManaged=true
-    Jump                  Target=rcdrop_general_shared_72   (tco_accumulator_of_owned_call_results.ash:15:1)
-  rcdrop_general_ctor_74:
+    Jump                  Target=rcdrop_general_shared_70   (tco_accumulator_of_owned_call_results.ash:15:1)
+  rcdrop_general_ctor_72:
     GetAdtField           Target=4 Ptr=0 FieldIndex=0   (tco_accumulator_of_owned_call_results.ash:15:1)
     RcIsUnique            Target=5 SourceTemp=4
-    JumpIfFalse           CondTemp=5 Target=rcdrop_general_child_shared_77   (tco_accumulator_of_owned_call_results.ash:15:1)
-    Jump                  Target=rcdrop_general_child_unique_76   (tco_accumulator_of_owned_call_results.ash:15:1)
-  rcdrop_general_child_shared_77:
+    JumpIfFalse           CondTemp=5 Target=rcdrop_general_child_shared_75   (tco_accumulator_of_owned_call_results.ash:15:1)
+    Jump                  Target=rcdrop_general_child_unique_74   (tco_accumulator_of_owned_call_results.ash:15:1)
+  rcdrop_general_child_shared_75:
     RcDrop                SourceTemp=4 TypeName=Tree RuntimeManaged=true
-    Jump                  Target=rcdrop_general_child_done_75   (tco_accumulator_of_owned_call_results.ash:15:1)
-  rcdrop_general_child_unique_76:
+    Jump                  Target=rcdrop_general_child_done_73   (tco_accumulator_of_owned_call_results.ash:15:1)
+  rcdrop_general_child_unique_74:
     LoadConstInt          Target=6 Value=0   (tco_accumulator_of_owned_call_results.ash:15:1)
     CallKnown             Target=7 FuncLabel=__rcdrop_general_4 EnvTemp=6 ArgTemp=4   (tco_accumulator_of_owned_call_results.ash:15:1)
-  rcdrop_general_child_done_75:
+  rcdrop_general_child_done_73:
     GetAdtField           Target=8 Ptr=0 FieldIndex=1   (tco_accumulator_of_owned_call_results.ash:15:1)
     RcIsUnique            Target=9 SourceTemp=8
-    JumpIfFalse           CondTemp=9 Target=rcdrop_general_child_shared_80   (tco_accumulator_of_owned_call_results.ash:15:1)
-    Jump                  Target=rcdrop_general_child_unique_79   (tco_accumulator_of_owned_call_results.ash:15:1)
-  rcdrop_general_child_shared_80:
+    JumpIfFalse           CondTemp=9 Target=rcdrop_general_child_shared_78   (tco_accumulator_of_owned_call_results.ash:15:1)
+    Jump                  Target=rcdrop_general_child_unique_77   (tco_accumulator_of_owned_call_results.ash:15:1)
+  rcdrop_general_child_shared_78:
     RcDrop                SourceTemp=8 TypeName=Tree RuntimeManaged=true
-    Jump                  Target=rcdrop_general_child_done_78   (tco_accumulator_of_owned_call_results.ash:15:1)
-  rcdrop_general_child_unique_79:
+    Jump                  Target=rcdrop_general_child_done_76   (tco_accumulator_of_owned_call_results.ash:15:1)
+  rcdrop_general_child_unique_77:
     LoadConstInt          Target=10 Value=0   (tco_accumulator_of_owned_call_results.ash:15:1)
     CallKnown             Target=11 FuncLabel=__rcdrop_general_4 EnvTemp=10 ArgTemp=8   (tco_accumulator_of_owned_call_results.ash:15:1)
-  rcdrop_general_child_done_78:
-    Jump                  Target=rcdrop_general_shared_72   (tco_accumulator_of_owned_call_results.ash:15:1)
-  rcdrop_general_shared_72:
+  rcdrop_general_child_done_76:
+    Jump                  Target=rcdrop_general_shared_70   (tco_accumulator_of_owned_call_results.ash:15:1)
+  rcdrop_general_shared_70:
     RcDrop                SourceTemp=0 TypeName=Tree RuntimeManaged=true
     LoadConstInt          Target=12 Value=0   (tco_accumulator_of_owned_call_results.ash:15:1)
     Return                Source=12   (tco_accumulator_of_owned_call_results.ash:15:1)
 
 function lambda_3  [ClosureHelper from trees]
-  locals=50 temps=225
+  locals=51 temps=227
     LoadEnv               Target=0 Index=0   (tco_accumulator_of_owned_call_results.ash:15:1)
     StoreLocal            Slot=2 Source=0   (tco_accumulator_of_owned_call_results.ash:15:1)
-    LoadLocal             Target=27 Slot=1   (tco_accumulator_of_owned_call_results.ash:15:1)
-    LoadArgumentOwnership Target=28   (tco_accumulator_of_owned_call_results.ash:15:1)
-    LoadConstInt          Target=29 Value=1   (tco_accumulator_of_owned_call_results.ash:15:1)
-    AndInt                Target=30 Left=28 Right=29   (tco_accumulator_of_owned_call_results.ash:15:1)
-    JumpIfFalse           CondTemp=30 Target=rc_arg_normalize_copy_29   (tco_accumulator_of_owned_call_results.ash:15:1)
-    StoreLocal            Slot=17 Source=27   (tco_accumulator_of_owned_call_results.ash:15:1)
-    Jump                  Target=rc_arg_normalize_done_30   (tco_accumulator_of_owned_call_results.ash:15:1)
-  rc_arg_normalize_copy_29:
-    IsReferenceCounted    Target=31 SourceTemp=27
-    JumpIfFalse           CondTemp=31 Target=rc_representation_copy_31   (tco_accumulator_of_owned_call_results.ash:15:1)
-    RcDup                 Target=32 SourceTemp=27 RuntimeManaged=true
-    StoreLocal            Slot=18 Source=32   (tco_accumulator_of_owned_call_results.ash:15:1)
-    Jump                  Target=rc_representation_done_32   (tco_accumulator_of_owned_call_results.ash:15:1)
-  rc_representation_copy_31:
-    LoadConstInt          Target=34 Value=0   (tco_accumulator_of_owned_call_results.ash:15:1)
-    StoreLocal            Slot=19 Source=27   (tco_accumulator_of_owned_call_results.ash:15:1)
-    StoreLocal            Slot=20 Source=34   (tco_accumulator_of_owned_call_results.ash:15:1)
-    StoreLocal            Slot=21 Source=34   (tco_accumulator_of_owned_call_results.ash:15:1)
-  rc_normalize_list_33:
-    LoadLocal             Target=35 Slot=19   (tco_accumulator_of_owned_call_results.ash:15:1)
-    CmpIntNe              Target=36 Left=35 Right=34   (tco_accumulator_of_owned_call_results.ash:15:1)
-    JumpIfFalse           CondTemp=36 Target=rc_normalize_list_end_34   (tco_accumulator_of_owned_call_results.ash:15:1)
-    LoadMemOffset         Target=37 BasePtr=35 OffsetBytes=0   (tco_accumulator_of_owned_call_results.ash:15:1)
-    LoadMemOffset         Target=38 BasePtr=35 OffsetBytes=8   (tco_accumulator_of_owned_call_results.ash:15:1)
-    IsReferenceCounted    Target=39 SourceTemp=37
-    JumpIfFalse           CondTemp=39 Target=rc_representation_copy_35   (tco_accumulator_of_owned_call_results.ash:15:1)
-    RcDup                 Target=40 SourceTemp=37 RuntimeManaged=true
-    StoreLocal            Slot=22 Source=40   (tco_accumulator_of_owned_call_results.ash:15:1)
-    Jump                  Target=rc_representation_done_36   (tco_accumulator_of_owned_call_results.ash:15:1)
-  rc_representation_copy_35:
-    GetAdtTag             Target=42 Ptr=37   (tco_accumulator_of_owned_call_results.ash:15:1)
-    SwitchTag             TagTemp=42 Cases=[2] DefaultLabel=rc_normalize_adt_37   (tco_accumulator_of_owned_call_results.ash:15:1)
-  rc_normalize_adt_37:
-    CopyOutArena          DestTemp=43 SrcTemp=37 StaticSizeBytes=16 RuntimeManaged=true Purpose=RcNormalization
-    GetAdtField           Target=44 Ptr=37 FieldIndex=0   (tco_accumulator_of_owned_call_results.ash:15:1)
-    IsReferenceCounted    Target=45 SourceTemp=44
-    JumpIfFalse           CondTemp=45 Target=rc_representation_copy_40   (tco_accumulator_of_owned_call_results.ash:15:1)
-    RcDup                 Target=46 SourceTemp=44 RuntimeManaged=true
-    StoreLocal            Slot=24 Source=46   (tco_accumulator_of_owned_call_results.ash:15:1)
+    LoadLocal             Target=29 Slot=1   (tco_accumulator_of_owned_call_results.ash:15:1)
+    LoadArgumentOwnership Target=30   (tco_accumulator_of_owned_call_results.ash:15:1)
+    LoadConstInt          Target=31 Value=1   (tco_accumulator_of_owned_call_results.ash:15:1)
+    AndInt                Target=32 Left=30 Right=31   (tco_accumulator_of_owned_call_results.ash:15:1)
+    JumpIfFalse           CondTemp=32 Target=rc_arg_normalize_copy_27   (tco_accumulator_of_owned_call_results.ash:15:1)
+    StoreLocal            Slot=18 Source=29   (tco_accumulator_of_owned_call_results.ash:15:1)
+    Jump                  Target=rc_arg_normalize_done_28   (tco_accumulator_of_owned_call_results.ash:15:1)
+  rc_arg_normalize_copy_27:
+    IsReferenceCounted    Target=33 SourceTemp=29
+    JumpIfFalse           CondTemp=33 Target=rc_representation_copy_29   (tco_accumulator_of_owned_call_results.ash:15:1)
+    RcDup                 Target=34 SourceTemp=29 RuntimeManaged=true
+    StoreLocal            Slot=19 Source=34   (tco_accumulator_of_owned_call_results.ash:15:1)
+    Jump                  Target=rc_representation_done_30   (tco_accumulator_of_owned_call_results.ash:15:1)
+  rc_representation_copy_29:
+    LoadConstInt          Target=36 Value=0   (tco_accumulator_of_owned_call_results.ash:15:1)
+    StoreLocal            Slot=20 Source=29   (tco_accumulator_of_owned_call_results.ash:15:1)
+    StoreLocal            Slot=21 Source=36   (tco_accumulator_of_owned_call_results.ash:15:1)
+    StoreLocal            Slot=22 Source=36   (tco_accumulator_of_owned_call_results.ash:15:1)
+  rc_normalize_list_31:
+    LoadLocal             Target=37 Slot=20   (tco_accumulator_of_owned_call_results.ash:15:1)
+    CmpIntNe              Target=38 Left=37 Right=36   (tco_accumulator_of_owned_call_results.ash:15:1)
+    JumpIfFalse           CondTemp=38 Target=rc_normalize_list_end_32   (tco_accumulator_of_owned_call_results.ash:15:1)
+    LoadMemOffset         Target=39 BasePtr=37 OffsetBytes=0   (tco_accumulator_of_owned_call_results.ash:15:1)
+    LoadMemOffset         Target=40 BasePtr=37 OffsetBytes=8   (tco_accumulator_of_owned_call_results.ash:15:1)
+    IsReferenceCounted    Target=41 SourceTemp=39
+    JumpIfFalse           CondTemp=41 Target=rc_representation_copy_33   (tco_accumulator_of_owned_call_results.ash:15:1)
+    RcDup                 Target=42 SourceTemp=39 RuntimeManaged=true
+    StoreLocal            Slot=23 Source=42   (tco_accumulator_of_owned_call_results.ash:15:1)
+    Jump                  Target=rc_representation_done_34   (tco_accumulator_of_owned_call_results.ash:15:1)
+  rc_representation_copy_33:
+    GetAdtTag             Target=44 Ptr=39   (tco_accumulator_of_owned_call_results.ash:15:1)
+    SwitchTag             TagTemp=44 Cases=[2] DefaultLabel=rc_normalize_adt_35   (tco_accumulator_of_owned_call_results.ash:15:1)
+  rc_normalize_adt_35:
+    CopyOutArena          DestTemp=45 SrcTemp=39 StaticSizeBytes=16 RuntimeManaged=true Purpose=RcNormalization
+    GetAdtField           Target=46 Ptr=39 FieldIndex=0   (tco_accumulator_of_owned_call_results.ash:15:1)
+    IsReferenceCounted    Target=47 SourceTemp=46
+    JumpIfFalse           CondTemp=47 Target=rc_representation_copy_38   (tco_accumulator_of_owned_call_results.ash:15:1)
+    RcDup                 Target=48 SourceTemp=46 RuntimeManaged=true
+    StoreLocal            Slot=25 Source=48   (tco_accumulator_of_owned_call_results.ash:15:1)
+    Jump                  Target=rc_representation_done_39   (tco_accumulator_of_owned_call_results.ash:15:1)
+  rc_representation_copy_38:
+    CopyOutArena          DestTemp=49 SrcTemp=46 RuntimeManaged=true Purpose=RcNormalization
+    StoreLocal            Slot=25 Source=49   (tco_accumulator_of_owned_call_results.ash:15:1)
+  rc_representation_done_39:
+    LoadLocal             Target=50 Slot=25   (tco_accumulator_of_owned_call_results.ash:15:1)
+    SetAdtField           Ptr=45 FieldIndex=0 Source=50   (tco_accumulator_of_owned_call_results.ash:15:1)
+    StoreLocal            Slot=24 Source=45   (tco_accumulator_of_owned_call_results.ash:15:1)
+    Jump                  Target=rc_normalize_adt_end_37   (tco_accumulator_of_owned_call_results.ash:15:1)
+  rc_normalize_adt_36:
+    CopyOutArena          DestTemp=51 SrcTemp=39 StaticSizeBytes=24 RuntimeManaged=true Purpose=RcNormalization
+    GetAdtField           Target=52 Ptr=39 FieldIndex=0   (tco_accumulator_of_owned_call_results.ash:15:1)
+    IsReferenceCounted    Target=53 SourceTemp=52
+    JumpIfFalse           CondTemp=53 Target=rc_representation_copy_40   (tco_accumulator_of_owned_call_results.ash:15:1)
+    RcDup                 Target=54 SourceTemp=52 RuntimeManaged=true
+    StoreLocal            Slot=26 Source=54   (tco_accumulator_of_owned_call_results.ash:15:1)
     Jump                  Target=rc_representation_done_41   (tco_accumulator_of_owned_call_results.ash:15:1)
   rc_representation_copy_40:
-    CopyOutArena          DestTemp=47 SrcTemp=44 RuntimeManaged=true Purpose=RcNormalization
-    StoreLocal            Slot=24 Source=47   (tco_accumulator_of_owned_call_results.ash:15:1)
+    LoadConstInt          Target=56 Value=0   (tco_accumulator_of_owned_call_results.ash:15:1)
+    CallKnown             Target=57 FuncLabel=__rcnorm_1 EnvTemp=56 ArgTemp=52   (tco_accumulator_of_owned_call_results.ash:15:1)
+    StoreLocal            Slot=26 Source=57   (tco_accumulator_of_owned_call_results.ash:15:1)
   rc_representation_done_41:
-    LoadLocal             Target=48 Slot=24   (tco_accumulator_of_owned_call_results.ash:15:1)
-    SetAdtField           Ptr=43 FieldIndex=0 Source=48   (tco_accumulator_of_owned_call_results.ash:15:1)
-    StoreLocal            Slot=23 Source=43   (tco_accumulator_of_owned_call_results.ash:15:1)
-    Jump                  Target=rc_normalize_adt_end_39   (tco_accumulator_of_owned_call_results.ash:15:1)
-  rc_normalize_adt_38:
-    CopyOutArena          DestTemp=49 SrcTemp=37 StaticSizeBytes=24 RuntimeManaged=true Purpose=RcNormalization
-    GetAdtField           Target=50 Ptr=37 FieldIndex=0   (tco_accumulator_of_owned_call_results.ash:15:1)
-    IsReferenceCounted    Target=51 SourceTemp=50
-    JumpIfFalse           CondTemp=51 Target=rc_representation_copy_42   (tco_accumulator_of_owned_call_results.ash:15:1)
-    RcDup                 Target=52 SourceTemp=50 RuntimeManaged=true
-    StoreLocal            Slot=25 Source=52   (tco_accumulator_of_owned_call_results.ash:15:1)
+    LoadLocal             Target=58 Slot=26   (tco_accumulator_of_owned_call_results.ash:15:1)
+    SetAdtField           Ptr=51 FieldIndex=0 Source=58   (tco_accumulator_of_owned_call_results.ash:15:1)
+    GetAdtField           Target=59 Ptr=39 FieldIndex=1   (tco_accumulator_of_owned_call_results.ash:15:1)
+    IsReferenceCounted    Target=60 SourceTemp=59
+    JumpIfFalse           CondTemp=60 Target=rc_representation_copy_42   (tco_accumulator_of_owned_call_results.ash:15:1)
+    RcDup                 Target=61 SourceTemp=59 RuntimeManaged=true
+    StoreLocal            Slot=27 Source=61   (tco_accumulator_of_owned_call_results.ash:15:1)
     Jump                  Target=rc_representation_done_43   (tco_accumulator_of_owned_call_results.ash:15:1)
   rc_representation_copy_42:
-    LoadConstInt          Target=54 Value=0   (tco_accumulator_of_owned_call_results.ash:15:1)
-    CallKnown             Target=55 FuncLabel=__rcnorm_1 EnvTemp=54 ArgTemp=50   (tco_accumulator_of_owned_call_results.ash:15:1)
-    StoreLocal            Slot=25 Source=55   (tco_accumulator_of_owned_call_results.ash:15:1)
+    LoadConstInt          Target=63 Value=0   (tco_accumulator_of_owned_call_results.ash:15:1)
+    CallKnown             Target=64 FuncLabel=__rcnorm_1 EnvTemp=63 ArgTemp=59   (tco_accumulator_of_owned_call_results.ash:15:1)
+    StoreLocal            Slot=27 Source=64   (tco_accumulator_of_owned_call_results.ash:15:1)
   rc_representation_done_43:
-    LoadLocal             Target=56 Slot=25   (tco_accumulator_of_owned_call_results.ash:15:1)
-    SetAdtField           Ptr=49 FieldIndex=0 Source=56   (tco_accumulator_of_owned_call_results.ash:15:1)
-    GetAdtField           Target=57 Ptr=37 FieldIndex=1   (tco_accumulator_of_owned_call_results.ash:15:1)
-    IsReferenceCounted    Target=58 SourceTemp=57
-    JumpIfFalse           CondTemp=58 Target=rc_representation_copy_44   (tco_accumulator_of_owned_call_results.ash:15:1)
-    RcDup                 Target=59 SourceTemp=57 RuntimeManaged=true
-    StoreLocal            Slot=26 Source=59   (tco_accumulator_of_owned_call_results.ash:15:1)
-    Jump                  Target=rc_representation_done_45   (tco_accumulator_of_owned_call_results.ash:15:1)
-  rc_representation_copy_44:
-    LoadConstInt          Target=61 Value=0   (tco_accumulator_of_owned_call_results.ash:15:1)
-    CallKnown             Target=62 FuncLabel=__rcnorm_1 EnvTemp=61 ArgTemp=57   (tco_accumulator_of_owned_call_results.ash:15:1)
-    StoreLocal            Slot=26 Source=62   (tco_accumulator_of_owned_call_results.ash:15:1)
-  rc_representation_done_45:
-    LoadLocal             Target=63 Slot=26   (tco_accumulator_of_owned_call_results.ash:15:1)
-    SetAdtField           Ptr=49 FieldIndex=1 Source=63   (tco_accumulator_of_owned_call_results.ash:15:1)
-    StoreLocal            Slot=23 Source=49   (tco_accumulator_of_owned_call_results.ash:15:1)
-    Jump                  Target=rc_normalize_adt_end_39   (tco_accumulator_of_owned_call_results.ash:15:1)
-  rc_normalize_adt_end_39:
-    LoadLocal             Target=64 Slot=23   (tco_accumulator_of_owned_call_results.ash:15:1)
-    StoreLocal            Slot=22 Source=64   (tco_accumulator_of_owned_call_results.ash:15:1)
-  rc_representation_done_36:
-    LoadLocal             Target=65 Slot=22   (tco_accumulator_of_owned_call_results.ash:15:1)
-    Alloc                 Target=66 SizeBytes=16 RuntimeManaged=true   (tco_accumulator_of_owned_call_results.ash:15:1)
-    StoreMemOffset        BasePtr=66 OffsetBytes=0 Source=65   (tco_accumulator_of_owned_call_results.ash:15:1)
-    StoreMemOffset        BasePtr=66 OffsetBytes=8 Source=34   (tco_accumulator_of_owned_call_results.ash:15:1)
-    LoadLocal             Target=67 Slot=20   (tco_accumulator_of_owned_call_results.ash:15:1)
-    CmpIntNe              Target=68 Left=67 Right=34   (tco_accumulator_of_owned_call_results.ash:15:1)
-    JumpIfFalse           CondTemp=68 Target=rc_normalize_list_first_46   (tco_accumulator_of_owned_call_results.ash:15:1)
+    LoadLocal             Target=65 Slot=27   (tco_accumulator_of_owned_call_results.ash:15:1)
+    SetAdtField           Ptr=51 FieldIndex=1 Source=65   (tco_accumulator_of_owned_call_results.ash:15:1)
+    StoreLocal            Slot=24 Source=51   (tco_accumulator_of_owned_call_results.ash:15:1)
+    Jump                  Target=rc_normalize_adt_end_37   (tco_accumulator_of_owned_call_results.ash:15:1)
+  rc_normalize_adt_end_37:
+    LoadLocal             Target=66 Slot=24   (tco_accumulator_of_owned_call_results.ash:15:1)
+    StoreLocal            Slot=23 Source=66   (tco_accumulator_of_owned_call_results.ash:15:1)
+  rc_representation_done_34:
+    LoadLocal             Target=67 Slot=23   (tco_accumulator_of_owned_call_results.ash:15:1)
+    Alloc                 Target=68 SizeBytes=16 RuntimeManaged=true   (tco_accumulator_of_owned_call_results.ash:15:1)
+    StoreMemOffset        BasePtr=68 OffsetBytes=0 Source=67   (tco_accumulator_of_owned_call_results.ash:15:1)
+    StoreMemOffset        BasePtr=68 OffsetBytes=8 Source=36   (tco_accumulator_of_owned_call_results.ash:15:1)
     LoadLocal             Target=69 Slot=21   (tco_accumulator_of_owned_call_results.ash:15:1)
-    StoreMemOffset        BasePtr=69 OffsetBytes=8 Source=66   (tco_accumulator_of_owned_call_results.ash:15:1)
-    Jump                  Target=rc_normalize_list_linked_47   (tco_accumulator_of_owned_call_results.ash:15:1)
-  rc_normalize_list_first_46:
-    StoreLocal            Slot=20 Source=66   (tco_accumulator_of_owned_call_results.ash:15:1)
-  rc_normalize_list_linked_47:
-    StoreLocal            Slot=21 Source=66   (tco_accumulator_of_owned_call_results.ash:15:1)
-    StoreLocal            Slot=19 Source=38   (tco_accumulator_of_owned_call_results.ash:15:1)
-    Jump                  Target=rc_normalize_list_33   (tco_accumulator_of_owned_call_results.ash:15:1)
-  rc_normalize_list_end_34:
-    LoadLocal             Target=70 Slot=20   (tco_accumulator_of_owned_call_results.ash:15:1)
-    StoreLocal            Slot=18 Source=70   (tco_accumulator_of_owned_call_results.ash:15:1)
-  rc_representation_done_32:
-    LoadLocal             Target=71 Slot=18   (tco_accumulator_of_owned_call_results.ash:15:1)
-    StoreLocal            Slot=17 Source=71   (tco_accumulator_of_owned_call_results.ash:15:1)
-  rc_arg_normalize_done_30:
-    LoadLocal             Target=72 Slot=17   (tco_accumulator_of_owned_call_results.ash:15:1)
-    StoreLocal            Slot=1 Source=72   (tco_accumulator_of_owned_call_results.ash:15:1)
-    LoadConstInt          Target=73 Value=1   (tco_accumulator_of_owned_call_results.ash:15:1)
-    StoreLocal            Slot=6 Source=73   (tco_accumulator_of_owned_call_results.ash:15:1)
+    CmpIntNe              Target=70 Left=69 Right=36   (tco_accumulator_of_owned_call_results.ash:15:1)
+    JumpIfFalse           CondTemp=70 Target=rc_normalize_list_first_44   (tco_accumulator_of_owned_call_results.ash:15:1)
+    LoadLocal             Target=71 Slot=22   (tco_accumulator_of_owned_call_results.ash:15:1)
+    StoreMemOffset        BasePtr=71 OffsetBytes=8 Source=68   (tco_accumulator_of_owned_call_results.ash:15:1)
+    Jump                  Target=rc_normalize_list_linked_45   (tco_accumulator_of_owned_call_results.ash:15:1)
+  rc_normalize_list_first_44:
+    StoreLocal            Slot=21 Source=68   (tco_accumulator_of_owned_call_results.ash:15:1)
+  rc_normalize_list_linked_45:
+    StoreLocal            Slot=22 Source=68   (tco_accumulator_of_owned_call_results.ash:15:1)
+    StoreLocal            Slot=20 Source=40   (tco_accumulator_of_owned_call_results.ash:15:1)
+    Jump                  Target=rc_normalize_list_31   (tco_accumulator_of_owned_call_results.ash:15:1)
+  rc_normalize_list_end_32:
+    LoadLocal             Target=72 Slot=21   (tco_accumulator_of_owned_call_results.ash:15:1)
+    StoreLocal            Slot=19 Source=72   (tco_accumulator_of_owned_call_results.ash:15:1)
+  rc_representation_done_30:
+    LoadLocal             Target=73 Slot=19   (tco_accumulator_of_owned_call_results.ash:15:1)
+    StoreLocal            Slot=18 Source=73   (tco_accumulator_of_owned_call_results.ash:15:1)
+  rc_arg_normalize_done_28:
+    LoadLocal             Target=74 Slot=18   (tco_accumulator_of_owned_call_results.ash:15:1)
+    StoreLocal            Slot=1 Source=74   (tco_accumulator_of_owned_call_results.ash:15:1)
+    LoadConstInt          Target=75 Value=1   (tco_accumulator_of_owned_call_results.ash:15:1)
+    StoreLocal            Slot=6 Source=75   (tco_accumulator_of_owned_call_results.ash:15:1)
     SaveArenaState        CursorLocalSlot=3 EndLocalSlot=4
     LoadConstInt          Target=1 Value=0   (tco_accumulator_of_owned_call_results.ash:15:1)
     StoreLocal            Slot=5 Source=1   (tco_accumulator_of_owned_call_results.ash:15:1)
@@ -347,403 +351,407 @@ function lambda_3  [ClosureHelper from trees]
     LoadLocal             Target=2 Slot=2   (tco_accumulator_of_owned_call_results.ash:16:8)
     LoadConstInt          Target=3 Value=0   (tco_accumulator_of_owned_call_results.ash:16:13)
     CmpIntEq              Target=4 Left=2 Right=3   (tco_accumulator_of_owned_call_results.ash:16:8)
-    JumpIfFalse           CondTemp=4 Target=else_27   (tco_accumulator_of_owned_call_results.ash:16:5)
+    JumpIfFalse           CondTemp=4 Target=else_25   (tco_accumulator_of_owned_call_results.ash:16:5)
     LoadLocal             Target=5 Slot=1   (tco_accumulator_of_owned_call_results.ash:17:10)
     StoreLocal            Slot=10 Source=5   (tco_accumulator_of_owned_call_results.ash:16:5)
-    Jump                  Target=endif_28   (tco_accumulator_of_owned_call_results.ash:16:5)
-  else_27:
-    LoadLocal             Target=6 Slot=2   (tco_accumulator_of_owned_call_results.ash:18:16)
-    LoadConstInt          Target=7 Value=1   (tco_accumulator_of_owned_call_results.ash:18:20)
-    SubInt                Target=8 Left=6 Right=7   (tco_accumulator_of_owned_call_results.ash:18:16)
-    SaveArenaState        CursorLocalSlot=11 EndLocalSlot=12
-    LoadEnv               Target=9 Index=1   (tco_accumulator_of_owned_call_results.ash:18:23)
-    LoadLocal             Target=10 Slot=2   (tco_accumulator_of_owned_call_results.ash:18:29)
-    LoadMemOffset         Target=11 BasePtr=9 OffsetBytes=16   (tco_accumulator_of_owned_call_results.ash:18:23)
-    LoadConstInt          Target=12 Value=62   (tco_accumulator_of_owned_call_results.ash:18:23)
-    ShrInt                Target=13 Left=11 Right=12   (tco_accumulator_of_owned_call_results.ash:18:23)
-    LoadConstInt          Target=14 Value=1   (tco_accumulator_of_owned_call_results.ash:18:23)
-    LoadConstInt          Target=15 Value=0   (tco_accumulator_of_owned_call_results.ash:18:23)
-    CallClosure           Target=16 ClosureTemp=9 ArgTemp=10 RuntimeManagedArgumentFlagTemp=15   (tco_accumulator_of_owned_call_results.ash:18:23)
-    LoadLocal             Target=17 Slot=14   (tco_accumulator_of_owned_call_results.ash:18:23)
-    StoreLocal            Slot=15 Source=17   (tco_accumulator_of_owned_call_results.ash:18:23)
-    StoreLocal            Slot=14 Source=16   (tco_accumulator_of_owned_call_results.ash:18:23)
-    RestoreArenaState     CursorLocalSlot=11 EndLocalSlot=12 PreRestoreEndSlot=13
-    ReclaimArenaChunks    SavedEndSlot=12 PreRestoreEndSlot=13
-    LoadConstInt          Target=18 Value=1   (tco_accumulator_of_owned_call_results.ash:18:23)
+    LoadConstInt          Target=6 Value=0   (tco_accumulator_of_owned_call_results.ash:16:5)
+    StoreLocal            Slot=11 Source=6   (tco_accumulator_of_owned_call_results.ash:16:5)
+    Jump                  Target=endif_26   (tco_accumulator_of_owned_call_results.ash:16:5)
+  else_25:
+    LoadLocal             Target=7 Slot=2   (tco_accumulator_of_owned_call_results.ash:18:16)
+    LoadConstInt          Target=8 Value=1   (tco_accumulator_of_owned_call_results.ash:18:20)
+    SubInt                Target=9 Left=7 Right=8   (tco_accumulator_of_owned_call_results.ash:18:16)
+    SaveArenaState        CursorLocalSlot=12 EndLocalSlot=13
+    LoadEnv               Target=10 Index=1   (tco_accumulator_of_owned_call_results.ash:18:23)
+    LoadLocal             Target=11 Slot=2   (tco_accumulator_of_owned_call_results.ash:18:29)
+    LoadMemOffset         Target=12 BasePtr=10 OffsetBytes=16   (tco_accumulator_of_owned_call_results.ash:18:23)
+    LoadConstInt          Target=13 Value=62   (tco_accumulator_of_owned_call_results.ash:18:23)
+    ShrInt                Target=14 Left=12 Right=13   (tco_accumulator_of_owned_call_results.ash:18:23)
+    LoadConstInt          Target=15 Value=1   (tco_accumulator_of_owned_call_results.ash:18:23)
+    LoadConstInt          Target=16 Value=0   (tco_accumulator_of_owned_call_results.ash:18:23)
+    CallClosure           Target=17 ClosureTemp=10 ArgTemp=11 RuntimeManagedArgumentFlagTemp=16   (tco_accumulator_of_owned_call_results.ash:18:23)
+    LoadLocal             Target=18 Slot=15   (tco_accumulator_of_owned_call_results.ash:18:23)
     StoreLocal            Slot=16 Source=18   (tco_accumulator_of_owned_call_results.ash:18:23)
-    LoadLocal             Target=19 Slot=14   (tco_accumulator_of_owned_call_results.ash:18:23)
-    LoadLocal             Target=21 Slot=1   (tco_accumulator_of_owned_call_results.ash:18:35)
-    Alloc                 Target=22 SizeBytes=16   (tco_accumulator_of_owned_call_results.ash:18:23)
-    StoreMemOffset        BasePtr=22 OffsetBytes=0 Source=19   (tco_accumulator_of_owned_call_results.ash:18:23)
-    StoreMemOffset        BasePtr=22 OffsetBytes=8 Source=21   (tco_accumulator_of_owned_call_results.ash:18:23)
-    LoadLocal             Target=23 Slot=2   (tco_accumulator_of_owned_call_results.ash:18:10)
-    LoadLocal             Target=24 Slot=1   (tco_accumulator_of_owned_call_results.ash:18:10)
-    StoreLocal            Slot=2 Source=8   (tco_accumulator_of_owned_call_results.ash:18:10)
-    StoreLocal            Slot=1 Source=22   (tco_accumulator_of_owned_call_results.ash:18:10)
-    IsReferenceCounted    Target=154 SourceTemp=22
-    JumpIfFalse           CondTemp=154 Target=rc_representation_copy_181
-    RcDup                 Target=155 SourceTemp=22 RuntimeManaged=true
-    StoreLocal            Slot=39 Source=155
-    Jump                  Target=rc_representation_done_182
-  rc_representation_copy_181:
-    IsReferenceCounted    Target=157 SourceTemp=22
-    JumpIfFalse           CondTemp=157 Target=rc_representation_copy_183
-    RcDup                 Target=158 SourceTemp=22 RuntimeManaged=true
-    StoreLocal            Slot=40 Source=158
-    Jump                  Target=rc_representation_done_184
-  rc_representation_copy_183:
-    LoadConstInt          Target=159 Value=0
-    StoreLocal            Slot=41 Source=22
-    StoreLocal            Slot=42 Source=159
-    StoreLocal            Slot=43 Source=159
-  rc_normalize_list_185:
-    LoadLocal             Target=160 Slot=41
-    CmpIntNe              Target=161 Left=160 Right=159
-    JumpIfFalse           CondTemp=161 Target=rc_normalize_list_end_186
-    IsReferenceCounted    Target=162 SourceTemp=160
-    JumpIfFalse           CondTemp=162 Target=rc_normalize_list_cell_187
-    RcDup                 Target=163 SourceTemp=160 RuntimeManaged=true
-    LoadLocal             Target=164 Slot=42
-    CmpIntNe              Target=165 Left=164 Right=159
-    JumpIfFalse           CondTemp=165 Target=rc_normalize_list_first_188
+    StoreLocal            Slot=15 Source=17   (tco_accumulator_of_owned_call_results.ash:18:23)
+    RestoreArenaState     CursorLocalSlot=12 EndLocalSlot=13 PreRestoreEndSlot=14
+    ReclaimArenaChunks    SavedEndSlot=13 PreRestoreEndSlot=14
+    LoadConstInt          Target=19 Value=1   (tco_accumulator_of_owned_call_results.ash:18:23)
+    StoreLocal            Slot=17 Source=19   (tco_accumulator_of_owned_call_results.ash:18:23)
+    LoadLocal             Target=20 Slot=15   (tco_accumulator_of_owned_call_results.ash:18:23)
+    LoadLocal             Target=22 Slot=1   (tco_accumulator_of_owned_call_results.ash:18:35)
+    Alloc                 Target=23 SizeBytes=16   (tco_accumulator_of_owned_call_results.ash:18:23)
+    StoreMemOffset        BasePtr=23 OffsetBytes=0 Source=20   (tco_accumulator_of_owned_call_results.ash:18:23)
+    StoreMemOffset        BasePtr=23 OffsetBytes=8 Source=22   (tco_accumulator_of_owned_call_results.ash:18:23)
+    LoadLocal             Target=24 Slot=2   (tco_accumulator_of_owned_call_results.ash:18:10)
+    LoadLocal             Target=25 Slot=1   (tco_accumulator_of_owned_call_results.ash:18:10)
+    StoreLocal            Slot=2 Source=9   (tco_accumulator_of_owned_call_results.ash:18:10)
+    StoreLocal            Slot=1 Source=23   (tco_accumulator_of_owned_call_results.ash:18:10)
+    IsReferenceCounted    Target=156 SourceTemp=23
+    JumpIfFalse           CondTemp=156 Target=rc_representation_copy_144
+    RcDup                 Target=157 SourceTemp=23 RuntimeManaged=true
+    StoreLocal            Slot=40 Source=157
+    Jump                  Target=rc_representation_done_145
+  rc_representation_copy_144:
+    IsReferenceCounted    Target=159 SourceTemp=23
+    JumpIfFalse           CondTemp=159 Target=rc_representation_copy_146
+    RcDup                 Target=160 SourceTemp=23 RuntimeManaged=true
+    StoreLocal            Slot=41 Source=160
+    Jump                  Target=rc_representation_done_147
+  rc_representation_copy_146:
+    LoadConstInt          Target=161 Value=0
+    StoreLocal            Slot=42 Source=23
+    StoreLocal            Slot=43 Source=161
+    StoreLocal            Slot=44 Source=161
+  rc_normalize_list_148:
+    LoadLocal             Target=162 Slot=42
+    CmpIntNe              Target=163 Left=162 Right=161
+    JumpIfFalse           CondTemp=163 Target=rc_normalize_list_end_149
+    IsReferenceCounted    Target=164 SourceTemp=162
+    JumpIfFalse           CondTemp=164 Target=rc_normalize_list_cell_150
+    RcDup                 Target=165 SourceTemp=162 RuntimeManaged=true
     LoadLocal             Target=166 Slot=43
-    StoreMemOffset        BasePtr=166 OffsetBytes=8 Source=163
-    Jump                  Target=rc_normalize_list_linked_189
-  rc_normalize_list_first_188:
-    StoreLocal            Slot=42 Source=163
-  rc_normalize_list_linked_189:
-    StoreLocal            Slot=43 Source=163
-    Jump                  Target=rc_normalize_list_end_186
-  rc_normalize_list_cell_187:
-    LoadMemOffset         Target=167 BasePtr=160 OffsetBytes=0
-    LoadMemOffset         Target=168 BasePtr=160 OffsetBytes=8
-    IsReferenceCounted    Target=169 SourceTemp=167
-    JumpIfFalse           CondTemp=169 Target=rc_representation_copy_190
-    RcDup                 Target=170 SourceTemp=167 RuntimeManaged=true
-    StoreLocal            Slot=44 Source=170
-    Jump                  Target=rc_representation_done_191
-  rc_representation_copy_190:
-    GetAdtTag             Target=172 Ptr=167
-    SwitchTag             TagTemp=172 Cases=[2] DefaultLabel=rc_normalize_adt_192
-  rc_normalize_adt_192:
-    CopyOutArena          DestTemp=173 SrcTemp=167 StaticSizeBytes=16 RuntimeManaged=true Purpose=RcNormalization
-    GetAdtField           Target=174 Ptr=167 FieldIndex=0
-    IsReferenceCounted    Target=175 SourceTemp=174
-    JumpIfFalse           CondTemp=175 Target=rc_representation_copy_195
-    RcDup                 Target=176 SourceTemp=174 RuntimeManaged=true
-    StoreLocal            Slot=46 Source=176
-    Jump                  Target=rc_representation_done_196
-  rc_representation_copy_195:
-    CopyOutArena          DestTemp=177 SrcTemp=174 RuntimeManaged=true Purpose=RcNormalization
-    StoreLocal            Slot=46 Source=177
-  rc_representation_done_196:
-    LoadLocal             Target=178 Slot=46
-    SetAdtField           Ptr=173 FieldIndex=0 Source=178
-    StoreLocal            Slot=45 Source=173
-    Jump                  Target=rc_normalize_adt_end_194
-  rc_normalize_adt_193:
-    CopyOutArena          DestTemp=179 SrcTemp=167 StaticSizeBytes=24 RuntimeManaged=true Purpose=RcNormalization
-    GetAdtField           Target=180 Ptr=167 FieldIndex=0
-    IsReferenceCounted    Target=181 SourceTemp=180
-    JumpIfFalse           CondTemp=181 Target=rc_representation_copy_197
-    RcDup                 Target=182 SourceTemp=180 RuntimeManaged=true
-    StoreLocal            Slot=47 Source=182
-    Jump                  Target=rc_representation_done_198
-  rc_representation_copy_197:
-    LoadConstInt          Target=184 Value=0
-    CallKnown             Target=185 FuncLabel=__rcnorm_1 EnvTemp=184 ArgTemp=180
-    StoreLocal            Slot=47 Source=185
-  rc_representation_done_198:
-    LoadLocal             Target=186 Slot=47
-    SetAdtField           Ptr=179 FieldIndex=0 Source=186
-    GetAdtField           Target=187 Ptr=167 FieldIndex=1
-    IsReferenceCounted    Target=188 SourceTemp=187
-    JumpIfFalse           CondTemp=188 Target=rc_representation_copy_199
-    RcDup                 Target=189 SourceTemp=187 RuntimeManaged=true
-    StoreLocal            Slot=48 Source=189
-    Jump                  Target=rc_representation_done_200
-  rc_representation_copy_199:
-    LoadConstInt          Target=191 Value=0
-    CallKnown             Target=192 FuncLabel=__rcnorm_1 EnvTemp=191 ArgTemp=187
-    StoreLocal            Slot=48 Source=192
-  rc_representation_done_200:
-    LoadLocal             Target=193 Slot=48
-    SetAdtField           Ptr=179 FieldIndex=1 Source=193
-    StoreLocal            Slot=45 Source=179
-    Jump                  Target=rc_normalize_adt_end_194
-  rc_normalize_adt_end_194:
-    LoadLocal             Target=194 Slot=45
-    StoreLocal            Slot=44 Source=194
-  rc_representation_done_191:
-    LoadLocal             Target=195 Slot=44
-    Alloc                 Target=196 SizeBytes=16 RuntimeManaged=true
-    StoreMemOffset        BasePtr=196 OffsetBytes=0 Source=195
-    StoreMemOffset        BasePtr=196 OffsetBytes=8 Source=159
-    LoadLocal             Target=197 Slot=42
-    CmpIntNe              Target=198 Left=197 Right=159
-    JumpIfFalse           CondTemp=198 Target=rc_normalize_list_first_201
+    CmpIntNe              Target=167 Left=166 Right=161
+    JumpIfFalse           CondTemp=167 Target=rc_normalize_list_first_151
+    LoadLocal             Target=168 Slot=44
+    StoreMemOffset        BasePtr=168 OffsetBytes=8 Source=165
+    Jump                  Target=rc_normalize_list_linked_152
+  rc_normalize_list_first_151:
+    StoreLocal            Slot=43 Source=165
+  rc_normalize_list_linked_152:
+    StoreLocal            Slot=44 Source=165
+    Jump                  Target=rc_normalize_list_end_149
+  rc_normalize_list_cell_150:
+    LoadMemOffset         Target=169 BasePtr=162 OffsetBytes=0
+    LoadMemOffset         Target=170 BasePtr=162 OffsetBytes=8
+    IsReferenceCounted    Target=171 SourceTemp=169
+    JumpIfFalse           CondTemp=171 Target=rc_representation_copy_153
+    RcDup                 Target=172 SourceTemp=169 RuntimeManaged=true
+    StoreLocal            Slot=45 Source=172
+    Jump                  Target=rc_representation_done_154
+  rc_representation_copy_153:
+    GetAdtTag             Target=174 Ptr=169
+    SwitchTag             TagTemp=174 Cases=[2] DefaultLabel=rc_normalize_adt_155
+  rc_normalize_adt_155:
+    CopyOutArena          DestTemp=175 SrcTemp=169 StaticSizeBytes=16 RuntimeManaged=true Purpose=RcNormalization
+    GetAdtField           Target=176 Ptr=169 FieldIndex=0
+    IsReferenceCounted    Target=177 SourceTemp=176
+    JumpIfFalse           CondTemp=177 Target=rc_representation_copy_158
+    RcDup                 Target=178 SourceTemp=176 RuntimeManaged=true
+    StoreLocal            Slot=47 Source=178
+    Jump                  Target=rc_representation_done_159
+  rc_representation_copy_158:
+    CopyOutArena          DestTemp=179 SrcTemp=176 RuntimeManaged=true Purpose=RcNormalization
+    StoreLocal            Slot=47 Source=179
+  rc_representation_done_159:
+    LoadLocal             Target=180 Slot=47
+    SetAdtField           Ptr=175 FieldIndex=0 Source=180
+    StoreLocal            Slot=46 Source=175
+    Jump                  Target=rc_normalize_adt_end_157
+  rc_normalize_adt_156:
+    CopyOutArena          DestTemp=181 SrcTemp=169 StaticSizeBytes=24 RuntimeManaged=true Purpose=RcNormalization
+    GetAdtField           Target=182 Ptr=169 FieldIndex=0
+    IsReferenceCounted    Target=183 SourceTemp=182
+    JumpIfFalse           CondTemp=183 Target=rc_representation_copy_160
+    RcDup                 Target=184 SourceTemp=182 RuntimeManaged=true
+    StoreLocal            Slot=48 Source=184
+    Jump                  Target=rc_representation_done_161
+  rc_representation_copy_160:
+    LoadConstInt          Target=186 Value=0
+    CallKnown             Target=187 FuncLabel=__rcnorm_1 EnvTemp=186 ArgTemp=182
+    StoreLocal            Slot=48 Source=187
+  rc_representation_done_161:
+    LoadLocal             Target=188 Slot=48
+    SetAdtField           Ptr=181 FieldIndex=0 Source=188
+    GetAdtField           Target=189 Ptr=169 FieldIndex=1
+    IsReferenceCounted    Target=190 SourceTemp=189
+    JumpIfFalse           CondTemp=190 Target=rc_representation_copy_162
+    RcDup                 Target=191 SourceTemp=189 RuntimeManaged=true
+    StoreLocal            Slot=49 Source=191
+    Jump                  Target=rc_representation_done_163
+  rc_representation_copy_162:
+    LoadConstInt          Target=193 Value=0
+    CallKnown             Target=194 FuncLabel=__rcnorm_1 EnvTemp=193 ArgTemp=189
+    StoreLocal            Slot=49 Source=194
+  rc_representation_done_163:
+    LoadLocal             Target=195 Slot=49
+    SetAdtField           Ptr=181 FieldIndex=1 Source=195
+    StoreLocal            Slot=46 Source=181
+    Jump                  Target=rc_normalize_adt_end_157
+  rc_normalize_adt_end_157:
+    LoadLocal             Target=196 Slot=46
+    StoreLocal            Slot=45 Source=196
+  rc_representation_done_154:
+    LoadLocal             Target=197 Slot=45
+    Alloc                 Target=198 SizeBytes=16 RuntimeManaged=true
+    StoreMemOffset        BasePtr=198 OffsetBytes=0 Source=197
+    StoreMemOffset        BasePtr=198 OffsetBytes=8 Source=161
     LoadLocal             Target=199 Slot=43
-    StoreMemOffset        BasePtr=199 OffsetBytes=8 Source=196
-    Jump                  Target=rc_normalize_list_linked_202
-  rc_normalize_list_first_201:
-    StoreLocal            Slot=42 Source=196
-  rc_normalize_list_linked_202:
-    StoreLocal            Slot=43 Source=196
-    StoreLocal            Slot=41 Source=168
-    Jump                  Target=rc_normalize_list_185
-  rc_normalize_list_end_186:
-    LoadLocal             Target=200 Slot=42
-    StoreLocal            Slot=40 Source=200
-  rc_representation_done_184:
-    LoadLocal             Target=201 Slot=40
-    StoreLocal            Slot=39 Source=201
-  rc_representation_done_182:
-    LoadLocal             Target=202 Slot=39
-    LoadLocal             Target=203 Slot=6
-    JumpIfFalse           CondTemp=203 Target=rc_tco_drop_inactive_203
-    StoreLocal            Slot=49 Source=24
-  rcdrop_list_204:
-    LoadLocal             Target=204 Slot=49
-    LoadConstInt          Target=205 Value=0
-    CmpIntNe              Target=206 Left=204 Right=205
-    JumpIfFalse           CondTemp=206 Target=rcdrop_list_end_206
-    RcIsUnique            Target=207 SourceTemp=204
-    JumpIfFalse           CondTemp=207 Target=rcdrop_list_shared_205
-    LoadMemOffset         Target=208 BasePtr=204 OffsetBytes=0
-    LoadConstInt          Target=209 Value=0
-    CallKnown             Target=210 FuncLabel=__rcdrop_general_4 EnvTemp=209 ArgTemp=208
-  rcdrop_general_child_done_207:
-    LoadMemOffset         Target=211 BasePtr=204 OffsetBytes=8
-    RcDrop                SourceTemp=204 TypeName=List RuntimeManaged=true
-    StoreLocal            Slot=49 Source=211
-    Jump                  Target=rcdrop_list_204
-  rcdrop_list_shared_205:
-    RcDrop                SourceTemp=204 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_206
-  rcdrop_list_end_206:
-  rc_tco_drop_inactive_203:
-    LoadLocal             Target=212 Slot=15
-    LoadConstInt          Target=213 Value=0
-    CmpIntNe              Target=214 Left=212 Right=213
-    JumpIfFalse           CondTemp=214 Target=general_rc_owned_absent_208
-    IsReferenceCounted    Target=215 SourceTemp=212
-    JumpIfFalse           CondTemp=215 Target=general_rc_owned_absent_208
-    LoadConstInt          Target=216 Value=0
-    CallKnown             Target=217 FuncLabel=__rcdrop_general_4 EnvTemp=216 ArgTemp=212
-  rcdrop_general_child_done_209:
-    StoreLocal            Slot=15 Source=213
-  general_rc_owned_absent_208:
-    LoadLocal             Target=218 Slot=14
-    LoadConstInt          Target=219 Value=0
-    CmpIntNe              Target=220 Left=218 Right=219
-    JumpIfFalse           CondTemp=220 Target=general_rc_owned_absent_210
-    IsReferenceCounted    Target=221 SourceTemp=218
-    JumpIfFalse           CondTemp=221 Target=general_rc_owned_absent_210
-    LoadConstInt          Target=222 Value=0
-    CallKnown             Target=223 FuncLabel=__rcdrop_general_4 EnvTemp=222 ArgTemp=218
-  rcdrop_general_child_done_211:
-    StoreLocal            Slot=14 Source=219
-  general_rc_owned_absent_210:
-    RestoreArenaState     CursorLocalSlot=3 EndLocalSlot=4 PreRestoreEndSlot=38
-    StoreLocal            Slot=1 Source=202
-    LoadConstInt          Target=224 Value=1
-    StoreLocal            Slot=6 Source=224
-    ReclaimArenaChunks    SavedEndSlot=4 PreRestoreEndSlot=38
+    CmpIntNe              Target=200 Left=199 Right=161
+    JumpIfFalse           CondTemp=200 Target=rc_normalize_list_first_164
+    LoadLocal             Target=201 Slot=44
+    StoreMemOffset        BasePtr=201 OffsetBytes=8 Source=198
+    Jump                  Target=rc_normalize_list_linked_165
+  rc_normalize_list_first_164:
+    StoreLocal            Slot=43 Source=198
+  rc_normalize_list_linked_165:
+    StoreLocal            Slot=44 Source=198
+    StoreLocal            Slot=42 Source=170
+    Jump                  Target=rc_normalize_list_148
+  rc_normalize_list_end_149:
+    LoadLocal             Target=202 Slot=43
+    StoreLocal            Slot=41 Source=202
+  rc_representation_done_147:
+    LoadLocal             Target=203 Slot=41
+    StoreLocal            Slot=40 Source=203
+  rc_representation_done_145:
+    LoadLocal             Target=204 Slot=40
+    LoadLocal             Target=205 Slot=6
+    JumpIfFalse           CondTemp=205 Target=rc_tco_drop_inactive_166
+    StoreLocal            Slot=50 Source=25
+  rcdrop_list_167:
+    LoadLocal             Target=206 Slot=50
+    LoadConstInt          Target=207 Value=0
+    CmpIntNe              Target=208 Left=206 Right=207
+    JumpIfFalse           CondTemp=208 Target=rcdrop_list_end_169
+    RcIsUnique            Target=209 SourceTemp=206
+    JumpIfFalse           CondTemp=209 Target=rcdrop_list_shared_168
+    LoadMemOffset         Target=210 BasePtr=206 OffsetBytes=0
+    LoadConstInt          Target=211 Value=0
+    CallKnown             Target=212 FuncLabel=__rcdrop_general_4 EnvTemp=211 ArgTemp=210
+  rcdrop_general_child_done_170:
+    LoadMemOffset         Target=213 BasePtr=206 OffsetBytes=8
+    RcDrop                SourceTemp=206 TypeName=List RuntimeManaged=true
+    StoreLocal            Slot=50 Source=213
+    Jump                  Target=rcdrop_list_167
+  rcdrop_list_shared_168:
+    RcDrop                SourceTemp=206 TypeName=List RuntimeManaged=true
+    Jump                  Target=rcdrop_list_end_169
+  rcdrop_list_end_169:
+  rc_tco_drop_inactive_166:
+    LoadLocal             Target=214 Slot=16
+    LoadConstInt          Target=215 Value=0
+    CmpIntNe              Target=216 Left=214 Right=215
+    JumpIfFalse           CondTemp=216 Target=general_rc_owned_absent_171
+    IsReferenceCounted    Target=217 SourceTemp=214
+    JumpIfFalse           CondTemp=217 Target=general_rc_owned_absent_171
+    LoadConstInt          Target=218 Value=0
+    CallKnown             Target=219 FuncLabel=__rcdrop_general_4 EnvTemp=218 ArgTemp=214
+  rcdrop_general_child_done_172:
+    StoreLocal            Slot=16 Source=215
+  general_rc_owned_absent_171:
+    LoadLocal             Target=220 Slot=15
+    LoadConstInt          Target=221 Value=0
+    CmpIntNe              Target=222 Left=220 Right=221
+    JumpIfFalse           CondTemp=222 Target=general_rc_owned_absent_173
+    IsReferenceCounted    Target=223 SourceTemp=220
+    JumpIfFalse           CondTemp=223 Target=general_rc_owned_absent_173
+    LoadConstInt          Target=224 Value=0
+    CallKnown             Target=225 FuncLabel=__rcdrop_general_4 EnvTemp=224 ArgTemp=220
+  rcdrop_general_child_done_174:
+    StoreLocal            Slot=15 Source=221
+  general_rc_owned_absent_173:
+    RestoreArenaState     CursorLocalSlot=3 EndLocalSlot=4 PreRestoreEndSlot=39
+    StoreLocal            Slot=1 Source=204
+    LoadConstInt          Target=226 Value=1
+    StoreLocal            Slot=6 Source=226
+    ReclaimArenaChunks    SavedEndSlot=4 PreRestoreEndSlot=39
     RestoreStackPointer   Slot=9   (tco_accumulator_of_owned_call_results.ash:18:10)
     Jump                  Target=lambda_3_body   (tco_accumulator_of_owned_call_results.ash:18:10)
-    LoadConstInt          Target=25 Value=0   (tco_accumulator_of_owned_call_results.ash:18:10)
-    StoreLocal            Slot=10 Source=25   (tco_accumulator_of_owned_call_results.ash:16:5)
-  endif_28:
-    LoadLocal             Target=26 Slot=10   (tco_accumulator_of_owned_call_results.ash:16:5)
-    IsReferenceCounted    Target=74 SourceTemp=26
-    JumpIfFalse           CondTemp=74 Target=rc_representation_copy_48   (tco_accumulator_of_owned_call_results.ash:15:1)
-    RcDup                 Target=75 SourceTemp=26 RuntimeManaged=true
-    StoreLocal            Slot=27 Source=75   (tco_accumulator_of_owned_call_results.ash:15:1)
+    LoadConstInt          Target=26 Value=0   (tco_accumulator_of_owned_call_results.ash:18:10)
+    StoreLocal            Slot=10 Source=26   (tco_accumulator_of_owned_call_results.ash:16:5)
+    LoadConstInt          Target=27 Value=1   (tco_accumulator_of_owned_call_results.ash:16:5)
+    StoreLocal            Slot=11 Source=27   (tco_accumulator_of_owned_call_results.ash:16:5)
+  endif_26:
+    LoadLocal             Target=28 Slot=10   (tco_accumulator_of_owned_call_results.ash:16:5)
+    IsReferenceCounted    Target=76 SourceTemp=28
+    JumpIfFalse           CondTemp=76 Target=rc_representation_copy_46   (tco_accumulator_of_owned_call_results.ash:15:1)
+    RcDup                 Target=77 SourceTemp=28 RuntimeManaged=true
+    StoreLocal            Slot=28 Source=77   (tco_accumulator_of_owned_call_results.ash:15:1)
+    Jump                  Target=rc_representation_done_47   (tco_accumulator_of_owned_call_results.ash:15:1)
+  rc_representation_copy_46:
+    IsReferenceCounted    Target=79 SourceTemp=28
+    JumpIfFalse           CondTemp=79 Target=rc_representation_copy_48   (tco_accumulator_of_owned_call_results.ash:15:1)
+    RcDup                 Target=80 SourceTemp=28 RuntimeManaged=true
+    StoreLocal            Slot=29 Source=80   (tco_accumulator_of_owned_call_results.ash:15:1)
     Jump                  Target=rc_representation_done_49   (tco_accumulator_of_owned_call_results.ash:15:1)
   rc_representation_copy_48:
-    IsReferenceCounted    Target=77 SourceTemp=26
-    JumpIfFalse           CondTemp=77 Target=rc_representation_copy_50   (tco_accumulator_of_owned_call_results.ash:15:1)
-    RcDup                 Target=78 SourceTemp=26 RuntimeManaged=true
-    StoreLocal            Slot=28 Source=78   (tco_accumulator_of_owned_call_results.ash:15:1)
-    Jump                  Target=rc_representation_done_51   (tco_accumulator_of_owned_call_results.ash:15:1)
-  rc_representation_copy_50:
-    LoadConstInt          Target=79 Value=0   (tco_accumulator_of_owned_call_results.ash:15:1)
-    StoreLocal            Slot=29 Source=26   (tco_accumulator_of_owned_call_results.ash:15:1)
-    StoreLocal            Slot=30 Source=79   (tco_accumulator_of_owned_call_results.ash:15:1)
-    StoreLocal            Slot=31 Source=79   (tco_accumulator_of_owned_call_results.ash:15:1)
-  rc_normalize_list_52:
-    LoadLocal             Target=80 Slot=29   (tco_accumulator_of_owned_call_results.ash:15:1)
-    CmpIntNe              Target=81 Left=80 Right=79   (tco_accumulator_of_owned_call_results.ash:15:1)
-    JumpIfFalse           CondTemp=81 Target=rc_normalize_list_end_53   (tco_accumulator_of_owned_call_results.ash:15:1)
-    IsReferenceCounted    Target=82 SourceTemp=80
-    JumpIfFalse           CondTemp=82 Target=rc_normalize_list_cell_54   (tco_accumulator_of_owned_call_results.ash:15:1)
-    RcDup                 Target=83 SourceTemp=80 RuntimeManaged=true
-    LoadLocal             Target=84 Slot=30   (tco_accumulator_of_owned_call_results.ash:15:1)
-    CmpIntNe              Target=85 Left=84 Right=79   (tco_accumulator_of_owned_call_results.ash:15:1)
-    JumpIfFalse           CondTemp=85 Target=rc_normalize_list_first_55   (tco_accumulator_of_owned_call_results.ash:15:1)
+    LoadConstInt          Target=81 Value=0   (tco_accumulator_of_owned_call_results.ash:15:1)
+    StoreLocal            Slot=30 Source=28   (tco_accumulator_of_owned_call_results.ash:15:1)
+    StoreLocal            Slot=31 Source=81   (tco_accumulator_of_owned_call_results.ash:15:1)
+    StoreLocal            Slot=32 Source=81   (tco_accumulator_of_owned_call_results.ash:15:1)
+  rc_normalize_list_50:
+    LoadLocal             Target=82 Slot=30   (tco_accumulator_of_owned_call_results.ash:15:1)
+    CmpIntNe              Target=83 Left=82 Right=81   (tco_accumulator_of_owned_call_results.ash:15:1)
+    JumpIfFalse           CondTemp=83 Target=rc_normalize_list_end_51   (tco_accumulator_of_owned_call_results.ash:15:1)
+    IsReferenceCounted    Target=84 SourceTemp=82
+    JumpIfFalse           CondTemp=84 Target=rc_normalize_list_cell_52   (tco_accumulator_of_owned_call_results.ash:15:1)
+    RcDup                 Target=85 SourceTemp=82 RuntimeManaged=true
     LoadLocal             Target=86 Slot=31   (tco_accumulator_of_owned_call_results.ash:15:1)
-    StoreMemOffset        BasePtr=86 OffsetBytes=8 Source=83   (tco_accumulator_of_owned_call_results.ash:15:1)
-    Jump                  Target=rc_normalize_list_linked_56   (tco_accumulator_of_owned_call_results.ash:15:1)
-  rc_normalize_list_first_55:
-    StoreLocal            Slot=30 Source=83   (tco_accumulator_of_owned_call_results.ash:15:1)
-  rc_normalize_list_linked_56:
-    StoreLocal            Slot=31 Source=83   (tco_accumulator_of_owned_call_results.ash:15:1)
-    Jump                  Target=rc_normalize_list_end_53   (tco_accumulator_of_owned_call_results.ash:15:1)
-  rc_normalize_list_cell_54:
-    LoadMemOffset         Target=87 BasePtr=80 OffsetBytes=0   (tco_accumulator_of_owned_call_results.ash:15:1)
-    LoadMemOffset         Target=88 BasePtr=80 OffsetBytes=8   (tco_accumulator_of_owned_call_results.ash:15:1)
-    IsReferenceCounted    Target=89 SourceTemp=87
-    JumpIfFalse           CondTemp=89 Target=rc_representation_copy_57   (tco_accumulator_of_owned_call_results.ash:15:1)
-    RcDup                 Target=90 SourceTemp=87 RuntimeManaged=true
-    StoreLocal            Slot=32 Source=90   (tco_accumulator_of_owned_call_results.ash:15:1)
-    Jump                  Target=rc_representation_done_58   (tco_accumulator_of_owned_call_results.ash:15:1)
-  rc_representation_copy_57:
-    GetAdtTag             Target=92 Ptr=87   (tco_accumulator_of_owned_call_results.ash:15:1)
-    SwitchTag             TagTemp=92 Cases=[2] DefaultLabel=rc_normalize_adt_59   (tco_accumulator_of_owned_call_results.ash:15:1)
-  rc_normalize_adt_59:
-    CopyOutArena          DestTemp=93 SrcTemp=87 StaticSizeBytes=16 RuntimeManaged=true Purpose=RcNormalization
-    GetAdtField           Target=94 Ptr=87 FieldIndex=0   (tco_accumulator_of_owned_call_results.ash:15:1)
-    IsReferenceCounted    Target=95 SourceTemp=94
-    JumpIfFalse           CondTemp=95 Target=rc_representation_copy_62   (tco_accumulator_of_owned_call_results.ash:15:1)
-    RcDup                 Target=96 SourceTemp=94 RuntimeManaged=true
-    StoreLocal            Slot=34 Source=96   (tco_accumulator_of_owned_call_results.ash:15:1)
+    CmpIntNe              Target=87 Left=86 Right=81   (tco_accumulator_of_owned_call_results.ash:15:1)
+    JumpIfFalse           CondTemp=87 Target=rc_normalize_list_first_53   (tco_accumulator_of_owned_call_results.ash:15:1)
+    LoadLocal             Target=88 Slot=32   (tco_accumulator_of_owned_call_results.ash:15:1)
+    StoreMemOffset        BasePtr=88 OffsetBytes=8 Source=85   (tco_accumulator_of_owned_call_results.ash:15:1)
+    Jump                  Target=rc_normalize_list_linked_54   (tco_accumulator_of_owned_call_results.ash:15:1)
+  rc_normalize_list_first_53:
+    StoreLocal            Slot=31 Source=85   (tco_accumulator_of_owned_call_results.ash:15:1)
+  rc_normalize_list_linked_54:
+    StoreLocal            Slot=32 Source=85   (tco_accumulator_of_owned_call_results.ash:15:1)
+    Jump                  Target=rc_normalize_list_end_51   (tco_accumulator_of_owned_call_results.ash:15:1)
+  rc_normalize_list_cell_52:
+    LoadMemOffset         Target=89 BasePtr=82 OffsetBytes=0   (tco_accumulator_of_owned_call_results.ash:15:1)
+    LoadMemOffset         Target=90 BasePtr=82 OffsetBytes=8   (tco_accumulator_of_owned_call_results.ash:15:1)
+    IsReferenceCounted    Target=91 SourceTemp=89
+    JumpIfFalse           CondTemp=91 Target=rc_representation_copy_55   (tco_accumulator_of_owned_call_results.ash:15:1)
+    RcDup                 Target=92 SourceTemp=89 RuntimeManaged=true
+    StoreLocal            Slot=33 Source=92   (tco_accumulator_of_owned_call_results.ash:15:1)
+    Jump                  Target=rc_representation_done_56   (tco_accumulator_of_owned_call_results.ash:15:1)
+  rc_representation_copy_55:
+    GetAdtTag             Target=94 Ptr=89   (tco_accumulator_of_owned_call_results.ash:15:1)
+    SwitchTag             TagTemp=94 Cases=[2] DefaultLabel=rc_normalize_adt_57   (tco_accumulator_of_owned_call_results.ash:15:1)
+  rc_normalize_adt_57:
+    CopyOutArena          DestTemp=95 SrcTemp=89 StaticSizeBytes=16 RuntimeManaged=true Purpose=RcNormalization
+    GetAdtField           Target=96 Ptr=89 FieldIndex=0   (tco_accumulator_of_owned_call_results.ash:15:1)
+    IsReferenceCounted    Target=97 SourceTemp=96
+    JumpIfFalse           CondTemp=97 Target=rc_representation_copy_60   (tco_accumulator_of_owned_call_results.ash:15:1)
+    RcDup                 Target=98 SourceTemp=96 RuntimeManaged=true
+    StoreLocal            Slot=35 Source=98   (tco_accumulator_of_owned_call_results.ash:15:1)
+    Jump                  Target=rc_representation_done_61   (tco_accumulator_of_owned_call_results.ash:15:1)
+  rc_representation_copy_60:
+    CopyOutArena          DestTemp=99 SrcTemp=96 RuntimeManaged=true Purpose=RcNormalization
+    StoreLocal            Slot=35 Source=99   (tco_accumulator_of_owned_call_results.ash:15:1)
+  rc_representation_done_61:
+    LoadLocal             Target=100 Slot=35   (tco_accumulator_of_owned_call_results.ash:15:1)
+    SetAdtField           Ptr=95 FieldIndex=0 Source=100   (tco_accumulator_of_owned_call_results.ash:15:1)
+    StoreLocal            Slot=34 Source=95   (tco_accumulator_of_owned_call_results.ash:15:1)
+    Jump                  Target=rc_normalize_adt_end_59   (tco_accumulator_of_owned_call_results.ash:15:1)
+  rc_normalize_adt_58:
+    CopyOutArena          DestTemp=101 SrcTemp=89 StaticSizeBytes=24 RuntimeManaged=true Purpose=RcNormalization
+    GetAdtField           Target=102 Ptr=89 FieldIndex=0   (tco_accumulator_of_owned_call_results.ash:15:1)
+    IsReferenceCounted    Target=103 SourceTemp=102
+    JumpIfFalse           CondTemp=103 Target=rc_representation_copy_62   (tco_accumulator_of_owned_call_results.ash:15:1)
+    RcDup                 Target=104 SourceTemp=102 RuntimeManaged=true
+    StoreLocal            Slot=36 Source=104   (tco_accumulator_of_owned_call_results.ash:15:1)
     Jump                  Target=rc_representation_done_63   (tco_accumulator_of_owned_call_results.ash:15:1)
   rc_representation_copy_62:
-    CopyOutArena          DestTemp=97 SrcTemp=94 RuntimeManaged=true Purpose=RcNormalization
-    StoreLocal            Slot=34 Source=97   (tco_accumulator_of_owned_call_results.ash:15:1)
+    LoadConstInt          Target=106 Value=0   (tco_accumulator_of_owned_call_results.ash:15:1)
+    CallKnown             Target=107 FuncLabel=__rcnorm_1 EnvTemp=106 ArgTemp=102   (tco_accumulator_of_owned_call_results.ash:15:1)
+    StoreLocal            Slot=36 Source=107   (tco_accumulator_of_owned_call_results.ash:15:1)
   rc_representation_done_63:
-    LoadLocal             Target=98 Slot=34   (tco_accumulator_of_owned_call_results.ash:15:1)
-    SetAdtField           Ptr=93 FieldIndex=0 Source=98   (tco_accumulator_of_owned_call_results.ash:15:1)
-    StoreLocal            Slot=33 Source=93   (tco_accumulator_of_owned_call_results.ash:15:1)
-    Jump                  Target=rc_normalize_adt_end_61   (tco_accumulator_of_owned_call_results.ash:15:1)
-  rc_normalize_adt_60:
-    CopyOutArena          DestTemp=99 SrcTemp=87 StaticSizeBytes=24 RuntimeManaged=true Purpose=RcNormalization
-    GetAdtField           Target=100 Ptr=87 FieldIndex=0   (tco_accumulator_of_owned_call_results.ash:15:1)
-    IsReferenceCounted    Target=101 SourceTemp=100
-    JumpIfFalse           CondTemp=101 Target=rc_representation_copy_64   (tco_accumulator_of_owned_call_results.ash:15:1)
-    RcDup                 Target=102 SourceTemp=100 RuntimeManaged=true
-    StoreLocal            Slot=35 Source=102   (tco_accumulator_of_owned_call_results.ash:15:1)
+    LoadLocal             Target=108 Slot=36   (tco_accumulator_of_owned_call_results.ash:15:1)
+    SetAdtField           Ptr=101 FieldIndex=0 Source=108   (tco_accumulator_of_owned_call_results.ash:15:1)
+    GetAdtField           Target=109 Ptr=89 FieldIndex=1   (tco_accumulator_of_owned_call_results.ash:15:1)
+    IsReferenceCounted    Target=110 SourceTemp=109
+    JumpIfFalse           CondTemp=110 Target=rc_representation_copy_64   (tco_accumulator_of_owned_call_results.ash:15:1)
+    RcDup                 Target=111 SourceTemp=109 RuntimeManaged=true
+    StoreLocal            Slot=37 Source=111   (tco_accumulator_of_owned_call_results.ash:15:1)
     Jump                  Target=rc_representation_done_65   (tco_accumulator_of_owned_call_results.ash:15:1)
   rc_representation_copy_64:
-    LoadConstInt          Target=104 Value=0   (tco_accumulator_of_owned_call_results.ash:15:1)
-    CallKnown             Target=105 FuncLabel=__rcnorm_1 EnvTemp=104 ArgTemp=100   (tco_accumulator_of_owned_call_results.ash:15:1)
-    StoreLocal            Slot=35 Source=105   (tco_accumulator_of_owned_call_results.ash:15:1)
+    LoadConstInt          Target=113 Value=0   (tco_accumulator_of_owned_call_results.ash:15:1)
+    CallKnown             Target=114 FuncLabel=__rcnorm_1 EnvTemp=113 ArgTemp=109   (tco_accumulator_of_owned_call_results.ash:15:1)
+    StoreLocal            Slot=37 Source=114   (tco_accumulator_of_owned_call_results.ash:15:1)
   rc_representation_done_65:
-    LoadLocal             Target=106 Slot=35   (tco_accumulator_of_owned_call_results.ash:15:1)
-    SetAdtField           Ptr=99 FieldIndex=0 Source=106   (tco_accumulator_of_owned_call_results.ash:15:1)
-    GetAdtField           Target=107 Ptr=87 FieldIndex=1   (tco_accumulator_of_owned_call_results.ash:15:1)
-    IsReferenceCounted    Target=108 SourceTemp=107
-    JumpIfFalse           CondTemp=108 Target=rc_representation_copy_66   (tco_accumulator_of_owned_call_results.ash:15:1)
-    RcDup                 Target=109 SourceTemp=107 RuntimeManaged=true
-    StoreLocal            Slot=36 Source=109   (tco_accumulator_of_owned_call_results.ash:15:1)
-    Jump                  Target=rc_representation_done_67   (tco_accumulator_of_owned_call_results.ash:15:1)
-  rc_representation_copy_66:
-    LoadConstInt          Target=111 Value=0   (tco_accumulator_of_owned_call_results.ash:15:1)
-    CallKnown             Target=112 FuncLabel=__rcnorm_1 EnvTemp=111 ArgTemp=107   (tco_accumulator_of_owned_call_results.ash:15:1)
-    StoreLocal            Slot=36 Source=112   (tco_accumulator_of_owned_call_results.ash:15:1)
-  rc_representation_done_67:
-    LoadLocal             Target=113 Slot=36   (tco_accumulator_of_owned_call_results.ash:15:1)
-    SetAdtField           Ptr=99 FieldIndex=1 Source=113   (tco_accumulator_of_owned_call_results.ash:15:1)
-    StoreLocal            Slot=33 Source=99   (tco_accumulator_of_owned_call_results.ash:15:1)
-    Jump                  Target=rc_normalize_adt_end_61   (tco_accumulator_of_owned_call_results.ash:15:1)
-  rc_normalize_adt_end_61:
-    LoadLocal             Target=114 Slot=33   (tco_accumulator_of_owned_call_results.ash:15:1)
-    StoreLocal            Slot=32 Source=114   (tco_accumulator_of_owned_call_results.ash:15:1)
-  rc_representation_done_58:
-    LoadLocal             Target=115 Slot=32   (tco_accumulator_of_owned_call_results.ash:15:1)
-    Alloc                 Target=116 SizeBytes=16 RuntimeManaged=true   (tco_accumulator_of_owned_call_results.ash:15:1)
-    StoreMemOffset        BasePtr=116 OffsetBytes=0 Source=115   (tco_accumulator_of_owned_call_results.ash:15:1)
-    StoreMemOffset        BasePtr=116 OffsetBytes=8 Source=79   (tco_accumulator_of_owned_call_results.ash:15:1)
-    LoadLocal             Target=117 Slot=30   (tco_accumulator_of_owned_call_results.ash:15:1)
-    CmpIntNe              Target=118 Left=117 Right=79   (tco_accumulator_of_owned_call_results.ash:15:1)
-    JumpIfFalse           CondTemp=118 Target=rc_normalize_list_first_68   (tco_accumulator_of_owned_call_results.ash:15:1)
+    LoadLocal             Target=115 Slot=37   (tco_accumulator_of_owned_call_results.ash:15:1)
+    SetAdtField           Ptr=101 FieldIndex=1 Source=115   (tco_accumulator_of_owned_call_results.ash:15:1)
+    StoreLocal            Slot=34 Source=101   (tco_accumulator_of_owned_call_results.ash:15:1)
+    Jump                  Target=rc_normalize_adt_end_59   (tco_accumulator_of_owned_call_results.ash:15:1)
+  rc_normalize_adt_end_59:
+    LoadLocal             Target=116 Slot=34   (tco_accumulator_of_owned_call_results.ash:15:1)
+    StoreLocal            Slot=33 Source=116   (tco_accumulator_of_owned_call_results.ash:15:1)
+  rc_representation_done_56:
+    LoadLocal             Target=117 Slot=33   (tco_accumulator_of_owned_call_results.ash:15:1)
+    Alloc                 Target=118 SizeBytes=16 RuntimeManaged=true   (tco_accumulator_of_owned_call_results.ash:15:1)
+    StoreMemOffset        BasePtr=118 OffsetBytes=0 Source=117   (tco_accumulator_of_owned_call_results.ash:15:1)
+    StoreMemOffset        BasePtr=118 OffsetBytes=8 Source=81   (tco_accumulator_of_owned_call_results.ash:15:1)
     LoadLocal             Target=119 Slot=31   (tco_accumulator_of_owned_call_results.ash:15:1)
-    StoreMemOffset        BasePtr=119 OffsetBytes=8 Source=116   (tco_accumulator_of_owned_call_results.ash:15:1)
-    Jump                  Target=rc_normalize_list_linked_69   (tco_accumulator_of_owned_call_results.ash:15:1)
-  rc_normalize_list_first_68:
-    StoreLocal            Slot=30 Source=116   (tco_accumulator_of_owned_call_results.ash:15:1)
-  rc_normalize_list_linked_69:
-    StoreLocal            Slot=31 Source=116   (tco_accumulator_of_owned_call_results.ash:15:1)
-    StoreLocal            Slot=29 Source=88   (tco_accumulator_of_owned_call_results.ash:15:1)
-    Jump                  Target=rc_normalize_list_52   (tco_accumulator_of_owned_call_results.ash:15:1)
-  rc_normalize_list_end_53:
-    LoadLocal             Target=120 Slot=30   (tco_accumulator_of_owned_call_results.ash:15:1)
-    StoreLocal            Slot=28 Source=120   (tco_accumulator_of_owned_call_results.ash:15:1)
-  rc_representation_done_51:
-    LoadLocal             Target=121 Slot=28   (tco_accumulator_of_owned_call_results.ash:15:1)
-    StoreLocal            Slot=27 Source=121   (tco_accumulator_of_owned_call_results.ash:15:1)
+    CmpIntNe              Target=120 Left=119 Right=81   (tco_accumulator_of_owned_call_results.ash:15:1)
+    JumpIfFalse           CondTemp=120 Target=rc_normalize_list_first_66   (tco_accumulator_of_owned_call_results.ash:15:1)
+    LoadLocal             Target=121 Slot=32   (tco_accumulator_of_owned_call_results.ash:15:1)
+    StoreMemOffset        BasePtr=121 OffsetBytes=8 Source=118   (tco_accumulator_of_owned_call_results.ash:15:1)
+    Jump                  Target=rc_normalize_list_linked_67   (tco_accumulator_of_owned_call_results.ash:15:1)
+  rc_normalize_list_first_66:
+    StoreLocal            Slot=31 Source=118   (tco_accumulator_of_owned_call_results.ash:15:1)
+  rc_normalize_list_linked_67:
+    StoreLocal            Slot=32 Source=118   (tco_accumulator_of_owned_call_results.ash:15:1)
+    StoreLocal            Slot=30 Source=90   (tco_accumulator_of_owned_call_results.ash:15:1)
+    Jump                  Target=rc_normalize_list_50   (tco_accumulator_of_owned_call_results.ash:15:1)
+  rc_normalize_list_end_51:
+    LoadLocal             Target=122 Slot=31   (tco_accumulator_of_owned_call_results.ash:15:1)
+    StoreLocal            Slot=29 Source=122   (tco_accumulator_of_owned_call_results.ash:15:1)
   rc_representation_done_49:
-    LoadLocal             Target=122 Slot=27   (tco_accumulator_of_owned_call_results.ash:15:1)
-    LoadArgumentOwnership Target=123   (tco_accumulator_of_owned_call_results.ash:15:1)
-    LoadConstInt          Target=124 Value=2   (tco_accumulator_of_owned_call_results.ash:15:1)
-    ShrInt                Target=125 Left=123 Right=124   (tco_accumulator_of_owned_call_results.ash:15:1)
-    LoadConstInt          Target=126 Value=1   (tco_accumulator_of_owned_call_results.ash:15:1)
-    AndInt                Target=127 Left=125 Right=126   (tco_accumulator_of_owned_call_results.ash:15:1)
-    JumpIfFalse           CondTemp=127 Target=independent_result_not_requested_70   (tco_accumulator_of_owned_call_results.ash:15:1)
-    LoadArgumentOwnership Target=128   (tco_accumulator_of_owned_call_results.ash:15:1)
-    LoadConstInt          Target=129 Value=72057594037927928   (tco_accumulator_of_owned_call_results.ash:15:1)
-    AndInt                Target=130 Left=128 Right=129   (tco_accumulator_of_owned_call_results.ash:15:1)
-    LoadConstInt          Target=131 Value=2305843009213693952   (tco_accumulator_of_owned_call_results.ash:15:1)
-    StoreMemOffset        BasePtr=130 OffsetBytes=0 Source=131   (tco_accumulator_of_owned_call_results.ash:15:1)
-  independent_result_not_requested_70:
-    LoadLocal             Target=132 Slot=14   (tco_accumulator_of_owned_call_results.ash:15:1)
-    LoadConstInt          Target=133 Value=0   (tco_accumulator_of_owned_call_results.ash:15:1)
-    CmpIntNe              Target=134 Left=132 Right=133   (tco_accumulator_of_owned_call_results.ash:15:1)
-    JumpIfFalse           CondTemp=134 Target=general_rc_owned_absent_71   (tco_accumulator_of_owned_call_results.ash:15:1)
-    IsReferenceCounted    Target=135 SourceTemp=132
-    JumpIfFalse           CondTemp=135 Target=general_rc_owned_absent_71   (tco_accumulator_of_owned_call_results.ash:15:1)
-    LoadConstInt          Target=136 Value=0   (tco_accumulator_of_owned_call_results.ash:15:1)
-    CallKnown             Target=137 FuncLabel=__rcdrop_general_4 EnvTemp=136 ArgTemp=132   (tco_accumulator_of_owned_call_results.ash:15:1)
+    LoadLocal             Target=123 Slot=29   (tco_accumulator_of_owned_call_results.ash:15:1)
+    StoreLocal            Slot=28 Source=123   (tco_accumulator_of_owned_call_results.ash:15:1)
+  rc_representation_done_47:
+    LoadLocal             Target=124 Slot=28   (tco_accumulator_of_owned_call_results.ash:15:1)
+    LoadArgumentOwnership Target=125   (tco_accumulator_of_owned_call_results.ash:15:1)
+    LoadConstInt          Target=126 Value=2   (tco_accumulator_of_owned_call_results.ash:15:1)
+    ShrInt                Target=127 Left=125 Right=126   (tco_accumulator_of_owned_call_results.ash:15:1)
+    LoadConstInt          Target=128 Value=1   (tco_accumulator_of_owned_call_results.ash:15:1)
+    AndInt                Target=129 Left=127 Right=128   (tco_accumulator_of_owned_call_results.ash:15:1)
+    JumpIfFalse           CondTemp=129 Target=independent_result_not_requested_68   (tco_accumulator_of_owned_call_results.ash:15:1)
+    LoadArgumentOwnership Target=130   (tco_accumulator_of_owned_call_results.ash:15:1)
+    LoadConstInt          Target=131 Value=72057594037927928   (tco_accumulator_of_owned_call_results.ash:15:1)
+    AndInt                Target=132 Left=130 Right=131   (tco_accumulator_of_owned_call_results.ash:15:1)
+    LoadConstInt          Target=133 Value=2305843009213693952   (tco_accumulator_of_owned_call_results.ash:15:1)
+    StoreMemOffset        BasePtr=132 OffsetBytes=0 Source=133   (tco_accumulator_of_owned_call_results.ash:15:1)
+  independent_result_not_requested_68:
+    LoadLocal             Target=134 Slot=15   (tco_accumulator_of_owned_call_results.ash:15:1)
+    LoadConstInt          Target=135 Value=0   (tco_accumulator_of_owned_call_results.ash:15:1)
+    CmpIntNe              Target=136 Left=134 Right=135   (tco_accumulator_of_owned_call_results.ash:15:1)
+    JumpIfFalse           CondTemp=136 Target=general_rc_owned_absent_69   (tco_accumulator_of_owned_call_results.ash:15:1)
+    IsReferenceCounted    Target=137 SourceTemp=134
+    JumpIfFalse           CondTemp=137 Target=general_rc_owned_absent_69   (tco_accumulator_of_owned_call_results.ash:15:1)
+    LoadConstInt          Target=138 Value=0   (tco_accumulator_of_owned_call_results.ash:15:1)
+    CallKnown             Target=139 FuncLabel=__rcdrop_general_4 EnvTemp=138 ArgTemp=134   (tco_accumulator_of_owned_call_results.ash:15:1)
+  rcdrop_general_child_done_79:
+    StoreLocal            Slot=15 Source=135   (tco_accumulator_of_owned_call_results.ash:15:1)
+  general_rc_owned_absent_69:
+    LoadLocal             Target=140 Slot=16   (tco_accumulator_of_owned_call_results.ash:15:1)
+    LoadConstInt          Target=141 Value=0   (tco_accumulator_of_owned_call_results.ash:15:1)
+    CmpIntNe              Target=142 Left=140 Right=141   (tco_accumulator_of_owned_call_results.ash:15:1)
+    JumpIfFalse           CondTemp=142 Target=general_rc_owned_absent_80   (tco_accumulator_of_owned_call_results.ash:15:1)
+    IsReferenceCounted    Target=143 SourceTemp=140
+    JumpIfFalse           CondTemp=143 Target=general_rc_owned_absent_80   (tco_accumulator_of_owned_call_results.ash:15:1)
+    LoadConstInt          Target=144 Value=0   (tco_accumulator_of_owned_call_results.ash:15:1)
+    CallKnown             Target=145 FuncLabel=__rcdrop_general_4 EnvTemp=144 ArgTemp=140   (tco_accumulator_of_owned_call_results.ash:15:1)
   rcdrop_general_child_done_81:
-    StoreLocal            Slot=14 Source=133   (tco_accumulator_of_owned_call_results.ash:15:1)
-  general_rc_owned_absent_71:
-    LoadLocal             Target=138 Slot=15   (tco_accumulator_of_owned_call_results.ash:15:1)
-    LoadConstInt          Target=139 Value=0   (tco_accumulator_of_owned_call_results.ash:15:1)
-    CmpIntNe              Target=140 Left=138 Right=139   (tco_accumulator_of_owned_call_results.ash:15:1)
-    JumpIfFalse           CondTemp=140 Target=general_rc_owned_absent_82   (tco_accumulator_of_owned_call_results.ash:15:1)
-    IsReferenceCounted    Target=141 SourceTemp=138
-    JumpIfFalse           CondTemp=141 Target=general_rc_owned_absent_82   (tco_accumulator_of_owned_call_results.ash:15:1)
-    LoadConstInt          Target=142 Value=0   (tco_accumulator_of_owned_call_results.ash:15:1)
-    CallKnown             Target=143 FuncLabel=__rcdrop_general_4 EnvTemp=142 ArgTemp=138   (tco_accumulator_of_owned_call_results.ash:15:1)
-  rcdrop_general_child_done_83:
-    StoreLocal            Slot=15 Source=139   (tco_accumulator_of_owned_call_results.ash:15:1)
-  general_rc_owned_absent_82:
-    LoadLocal             Target=144 Slot=1   (tco_accumulator_of_owned_call_results.ash:15:1)
-    LoadLocal             Target=145 Slot=6   (tco_accumulator_of_owned_call_results.ash:15:1)
-    JumpIfFalse           CondTemp=145 Target=rc_tco_exit_drop_inactive_84   (tco_accumulator_of_owned_call_results.ash:15:1)
-    StoreLocal            Slot=37 Source=144   (tco_accumulator_of_owned_call_results.ash:15:1)
-  rcdrop_list_85:
-    LoadLocal             Target=146 Slot=37   (tco_accumulator_of_owned_call_results.ash:15:1)
-    LoadConstInt          Target=147 Value=0   (tco_accumulator_of_owned_call_results.ash:15:1)
-    CmpIntNe              Target=148 Left=146 Right=147   (tco_accumulator_of_owned_call_results.ash:15:1)
-    JumpIfFalse           CondTemp=148 Target=rcdrop_list_end_87   (tco_accumulator_of_owned_call_results.ash:15:1)
-    RcIsUnique            Target=149 SourceTemp=146
-    JumpIfFalse           CondTemp=149 Target=rcdrop_list_shared_86   (tco_accumulator_of_owned_call_results.ash:15:1)
-    LoadMemOffset         Target=150 BasePtr=146 OffsetBytes=0   (tco_accumulator_of_owned_call_results.ash:15:1)
-    LoadConstInt          Target=151 Value=0   (tco_accumulator_of_owned_call_results.ash:15:1)
-    CallKnown             Target=152 FuncLabel=__rcdrop_general_4 EnvTemp=151 ArgTemp=150   (tco_accumulator_of_owned_call_results.ash:15:1)
-  rcdrop_general_child_done_88:
-    LoadMemOffset         Target=153 BasePtr=146 OffsetBytes=8   (tco_accumulator_of_owned_call_results.ash:15:1)
-    RcDrop                SourceTemp=146 TypeName=List RuntimeManaged=true
-    StoreLocal            Slot=37 Source=153   (tco_accumulator_of_owned_call_results.ash:15:1)
-    Jump                  Target=rcdrop_list_85   (tco_accumulator_of_owned_call_results.ash:15:1)
-  rcdrop_list_shared_86:
-    RcDrop                SourceTemp=146 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_87   (tco_accumulator_of_owned_call_results.ash:15:1)
-  rcdrop_list_end_87:
-  rc_tco_exit_drop_inactive_84:
-    Return                Source=122   (tco_accumulator_of_owned_call_results.ash:15:1)
+    StoreLocal            Slot=16 Source=141   (tco_accumulator_of_owned_call_results.ash:15:1)
+  general_rc_owned_absent_80:
+    LoadLocal             Target=146 Slot=1   (tco_accumulator_of_owned_call_results.ash:15:1)
+    LoadLocal             Target=147 Slot=6   (tco_accumulator_of_owned_call_results.ash:15:1)
+    JumpIfFalse           CondTemp=147 Target=rc_tco_exit_drop_inactive_82   (tco_accumulator_of_owned_call_results.ash:15:1)
+    StoreLocal            Slot=38 Source=146   (tco_accumulator_of_owned_call_results.ash:15:1)
+  rcdrop_list_83:
+    LoadLocal             Target=148 Slot=38   (tco_accumulator_of_owned_call_results.ash:15:1)
+    LoadConstInt          Target=149 Value=0   (tco_accumulator_of_owned_call_results.ash:15:1)
+    CmpIntNe              Target=150 Left=148 Right=149   (tco_accumulator_of_owned_call_results.ash:15:1)
+    JumpIfFalse           CondTemp=150 Target=rcdrop_list_end_85   (tco_accumulator_of_owned_call_results.ash:15:1)
+    RcIsUnique            Target=151 SourceTemp=148
+    JumpIfFalse           CondTemp=151 Target=rcdrop_list_shared_84   (tco_accumulator_of_owned_call_results.ash:15:1)
+    LoadMemOffset         Target=152 BasePtr=148 OffsetBytes=0   (tco_accumulator_of_owned_call_results.ash:15:1)
+    LoadConstInt          Target=153 Value=0   (tco_accumulator_of_owned_call_results.ash:15:1)
+    CallKnown             Target=154 FuncLabel=__rcdrop_general_4 EnvTemp=153 ArgTemp=152   (tco_accumulator_of_owned_call_results.ash:15:1)
+  rcdrop_general_child_done_86:
+    LoadMemOffset         Target=155 BasePtr=148 OffsetBytes=8   (tco_accumulator_of_owned_call_results.ash:15:1)
+    RcDrop                SourceTemp=148 TypeName=List RuntimeManaged=true
+    StoreLocal            Slot=38 Source=155   (tco_accumulator_of_owned_call_results.ash:15:1)
+    Jump                  Target=rcdrop_list_83   (tco_accumulator_of_owned_call_results.ash:15:1)
+  rcdrop_list_shared_84:
+    RcDrop                SourceTemp=148 TypeName=List RuntimeManaged=true
+    Jump                  Target=rcdrop_list_end_85   (tco_accumulator_of_owned_call_results.ash:15:1)
+  rcdrop_list_end_85:
+  rc_tco_exit_drop_inactive_82:
+    Return                Source=124   (tco_accumulator_of_owned_call_results.ash:15:1)
 
 function __rc_cdrop_5  [RuntimeManagedClosureDropper]
   locals=2 temps=4
     LoadLocal             Target=0 Slot=1   (tco_accumulator_of_owned_call_results.ash:15:1)
     LoadMemOffset         Target=1 BasePtr=0 OffsetBytes=8   (tco_accumulator_of_owned_call_results.ash:15:1)
     IsNull                Target=2 SourceTemp=1   (tco_accumulator_of_owned_call_results.ash:15:1)
-    JumpIfFalse           CondTemp=2 Target=rc_capture_released_89   (tco_accumulator_of_owned_call_results.ash:15:1)
-    Jump                  Target=rc_capture_release_skipped_90   (tco_accumulator_of_owned_call_results.ash:15:1)
-  rc_capture_released_89:
+    JumpIfFalse           CondTemp=2 Target=rc_capture_released_87   (tco_accumulator_of_owned_call_results.ash:15:1)
+    Jump                  Target=rc_capture_release_skipped_88   (tco_accumulator_of_owned_call_results.ash:15:1)
+  rc_capture_released_87:
     RcDrop                SourceTemp=1 TypeName=Function RuntimeManaged=true
-  rc_capture_release_skipped_90:
+  rc_capture_release_skipped_88:
     LoadConstInt          Target=3 Value=0   (tco_accumulator_of_owned_call_results.ash:15:1)
     Return                Source=3   (tco_accumulator_of_owned_call_results.ash:15:1)
 
@@ -753,85 +761,53 @@ function lambda_3$env_normalize  [ClosureEnvironmentNormalizer from trees]
     LoadLocal             Target=1 Slot=1   (tco_accumulator_of_owned_call_results.ash:15:1)
     LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (tco_accumulator_of_owned_call_results.ash:15:1)
     IsNull                Target=3 SourceTemp=2   (tco_accumulator_of_owned_call_results.ash:15:1)
-    JumpIfFalse           CondTemp=3 Target=rc_capture_word_normalized_91   (tco_accumulator_of_owned_call_results.ash:15:1)
+    JumpIfFalse           CondTemp=3 Target=rc_capture_word_normalized_89   (tco_accumulator_of_owned_call_results.ash:15:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=2   (tco_accumulator_of_owned_call_results.ash:15:1)
-    Jump                  Target=rc_capture_word_done_92   (tco_accumulator_of_owned_call_results.ash:15:1)
-  rc_capture_word_normalized_91:
+    Jump                  Target=rc_capture_word_done_90   (tco_accumulator_of_owned_call_results.ash:15:1)
+  rc_capture_word_normalized_89:
     StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=2   (tco_accumulator_of_owned_call_results.ash:15:1)
-  rc_capture_word_done_92:
+  rc_capture_word_done_90:
     LoadMemOffset         Target=4 BasePtr=0 OffsetBytes=8   (tco_accumulator_of_owned_call_results.ash:15:1)
     IsNull                Target=5 SourceTemp=4   (tco_accumulator_of_owned_call_results.ash:15:1)
-    JumpIfFalse           CondTemp=5 Target=rc_capture_word_normalized_93   (tco_accumulator_of_owned_call_results.ash:15:1)
+    JumpIfFalse           CondTemp=5 Target=rc_capture_word_normalized_91   (tco_accumulator_of_owned_call_results.ash:15:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=4   (tco_accumulator_of_owned_call_results.ash:15:1)
-    Jump                  Target=rc_capture_word_done_94   (tco_accumulator_of_owned_call_results.ash:15:1)
-  rc_capture_word_normalized_93:
+    Jump                  Target=rc_capture_word_done_92   (tco_accumulator_of_owned_call_results.ash:15:1)
+  rc_capture_word_normalized_91:
     IsReferenceCounted    Target=6 SourceTemp=4
-    JumpIfFalse           CondTemp=6 Target=rc_representation_copy_95   (tco_accumulator_of_owned_call_results.ash:15:1)
+    JumpIfFalse           CondTemp=6 Target=rc_representation_copy_93   (tco_accumulator_of_owned_call_results.ash:15:1)
     RcDup                 Target=7 SourceTemp=4 RuntimeManaged=true
     StoreLocal            Slot=2 Source=7   (tco_accumulator_of_owned_call_results.ash:15:1)
-    Jump                  Target=rc_representation_done_96   (tco_accumulator_of_owned_call_results.ash:15:1)
-  rc_representation_copy_95:
+    Jump                  Target=rc_representation_done_94   (tco_accumulator_of_owned_call_results.ash:15:1)
+  rc_representation_copy_93:
     CopyOutClosure        DestTemp=8 SrcTemp=4 RuntimeManaged=true Purpose=RcNormalization   (tco_accumulator_of_owned_call_results.ash:15:1)
     StoreLocal            Slot=2 Source=8   (tco_accumulator_of_owned_call_results.ash:15:1)
-  rc_representation_done_96:
+  rc_representation_done_94:
     LoadLocal             Target=9 Slot=2   (tco_accumulator_of_owned_call_results.ash:15:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=9   (tco_accumulator_of_owned_call_results.ash:15:1)
-  rc_capture_word_done_94:
+  rc_capture_word_done_92:
     LoadFuncAddr          Target=10 FuncLabel=__rc_cdrop_5   (tco_accumulator_of_owned_call_results.ash:15:1)
     Return                Source=10   (tco_accumulator_of_owned_call_results.ash:15:1)
 
 function lambda_2  [SourceFunction from trees]
-  locals=4 temps=29
-    Alloc                 Target=0 SizeBytes=16 RuntimeManaged=true   (tco_accumulator_of_owned_call_results.ash:15:1)
+  locals=2 temps=6
+    Alloc                 Target=0 SizeBytes=16   (tco_accumulator_of_owned_call_results.ash:15:1)
     LoadLocal             Target=1 Slot=1   (tco_accumulator_of_owned_call_results.ash:15:1)
     StoreMemOffset        BasePtr=0 OffsetBytes=0 Source=1   (tco_accumulator_of_owned_call_results.ash:15:1)
-    LoadEnv               Target=8 Index=0   (tco_accumulator_of_owned_call_results.ash:15:1)
-    StoreMemOffset        BasePtr=0 OffsetBytes=8 Source=8   (tco_accumulator_of_owned_call_results.ash:15:1)
-    MakeClosure           Target=9 FuncLabel=lambda_3 EnvPtrTemp=0 EnvSizeBytes=16 RuntimeManaged=true ReturnsRuntimeManaged=true AcceptsRuntimeManagedArgument=true ReturnsGeneralRcOwned=true   (tco_accumulator_of_owned_call_results.ash:15:1)
-    StoreLocal            Slot=3 Source=9   (tco_accumulator_of_owned_call_results.ash:15:1)
-    LoadArgumentOwnership Target=10   (tco_accumulator_of_owned_call_results.ash:15:1)
-    LoadConstInt          Target=11 Value=2   (tco_accumulator_of_owned_call_results.ash:15:1)
-    ShrInt                Target=12 Left=10 Right=11   (tco_accumulator_of_owned_call_results.ash:15:1)
-    LoadConstInt          Target=13 Value=1   (tco_accumulator_of_owned_call_results.ash:15:1)
-    AndInt                Target=14 Left=12 Right=13   (tco_accumulator_of_owned_call_results.ash:15:1)
-    JumpIfFalse           CondTemp=14 Target=fresh_closure_result_not_requested_97   (tco_accumulator_of_owned_call_results.ash:15:1)
-    CopyOutClosure        DestTemp=15 SrcTemp=9 RuntimeManaged=true Purpose=RcNormalization   (tco_accumulator_of_owned_call_results.ash:15:1)
-    LoadMemOffset         Target=16 BasePtr=15 OffsetBytes=24   (tco_accumulator_of_owned_call_results.ash:15:1)
-    LoadConstInt          Target=17 Value=0   (tco_accumulator_of_owned_call_results.ash:15:1)
-    CmpIntEq              Target=18 Left=16 Right=17   (tco_accumulator_of_owned_call_results.ash:15:1)
-    JumpIfFalse           CondTemp=18 Target=closure_copy_owns_captures_98   (tco_accumulator_of_owned_call_results.ash:15:1)
-    LoadMemOffset         Target=19 BasePtr=15 OffsetBytes=16   (tco_accumulator_of_owned_call_results.ash:15:1)
-    LoadConstInt          Target=20 Value=288230376151711743   (tco_accumulator_of_owned_call_results.ash:15:1)
-    AndInt                Target=21 Left=19 Right=20   (tco_accumulator_of_owned_call_results.ash:15:1)
-    CmpIntEq              Target=22 Left=21 Right=17   (tco_accumulator_of_owned_call_results.ash:15:1)
-    JumpIfFalse           CondTemp=22 Target=closure_copy_shares_captures_99   (tco_accumulator_of_owned_call_results.ash:15:1)
-    Jump                  Target=closure_copy_owns_captures_98   (tco_accumulator_of_owned_call_results.ash:15:1)
-  closure_copy_shares_captures_99:
-    RcDrop                SourceTemp=15 TypeName=Function RuntimeManaged=true
-    Jump                  Target=fresh_closure_result_not_requested_97   (tco_accumulator_of_owned_call_results.ash:15:1)
-  closure_copy_owns_captures_98:
-    RcDrop                SourceTemp=9 TypeName=Function RuntimeManaged=true
-    StoreLocal            Slot=3 Source=15   (tco_accumulator_of_owned_call_results.ash:15:1)
-    LoadArgumentOwnership Target=23   (tco_accumulator_of_owned_call_results.ash:15:1)
-    LoadConstInt          Target=24 Value=72057594037927928   (tco_accumulator_of_owned_call_results.ash:15:1)
-    AndInt                Target=25 Left=23 Right=24   (tco_accumulator_of_owned_call_results.ash:15:1)
-    LoadConstInt          Target=26 Value=4611686018427387904   (tco_accumulator_of_owned_call_results.ash:15:1)
-    StoreMemOffset        BasePtr=25 OffsetBytes=0 Source=26   (tco_accumulator_of_owned_call_results.ash:15:1)
-  fresh_closure_result_not_requested_97:
-    LoadLocal             Target=27 Slot=3   (tco_accumulator_of_owned_call_results.ash:15:1)
-    LoadConstInt          Target=28 Value=0   (tco_accumulator_of_owned_call_results.ash:15:1)
-    Return                Source=27   (tco_accumulator_of_owned_call_results.ash:15:1)
+    LoadEnv               Target=4 Index=0   (tco_accumulator_of_owned_call_results.ash:15:1)
+    StoreMemOffset        BasePtr=0 OffsetBytes=8 Source=4   (tco_accumulator_of_owned_call_results.ash:15:1)
+    MakeClosure           Target=5 FuncLabel=lambda_3 EnvPtrTemp=0 EnvSizeBytes=16 ReturnsRuntimeManaged=true AcceptsRuntimeManagedArgument=true ReturnsGeneralRcOwned=true   (tco_accumulator_of_owned_call_results.ash:15:1)
+    Return                Source=5   (tco_accumulator_of_owned_call_results.ash:15:1)
 
 function __rc_cdrop_6  [RuntimeManagedClosureDropper]
   locals=2 temps=4
     LoadLocal             Target=0 Slot=1   (tco_accumulator_of_owned_call_results.ash:15:1)
     LoadMemOffset         Target=1 BasePtr=0 OffsetBytes=0   (tco_accumulator_of_owned_call_results.ash:15:1)
     IsNull                Target=2 SourceTemp=1   (tco_accumulator_of_owned_call_results.ash:15:1)
-    JumpIfFalse           CondTemp=2 Target=rc_capture_released_100   (tco_accumulator_of_owned_call_results.ash:15:1)
-    Jump                  Target=rc_capture_release_skipped_101   (tco_accumulator_of_owned_call_results.ash:15:1)
-  rc_capture_released_100:
+    JumpIfFalse           CondTemp=2 Target=rc_capture_released_95   (tco_accumulator_of_owned_call_results.ash:15:1)
+    Jump                  Target=rc_capture_release_skipped_96   (tco_accumulator_of_owned_call_results.ash:15:1)
+  rc_capture_released_95:
     RcDrop                SourceTemp=1 TypeName=Function RuntimeManaged=true
-  rc_capture_release_skipped_101:
+  rc_capture_release_skipped_96:
     LoadConstInt          Target=3 Value=0   (tco_accumulator_of_owned_call_results.ash:15:1)
     Return                Source=3   (tco_accumulator_of_owned_call_results.ash:15:1)
 
@@ -841,22 +817,22 @@ function lambda_2$env_normalize  [ClosureEnvironmentNormalizer from trees]
     LoadLocal             Target=1 Slot=1   (tco_accumulator_of_owned_call_results.ash:15:1)
     LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (tco_accumulator_of_owned_call_results.ash:15:1)
     IsNull                Target=3 SourceTemp=2   (tco_accumulator_of_owned_call_results.ash:15:1)
-    JumpIfFalse           CondTemp=3 Target=rc_capture_word_normalized_102   (tco_accumulator_of_owned_call_results.ash:15:1)
+    JumpIfFalse           CondTemp=3 Target=rc_capture_word_normalized_97   (tco_accumulator_of_owned_call_results.ash:15:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=2   (tco_accumulator_of_owned_call_results.ash:15:1)
-    Jump                  Target=rc_capture_word_done_103   (tco_accumulator_of_owned_call_results.ash:15:1)
-  rc_capture_word_normalized_102:
+    Jump                  Target=rc_capture_word_done_98   (tco_accumulator_of_owned_call_results.ash:15:1)
+  rc_capture_word_normalized_97:
     IsReferenceCounted    Target=4 SourceTemp=2
-    JumpIfFalse           CondTemp=4 Target=rc_representation_copy_104   (tco_accumulator_of_owned_call_results.ash:15:1)
+    JumpIfFalse           CondTemp=4 Target=rc_representation_copy_99   (tco_accumulator_of_owned_call_results.ash:15:1)
     RcDup                 Target=5 SourceTemp=2 RuntimeManaged=true
     StoreLocal            Slot=2 Source=5   (tco_accumulator_of_owned_call_results.ash:15:1)
-    Jump                  Target=rc_representation_done_105   (tco_accumulator_of_owned_call_results.ash:15:1)
-  rc_representation_copy_104:
+    Jump                  Target=rc_representation_done_100   (tco_accumulator_of_owned_call_results.ash:15:1)
+  rc_representation_copy_99:
     CopyOutClosure        DestTemp=6 SrcTemp=2 RuntimeManaged=true Purpose=RcNormalization   (tco_accumulator_of_owned_call_results.ash:15:1)
     StoreLocal            Slot=2 Source=6   (tco_accumulator_of_owned_call_results.ash:15:1)
-  rc_representation_done_105:
+  rc_representation_done_100:
     LoadLocal             Target=7 Slot=2   (tco_accumulator_of_owned_call_results.ash:15:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=7   (tco_accumulator_of_owned_call_results.ash:15:1)
-  rc_capture_word_done_103:
+  rc_capture_word_done_98:
     LoadFuncAddr          Target=8 FuncLabel=__rc_cdrop_6   (tco_accumulator_of_owned_call_results.ash:15:1)
     Return                Source=8   (tco_accumulator_of_owned_call_results.ash:15:1)
 
@@ -876,38 +852,38 @@ function lambda_8  [ClosureHelper from count]
     SaveArenaState        CursorLocalSlot=12 EndLocalSlot=13
     LoadConstInt          Target=3 Value=0   (tco_accumulator_of_owned_call_results.ash:21:5)
     CmpIntEq              Target=4 Left=2 Right=3   (tco_accumulator_of_owned_call_results.ash:21:5)
-    JumpIfFalse           CondTemp=4 Target=match_arm_cleanup_109   (tco_accumulator_of_owned_call_results.ash:21:5)
+    JumpIfFalse           CondTemp=4 Target=match_arm_cleanup_104   (tco_accumulator_of_owned_call_results.ash:21:5)
     LoadLocal             Target=5 Slot=1   (tco_accumulator_of_owned_call_results.ash:22:17)
     StoreLocal            Slot=11 Source=5   (tco_accumulator_of_owned_call_results.ash:21:5)
     RestoreArenaState     CursorLocalSlot=12 EndLocalSlot=13 PreRestoreEndSlot=14
     ReclaimArenaChunks    SavedEndSlot=13 PreRestoreEndSlot=14
-    Jump                  Target=match_end_106   (tco_accumulator_of_owned_call_results.ash:21:5)
-  match_arm_cleanup_109:
+    Jump                  Target=match_end_101   (tco_accumulator_of_owned_call_results.ash:21:5)
+  match_arm_cleanup_104:
     RestoreArenaState     CursorLocalSlot=12 EndLocalSlot=13 PreRestoreEndSlot=15
     ReclaimArenaChunks    SavedEndSlot=13 PreRestoreEndSlot=15
-    Jump                  Target=match_next_108   (tco_accumulator_of_owned_call_results.ash:21:5)
-  match_next_108:
+    Jump                  Target=match_next_103   (tco_accumulator_of_owned_call_results.ash:21:5)
+  match_next_103:
     SaveArenaState        CursorLocalSlot=16 EndLocalSlot=17
     LoadConstInt          Target=6 Value=0   (tco_accumulator_of_owned_call_results.ash:21:5)
     CmpIntNe              Target=7 Left=2 Right=6   (tco_accumulator_of_owned_call_results.ash:21:5)
-    JumpIfFalse           CondTemp=7 Target=match_arm_cleanup_111   (tco_accumulator_of_owned_call_results.ash:21:5)
+    JumpIfFalse           CondTemp=7 Target=match_arm_cleanup_106   (tco_accumulator_of_owned_call_results.ash:21:5)
     LoadMemOffset         Target=8 BasePtr=2 OffsetBytes=0   (tco_accumulator_of_owned_call_results.ash:21:5)
     LoadMemOffset         Target=9 BasePtr=2 OffsetBytes=8   (tco_accumulator_of_owned_call_results.ash:21:5)
     LoadConstInt          Target=10 Value=0   (tco_accumulator_of_owned_call_results.ash:21:5)
     CmpIntNe              Target=11 Left=8 Right=10   (tco_accumulator_of_owned_call_results.ash:21:5)
-    JumpIfFalse           CondTemp=11 Target=match_arm_cleanup_111   (tco_accumulator_of_owned_call_results.ash:21:5)
+    JumpIfFalse           CondTemp=11 Target=match_arm_cleanup_106   (tco_accumulator_of_owned_call_results.ash:21:5)
     GetAdtTag             Target=12 Ptr=8   (tco_accumulator_of_owned_call_results.ash:21:5)
     LoadConstInt          Target=14 Value=1   (tco_accumulator_of_owned_call_results.ash:21:5)
     CmpIntEq              Target=13 Left=12 Right=14   (tco_accumulator_of_owned_call_results.ash:21:5)
-    JumpIfFalse           CondTemp=13 Target=match_arm_cleanup_111   (tco_accumulator_of_owned_call_results.ash:21:5)
+    JumpIfFalse           CondTemp=13 Target=match_arm_cleanup_106   (tco_accumulator_of_owned_call_results.ash:21:5)
     GetAdtField           Target=15 Ptr=8 FieldIndex=0   (tco_accumulator_of_owned_call_results.ash:21:5)
     LoadConstInt          Target=16 Value=0   (tco_accumulator_of_owned_call_results.ash:21:5)
     CmpIntNe              Target=17 Left=15 Right=16   (tco_accumulator_of_owned_call_results.ash:21:5)
-    JumpIfFalse           CondTemp=17 Target=match_arm_cleanup_111   (tco_accumulator_of_owned_call_results.ash:21:5)
+    JumpIfFalse           CondTemp=17 Target=match_arm_cleanup_106   (tco_accumulator_of_owned_call_results.ash:21:5)
     GetAdtTag             Target=18 Ptr=15   (tco_accumulator_of_owned_call_results.ash:21:5)
     LoadConstInt          Target=20 Value=0   (tco_accumulator_of_owned_call_results.ash:21:5)
     CmpIntEq              Target=19 Left=18 Right=20   (tco_accumulator_of_owned_call_results.ash:21:5)
-    JumpIfFalse           CondTemp=19 Target=match_arm_cleanup_111   (tco_accumulator_of_owned_call_results.ash:21:5)
+    JumpIfFalse           CondTemp=19 Target=match_arm_cleanup_106   (tco_accumulator_of_owned_call_results.ash:21:5)
     GetAdtField           Target=21 Ptr=15 FieldIndex=0   (tco_accumulator_of_owned_call_results.ash:21:5)
     StoreLocal            Slot=18 Source=21   (tco_accumulator_of_owned_call_results.ash:21:5)
     GetAdtField           Target=22 Ptr=8 FieldIndex=1   (tco_accumulator_of_owned_call_results.ash:21:5)
@@ -934,16 +910,16 @@ function lambda_8  [ClosureHelper from count]
     StoreLocal            Slot=11 Source=32   (tco_accumulator_of_owned_call_results.ash:21:5)
     RestoreArenaState     CursorLocalSlot=16 EndLocalSlot=17 PreRestoreEndSlot=20
     ReclaimArenaChunks    SavedEndSlot=17 PreRestoreEndSlot=20
-    Jump                  Target=match_end_106   (tco_accumulator_of_owned_call_results.ash:21:5)
-  match_arm_cleanup_111:
+    Jump                  Target=match_end_101   (tco_accumulator_of_owned_call_results.ash:21:5)
+  match_arm_cleanup_106:
     RestoreArenaState     CursorLocalSlot=16 EndLocalSlot=17 PreRestoreEndSlot=21
     ReclaimArenaChunks    SavedEndSlot=17 PreRestoreEndSlot=21
-    Jump                  Target=match_next_110   (tco_accumulator_of_owned_call_results.ash:21:5)
-  match_next_110:
+    Jump                  Target=match_next_105   (tco_accumulator_of_owned_call_results.ash:21:5)
+  match_next_105:
     SaveArenaState        CursorLocalSlot=22 EndLocalSlot=23
     LoadConstInt          Target=35 Value=0   (tco_accumulator_of_owned_call_results.ash:21:5)
     CmpIntNe              Target=36 Left=2 Right=35   (tco_accumulator_of_owned_call_results.ash:21:5)
-    JumpIfFalse           CondTemp=36 Target=match_arm_cleanup_112   (tco_accumulator_of_owned_call_results.ash:21:5)
+    JumpIfFalse           CondTemp=36 Target=match_arm_cleanup_107   (tco_accumulator_of_owned_call_results.ash:21:5)
     LoadMemOffset         Target=37 BasePtr=2 OffsetBytes=0   (tco_accumulator_of_owned_call_results.ash:21:5)
     LoadMemOffset         Target=38 BasePtr=2 OffsetBytes=8   (tco_accumulator_of_owned_call_results.ash:21:5)
     StoreLocal            Slot=24 Source=38   (tco_accumulator_of_owned_call_results.ash:21:5)
@@ -961,15 +937,15 @@ function lambda_8  [ClosureHelper from count]
     StoreLocal            Slot=11 Source=44   (tco_accumulator_of_owned_call_results.ash:21:5)
     RestoreArenaState     CursorLocalSlot=22 EndLocalSlot=23 PreRestoreEndSlot=25
     ReclaimArenaChunks    SavedEndSlot=23 PreRestoreEndSlot=25
-    Jump                  Target=match_end_106   (tco_accumulator_of_owned_call_results.ash:21:5)
-  match_arm_cleanup_112:
+    Jump                  Target=match_end_101   (tco_accumulator_of_owned_call_results.ash:21:5)
+  match_arm_cleanup_107:
     RestoreArenaState     CursorLocalSlot=22 EndLocalSlot=23 PreRestoreEndSlot=26
     ReclaimArenaChunks    SavedEndSlot=23 PreRestoreEndSlot=26
-    Jump                  Target=match_none_107   (tco_accumulator_of_owned_call_results.ash:21:5)
-  match_none_107:
+    Jump                  Target=match_none_102   (tco_accumulator_of_owned_call_results.ash:21:5)
+  match_none_102:
     LoadConstInt          Target=46 Value=0   (tco_accumulator_of_owned_call_results.ash:21:5)
     StoreLocal            Slot=11 Source=46   (tco_accumulator_of_owned_call_results.ash:21:5)
-  match_end_106:
+  match_end_101:
     LoadLocal             Target=47 Slot=11   (tco_accumulator_of_owned_call_results.ash:21:5)
     Return                Source=47   (tco_accumulator_of_owned_call_results.ash:20:1)
 
@@ -978,30 +954,30 @@ function __rc_cdrop_9  [RuntimeManagedClosureDropper]
     LoadLocal             Target=0 Slot=1   (tco_accumulator_of_owned_call_results.ash:20:1)
     LoadMemOffset         Target=1 BasePtr=0 OffsetBytes=0   (tco_accumulator_of_owned_call_results.ash:20:1)
     IsNull                Target=2 SourceTemp=1   (tco_accumulator_of_owned_call_results.ash:20:1)
-    JumpIfFalse           CondTemp=2 Target=rc_capture_released_113   (tco_accumulator_of_owned_call_results.ash:20:1)
-    Jump                  Target=rc_capture_release_skipped_114   (tco_accumulator_of_owned_call_results.ash:20:1)
-  rc_capture_released_113:
+    JumpIfFalse           CondTemp=2 Target=rc_capture_released_108   (tco_accumulator_of_owned_call_results.ash:20:1)
+    Jump                  Target=rc_capture_release_skipped_109   (tco_accumulator_of_owned_call_results.ash:20:1)
+  rc_capture_released_108:
     StoreLocal            Slot=2 Source=1   (tco_accumulator_of_owned_call_results.ash:20:1)
-  rcdrop_list_115:
+  rcdrop_list_110:
     LoadLocal             Target=3 Slot=2   (tco_accumulator_of_owned_call_results.ash:20:1)
     LoadConstInt          Target=4 Value=0   (tco_accumulator_of_owned_call_results.ash:20:1)
     CmpIntNe              Target=5 Left=3 Right=4   (tco_accumulator_of_owned_call_results.ash:20:1)
-    JumpIfFalse           CondTemp=5 Target=rcdrop_list_end_117   (tco_accumulator_of_owned_call_results.ash:20:1)
+    JumpIfFalse           CondTemp=5 Target=rcdrop_list_end_112   (tco_accumulator_of_owned_call_results.ash:20:1)
     RcIsUnique            Target=6 SourceTemp=3
-    JumpIfFalse           CondTemp=6 Target=rcdrop_list_shared_116   (tco_accumulator_of_owned_call_results.ash:20:1)
+    JumpIfFalse           CondTemp=6 Target=rcdrop_list_shared_111   (tco_accumulator_of_owned_call_results.ash:20:1)
     LoadMemOffset         Target=7 BasePtr=3 OffsetBytes=0   (tco_accumulator_of_owned_call_results.ash:20:1)
     LoadConstInt          Target=8 Value=0   (tco_accumulator_of_owned_call_results.ash:20:1)
     CallKnown             Target=9 FuncLabel=__rcdrop_general_4 EnvTemp=8 ArgTemp=7   (tco_accumulator_of_owned_call_results.ash:20:1)
-  rcdrop_general_child_done_118:
+  rcdrop_general_child_done_113:
     LoadMemOffset         Target=10 BasePtr=3 OffsetBytes=8   (tco_accumulator_of_owned_call_results.ash:20:1)
     RcDrop                SourceTemp=3 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=2 Source=10   (tco_accumulator_of_owned_call_results.ash:20:1)
-    Jump                  Target=rcdrop_list_115   (tco_accumulator_of_owned_call_results.ash:20:1)
-  rcdrop_list_shared_116:
+    Jump                  Target=rcdrop_list_110   (tco_accumulator_of_owned_call_results.ash:20:1)
+  rcdrop_list_shared_111:
     RcDrop                SourceTemp=3 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_117   (tco_accumulator_of_owned_call_results.ash:20:1)
-  rcdrop_list_end_117:
-  rc_capture_release_skipped_114:
+    Jump                  Target=rcdrop_list_end_112   (tco_accumulator_of_owned_call_results.ash:20:1)
+  rcdrop_list_end_112:
+  rc_capture_release_skipped_109:
     LoadConstInt          Target=11 Value=0   (tco_accumulator_of_owned_call_results.ash:20:1)
     Return                Source=11   (tco_accumulator_of_owned_call_results.ash:20:1)
 
@@ -1011,131 +987,131 @@ function lambda_8$env_normalize  [ClosureEnvironmentNormalizer from count]
     LoadLocal             Target=1 Slot=1   (tco_accumulator_of_owned_call_results.ash:20:1)
     LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (tco_accumulator_of_owned_call_results.ash:20:1)
     IsNull                Target=3 SourceTemp=2   (tco_accumulator_of_owned_call_results.ash:20:1)
-    JumpIfFalse           CondTemp=3 Target=rc_capture_word_normalized_119   (tco_accumulator_of_owned_call_results.ash:20:1)
+    JumpIfFalse           CondTemp=3 Target=rc_capture_word_normalized_114   (tco_accumulator_of_owned_call_results.ash:20:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=2   (tco_accumulator_of_owned_call_results.ash:20:1)
-    Jump                  Target=rc_capture_word_done_120   (tco_accumulator_of_owned_call_results.ash:20:1)
-  rc_capture_word_normalized_119:
+    Jump                  Target=rc_capture_word_done_115   (tco_accumulator_of_owned_call_results.ash:20:1)
+  rc_capture_word_normalized_114:
     IsReferenceCounted    Target=4 SourceTemp=2
-    JumpIfFalse           CondTemp=4 Target=rc_representation_copy_121   (tco_accumulator_of_owned_call_results.ash:20:1)
+    JumpIfFalse           CondTemp=4 Target=rc_representation_copy_116   (tco_accumulator_of_owned_call_results.ash:20:1)
     RcDup                 Target=5 SourceTemp=2 RuntimeManaged=true
     StoreLocal            Slot=2 Source=5   (tco_accumulator_of_owned_call_results.ash:20:1)
-    Jump                  Target=rc_representation_done_122   (tco_accumulator_of_owned_call_results.ash:20:1)
-  rc_representation_copy_121:
+    Jump                  Target=rc_representation_done_117   (tco_accumulator_of_owned_call_results.ash:20:1)
+  rc_representation_copy_116:
     IsReferenceCounted    Target=7 SourceTemp=2
-    JumpIfFalse           CondTemp=7 Target=rc_representation_copy_123   (tco_accumulator_of_owned_call_results.ash:20:1)
+    JumpIfFalse           CondTemp=7 Target=rc_representation_copy_118   (tco_accumulator_of_owned_call_results.ash:20:1)
     RcDup                 Target=8 SourceTemp=2 RuntimeManaged=true
     StoreLocal            Slot=3 Source=8   (tco_accumulator_of_owned_call_results.ash:20:1)
-    Jump                  Target=rc_representation_done_124   (tco_accumulator_of_owned_call_results.ash:20:1)
-  rc_representation_copy_123:
+    Jump                  Target=rc_representation_done_119   (tco_accumulator_of_owned_call_results.ash:20:1)
+  rc_representation_copy_118:
     LoadConstInt          Target=9 Value=0   (tco_accumulator_of_owned_call_results.ash:20:1)
     StoreLocal            Slot=4 Source=2   (tco_accumulator_of_owned_call_results.ash:20:1)
     StoreLocal            Slot=5 Source=9   (tco_accumulator_of_owned_call_results.ash:20:1)
     StoreLocal            Slot=6 Source=9   (tco_accumulator_of_owned_call_results.ash:20:1)
-  rc_normalize_list_125:
+  rc_normalize_list_120:
     LoadLocal             Target=10 Slot=4   (tco_accumulator_of_owned_call_results.ash:20:1)
     CmpIntNe              Target=11 Left=10 Right=9   (tco_accumulator_of_owned_call_results.ash:20:1)
-    JumpIfFalse           CondTemp=11 Target=rc_normalize_list_end_126   (tco_accumulator_of_owned_call_results.ash:20:1)
+    JumpIfFalse           CondTemp=11 Target=rc_normalize_list_end_121   (tco_accumulator_of_owned_call_results.ash:20:1)
     IsReferenceCounted    Target=12 SourceTemp=10
-    JumpIfFalse           CondTemp=12 Target=rc_normalize_list_cell_127   (tco_accumulator_of_owned_call_results.ash:20:1)
+    JumpIfFalse           CondTemp=12 Target=rc_normalize_list_cell_122   (tco_accumulator_of_owned_call_results.ash:20:1)
     RcDup                 Target=13 SourceTemp=10 RuntimeManaged=true
     LoadLocal             Target=14 Slot=5   (tco_accumulator_of_owned_call_results.ash:20:1)
     CmpIntNe              Target=15 Left=14 Right=9   (tco_accumulator_of_owned_call_results.ash:20:1)
-    JumpIfFalse           CondTemp=15 Target=rc_normalize_list_first_128   (tco_accumulator_of_owned_call_results.ash:20:1)
+    JumpIfFalse           CondTemp=15 Target=rc_normalize_list_first_123   (tco_accumulator_of_owned_call_results.ash:20:1)
     LoadLocal             Target=16 Slot=6   (tco_accumulator_of_owned_call_results.ash:20:1)
     StoreMemOffset        BasePtr=16 OffsetBytes=8 Source=13   (tco_accumulator_of_owned_call_results.ash:20:1)
-    Jump                  Target=rc_normalize_list_linked_129   (tco_accumulator_of_owned_call_results.ash:20:1)
-  rc_normalize_list_first_128:
+    Jump                  Target=rc_normalize_list_linked_124   (tco_accumulator_of_owned_call_results.ash:20:1)
+  rc_normalize_list_first_123:
     StoreLocal            Slot=5 Source=13   (tco_accumulator_of_owned_call_results.ash:20:1)
-  rc_normalize_list_linked_129:
+  rc_normalize_list_linked_124:
     StoreLocal            Slot=6 Source=13   (tco_accumulator_of_owned_call_results.ash:20:1)
-    Jump                  Target=rc_normalize_list_end_126   (tco_accumulator_of_owned_call_results.ash:20:1)
-  rc_normalize_list_cell_127:
+    Jump                  Target=rc_normalize_list_end_121   (tco_accumulator_of_owned_call_results.ash:20:1)
+  rc_normalize_list_cell_122:
     LoadMemOffset         Target=17 BasePtr=10 OffsetBytes=0   (tco_accumulator_of_owned_call_results.ash:20:1)
     LoadMemOffset         Target=18 BasePtr=10 OffsetBytes=8   (tco_accumulator_of_owned_call_results.ash:20:1)
     IsReferenceCounted    Target=19 SourceTemp=17
-    JumpIfFalse           CondTemp=19 Target=rc_representation_copy_130   (tco_accumulator_of_owned_call_results.ash:20:1)
+    JumpIfFalse           CondTemp=19 Target=rc_representation_copy_125   (tco_accumulator_of_owned_call_results.ash:20:1)
     RcDup                 Target=20 SourceTemp=17 RuntimeManaged=true
     StoreLocal            Slot=7 Source=20   (tco_accumulator_of_owned_call_results.ash:20:1)
-    Jump                  Target=rc_representation_done_131   (tco_accumulator_of_owned_call_results.ash:20:1)
-  rc_representation_copy_130:
+    Jump                  Target=rc_representation_done_126   (tco_accumulator_of_owned_call_results.ash:20:1)
+  rc_representation_copy_125:
     GetAdtTag             Target=22 Ptr=17   (tco_accumulator_of_owned_call_results.ash:20:1)
-    SwitchTag             TagTemp=22 Cases=[2] DefaultLabel=rc_normalize_adt_132   (tco_accumulator_of_owned_call_results.ash:20:1)
-  rc_normalize_adt_132:
+    SwitchTag             TagTemp=22 Cases=[2] DefaultLabel=rc_normalize_adt_127   (tco_accumulator_of_owned_call_results.ash:20:1)
+  rc_normalize_adt_127:
     CopyOutArena          DestTemp=23 SrcTemp=17 StaticSizeBytes=16 RuntimeManaged=true Purpose=RcNormalization
     GetAdtField           Target=24 Ptr=17 FieldIndex=0   (tco_accumulator_of_owned_call_results.ash:20:1)
     IsReferenceCounted    Target=25 SourceTemp=24
-    JumpIfFalse           CondTemp=25 Target=rc_representation_copy_135   (tco_accumulator_of_owned_call_results.ash:20:1)
+    JumpIfFalse           CondTemp=25 Target=rc_representation_copy_130   (tco_accumulator_of_owned_call_results.ash:20:1)
     RcDup                 Target=26 SourceTemp=24 RuntimeManaged=true
     StoreLocal            Slot=9 Source=26   (tco_accumulator_of_owned_call_results.ash:20:1)
-    Jump                  Target=rc_representation_done_136   (tco_accumulator_of_owned_call_results.ash:20:1)
-  rc_representation_copy_135:
+    Jump                  Target=rc_representation_done_131   (tco_accumulator_of_owned_call_results.ash:20:1)
+  rc_representation_copy_130:
     CopyOutArena          DestTemp=27 SrcTemp=24 RuntimeManaged=true Purpose=RcNormalization
     StoreLocal            Slot=9 Source=27   (tco_accumulator_of_owned_call_results.ash:20:1)
-  rc_representation_done_136:
+  rc_representation_done_131:
     LoadLocal             Target=28 Slot=9   (tco_accumulator_of_owned_call_results.ash:20:1)
     SetAdtField           Ptr=23 FieldIndex=0 Source=28   (tco_accumulator_of_owned_call_results.ash:20:1)
     StoreLocal            Slot=8 Source=23   (tco_accumulator_of_owned_call_results.ash:20:1)
-    Jump                  Target=rc_normalize_adt_end_134   (tco_accumulator_of_owned_call_results.ash:20:1)
-  rc_normalize_adt_133:
+    Jump                  Target=rc_normalize_adt_end_129   (tco_accumulator_of_owned_call_results.ash:20:1)
+  rc_normalize_adt_128:
     CopyOutArena          DestTemp=29 SrcTemp=17 StaticSizeBytes=24 RuntimeManaged=true Purpose=RcNormalization
     GetAdtField           Target=30 Ptr=17 FieldIndex=0   (tco_accumulator_of_owned_call_results.ash:20:1)
     IsReferenceCounted    Target=31 SourceTemp=30
-    JumpIfFalse           CondTemp=31 Target=rc_representation_copy_137   (tco_accumulator_of_owned_call_results.ash:20:1)
+    JumpIfFalse           CondTemp=31 Target=rc_representation_copy_132   (tco_accumulator_of_owned_call_results.ash:20:1)
     RcDup                 Target=32 SourceTemp=30 RuntimeManaged=true
     StoreLocal            Slot=10 Source=32   (tco_accumulator_of_owned_call_results.ash:20:1)
-    Jump                  Target=rc_representation_done_138   (tco_accumulator_of_owned_call_results.ash:20:1)
-  rc_representation_copy_137:
+    Jump                  Target=rc_representation_done_133   (tco_accumulator_of_owned_call_results.ash:20:1)
+  rc_representation_copy_132:
     LoadConstInt          Target=34 Value=0   (tco_accumulator_of_owned_call_results.ash:20:1)
     CallKnown             Target=35 FuncLabel=__rcnorm_1 EnvTemp=34 ArgTemp=30   (tco_accumulator_of_owned_call_results.ash:20:1)
     StoreLocal            Slot=10 Source=35   (tco_accumulator_of_owned_call_results.ash:20:1)
-  rc_representation_done_138:
+  rc_representation_done_133:
     LoadLocal             Target=36 Slot=10   (tco_accumulator_of_owned_call_results.ash:20:1)
     SetAdtField           Ptr=29 FieldIndex=0 Source=36   (tco_accumulator_of_owned_call_results.ash:20:1)
     GetAdtField           Target=37 Ptr=17 FieldIndex=1   (tco_accumulator_of_owned_call_results.ash:20:1)
     IsReferenceCounted    Target=38 SourceTemp=37
-    JumpIfFalse           CondTemp=38 Target=rc_representation_copy_139   (tco_accumulator_of_owned_call_results.ash:20:1)
+    JumpIfFalse           CondTemp=38 Target=rc_representation_copy_134   (tco_accumulator_of_owned_call_results.ash:20:1)
     RcDup                 Target=39 SourceTemp=37 RuntimeManaged=true
     StoreLocal            Slot=11 Source=39   (tco_accumulator_of_owned_call_results.ash:20:1)
-    Jump                  Target=rc_representation_done_140   (tco_accumulator_of_owned_call_results.ash:20:1)
-  rc_representation_copy_139:
+    Jump                  Target=rc_representation_done_135   (tco_accumulator_of_owned_call_results.ash:20:1)
+  rc_representation_copy_134:
     LoadConstInt          Target=41 Value=0   (tco_accumulator_of_owned_call_results.ash:20:1)
     CallKnown             Target=42 FuncLabel=__rcnorm_1 EnvTemp=41 ArgTemp=37   (tco_accumulator_of_owned_call_results.ash:20:1)
     StoreLocal            Slot=11 Source=42   (tco_accumulator_of_owned_call_results.ash:20:1)
-  rc_representation_done_140:
+  rc_representation_done_135:
     LoadLocal             Target=43 Slot=11   (tco_accumulator_of_owned_call_results.ash:20:1)
     SetAdtField           Ptr=29 FieldIndex=1 Source=43   (tco_accumulator_of_owned_call_results.ash:20:1)
     StoreLocal            Slot=8 Source=29   (tco_accumulator_of_owned_call_results.ash:20:1)
-    Jump                  Target=rc_normalize_adt_end_134   (tco_accumulator_of_owned_call_results.ash:20:1)
-  rc_normalize_adt_end_134:
+    Jump                  Target=rc_normalize_adt_end_129   (tco_accumulator_of_owned_call_results.ash:20:1)
+  rc_normalize_adt_end_129:
     LoadLocal             Target=44 Slot=8   (tco_accumulator_of_owned_call_results.ash:20:1)
     StoreLocal            Slot=7 Source=44   (tco_accumulator_of_owned_call_results.ash:20:1)
-  rc_representation_done_131:
+  rc_representation_done_126:
     LoadLocal             Target=45 Slot=7   (tco_accumulator_of_owned_call_results.ash:20:1)
     Alloc                 Target=46 SizeBytes=16 RuntimeManaged=true   (tco_accumulator_of_owned_call_results.ash:20:1)
     StoreMemOffset        BasePtr=46 OffsetBytes=0 Source=45   (tco_accumulator_of_owned_call_results.ash:20:1)
     StoreMemOffset        BasePtr=46 OffsetBytes=8 Source=9   (tco_accumulator_of_owned_call_results.ash:20:1)
     LoadLocal             Target=47 Slot=5   (tco_accumulator_of_owned_call_results.ash:20:1)
     CmpIntNe              Target=48 Left=47 Right=9   (tco_accumulator_of_owned_call_results.ash:20:1)
-    JumpIfFalse           CondTemp=48 Target=rc_normalize_list_first_141   (tco_accumulator_of_owned_call_results.ash:20:1)
+    JumpIfFalse           CondTemp=48 Target=rc_normalize_list_first_136   (tco_accumulator_of_owned_call_results.ash:20:1)
     LoadLocal             Target=49 Slot=6   (tco_accumulator_of_owned_call_results.ash:20:1)
     StoreMemOffset        BasePtr=49 OffsetBytes=8 Source=46   (tco_accumulator_of_owned_call_results.ash:20:1)
-    Jump                  Target=rc_normalize_list_linked_142   (tco_accumulator_of_owned_call_results.ash:20:1)
-  rc_normalize_list_first_141:
+    Jump                  Target=rc_normalize_list_linked_137   (tco_accumulator_of_owned_call_results.ash:20:1)
+  rc_normalize_list_first_136:
     StoreLocal            Slot=5 Source=46   (tco_accumulator_of_owned_call_results.ash:20:1)
-  rc_normalize_list_linked_142:
+  rc_normalize_list_linked_137:
     StoreLocal            Slot=6 Source=46   (tco_accumulator_of_owned_call_results.ash:20:1)
     StoreLocal            Slot=4 Source=18   (tco_accumulator_of_owned_call_results.ash:20:1)
-    Jump                  Target=rc_normalize_list_125   (tco_accumulator_of_owned_call_results.ash:20:1)
-  rc_normalize_list_end_126:
+    Jump                  Target=rc_normalize_list_120   (tco_accumulator_of_owned_call_results.ash:20:1)
+  rc_normalize_list_end_121:
     LoadLocal             Target=50 Slot=5   (tco_accumulator_of_owned_call_results.ash:20:1)
     StoreLocal            Slot=3 Source=50   (tco_accumulator_of_owned_call_results.ash:20:1)
-  rc_representation_done_124:
+  rc_representation_done_119:
     LoadLocal             Target=51 Slot=3   (tco_accumulator_of_owned_call_results.ash:20:1)
     StoreLocal            Slot=2 Source=51   (tco_accumulator_of_owned_call_results.ash:20:1)
-  rc_representation_done_122:
+  rc_representation_done_117:
     LoadLocal             Target=52 Slot=2   (tco_accumulator_of_owned_call_results.ash:20:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=52   (tco_accumulator_of_owned_call_results.ash:20:1)
-  rc_capture_word_done_120:
+  rc_capture_word_done_115:
     LoadFuncAddr          Target=53 FuncLabel=__rc_cdrop_9   (tco_accumulator_of_owned_call_results.ash:20:1)
     Return                Source=53   (tco_accumulator_of_owned_call_results.ash:20:1)
 
@@ -1149,23 +1125,23 @@ function lambda_7  [SourceFunction from count]
 
 function __rc_stage_release_10  [StructuralOwnerDropper]
   locals=2 temps=3
-    LoadLocal             Target=0 Slot=1   (tco_accumulator_of_owned_call_results.ash:26:16)
+    LoadLocal             Target=0 Slot=1   (tco_accumulator_of_owned_call_results.ash:26:22)
     IsReferenceCounted    Target=1 SourceTemp=0
-    JumpIfFalse           CondTemp=1 Target=rc_stage_closure_arena_174   (tco_accumulator_of_owned_call_results.ash:26:16)
+    JumpIfFalse           CondTemp=1 Target=rc_stage_closure_arena_138   (tco_accumulator_of_owned_call_results.ash:26:22)
     RcDrop                SourceTemp=0 TypeName=Function RuntimeManaged=true
-  rc_stage_closure_arena_174:
-    LoadConstInt          Target=2 Value=0   (tco_accumulator_of_owned_call_results.ash:26:16)
-    Return                Source=2   (tco_accumulator_of_owned_call_results.ash:26:16)
+  rc_stage_closure_arena_138:
+    LoadConstInt          Target=2 Value=0   (tco_accumulator_of_owned_call_results.ash:26:22)
+    Return                Source=2   (tco_accumulator_of_owned_call_results.ash:26:22)
 
 function _start_main  [ProgramEntry]
-  locals=29 temps=119
+  locals=11 temps=30
     LoadConstInt          Target=0 Value=0   (tco_accumulator_of_owned_call_results.ash:10:1)
     MakeClosure           Target=1 FuncLabel=lambda_0 EnvPtrTemp=0 EnvSizeBytes=0 ReturnsRuntimeManaged=true ReturnsGeneralRcOwned=true   (tco_accumulator_of_owned_call_results.ash:10:1)
     StoreLocal            Slot=0 Source=1   (tco_accumulator_of_owned_call_results.ash:10:1)
     Alloc                 Target=2 SizeBytes=8   (tco_accumulator_of_owned_call_results.ash:15:1)
     LoadLocal             Target=3 Slot=0   (tco_accumulator_of_owned_call_results.ash:15:1)
     StoreMemOffset        BasePtr=2 OffsetBytes=0 Source=3   (tco_accumulator_of_owned_call_results.ash:15:1)
-    MakeClosure           Target=4 FuncLabel=lambda_2 EnvPtrTemp=2 EnvSizeBytes=8 ReturnsRuntimeManaged=true   (tco_accumulator_of_owned_call_results.ash:15:1)
+    MakeClosure           Target=4 FuncLabel=lambda_2 EnvPtrTemp=2 EnvSizeBytes=8   (tco_accumulator_of_owned_call_results.ash:15:1)
     StoreLocal            Slot=1 Source=4   (tco_accumulator_of_owned_call_results.ash:15:1)
     LoadConstInt          Target=5 Value=0   (tco_accumulator_of_owned_call_results.ash:20:1)
     MakeClosure           Target=6 FuncLabel=lambda_7 EnvPtrTemp=5 EnvSizeBytes=0   (tco_accumulator_of_owned_call_results.ash:20:1)
@@ -1173,246 +1149,51 @@ function _start_main  [ProgramEntry]
     SaveArenaState        CursorLocalSlot=3 EndLocalSlot=4
     LoadLocal             Target=7 Slot=2   (tco_accumulator_of_owned_call_results.ash:26:16)
     SaveArenaState        CursorLocalSlot=5 EndLocalSlot=6
-    SaveArenaState        CursorLocalSlot=7 EndLocalSlot=8
     LoadLocal             Target=8 Slot=1   (tco_accumulator_of_owned_call_results.ash:26:22)
     LoadConstInt          Target=9 Value=40   (tco_accumulator_of_owned_call_results.ash:26:28)
     CallClosure           Target=10 ClosureTemp=8 ArgTemp=9   (tco_accumulator_of_owned_call_results.ash:26:22)
-    RestoreArenaState     CursorLocalSlot=7 EndLocalSlot=8 PreRestoreEndSlot=9
-    ReclaimArenaChunks    SavedEndSlot=8 PreRestoreEndSlot=9
-    StoreLocal            Slot=10 Source=10   (tco_accumulator_of_owned_call_results.ash:26:22)
-    SaveArenaState        CursorLocalSlot=11 EndLocalSlot=12
-    LoadLocal             Target=11 Slot=10   (tco_accumulator_of_owned_call_results.ash:26:22)
-    Borrow                Target=12 SourceTemp=11
-    LoadConstInt          Target=13 Value=0   (tco_accumulator_of_owned_call_results.ash:26:32)
-    AllocStack            Target=15 SizeBytes=8 HandOverMaskCell=true   (tco_accumulator_of_owned_call_results.ash:26:22)
-    LoadConstInt          Target=16 Value=0   (tco_accumulator_of_owned_call_results.ash:26:22)
-    StoreMemOffset        BasePtr=15 OffsetBytes=0 Source=16   (tco_accumulator_of_owned_call_results.ash:26:22)
-    LoadConstInt          Target=17 Value=4   (tco_accumulator_of_owned_call_results.ash:26:22)
-    OrInt                 Target=18 Left=17 Right=15   (tco_accumulator_of_owned_call_results.ash:26:22)
-    CallClosure           Target=14 ClosureTemp=12 ArgTemp=13 RuntimeManagedArgumentFlagTemp=18   (tco_accumulator_of_owned_call_results.ash:26:22)
-    LoadMemOffset         Target=19 BasePtr=12 OffsetBytes=16   (tco_accumulator_of_owned_call_results.ash:26:22)
-    LoadConstInt          Target=20 Value=60   (tco_accumulator_of_owned_call_results.ash:26:22)
-    ShrInt                Target=21 Left=19 Right=20   (tco_accumulator_of_owned_call_results.ash:26:22)
-    LoadConstInt          Target=22 Value=1   (tco_accumulator_of_owned_call_results.ash:26:22)
-    AndInt                Target=23 Left=21 Right=22   (tco_accumulator_of_owned_call_results.ash:26:22)
-    StoreLocal            Slot=14 Source=14   (tco_accumulator_of_owned_call_results.ash:26:22)
-    RestoreArenaState     CursorLocalSlot=11 EndLocalSlot=12 PreRestoreEndSlot=13
-    JumpIfFalse           CondTemp=23 Target=general_rc_result_normalize_144   (tco_accumulator_of_owned_call_results.ash:26:22)
-    Jump                  Target=general_rc_result_owned_143   (tco_accumulator_of_owned_call_results.ash:26:22)
-  general_rc_result_normalize_144:
-    LoadMemOffset         Target=24 BasePtr=15 OffsetBytes=0   (tco_accumulator_of_owned_call_results.ash:26:22)
-    LoadConstInt          Target=25 Value=4611686018427387904   (tco_accumulator_of_owned_call_results.ash:26:22)
-    AndInt                Target=26 Left=24 Right=25   (tco_accumulator_of_owned_call_results.ash:26:22)
-    LoadConstInt          Target=27 Value=0   (tco_accumulator_of_owned_call_results.ash:26:22)
-    CmpIntNe              Target=28 Left=26 Right=27   (tco_accumulator_of_owned_call_results.ash:26:22)
-    JumpIfFalse           CondTemp=28 Target=whole_result_not_handed_over_145   (tco_accumulator_of_owned_call_results.ash:26:22)
-    Jump                  Target=general_rc_result_owned_143   (tco_accumulator_of_owned_call_results.ash:26:22)
-  whole_result_not_handed_over_145:
-    LoadConstInt          Target=29 Value=2305843009213693952   (tco_accumulator_of_owned_call_results.ash:26:22)
-    AndInt                Target=30 Left=24 Right=29   (tco_accumulator_of_owned_call_results.ash:26:22)
-    LoadConstInt          Target=31 Value=0   (tco_accumulator_of_owned_call_results.ash:26:22)
-    CmpIntNe              Target=32 Left=30 Right=31   (tco_accumulator_of_owned_call_results.ash:26:22)
-    JumpIfFalse           CondTemp=32 Target=independent_result_not_counted_146   (tco_accumulator_of_owned_call_results.ash:26:22)
-    IsReferenceCounted    Target=33 SourceTemp=14
-    JumpIfFalse           CondTemp=33 Target=independent_result_not_counted_146   (tco_accumulator_of_owned_call_results.ash:26:22)
-    Jump                  Target=general_rc_result_owned_143   (tco_accumulator_of_owned_call_results.ash:26:22)
-  independent_result_not_counted_146:
-    IsReferenceCounted    Target=34 SourceTemp=14
-    JumpIfFalse           CondTemp=34 Target=rc_representation_copy_147   (tco_accumulator_of_owned_call_results.ash:26:22)
-    RcDup                 Target=35 SourceTemp=14 RuntimeManaged=true
-    StoreLocal            Slot=15 Source=35   (tco_accumulator_of_owned_call_results.ash:26:22)
-    Jump                  Target=rc_representation_done_148   (tco_accumulator_of_owned_call_results.ash:26:22)
-  rc_representation_copy_147:
-    IsReferenceCounted    Target=37 SourceTemp=14
-    JumpIfFalse           CondTemp=37 Target=rc_representation_copy_149   (tco_accumulator_of_owned_call_results.ash:26:22)
-    RcDup                 Target=38 SourceTemp=14 RuntimeManaged=true
-    StoreLocal            Slot=16 Source=38   (tco_accumulator_of_owned_call_results.ash:26:22)
-    Jump                  Target=rc_representation_done_150   (tco_accumulator_of_owned_call_results.ash:26:22)
-  rc_representation_copy_149:
-    LoadConstInt          Target=39 Value=0   (tco_accumulator_of_owned_call_results.ash:26:22)
-    StoreLocal            Slot=17 Source=14   (tco_accumulator_of_owned_call_results.ash:26:22)
-    StoreLocal            Slot=18 Source=39   (tco_accumulator_of_owned_call_results.ash:26:22)
-    StoreLocal            Slot=19 Source=39   (tco_accumulator_of_owned_call_results.ash:26:22)
-  rc_normalize_list_151:
-    LoadLocal             Target=40 Slot=17   (tco_accumulator_of_owned_call_results.ash:26:22)
-    CmpIntNe              Target=41 Left=40 Right=39   (tco_accumulator_of_owned_call_results.ash:26:22)
-    JumpIfFalse           CondTemp=41 Target=rc_normalize_list_end_152   (tco_accumulator_of_owned_call_results.ash:26:22)
-    IsReferenceCounted    Target=42 SourceTemp=40
-    JumpIfFalse           CondTemp=42 Target=rc_normalize_list_cell_153   (tco_accumulator_of_owned_call_results.ash:26:22)
-    RcDup                 Target=43 SourceTemp=40 RuntimeManaged=true
-    LoadLocal             Target=44 Slot=18   (tco_accumulator_of_owned_call_results.ash:26:22)
-    CmpIntNe              Target=45 Left=44 Right=39   (tco_accumulator_of_owned_call_results.ash:26:22)
-    JumpIfFalse           CondTemp=45 Target=rc_normalize_list_first_154   (tco_accumulator_of_owned_call_results.ash:26:22)
-    LoadLocal             Target=46 Slot=19   (tco_accumulator_of_owned_call_results.ash:26:22)
-    StoreMemOffset        BasePtr=46 OffsetBytes=8 Source=43   (tco_accumulator_of_owned_call_results.ash:26:22)
-    Jump                  Target=rc_normalize_list_linked_155   (tco_accumulator_of_owned_call_results.ash:26:22)
-  rc_normalize_list_first_154:
-    StoreLocal            Slot=18 Source=43   (tco_accumulator_of_owned_call_results.ash:26:22)
-  rc_normalize_list_linked_155:
-    StoreLocal            Slot=19 Source=43   (tco_accumulator_of_owned_call_results.ash:26:22)
-    Jump                  Target=rc_normalize_list_end_152   (tco_accumulator_of_owned_call_results.ash:26:22)
-  rc_normalize_list_cell_153:
-    LoadMemOffset         Target=47 BasePtr=40 OffsetBytes=0   (tco_accumulator_of_owned_call_results.ash:26:22)
-    LoadMemOffset         Target=48 BasePtr=40 OffsetBytes=8   (tco_accumulator_of_owned_call_results.ash:26:22)
-    IsReferenceCounted    Target=49 SourceTemp=47
-    JumpIfFalse           CondTemp=49 Target=rc_representation_copy_156   (tco_accumulator_of_owned_call_results.ash:26:22)
-    RcDup                 Target=50 SourceTemp=47 RuntimeManaged=true
-    StoreLocal            Slot=20 Source=50   (tco_accumulator_of_owned_call_results.ash:26:22)
-    Jump                  Target=rc_representation_done_157   (tco_accumulator_of_owned_call_results.ash:26:22)
-  rc_representation_copy_156:
-    GetAdtTag             Target=52 Ptr=47   (tco_accumulator_of_owned_call_results.ash:26:22)
-    SwitchTag             TagTemp=52 Cases=[2] DefaultLabel=rc_normalize_adt_158   (tco_accumulator_of_owned_call_results.ash:26:22)
-  rc_normalize_adt_158:
-    CopyOutArena          DestTemp=53 SrcTemp=47 StaticSizeBytes=16 RuntimeManaged=true Purpose=RcNormalization
-    GetAdtField           Target=54 Ptr=47 FieldIndex=0   (tco_accumulator_of_owned_call_results.ash:26:22)
-    IsReferenceCounted    Target=55 SourceTemp=54
-    JumpIfFalse           CondTemp=55 Target=rc_representation_copy_161   (tco_accumulator_of_owned_call_results.ash:26:22)
-    RcDup                 Target=56 SourceTemp=54 RuntimeManaged=true
-    StoreLocal            Slot=22 Source=56   (tco_accumulator_of_owned_call_results.ash:26:22)
-    Jump                  Target=rc_representation_done_162   (tco_accumulator_of_owned_call_results.ash:26:22)
-  rc_representation_copy_161:
-    CopyOutArena          DestTemp=57 SrcTemp=54 RuntimeManaged=true Purpose=RcNormalization
-    StoreLocal            Slot=22 Source=57   (tco_accumulator_of_owned_call_results.ash:26:22)
-  rc_representation_done_162:
-    LoadLocal             Target=58 Slot=22   (tco_accumulator_of_owned_call_results.ash:26:22)
-    SetAdtField           Ptr=53 FieldIndex=0 Source=58   (tco_accumulator_of_owned_call_results.ash:26:22)
-    StoreLocal            Slot=21 Source=53   (tco_accumulator_of_owned_call_results.ash:26:22)
-    Jump                  Target=rc_normalize_adt_end_160   (tco_accumulator_of_owned_call_results.ash:26:22)
-  rc_normalize_adt_159:
-    CopyOutArena          DestTemp=59 SrcTemp=47 StaticSizeBytes=24 RuntimeManaged=true Purpose=RcNormalization
-    GetAdtField           Target=60 Ptr=47 FieldIndex=0   (tco_accumulator_of_owned_call_results.ash:26:22)
-    IsReferenceCounted    Target=61 SourceTemp=60
-    JumpIfFalse           CondTemp=61 Target=rc_representation_copy_163   (tco_accumulator_of_owned_call_results.ash:26:22)
-    RcDup                 Target=62 SourceTemp=60 RuntimeManaged=true
-    StoreLocal            Slot=23 Source=62   (tco_accumulator_of_owned_call_results.ash:26:22)
-    Jump                  Target=rc_representation_done_164   (tco_accumulator_of_owned_call_results.ash:26:22)
-  rc_representation_copy_163:
-    LoadConstInt          Target=64 Value=0   (tco_accumulator_of_owned_call_results.ash:26:22)
-    CallKnown             Target=65 FuncLabel=__rcnorm_1 EnvTemp=64 ArgTemp=60   (tco_accumulator_of_owned_call_results.ash:26:22)
-    StoreLocal            Slot=23 Source=65   (tco_accumulator_of_owned_call_results.ash:26:22)
-  rc_representation_done_164:
-    LoadLocal             Target=66 Slot=23   (tco_accumulator_of_owned_call_results.ash:26:22)
-    SetAdtField           Ptr=59 FieldIndex=0 Source=66   (tco_accumulator_of_owned_call_results.ash:26:22)
-    GetAdtField           Target=67 Ptr=47 FieldIndex=1   (tco_accumulator_of_owned_call_results.ash:26:22)
-    IsReferenceCounted    Target=68 SourceTemp=67
-    JumpIfFalse           CondTemp=68 Target=rc_representation_copy_165   (tco_accumulator_of_owned_call_results.ash:26:22)
-    RcDup                 Target=69 SourceTemp=67 RuntimeManaged=true
-    StoreLocal            Slot=24 Source=69   (tco_accumulator_of_owned_call_results.ash:26:22)
-    Jump                  Target=rc_representation_done_166   (tco_accumulator_of_owned_call_results.ash:26:22)
-  rc_representation_copy_165:
-    LoadConstInt          Target=71 Value=0   (tco_accumulator_of_owned_call_results.ash:26:22)
-    CallKnown             Target=72 FuncLabel=__rcnorm_1 EnvTemp=71 ArgTemp=67   (tco_accumulator_of_owned_call_results.ash:26:22)
-    StoreLocal            Slot=24 Source=72   (tco_accumulator_of_owned_call_results.ash:26:22)
-  rc_representation_done_166:
-    LoadLocal             Target=73 Slot=24   (tco_accumulator_of_owned_call_results.ash:26:22)
-    SetAdtField           Ptr=59 FieldIndex=1 Source=73   (tco_accumulator_of_owned_call_results.ash:26:22)
-    StoreLocal            Slot=21 Source=59   (tco_accumulator_of_owned_call_results.ash:26:22)
-    Jump                  Target=rc_normalize_adt_end_160   (tco_accumulator_of_owned_call_results.ash:26:22)
-  rc_normalize_adt_end_160:
-    LoadLocal             Target=74 Slot=21   (tco_accumulator_of_owned_call_results.ash:26:22)
-    StoreLocal            Slot=20 Source=74   (tco_accumulator_of_owned_call_results.ash:26:22)
-  rc_representation_done_157:
-    LoadLocal             Target=75 Slot=20   (tco_accumulator_of_owned_call_results.ash:26:22)
-    Alloc                 Target=76 SizeBytes=16 RuntimeManaged=true   (tco_accumulator_of_owned_call_results.ash:26:22)
-    StoreMemOffset        BasePtr=76 OffsetBytes=0 Source=75   (tco_accumulator_of_owned_call_results.ash:26:22)
-    StoreMemOffset        BasePtr=76 OffsetBytes=8 Source=39   (tco_accumulator_of_owned_call_results.ash:26:22)
-    LoadLocal             Target=77 Slot=18   (tco_accumulator_of_owned_call_results.ash:26:22)
-    CmpIntNe              Target=78 Left=77 Right=39   (tco_accumulator_of_owned_call_results.ash:26:22)
-    JumpIfFalse           CondTemp=78 Target=rc_normalize_list_first_167   (tco_accumulator_of_owned_call_results.ash:26:22)
-    LoadLocal             Target=79 Slot=19   (tco_accumulator_of_owned_call_results.ash:26:22)
-    StoreMemOffset        BasePtr=79 OffsetBytes=8 Source=76   (tco_accumulator_of_owned_call_results.ash:26:22)
-    Jump                  Target=rc_normalize_list_linked_168   (tco_accumulator_of_owned_call_results.ash:26:22)
-  rc_normalize_list_first_167:
-    StoreLocal            Slot=18 Source=76   (tco_accumulator_of_owned_call_results.ash:26:22)
-  rc_normalize_list_linked_168:
-    StoreLocal            Slot=19 Source=76   (tco_accumulator_of_owned_call_results.ash:26:22)
-    StoreLocal            Slot=17 Source=48   (tco_accumulator_of_owned_call_results.ash:26:22)
-    Jump                  Target=rc_normalize_list_151   (tco_accumulator_of_owned_call_results.ash:26:22)
-  rc_normalize_list_end_152:
-    LoadLocal             Target=80 Slot=18   (tco_accumulator_of_owned_call_results.ash:26:22)
-    StoreLocal            Slot=16 Source=80   (tco_accumulator_of_owned_call_results.ash:26:22)
-  rc_representation_done_150:
-    LoadLocal             Target=81 Slot=16   (tco_accumulator_of_owned_call_results.ash:26:22)
-    StoreLocal            Slot=15 Source=81   (tco_accumulator_of_owned_call_results.ash:26:22)
-  rc_representation_done_148:
-    LoadLocal             Target=82 Slot=15   (tco_accumulator_of_owned_call_results.ash:26:22)
-    StoreLocal            Slot=14 Source=82   (tco_accumulator_of_owned_call_results.ash:26:22)
-    LoadConstInt          Target=83 Value=1152921504606846976   (tco_accumulator_of_owned_call_results.ash:26:22)
-    AndInt                Target=84 Left=24 Right=83   (tco_accumulator_of_owned_call_results.ash:26:22)
-    LoadConstInt          Target=85 Value=0   (tco_accumulator_of_owned_call_results.ash:26:22)
-    CmpIntNe              Target=86 Left=84 Right=85   (tco_accumulator_of_owned_call_results.ash:26:22)
-    JumpIfFalse           CondTemp=86 Target=list_heads_kept_169   (tco_accumulator_of_owned_call_results.ash:26:22)
-    StoreLocal            Slot=25 Source=14   (tco_accumulator_of_owned_call_results.ash:26:22)
-  list_heads_release_170:
-    LoadLocal             Target=87 Slot=25   (tco_accumulator_of_owned_call_results.ash:26:22)
-    LoadConstInt          Target=88 Value=0   (tco_accumulator_of_owned_call_results.ash:26:22)
-    CmpIntNe              Target=89 Left=87 Right=88   (tco_accumulator_of_owned_call_results.ash:26:22)
-    JumpIfFalse           CondTemp=89 Target=list_heads_kept_169   (tco_accumulator_of_owned_call_results.ash:26:22)
-    IsReferenceCounted    Target=90 SourceTemp=87
-    JumpIfFalse           CondTemp=90 Target=list_heads_arena_cell_171   (tco_accumulator_of_owned_call_results.ash:26:22)
-    Jump                  Target=list_heads_kept_169   (tco_accumulator_of_owned_call_results.ash:26:22)
-  list_heads_arena_cell_171:
-    LoadMemOffset         Target=91 BasePtr=87 OffsetBytes=0   (tco_accumulator_of_owned_call_results.ash:26:22)
-    LoadConstInt          Target=92 Value=0   (tco_accumulator_of_owned_call_results.ash:26:22)
-    CmpIntNe              Target=93 Left=91 Right=92   (tco_accumulator_of_owned_call_results.ash:26:22)
-    JumpIfFalse           CondTemp=93 Target=list_heads_next_172   (tco_accumulator_of_owned_call_results.ash:26:22)
-    IsReferenceCounted    Target=94 SourceTemp=91
-    JumpIfFalse           CondTemp=94 Target=list_heads_next_172   (tco_accumulator_of_owned_call_results.ash:26:22)
-    LoadConstInt          Target=95 Value=0   (tco_accumulator_of_owned_call_results.ash:26:22)
-    CallKnown             Target=96 FuncLabel=__rcdrop_general_4 EnvTemp=95 ArgTemp=91   (tco_accumulator_of_owned_call_results.ash:26:22)
-  rcdrop_general_child_done_173:
-  list_heads_next_172:
-    LoadMemOffset         Target=97 BasePtr=87 OffsetBytes=8   (tco_accumulator_of_owned_call_results.ash:26:22)
-    StoreLocal            Slot=25 Source=97   (tco_accumulator_of_owned_call_results.ash:26:22)
-    Jump                  Target=list_heads_release_170   (tco_accumulator_of_owned_call_results.ash:26:22)
-  list_heads_kept_169:
-  general_rc_result_owned_143:
-    ReclaimArenaChunks    SavedEndSlot=12 PreRestoreEndSlot=13
-    LoadLocal             Target=98 Slot=14   (tco_accumulator_of_owned_call_results.ash:26:22)
-    CallClosure           Target=99 ClosureTemp=7 ArgTemp=98   (tco_accumulator_of_owned_call_results.ash:26:16)
-    LoadConstInt          Target=100 Value=0   (tco_accumulator_of_owned_call_results.ash:26:37)
-    CallClosure           Target=101 ClosureTemp=99 ArgTemp=100   (tco_accumulator_of_owned_call_results.ash:26:16)
-    RestoreArenaState     CursorLocalSlot=3 EndLocalSlot=4 PreRestoreEndSlot=27
-    ReclaimArenaChunks    SavedEndSlot=4 PreRestoreEndSlot=27
-    RcDrop                SourceTemp=99 TypeName=Function RuntimeManaged=true StructuralDropperLabel=__rc_stage_release_10
-    PrintInt              Source=101   (tco_accumulator_of_owned_call_results.ash:26:1)
-    AllocAdt              Target=102 Tag=0 FieldCount=0   (tco_accumulator_of_owned_call_results.ash:26:1)
-    LoadLocal             Target=103 Slot=14
-    LoadConstInt          Target=104 Value=0
-    CmpIntNe              Target=105 Left=103 Right=104
-    JumpIfFalse           CondTemp=105 Target=general_rc_owned_absent_175
-    IsReferenceCounted    Target=106 SourceTemp=103
-    JumpIfFalse           CondTemp=106 Target=general_rc_owned_absent_175
-    StoreLocal            Slot=28 Source=103
-  rcdrop_list_176:
-    LoadLocal             Target=107 Slot=28
-    LoadConstInt          Target=108 Value=0
-    CmpIntNe              Target=109 Left=107 Right=108
-    JumpIfFalse           CondTemp=109 Target=rcdrop_list_end_178
-    RcIsUnique            Target=110 SourceTemp=107
-    JumpIfFalse           CondTemp=110 Target=rcdrop_list_shared_177
-    LoadMemOffset         Target=111 BasePtr=107 OffsetBytes=0
-    LoadConstInt          Target=112 Value=0
-    CallKnown             Target=113 FuncLabel=__rcdrop_general_4 EnvTemp=112 ArgTemp=111
-  rcdrop_general_child_done_179:
-    LoadMemOffset         Target=114 BasePtr=107 OffsetBytes=8
-    RcDrop                SourceTemp=107 TypeName=List RuntimeManaged=true
-    StoreLocal            Slot=28 Source=114
-    Jump                  Target=rcdrop_list_176
-  rcdrop_list_shared_177:
-    RcDrop                SourceTemp=107 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_178
-  rcdrop_list_end_178:
-    StoreLocal            Slot=14 Source=104
-  general_rc_owned_absent_175:
-    LoadLocal             Target=115 Slot=10
-    LoadConstInt          Target=116 Value=0
-    CmpIntNe              Target=117 Left=115 Right=116
-    JumpIfFalse           CondTemp=117 Target=general_rc_owned_absent_180
-    IsReferenceCounted    Target=118 SourceTemp=115
-    JumpIfFalse           CondTemp=118 Target=general_rc_owned_absent_180
-    RcDrop                SourceTemp=115 TypeName=Function RuntimeManaged=true
-    StoreLocal            Slot=10 Source=116
-  general_rc_owned_absent_180:
-    Return                Source=102
+    LoadConstInt          Target=11 Value=0   (tco_accumulator_of_owned_call_results.ash:26:32)
+    CallClosure           Target=12 ClosureTemp=10 ArgTemp=11   (tco_accumulator_of_owned_call_results.ash:26:22)
+    StoreLocal            Slot=8 Source=12   (tco_accumulator_of_owned_call_results.ash:26:22)
+    RestoreArenaState     CursorLocalSlot=5 EndLocalSlot=6 PreRestoreEndSlot=7
+    ReclaimArenaChunks    SavedEndSlot=6 PreRestoreEndSlot=7
+    LoadLocal             Target=13 Slot=8   (tco_accumulator_of_owned_call_results.ash:26:22)
+    RcDrop                SourceTemp=10 TypeName=Function RuntimeManaged=true StructuralDropperLabel=__rc_stage_release_10
+    CallClosure           Target=14 ClosureTemp=7 ArgTemp=13   (tco_accumulator_of_owned_call_results.ash:26:16)
+    LoadConstInt          Target=15 Value=0   (tco_accumulator_of_owned_call_results.ash:26:37)
+    CallClosure           Target=16 ClosureTemp=14 ArgTemp=15   (tco_accumulator_of_owned_call_results.ash:26:16)
+    RestoreArenaState     CursorLocalSlot=3 EndLocalSlot=4 PreRestoreEndSlot=9
+    ReclaimArenaChunks    SavedEndSlot=4 PreRestoreEndSlot=9
+    RcDrop                SourceTemp=14 TypeName=Function RuntimeManaged=true StructuralDropperLabel=__rc_stage_release_10
+    PrintInt              Source=16   (tco_accumulator_of_owned_call_results.ash:26:1)
+    AllocAdt              Target=17 Tag=0 FieldCount=0   (tco_accumulator_of_owned_call_results.ash:26:1)
+    LoadLocal             Target=18 Slot=8
+    LoadConstInt          Target=19 Value=0
+    CmpIntNe              Target=20 Left=18 Right=19
+    JumpIfFalse           CondTemp=20 Target=general_rc_owned_absent_139
+    IsReferenceCounted    Target=21 SourceTemp=18
+    JumpIfFalse           CondTemp=21 Target=general_rc_owned_absent_139
+    StoreLocal            Slot=10 Source=18
+  rcdrop_list_140:
+    LoadLocal             Target=22 Slot=10
+    LoadConstInt          Target=23 Value=0
+    CmpIntNe              Target=24 Left=22 Right=23
+    JumpIfFalse           CondTemp=24 Target=rcdrop_list_end_142
+    RcIsUnique            Target=25 SourceTemp=22
+    JumpIfFalse           CondTemp=25 Target=rcdrop_list_shared_141
+    LoadMemOffset         Target=26 BasePtr=22 OffsetBytes=0
+    LoadConstInt          Target=27 Value=0
+    CallKnown             Target=28 FuncLabel=__rcdrop_general_4 EnvTemp=27 ArgTemp=26
+  rcdrop_general_child_done_143:
+    LoadMemOffset         Target=29 BasePtr=22 OffsetBytes=8
+    RcDrop                SourceTemp=22 TypeName=List RuntimeManaged=true
+    StoreLocal            Slot=10 Source=29
+    Jump                  Target=rcdrop_list_140
+  rcdrop_list_shared_141:
+    RcDrop                SourceTemp=22 TypeName=List RuntimeManaged=true
+    Jump                  Target=rcdrop_list_end_142
+  rcdrop_list_end_142:
+    StoreLocal            Slot=8 Source=19
+  general_rc_owned_absent_139:
+    Return                Source=17
 

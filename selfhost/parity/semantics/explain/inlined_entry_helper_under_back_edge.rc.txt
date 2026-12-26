@@ -4,9 +4,19 @@ RC report
 Function: go
   Operations
     dup:                  0
-    drop:                 2
+    drop:                 0
     uniqueness checks:    0
     allocations:          1
+    reused allocations:   0
+    reuse tokens:         0
+    copies:               0
+
+Function: __rc_stage_release_3
+  Operations
+    dup:                  0
+    drop:                 1
+    uniqueness checks:    0
+    allocations:          0
     reused allocations:   0
     reuse tokens:         0
     copies:               0
@@ -24,14 +34,14 @@ Function: count
 Function: go
   Operations
     dup:                  0
-    drop:                 2
+    drop:                 0
     uniqueness checks:    0
     allocations:          1
     reused allocations:   0
     reuse tokens:         0
     copies:               0
 
-Function: loop [lambda_4]
+Function: loop [lambda_5]
   Operations
     dup:                  0
     drop:                 1
@@ -44,14 +54,14 @@ Function: loop [lambda_4]
 Function: loop
   Operations
     dup:                  0
-    drop:                 2
+    drop:                 0
     uniqueness checks:    0
     allocations:          1
     reused allocations:   0
     reuse tokens:         0
     copies:               0
 
-Function: __rc_cdrop_7
+Function: __rc_cdrop_8
   Operations
     dup:                  0
     drop:                 1
@@ -61,7 +71,7 @@ Function: __rc_cdrop_7
     reuse tokens:         0
     copies:               0
 
-Function: loop [lambda_3$env_normalize]
+Function: loop [lambda_4$env_normalize]
   Operations
     dup:                  1
     drop:                 0

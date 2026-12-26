@@ -12,15 +12,14 @@ Function: build
     uniqueness checks:    2
   perceus [lambda_0]
     dup:                  0
-    drop:                 2
+    drop:                 0
     uniqueness checks:    0
   representation [lambda_1]
     region:               1
     runtime rc:           11
     copy value:           7
   representation [lambda_0]
-    region:               1
-    runtime rc:           7
+    region:               3
     copy value:           1
 
 Function: findLong
@@ -30,15 +29,15 @@ Function: findLong
     result fresh: no
   perceus [lambda_3]
     dup:                  5
-    drop:                 12
+    drop:                 13
     uniqueness checks:    3
   perceus [lambda_3$env_normalize]
     dup:                  1
     drop:                 0
     uniqueness checks:    0
   perceus [lambda_2]
-    dup:                  1
-    drop:                 2
+    dup:                  0
+    drop:                 0
     uniqueness checks:    0
   representation [lambda_3]
     region:               1
@@ -46,8 +45,8 @@ Function: findLong
     copy value:           4
   representation [lambda_2]
     conservative unknown: 1
-    region:               1
-    runtime rc:           13
+    region:               3
+    runtime rc:           3
 
 Function: run
   ownership
@@ -56,15 +55,15 @@ Function: run
     result fresh: no
   perceus [lambda_6]
     dup:                  1
-    drop:                 25
-    uniqueness checks:    8
+    drop:                 6
+    uniqueness checks:    1
   perceus [lambda_6$env_normalize]
     dup:                  2
     drop:                 0
     uniqueness checks:    0
   perceus [lambda_5]
     dup:                  0
-    drop:                 2
+    drop:                 0
     uniqueness checks:    0
   perceus [lambda_5$env_normalize]
     dup:                  2
@@ -72,10 +71,10 @@ Function: run
     uniqueness checks:    0
   representation [lambda_6]
     conservative unknown: 5
-    runtime rc:           19
+    runtime rc:           8
     copy value:           18
   representation [lambda_5]
-    region:               1
-    runtime rc:           13
+    region:               3
+    runtime rc:           6
     copy value:           1
 

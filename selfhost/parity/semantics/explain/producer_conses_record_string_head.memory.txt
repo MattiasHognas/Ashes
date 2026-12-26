@@ -28,16 +28,16 @@ Function: countLists
     drop:                 0
     uniqueness checks:    0
   perceus [lambda_7]
-    dup:                  1
-    drop:                 2
+    dup:                  0
+    drop:                 0
     uniqueness checks:    0
   representation [lambda_8]
     runtime rc:           7
     copy value:           6
   representation [lambda_7]
     conservative unknown: 1
-    region:               1
-    runtime rc:           13
+    region:               3
+    runtime rc:           3
 
 Function: countNames
   ownership
@@ -53,16 +53,16 @@ Function: countNames
     drop:                 0
     uniqueness checks:    0
   perceus [lambda_4]
-    dup:                  1
-    drop:                 2
+    dup:                  0
+    drop:                 0
     uniqueness checks:    0
   representation [lambda_5]
     runtime rc:           7
     copy value:           6
   representation [lambda_4]
     conservative unknown: 1
-    region:               1
-    runtime rc:           13
+    region:               3
+    runtime rc:           3
 
 Function: getNodeNames
   ownership

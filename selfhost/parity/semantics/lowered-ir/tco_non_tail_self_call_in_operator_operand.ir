@@ -2,7 +2,7 @@ IR (lowered)
 ============
 
 function lambda_0  [SourceFunction from countLeft]
-  locals=14 temps=28
+  locals=15 temps=30
     SaveArenaState        CursorLocalSlot=2 EndLocalSlot=3
     LoadConstInt          Target=0 Value=0   (tco_non_tail_self_call_in_operator_operand.ash:9:1)
     StoreLocal            Slot=4 Source=0   (tco_non_tail_self_call_in_operator_operand.ash:9:1)
@@ -15,51 +15,55 @@ function lambda_0  [SourceFunction from countLeft]
     JumpIfFalse           CondTemp=3 Target=else_0   (tco_non_tail_self_call_in_operator_operand.ash:10:5)
     LoadConstInt          Target=4 Value=0   (tco_non_tail_self_call_in_operator_operand.ash:11:10)
     StoreLocal            Slot=8 Source=4   (tco_non_tail_self_call_in_operator_operand.ash:10:5)
+    LoadConstInt          Target=5 Value=0   (tco_non_tail_self_call_in_operator_operand.ash:10:5)
+    StoreLocal            Slot=9 Source=5   (tco_non_tail_self_call_in_operator_operand.ash:10:5)
     Jump                  Target=endif_1   (tco_non_tail_self_call_in_operator_operand.ash:10:5)
   else_0:
-    LoadLocal             Target=5 Slot=1   (tco_non_tail_self_call_in_operator_operand.ash:13:12)
-    LoadConstInt          Target=6 Value=2   (tco_non_tail_self_call_in_operator_operand.ash:13:16)
-    DivInt                Target=7 Left=5 Right=6   (tco_non_tail_self_call_in_operator_operand.ash:13:12)
-    MulInt                Target=8 Left=7 Right=6   (tco_non_tail_self_call_in_operator_operand.ash:13:12)
-    SubInt                Target=9 Left=5 Right=8   (tco_non_tail_self_call_in_operator_operand.ash:13:12)
-    LoadConstInt          Target=10 Value=0   (tco_non_tail_self_call_in_operator_operand.ash:13:21)
-    CmpIntEq              Target=11 Left=9 Right=10   (tco_non_tail_self_call_in_operator_operand.ash:13:12)
-    JumpIfFalse           CondTemp=11 Target=else_2   (tco_non_tail_self_call_in_operator_operand.ash:13:9)
-    LoadConstInt          Target=12 Value=1   (tco_non_tail_self_call_in_operator_operand.ash:14:14)
-    SaveArenaState        CursorLocalSlot=10 EndLocalSlot=11
-    LoadLocal             Target=14 Slot=0   (tco_non_tail_self_call_in_operator_operand.ash:14:18)
-    MakeClosure           Target=13 FuncLabel=lambda_0 EnvPtrTemp=14 EnvSizeBytes=0   (tco_non_tail_self_call_in_operator_operand.ash:14:18)
-    LoadLocal             Target=15 Slot=1   (tco_non_tail_self_call_in_operator_operand.ash:14:28)
-    LoadConstInt          Target=16 Value=1   (tco_non_tail_self_call_in_operator_operand.ash:14:32)
-    SubInt                Target=17 Left=15 Right=16   (tco_non_tail_self_call_in_operator_operand.ash:14:28)
-    LoadConstInt          Target=19 Value=2   (tco_non_tail_self_call_in_operator_operand.ash:14:18)
-    CallClosure           Target=18 ClosureTemp=13 ArgTemp=17 RuntimeManagedArgumentFlagTemp=19   (tco_non_tail_self_call_in_operator_operand.ash:14:18)
-    RestoreArenaState     CursorLocalSlot=10 EndLocalSlot=11 PreRestoreEndSlot=12
-    ReclaimArenaChunks    SavedEndSlot=11 PreRestoreEndSlot=12
-    AddInt                Target=20 Left=12 Right=18   (tco_non_tail_self_call_in_operator_operand.ash:14:14)
-    StoreLocal            Slot=9 Source=20   (tco_non_tail_self_call_in_operator_operand.ash:13:9)
+    LoadLocal             Target=6 Slot=1   (tco_non_tail_self_call_in_operator_operand.ash:13:12)
+    LoadConstInt          Target=7 Value=2   (tco_non_tail_self_call_in_operator_operand.ash:13:16)
+    DivInt                Target=8 Left=6 Right=7   (tco_non_tail_self_call_in_operator_operand.ash:13:12)
+    MulInt                Target=9 Left=8 Right=7   (tco_non_tail_self_call_in_operator_operand.ash:13:12)
+    SubInt                Target=10 Left=6 Right=9   (tco_non_tail_self_call_in_operator_operand.ash:13:12)
+    LoadConstInt          Target=11 Value=0   (tco_non_tail_self_call_in_operator_operand.ash:13:21)
+    CmpIntEq              Target=12 Left=10 Right=11   (tco_non_tail_self_call_in_operator_operand.ash:13:12)
+    JumpIfFalse           CondTemp=12 Target=else_2   (tco_non_tail_self_call_in_operator_operand.ash:13:9)
+    LoadConstInt          Target=13 Value=1   (tco_non_tail_self_call_in_operator_operand.ash:14:14)
+    SaveArenaState        CursorLocalSlot=11 EndLocalSlot=12
+    LoadLocal             Target=15 Slot=0   (tco_non_tail_self_call_in_operator_operand.ash:14:18)
+    MakeClosure           Target=14 FuncLabel=lambda_0 EnvPtrTemp=15 EnvSizeBytes=0   (tco_non_tail_self_call_in_operator_operand.ash:14:18)
+    LoadLocal             Target=16 Slot=1   (tco_non_tail_self_call_in_operator_operand.ash:14:28)
+    LoadConstInt          Target=17 Value=1   (tco_non_tail_self_call_in_operator_operand.ash:14:32)
+    SubInt                Target=18 Left=16 Right=17   (tco_non_tail_self_call_in_operator_operand.ash:14:28)
+    LoadConstInt          Target=20 Value=2   (tco_non_tail_self_call_in_operator_operand.ash:14:18)
+    CallClosure           Target=19 ClosureTemp=14 ArgTemp=18 RuntimeManagedArgumentFlagTemp=20   (tco_non_tail_self_call_in_operator_operand.ash:14:18)
+    RestoreArenaState     CursorLocalSlot=11 EndLocalSlot=12 PreRestoreEndSlot=13
+    ReclaimArenaChunks    SavedEndSlot=12 PreRestoreEndSlot=13
+    AddInt                Target=21 Left=13 Right=19   (tco_non_tail_self_call_in_operator_operand.ash:14:14)
+    StoreLocal            Slot=10 Source=21   (tco_non_tail_self_call_in_operator_operand.ash:13:9)
     Jump                  Target=endif_3   (tco_non_tail_self_call_in_operator_operand.ash:13:9)
   else_2:
-    LoadLocal             Target=21 Slot=1   (tco_non_tail_self_call_in_operator_operand.ash:15:24)
-    LoadConstInt          Target=22 Value=1   (tco_non_tail_self_call_in_operator_operand.ash:15:28)
-    SubInt                Target=23 Left=21 Right=22   (tco_non_tail_self_call_in_operator_operand.ash:15:24)
-    LoadLocal             Target=24 Slot=1   (tco_non_tail_self_call_in_operator_operand.ash:15:14)
-    StoreLocal            Slot=1 Source=23   (tco_non_tail_self_call_in_operator_operand.ash:15:14)
-    RestoreArenaState     CursorLocalSlot=5 EndLocalSlot=6 PreRestoreEndSlot=13
-    ReclaimArenaChunks    SavedEndSlot=6 PreRestoreEndSlot=13
+    LoadLocal             Target=22 Slot=1   (tco_non_tail_self_call_in_operator_operand.ash:15:24)
+    LoadConstInt          Target=23 Value=1   (tco_non_tail_self_call_in_operator_operand.ash:15:28)
+    SubInt                Target=24 Left=22 Right=23   (tco_non_tail_self_call_in_operator_operand.ash:15:24)
+    LoadLocal             Target=25 Slot=1   (tco_non_tail_self_call_in_operator_operand.ash:15:14)
+    StoreLocal            Slot=1 Source=24   (tco_non_tail_self_call_in_operator_operand.ash:15:14)
+    RestoreArenaState     CursorLocalSlot=5 EndLocalSlot=6 PreRestoreEndSlot=14
+    ReclaimArenaChunks    SavedEndSlot=6 PreRestoreEndSlot=14
     RestoreStackPointer   Slot=7   (tco_non_tail_self_call_in_operator_operand.ash:15:14)
     Jump                  Target=lambda_0_body   (tco_non_tail_self_call_in_operator_operand.ash:15:14)
-    LoadConstInt          Target=25 Value=0   (tco_non_tail_self_call_in_operator_operand.ash:15:14)
-    StoreLocal            Slot=9 Source=25   (tco_non_tail_self_call_in_operator_operand.ash:13:9)
+    LoadConstInt          Target=26 Value=0   (tco_non_tail_self_call_in_operator_operand.ash:15:14)
+    StoreLocal            Slot=10 Source=26   (tco_non_tail_self_call_in_operator_operand.ash:13:9)
   endif_3:
-    LoadLocal             Target=26 Slot=9   (tco_non_tail_self_call_in_operator_operand.ash:13:9)
-    StoreLocal            Slot=8 Source=26   (tco_non_tail_self_call_in_operator_operand.ash:10:5)
+    LoadLocal             Target=27 Slot=10   (tco_non_tail_self_call_in_operator_operand.ash:13:9)
+    StoreLocal            Slot=8 Source=27   (tco_non_tail_self_call_in_operator_operand.ash:10:5)
+    LoadConstInt          Target=28 Value=0   (tco_non_tail_self_call_in_operator_operand.ash:10:5)
+    StoreLocal            Slot=9 Source=28   (tco_non_tail_self_call_in_operator_operand.ash:10:5)
   endif_1:
-    LoadLocal             Target=27 Slot=8   (tco_non_tail_self_call_in_operator_operand.ash:10:5)
-    Return                Source=27   (tco_non_tail_self_call_in_operator_operand.ash:9:1)
+    LoadLocal             Target=29 Slot=8   (tco_non_tail_self_call_in_operator_operand.ash:10:5)
+    Return                Source=29   (tco_non_tail_self_call_in_operator_operand.ash:9:1)
 
 function lambda_1  [SourceFunction from countRight]
-  locals=14 temps=28
+  locals=15 temps=30
     SaveArenaState        CursorLocalSlot=2 EndLocalSlot=3
     LoadConstInt          Target=0 Value=0   (tco_non_tail_self_call_in_operator_operand.ash:17:1)
     StoreLocal            Slot=4 Source=0   (tco_non_tail_self_call_in_operator_operand.ash:17:1)
@@ -72,51 +76,55 @@ function lambda_1  [SourceFunction from countRight]
     JumpIfFalse           CondTemp=3 Target=else_4   (tco_non_tail_self_call_in_operator_operand.ash:18:5)
     LoadConstInt          Target=4 Value=0   (tco_non_tail_self_call_in_operator_operand.ash:19:10)
     StoreLocal            Slot=8 Source=4   (tco_non_tail_self_call_in_operator_operand.ash:18:5)
+    LoadConstInt          Target=5 Value=0   (tco_non_tail_self_call_in_operator_operand.ash:18:5)
+    StoreLocal            Slot=9 Source=5   (tco_non_tail_self_call_in_operator_operand.ash:18:5)
     Jump                  Target=endif_5   (tco_non_tail_self_call_in_operator_operand.ash:18:5)
   else_4:
-    LoadLocal             Target=5 Slot=1   (tco_non_tail_self_call_in_operator_operand.ash:21:12)
-    LoadConstInt          Target=6 Value=2   (tco_non_tail_self_call_in_operator_operand.ash:21:16)
-    DivInt                Target=7 Left=5 Right=6   (tco_non_tail_self_call_in_operator_operand.ash:21:12)
-    MulInt                Target=8 Left=7 Right=6   (tco_non_tail_self_call_in_operator_operand.ash:21:12)
-    SubInt                Target=9 Left=5 Right=8   (tco_non_tail_self_call_in_operator_operand.ash:21:12)
-    LoadConstInt          Target=10 Value=0   (tco_non_tail_self_call_in_operator_operand.ash:21:21)
-    CmpIntEq              Target=11 Left=9 Right=10   (tco_non_tail_self_call_in_operator_operand.ash:21:12)
-    JumpIfFalse           CondTemp=11 Target=else_6   (tco_non_tail_self_call_in_operator_operand.ash:21:9)
-    SaveArenaState        CursorLocalSlot=10 EndLocalSlot=11
-    LoadLocal             Target=13 Slot=0   (tco_non_tail_self_call_in_operator_operand.ash:22:14)
-    MakeClosure           Target=12 FuncLabel=lambda_1 EnvPtrTemp=13 EnvSizeBytes=0   (tco_non_tail_self_call_in_operator_operand.ash:22:14)
-    LoadLocal             Target=14 Slot=1   (tco_non_tail_self_call_in_operator_operand.ash:22:25)
-    LoadConstInt          Target=15 Value=1   (tco_non_tail_self_call_in_operator_operand.ash:22:29)
-    SubInt                Target=16 Left=14 Right=15   (tco_non_tail_self_call_in_operator_operand.ash:22:25)
-    LoadConstInt          Target=18 Value=2   (tco_non_tail_self_call_in_operator_operand.ash:22:14)
-    CallClosure           Target=17 ClosureTemp=12 ArgTemp=16 RuntimeManagedArgumentFlagTemp=18   (tco_non_tail_self_call_in_operator_operand.ash:22:14)
-    RestoreArenaState     CursorLocalSlot=10 EndLocalSlot=11 PreRestoreEndSlot=12
-    ReclaimArenaChunks    SavedEndSlot=11 PreRestoreEndSlot=12
-    LoadConstInt          Target=19 Value=1   (tco_non_tail_self_call_in_operator_operand.ash:22:34)
-    AddInt                Target=20 Left=17 Right=19   (tco_non_tail_self_call_in_operator_operand.ash:22:14)
-    StoreLocal            Slot=9 Source=20   (tco_non_tail_self_call_in_operator_operand.ash:21:9)
+    LoadLocal             Target=6 Slot=1   (tco_non_tail_self_call_in_operator_operand.ash:21:12)
+    LoadConstInt          Target=7 Value=2   (tco_non_tail_self_call_in_operator_operand.ash:21:16)
+    DivInt                Target=8 Left=6 Right=7   (tco_non_tail_self_call_in_operator_operand.ash:21:12)
+    MulInt                Target=9 Left=8 Right=7   (tco_non_tail_self_call_in_operator_operand.ash:21:12)
+    SubInt                Target=10 Left=6 Right=9   (tco_non_tail_self_call_in_operator_operand.ash:21:12)
+    LoadConstInt          Target=11 Value=0   (tco_non_tail_self_call_in_operator_operand.ash:21:21)
+    CmpIntEq              Target=12 Left=10 Right=11   (tco_non_tail_self_call_in_operator_operand.ash:21:12)
+    JumpIfFalse           CondTemp=12 Target=else_6   (tco_non_tail_self_call_in_operator_operand.ash:21:9)
+    SaveArenaState        CursorLocalSlot=11 EndLocalSlot=12
+    LoadLocal             Target=14 Slot=0   (tco_non_tail_self_call_in_operator_operand.ash:22:14)
+    MakeClosure           Target=13 FuncLabel=lambda_1 EnvPtrTemp=14 EnvSizeBytes=0   (tco_non_tail_self_call_in_operator_operand.ash:22:14)
+    LoadLocal             Target=15 Slot=1   (tco_non_tail_self_call_in_operator_operand.ash:22:25)
+    LoadConstInt          Target=16 Value=1   (tco_non_tail_self_call_in_operator_operand.ash:22:29)
+    SubInt                Target=17 Left=15 Right=16   (tco_non_tail_self_call_in_operator_operand.ash:22:25)
+    LoadConstInt          Target=19 Value=2   (tco_non_tail_self_call_in_operator_operand.ash:22:14)
+    CallClosure           Target=18 ClosureTemp=13 ArgTemp=17 RuntimeManagedArgumentFlagTemp=19   (tco_non_tail_self_call_in_operator_operand.ash:22:14)
+    RestoreArenaState     CursorLocalSlot=11 EndLocalSlot=12 PreRestoreEndSlot=13
+    ReclaimArenaChunks    SavedEndSlot=12 PreRestoreEndSlot=13
+    LoadConstInt          Target=20 Value=1   (tco_non_tail_self_call_in_operator_operand.ash:22:34)
+    AddInt                Target=21 Left=18 Right=20   (tco_non_tail_self_call_in_operator_operand.ash:22:14)
+    StoreLocal            Slot=10 Source=21   (tco_non_tail_self_call_in_operator_operand.ash:21:9)
     Jump                  Target=endif_7   (tco_non_tail_self_call_in_operator_operand.ash:21:9)
   else_6:
-    LoadLocal             Target=21 Slot=1   (tco_non_tail_self_call_in_operator_operand.ash:23:25)
-    LoadConstInt          Target=22 Value=1   (tco_non_tail_self_call_in_operator_operand.ash:23:29)
-    SubInt                Target=23 Left=21 Right=22   (tco_non_tail_self_call_in_operator_operand.ash:23:25)
-    LoadLocal             Target=24 Slot=1   (tco_non_tail_self_call_in_operator_operand.ash:23:14)
-    StoreLocal            Slot=1 Source=23   (tco_non_tail_self_call_in_operator_operand.ash:23:14)
-    RestoreArenaState     CursorLocalSlot=5 EndLocalSlot=6 PreRestoreEndSlot=13
-    ReclaimArenaChunks    SavedEndSlot=6 PreRestoreEndSlot=13
+    LoadLocal             Target=22 Slot=1   (tco_non_tail_self_call_in_operator_operand.ash:23:25)
+    LoadConstInt          Target=23 Value=1   (tco_non_tail_self_call_in_operator_operand.ash:23:29)
+    SubInt                Target=24 Left=22 Right=23   (tco_non_tail_self_call_in_operator_operand.ash:23:25)
+    LoadLocal             Target=25 Slot=1   (tco_non_tail_self_call_in_operator_operand.ash:23:14)
+    StoreLocal            Slot=1 Source=24   (tco_non_tail_self_call_in_operator_operand.ash:23:14)
+    RestoreArenaState     CursorLocalSlot=5 EndLocalSlot=6 PreRestoreEndSlot=14
+    ReclaimArenaChunks    SavedEndSlot=6 PreRestoreEndSlot=14
     RestoreStackPointer   Slot=7   (tco_non_tail_self_call_in_operator_operand.ash:23:14)
     Jump                  Target=lambda_1_body   (tco_non_tail_self_call_in_operator_operand.ash:23:14)
-    LoadConstInt          Target=25 Value=0   (tco_non_tail_self_call_in_operator_operand.ash:23:14)
-    StoreLocal            Slot=9 Source=25   (tco_non_tail_self_call_in_operator_operand.ash:21:9)
+    LoadConstInt          Target=26 Value=0   (tco_non_tail_self_call_in_operator_operand.ash:23:14)
+    StoreLocal            Slot=10 Source=26   (tco_non_tail_self_call_in_operator_operand.ash:21:9)
   endif_7:
-    LoadLocal             Target=26 Slot=9   (tco_non_tail_self_call_in_operator_operand.ash:21:9)
-    StoreLocal            Slot=8 Source=26   (tco_non_tail_self_call_in_operator_operand.ash:18:5)
+    LoadLocal             Target=27 Slot=10   (tco_non_tail_self_call_in_operator_operand.ash:21:9)
+    StoreLocal            Slot=8 Source=27   (tco_non_tail_self_call_in_operator_operand.ash:18:5)
+    LoadConstInt          Target=28 Value=0   (tco_non_tail_self_call_in_operator_operand.ash:18:5)
+    StoreLocal            Slot=9 Source=28   (tco_non_tail_self_call_in_operator_operand.ash:18:5)
   endif_5:
-    LoadLocal             Target=27 Slot=8   (tco_non_tail_self_call_in_operator_operand.ash:18:5)
-    Return                Source=27   (tco_non_tail_self_call_in_operator_operand.ash:17:1)
+    LoadLocal             Target=29 Slot=8   (tco_non_tail_self_call_in_operator_operand.ash:18:5)
+    Return                Source=29   (tco_non_tail_self_call_in_operator_operand.ash:17:1)
 
 function lambda_2  [SourceFunction from countEvens]
-  locals=25 temps=40
+  locals=26 temps=42
     SaveArenaState        CursorLocalSlot=2 EndLocalSlot=3
     LoadConstInt          Target=0 Value=0   (tco_non_tail_self_call_in_operator_operand.ash:25:1)
     StoreLocal            Slot=4 Source=0   (tco_non_tail_self_call_in_operator_operand.ash:25:1)
@@ -155,7 +163,7 @@ function lambda_2  [SourceFunction from countEvens]
     CmpIntEq              Target=15 Left=13 Right=14   (tco_non_tail_self_call_in_operator_operand.ash:29:16)
     JumpIfFalse           CondTemp=15 Target=else_13   (tco_non_tail_self_call_in_operator_operand.ash:29:13)
     LoadConstInt          Target=16 Value=1   (tco_non_tail_self_call_in_operator_operand.ash:30:18)
-    SaveArenaState        CursorLocalSlot=18 EndLocalSlot=19
+    SaveArenaState        CursorLocalSlot=19 EndLocalSlot=20
     LoadLocal             Target=18 Slot=0   (tco_non_tail_self_call_in_operator_operand.ash:30:22)
     MakeClosure           Target=17 FuncLabel=lambda_2 EnvPtrTemp=18 EnvSizeBytes=0   (tco_non_tail_self_call_in_operator_operand.ash:30:22)
     LoadLocal             Target=19 Slot=16   (tco_non_tail_self_call_in_operator_operand.ash:30:33)
@@ -165,47 +173,51 @@ function lambda_2  [SourceFunction from countEvens]
     ShrInt                Target=23 Left=21 Right=22   (tco_non_tail_self_call_in_operator_operand.ash:30:22)
     LoadConstInt          Target=24 Value=1   (tco_non_tail_self_call_in_operator_operand.ash:30:22)
     LoadConstInt          Target=25 Value=0   (tco_non_tail_self_call_in_operator_operand.ash:30:22)
-    StoreLocal            Slot=20 Source=20   (tco_non_tail_self_call_in_operator_operand.ash:30:22)
+    StoreLocal            Slot=21 Source=20   (tco_non_tail_self_call_in_operator_operand.ash:30:22)
     JumpIfFalse           CondTemp=25 Target=rc_call_argument_not_retained_15   (tco_non_tail_self_call_in_operator_operand.ash:30:22)
     RcDup                 Target=26 SourceTemp=20 RuntimeManaged=true MayBeEmpty=true
-    StoreLocal            Slot=20 Source=26   (tco_non_tail_self_call_in_operator_operand.ash:30:22)
+    StoreLocal            Slot=21 Source=26   (tco_non_tail_self_call_in_operator_operand.ash:30:22)
   rc_call_argument_not_retained_15:
-    LoadLocal             Target=27 Slot=20   (tco_non_tail_self_call_in_operator_operand.ash:30:22)
+    LoadLocal             Target=27 Slot=21   (tco_non_tail_self_call_in_operator_operand.ash:30:22)
     LoadConstInt          Target=29 Value=2   (tco_non_tail_self_call_in_operator_operand.ash:30:22)
     OrInt                 Target=30 Left=25 Right=29   (tco_non_tail_self_call_in_operator_operand.ash:30:22)
     CallClosure           Target=28 ClosureTemp=17 ArgTemp=27 RuntimeManagedArgumentFlagTemp=30   (tco_non_tail_self_call_in_operator_operand.ash:30:22)
     RcDrop                SourceTemp=8 TypeName=List OwnerSlot=16
-    RestoreArenaState     CursorLocalSlot=18 EndLocalSlot=19 PreRestoreEndSlot=21
-    ReclaimArenaChunks    SavedEndSlot=19 PreRestoreEndSlot=21
+    RestoreArenaState     CursorLocalSlot=19 EndLocalSlot=20 PreRestoreEndSlot=22
+    ReclaimArenaChunks    SavedEndSlot=20 PreRestoreEndSlot=22
     AddInt                Target=31 Left=16 Right=28   (tco_non_tail_self_call_in_operator_operand.ash:30:18)
     StoreLocal            Slot=17 Source=31   (tco_non_tail_self_call_in_operator_operand.ash:29:13)
+    LoadConstInt          Target=32 Value=0   (tco_non_tail_self_call_in_operator_operand.ash:29:13)
+    StoreLocal            Slot=18 Source=32   (tco_non_tail_self_call_in_operator_operand.ash:29:13)
     Jump                  Target=endif_14   (tco_non_tail_self_call_in_operator_operand.ash:29:13)
   else_13:
-    LoadLocal             Target=32 Slot=16   (tco_non_tail_self_call_in_operator_operand.ash:31:29)
-    Borrow                Target=33 SourceTemp=32
-    LoadLocal             Target=34 Slot=1   (tco_non_tail_self_call_in_operator_operand.ash:31:18)
-    StoreLocal            Slot=1 Source=33   (tco_non_tail_self_call_in_operator_operand.ash:31:18)
+    LoadLocal             Target=33 Slot=16   (tco_non_tail_self_call_in_operator_operand.ash:31:29)
+    Borrow                Target=34 SourceTemp=33
+    LoadLocal             Target=35 Slot=1   (tco_non_tail_self_call_in_operator_operand.ash:31:18)
+    StoreLocal            Slot=1 Source=34   (tco_non_tail_self_call_in_operator_operand.ash:31:18)
     RcDrop                SourceTemp=8 TypeName=List OwnerSlot=16
     RestoreStackPointer   Slot=7   (tco_non_tail_self_call_in_operator_operand.ash:31:18)
     Jump                  Target=lambda_2_body   (tco_non_tail_self_call_in_operator_operand.ash:31:18)
-    LoadConstInt          Target=35 Value=0   (tco_non_tail_self_call_in_operator_operand.ash:31:18)
-    StoreLocal            Slot=17 Source=35   (tco_non_tail_self_call_in_operator_operand.ash:29:13)
+    LoadConstInt          Target=36 Value=0   (tco_non_tail_self_call_in_operator_operand.ash:31:18)
+    StoreLocal            Slot=17 Source=36   (tco_non_tail_self_call_in_operator_operand.ash:29:13)
+    LoadConstInt          Target=37 Value=1   (tco_non_tail_self_call_in_operator_operand.ash:29:13)
+    StoreLocal            Slot=18 Source=37   (tco_non_tail_self_call_in_operator_operand.ash:29:13)
   endif_14:
-    LoadLocal             Target=36 Slot=17   (tco_non_tail_self_call_in_operator_operand.ash:29:13)
-    StoreLocal            Slot=8 Source=36   (tco_non_tail_self_call_in_operator_operand.ash:26:5)
-    RestoreArenaState     CursorLocalSlot=13 EndLocalSlot=14 PreRestoreEndSlot=22
-    ReclaimArenaChunks    SavedEndSlot=14 PreRestoreEndSlot=22
-    Jump                  Target=match_end_8   (tco_non_tail_self_call_in_operator_operand.ash:26:5)
-  match_arm_cleanup_12:
+    LoadLocal             Target=38 Slot=17   (tco_non_tail_self_call_in_operator_operand.ash:29:13)
+    StoreLocal            Slot=8 Source=38   (tco_non_tail_self_call_in_operator_operand.ash:26:5)
     RestoreArenaState     CursorLocalSlot=13 EndLocalSlot=14 PreRestoreEndSlot=23
     ReclaimArenaChunks    SavedEndSlot=14 PreRestoreEndSlot=23
+    Jump                  Target=match_end_8   (tco_non_tail_self_call_in_operator_operand.ash:26:5)
+  match_arm_cleanup_12:
+    RestoreArenaState     CursorLocalSlot=13 EndLocalSlot=14 PreRestoreEndSlot=24
+    ReclaimArenaChunks    SavedEndSlot=14 PreRestoreEndSlot=24
     Jump                  Target=match_none_9   (tco_non_tail_self_call_in_operator_operand.ash:26:5)
   match_none_9:
-    LoadConstInt          Target=38 Value=0   (tco_non_tail_self_call_in_operator_operand.ash:26:5)
-    StoreLocal            Slot=8 Source=38   (tco_non_tail_self_call_in_operator_operand.ash:26:5)
+    LoadConstInt          Target=40 Value=0   (tco_non_tail_self_call_in_operator_operand.ash:26:5)
+    StoreLocal            Slot=8 Source=40   (tco_non_tail_self_call_in_operator_operand.ash:26:5)
   match_end_8:
-    LoadLocal             Target=39 Slot=8   (tco_non_tail_self_call_in_operator_operand.ash:26:5)
-    Return                Source=39   (tco_non_tail_self_call_in_operator_operand.ash:25:1)
+    LoadLocal             Target=41 Slot=8   (tco_non_tail_self_call_in_operator_operand.ash:26:5)
+    Return                Source=41   (tco_non_tail_self_call_in_operator_operand.ash:25:1)
 
 function lambda_3  [SourceFunction from sumTo]
   locals=6 temps=14
@@ -330,7 +342,7 @@ function lambda_4  [SourceFunction from countFields]
     Return                Source=39   (tco_non_tail_self_call_in_operator_operand.ash:38:1)
 
 function lambda_5  [SourceFunction from countNegated]
-  locals=28 temps=45
+  locals=29 temps=47
     SaveArenaState        CursorLocalSlot=2 EndLocalSlot=3
     LoadConstInt          Target=0 Value=0   (tco_non_tail_self_call_in_operator_operand.ash:44:1)
     StoreLocal            Slot=4 Source=0   (tco_non_tail_self_call_in_operator_operand.ash:44:1)
@@ -390,50 +402,54 @@ function lambda_5  [SourceFunction from countNegated]
     JumpIfFalse           CondTemp=29 Target=else_31   (tco_non_tail_self_call_in_operator_operand.ash:48:13)
     LoadConstInt          Target=30 Value=1   (tco_non_tail_self_call_in_operator_operand.ash:49:18)
     StoreLocal            Slot=19 Source=30   (tco_non_tail_self_call_in_operator_operand.ash:48:13)
+    LoadConstInt          Target=31 Value=0   (tco_non_tail_self_call_in_operator_operand.ash:48:13)
+    StoreLocal            Slot=20 Source=31   (tco_non_tail_self_call_in_operator_operand.ash:48:13)
     Jump                  Target=endif_32   (tco_non_tail_self_call_in_operator_operand.ash:48:13)
   else_31:
-    LoadConstInt          Target=31 Value=0   (tco_non_tail_self_call_in_operator_operand.ash:50:18)
-    StoreLocal            Slot=19 Source=31   (tco_non_tail_self_call_in_operator_operand.ash:48:13)
+    LoadConstInt          Target=32 Value=0   (tco_non_tail_self_call_in_operator_operand.ash:50:18)
+    StoreLocal            Slot=19 Source=32   (tco_non_tail_self_call_in_operator_operand.ash:48:13)
+    LoadConstInt          Target=33 Value=0   (tco_non_tail_self_call_in_operator_operand.ash:48:13)
+    StoreLocal            Slot=20 Source=33   (tco_non_tail_self_call_in_operator_operand.ash:48:13)
   endif_32:
-    LoadLocal             Target=32 Slot=19   (tco_non_tail_self_call_in_operator_operand.ash:48:13)
-    StoreLocal            Slot=8 Source=32   (tco_non_tail_self_call_in_operator_operand.ash:45:5)
-    RestoreArenaState     CursorLocalSlot=13 EndLocalSlot=14 PreRestoreEndSlot=20
-    ReclaimArenaChunks    SavedEndSlot=14 PreRestoreEndSlot=20
-    Jump                  Target=match_end_25   (tco_non_tail_self_call_in_operator_operand.ash:45:5)
-  match_arm_cleanup_30:
+    LoadLocal             Target=34 Slot=19   (tco_non_tail_self_call_in_operator_operand.ash:48:13)
+    StoreLocal            Slot=8 Source=34   (tco_non_tail_self_call_in_operator_operand.ash:45:5)
     RestoreArenaState     CursorLocalSlot=13 EndLocalSlot=14 PreRestoreEndSlot=21
     ReclaimArenaChunks    SavedEndSlot=14 PreRestoreEndSlot=21
+    Jump                  Target=match_end_25   (tco_non_tail_self_call_in_operator_operand.ash:45:5)
+  match_arm_cleanup_30:
+    RestoreArenaState     CursorLocalSlot=13 EndLocalSlot=14 PreRestoreEndSlot=22
+    ReclaimArenaChunks    SavedEndSlot=14 PreRestoreEndSlot=22
     Jump                  Target=match_next_29   (tco_non_tail_self_call_in_operator_operand.ash:45:5)
   match_next_29:
-    SaveArenaState        CursorLocalSlot=22 EndLocalSlot=23
-    LoadConstInt          Target=34 Value=0   (tco_non_tail_self_call_in_operator_operand.ash:45:5)
-    CmpIntNe              Target=35 Left=1 Right=34   (tco_non_tail_self_call_in_operator_operand.ash:45:5)
-    JumpIfFalse           CondTemp=35 Target=match_arm_cleanup_33   (tco_non_tail_self_call_in_operator_operand.ash:45:5)
-    LoadMemOffset         Target=36 BasePtr=1 OffsetBytes=0   (tco_non_tail_self_call_in_operator_operand.ash:45:5)
-    LoadMemOffset         Target=37 BasePtr=1 OffsetBytes=8   (tco_non_tail_self_call_in_operator_operand.ash:45:5)
-    StoreLocal            Slot=24 Source=37   (tco_non_tail_self_call_in_operator_operand.ash:45:5)
-    LoadLocal             Target=38 Slot=24   (tco_non_tail_self_call_in_operator_operand.ash:51:37)
-    Borrow                Target=39 SourceTemp=38
-    LoadLocal             Target=40 Slot=1   (tco_non_tail_self_call_in_operator_operand.ash:51:24)
-    StoreLocal            Slot=1 Source=39   (tco_non_tail_self_call_in_operator_operand.ash:51:24)
-    RcDrop                SourceTemp=37 TypeName=List OwnerSlot=24
+    SaveArenaState        CursorLocalSlot=23 EndLocalSlot=24
+    LoadConstInt          Target=36 Value=0   (tco_non_tail_self_call_in_operator_operand.ash:45:5)
+    CmpIntNe              Target=37 Left=1 Right=36   (tco_non_tail_self_call_in_operator_operand.ash:45:5)
+    JumpIfFalse           CondTemp=37 Target=match_arm_cleanup_33   (tco_non_tail_self_call_in_operator_operand.ash:45:5)
+    LoadMemOffset         Target=38 BasePtr=1 OffsetBytes=0   (tco_non_tail_self_call_in_operator_operand.ash:45:5)
+    LoadMemOffset         Target=39 BasePtr=1 OffsetBytes=8   (tco_non_tail_self_call_in_operator_operand.ash:45:5)
+    StoreLocal            Slot=25 Source=39   (tco_non_tail_self_call_in_operator_operand.ash:45:5)
+    LoadLocal             Target=40 Slot=25   (tco_non_tail_self_call_in_operator_operand.ash:51:37)
+    Borrow                Target=41 SourceTemp=40
+    LoadLocal             Target=42 Slot=1   (tco_non_tail_self_call_in_operator_operand.ash:51:24)
+    StoreLocal            Slot=1 Source=41   (tco_non_tail_self_call_in_operator_operand.ash:51:24)
+    RcDrop                SourceTemp=39 TypeName=List OwnerSlot=25
     RestoreStackPointer   Slot=7   (tco_non_tail_self_call_in_operator_operand.ash:51:24)
     Jump                  Target=lambda_5_body   (tco_non_tail_self_call_in_operator_operand.ash:51:24)
-    LoadConstInt          Target=41 Value=0   (tco_non_tail_self_call_in_operator_operand.ash:51:24)
-    StoreLocal            Slot=8 Source=41   (tco_non_tail_self_call_in_operator_operand.ash:45:5)
-    RestoreArenaState     CursorLocalSlot=22 EndLocalSlot=23 PreRestoreEndSlot=25
-    ReclaimArenaChunks    SavedEndSlot=23 PreRestoreEndSlot=25
+    LoadConstInt          Target=43 Value=0   (tco_non_tail_self_call_in_operator_operand.ash:51:24)
+    StoreLocal            Slot=8 Source=43   (tco_non_tail_self_call_in_operator_operand.ash:45:5)
+    RestoreArenaState     CursorLocalSlot=23 EndLocalSlot=24 PreRestoreEndSlot=26
+    ReclaimArenaChunks    SavedEndSlot=24 PreRestoreEndSlot=26
     Jump                  Target=match_end_25   (tco_non_tail_self_call_in_operator_operand.ash:45:5)
   match_arm_cleanup_33:
-    RestoreArenaState     CursorLocalSlot=22 EndLocalSlot=23 PreRestoreEndSlot=26
-    ReclaimArenaChunks    SavedEndSlot=23 PreRestoreEndSlot=26
+    RestoreArenaState     CursorLocalSlot=23 EndLocalSlot=24 PreRestoreEndSlot=27
+    ReclaimArenaChunks    SavedEndSlot=24 PreRestoreEndSlot=27
     Jump                  Target=match_none_26   (tco_non_tail_self_call_in_operator_operand.ash:45:5)
   match_none_26:
-    LoadConstInt          Target=43 Value=0   (tco_non_tail_self_call_in_operator_operand.ash:45:5)
-    StoreLocal            Slot=8 Source=43   (tco_non_tail_self_call_in_operator_operand.ash:45:5)
+    LoadConstInt          Target=45 Value=0   (tco_non_tail_self_call_in_operator_operand.ash:45:5)
+    StoreLocal            Slot=8 Source=45   (tco_non_tail_self_call_in_operator_operand.ash:45:5)
   match_end_25:
-    LoadLocal             Target=44 Slot=8   (tco_non_tail_self_call_in_operator_operand.ash:45:5)
-    Return                Source=44   (tco_non_tail_self_call_in_operator_operand.ash:44:1)
+    LoadLocal             Target=46 Slot=8   (tco_non_tail_self_call_in_operator_operand.ash:45:5)
+    Return                Source=46   (tco_non_tail_self_call_in_operator_operand.ash:44:1)
 
 function _start_main  [ProgramEntry]
   locals=32 temps=91

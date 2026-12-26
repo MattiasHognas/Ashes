@@ -103,13 +103,23 @@ Function: count [lambda_8$env_normalize]
 
 Function: count
   Operations
-    dup:                  7
-    drop:                 2
+    dup:                  0
+    drop:                 0
     uniqueness checks:    0
-    allocations:          2
+    allocations:          1
     reused allocations:   0
     reuse tokens:         0
-    copies:               5
+    copies:               0
+
+Function: __rc_stage_release_10
+  Operations
+    dup:                  0
+    drop:                 1
+    uniqueness checks:    0
+    allocations:          0
+    reused allocations:   0
+    reuse tokens:         0
+    copies:               0
 
 Function: _start_main
   Operations

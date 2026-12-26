@@ -33,13 +33,13 @@ Function: validateName [lambda_2$env_normalize]
 
 Function: validateName [lambda_1]
   Operations
-    dup:                  2
-    drop:                 2
+    dup:                  0
+    drop:                 0
     uniqueness checks:    0
     allocations:          1
     reused allocations:   0
     reuse tokens:         0
-    copies:               2
+    copies:               0
 
 Function: __rc_cdrop_4
   Operations
@@ -63,13 +63,13 @@ Function: validateName [lambda_1$env_normalize]
 
 Function: validateName
   Operations
-    dup:                  1
-    drop:                 2
+    dup:                  0
+    drop:                 0
     uniqueness checks:    0
     allocations:          1
     reused allocations:   0
     reuse tokens:         0
-    copies:               1
+    copies:               0
 
 Function: __rc_stage_release_8
   Operations
@@ -81,37 +81,7 @@ Function: __rc_stage_release_8
     reuse tokens:         0
     copies:               0
 
-Function: __deepcopy_9
-  Operations
-    dup:                  0
-    drop:                 0
-    uniqueness checks:    0
-    allocations:          2
-    reused allocations:   0
-    reuse tokens:         0
-    copies:               6
-
-Function: __rcdrop_11
-  Operations
-    dup:                  0
-    drop:                 7
-    uniqueness checks:    1
-    allocations:          0
-    reused allocations:   0
-    reuse tokens:         0
-    copies:               0
-
-Function: __rcdrop_10
-  Operations
-    dup:                  0
-    drop:                 2
-    uniqueness checks:    1
-    allocations:          0
-    reused allocations:   0
-    reuse tokens:         0
-    copies:               0
-
-Function: __deepcopy_13
+Function: __deepcopy_10
   Operations
     dup:                  0
     drop:                 0
@@ -121,7 +91,17 @@ Function: __deepcopy_13
     reuse tokens:         0
     copies:               0
 
-Function: __deepcopy_12
+Function: __deepcopy_11
+  Operations
+    dup:                  0
+    drop:                 0
+    uniqueness checks:    0
+    allocations:          2
+    reused allocations:   0
+    reuse tokens:         0
+    copies:               6
+
+Function: __deepcopy_9
   Operations
     dup:                  0
     drop:                 0
@@ -131,12 +111,32 @@ Function: __deepcopy_12
     reuse tokens:         0
     copies:               0
 
+Function: __rcdrop_13
+  Operations
+    dup:                  0
+    drop:                 7
+    uniqueness checks:    1
+    allocations:          0
+    reused allocations:   0
+    reuse tokens:         0
+    copies:               0
+
+Function: __rcdrop_12
+  Operations
+    dup:                  0
+    drop:                 2
+    uniqueness checks:    1
+    allocations:          0
+    reused allocations:   0
+    reuse tokens:         0
+    copies:               0
+
 Function: validateAll [lambda_7]
   Operations
-    dup:                  17
-    drop:                 30
-    uniqueness checks:    6
-    allocations:          9
+    dup:                  16
+    drop:                 43
+    uniqueness checks:    9
+    allocations:          8
     reused allocations:   0
     reuse tokens:         0
     copies:               13

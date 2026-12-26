@@ -14,9 +14,19 @@ Function: step [lambda_1]
 Function: step
   Operations
     dup:                  0
-    drop:                 2
+    drop:                 0
     uniqueness checks:    0
     allocations:          1
+    reused allocations:   0
+    reuse tokens:         0
+    copies:               0
+
+Function: __rc_stage_release_2
+  Operations
+    dup:                  0
+    drop:                 1
+    uniqueness checks:    0
+    allocations:          0
     reused allocations:   0
     reuse tokens:         0
     copies:               0

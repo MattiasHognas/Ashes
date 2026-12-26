@@ -237,46 +237,46 @@ function lambda_0  [SourceFunction from bump]
     LoadLocal             Target=33 Slot=1   (record_head_list_producer.ash:12:32)
     StoreLocal            Slot=1 Source=30   (record_head_list_producer.ash:12:32)
     LoadLocal             Target=154 Slot=5
-    JumpIfFalse           CondTemp=154 Target=rc_tco_drop_inactive_304
+    JumpIfFalse           CondTemp=154 Target=rc_tco_drop_inactive_269
     StoreLocal            Slot=44 Source=33
-  rcdrop_list_305:
+  rcdrop_list_270:
     LoadLocal             Target=155 Slot=44
     LoadConstInt          Target=156 Value=0
     CmpIntNe              Target=157 Left=155 Right=156
-    JumpIfFalse           CondTemp=157 Target=rcdrop_list_end_307
+    JumpIfFalse           CondTemp=157 Target=rcdrop_list_end_272
     RcIsUnique            Target=158 SourceTemp=155
-    JumpIfFalse           CondTemp=158 Target=rcdrop_list_shared_306
+    JumpIfFalse           CondTemp=158 Target=rcdrop_list_shared_271
     LoadMemOffset         Target=159 BasePtr=155 OffsetBytes=0
     LoadConstInt          Target=160 Value=0
     CallKnown             Target=161 FuncLabel=__rcdrop_1 EnvTemp=160 ArgTemp=159
     LoadMemOffset         Target=162 BasePtr=155 OffsetBytes=8
     RcDrop                SourceTemp=155 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=44 Source=162
-    Jump                  Target=rcdrop_list_305
-  rcdrop_list_shared_306:
+    Jump                  Target=rcdrop_list_270
+  rcdrop_list_shared_271:
     RcDrop                SourceTemp=155 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_307
-  rcdrop_list_end_307:
-  rc_tco_drop_inactive_304:
+    Jump                  Target=rcdrop_list_end_272
+  rcdrop_list_end_272:
+  rc_tco_drop_inactive_269:
     StoreLocal            Slot=45 Source=31
-  rcdrop_list_308:
+  rcdrop_list_273:
     LoadLocal             Target=163 Slot=45
     LoadConstInt          Target=164 Value=0
     CmpIntNe              Target=165 Left=163 Right=164
-    JumpIfFalse           CondTemp=165 Target=rcdrop_list_end_310
+    JumpIfFalse           CondTemp=165 Target=rcdrop_list_end_275
     RcIsUnique            Target=166 SourceTemp=163
-    JumpIfFalse           CondTemp=166 Target=rcdrop_list_shared_309
+    JumpIfFalse           CondTemp=166 Target=rcdrop_list_shared_274
     LoadMemOffset         Target=167 BasePtr=163 OffsetBytes=0
     LoadConstInt          Target=168 Value=0
     CallKnown             Target=169 FuncLabel=__rcdrop_1 EnvTemp=168 ArgTemp=167
     LoadMemOffset         Target=170 BasePtr=163 OffsetBytes=8
     RcDrop                SourceTemp=163 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=45 Source=170
-    Jump                  Target=rcdrop_list_308
-  rcdrop_list_shared_309:
+    Jump                  Target=rcdrop_list_273
+  rcdrop_list_shared_274:
     RcDrop                SourceTemp=163 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_310
-  rcdrop_list_end_310:
+    Jump                  Target=rcdrop_list_end_275
+  rcdrop_list_end_275:
     RestoreArenaState     CursorLocalSlot=2 EndLocalSlot=3 PreRestoreEndSlot=43
     StoreLocal            Slot=1 Source=30
     LoadConstInt          Target=171 Value=1
@@ -359,46 +359,46 @@ function lambda_0  [SourceFunction from bump]
     LoadLocal             Target=68 Slot=1   (record_head_list_producer.ash:13:33)
     StoreLocal            Slot=1 Source=65   (record_head_list_producer.ash:13:33)
     LoadLocal             Target=172 Slot=5
-    JumpIfFalse           CondTemp=172 Target=rc_tco_drop_inactive_311
+    JumpIfFalse           CondTemp=172 Target=rc_tco_drop_inactive_276
     StoreLocal            Slot=47 Source=68
-  rcdrop_list_312:
+  rcdrop_list_277:
     LoadLocal             Target=173 Slot=47
     LoadConstInt          Target=174 Value=0
     CmpIntNe              Target=175 Left=173 Right=174
-    JumpIfFalse           CondTemp=175 Target=rcdrop_list_end_314
+    JumpIfFalse           CondTemp=175 Target=rcdrop_list_end_279
     RcIsUnique            Target=176 SourceTemp=173
-    JumpIfFalse           CondTemp=176 Target=rcdrop_list_shared_313
+    JumpIfFalse           CondTemp=176 Target=rcdrop_list_shared_278
     LoadMemOffset         Target=177 BasePtr=173 OffsetBytes=0
     LoadConstInt          Target=178 Value=0
     CallKnown             Target=179 FuncLabel=__rcdrop_1 EnvTemp=178 ArgTemp=177
     LoadMemOffset         Target=180 BasePtr=173 OffsetBytes=8
     RcDrop                SourceTemp=173 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=47 Source=180
-    Jump                  Target=rcdrop_list_312
-  rcdrop_list_shared_313:
+    Jump                  Target=rcdrop_list_277
+  rcdrop_list_shared_278:
     RcDrop                SourceTemp=173 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_314
-  rcdrop_list_end_314:
-  rc_tco_drop_inactive_311:
+    Jump                  Target=rcdrop_list_end_279
+  rcdrop_list_end_279:
+  rc_tco_drop_inactive_276:
     StoreLocal            Slot=48 Source=66
-  rcdrop_list_315:
+  rcdrop_list_280:
     LoadLocal             Target=181 Slot=48
     LoadConstInt          Target=182 Value=0
     CmpIntNe              Target=183 Left=181 Right=182
-    JumpIfFalse           CondTemp=183 Target=rcdrop_list_end_317
+    JumpIfFalse           CondTemp=183 Target=rcdrop_list_end_282
     RcIsUnique            Target=184 SourceTemp=181
-    JumpIfFalse           CondTemp=184 Target=rcdrop_list_shared_316
+    JumpIfFalse           CondTemp=184 Target=rcdrop_list_shared_281
     LoadMemOffset         Target=185 BasePtr=181 OffsetBytes=0
     LoadConstInt          Target=186 Value=0
     CallKnown             Target=187 FuncLabel=__rcdrop_1 EnvTemp=186 ArgTemp=185
     LoadMemOffset         Target=188 BasePtr=181 OffsetBytes=8
     RcDrop                SourceTemp=181 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=48 Source=188
-    Jump                  Target=rcdrop_list_315
-  rcdrop_list_shared_316:
+    Jump                  Target=rcdrop_list_280
+  rcdrop_list_shared_281:
     RcDrop                SourceTemp=181 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_317
-  rcdrop_list_end_317:
+    Jump                  Target=rcdrop_list_end_282
+  rcdrop_list_end_282:
     RestoreArenaState     CursorLocalSlot=2 EndLocalSlot=3 PreRestoreEndSlot=46
     StoreLocal            Slot=1 Source=65
     LoadConstInt          Target=189 Value=1
@@ -1165,66 +1165,66 @@ function lambda_8  [SourceFunction from mapFns]
     LoadLocal             Target=73 Slot=1   (record_head_list_producer.ash:22:25)
     StoreLocal            Slot=1 Source=70   (record_head_list_producer.ash:22:25)
     LoadLocal             Target=259 Slot=5
-    JumpIfFalse           CondTemp=259 Target=rc_tco_drop_inactive_318
+    JumpIfFalse           CondTemp=259 Target=rc_tco_drop_inactive_283
     StoreLocal            Slot=71 Source=73
-  rcdrop_list_319:
+  rcdrop_list_284:
     LoadLocal             Target=260 Slot=71
     LoadConstInt          Target=261 Value=0
     CmpIntNe              Target=262 Left=260 Right=261
-    JumpIfFalse           CondTemp=262 Target=rcdrop_list_end_321
+    JumpIfFalse           CondTemp=262 Target=rcdrop_list_end_286
     RcIsUnique            Target=263 SourceTemp=260
-    JumpIfFalse           CondTemp=263 Target=rcdrop_list_shared_320
+    JumpIfFalse           CondTemp=263 Target=rcdrop_list_shared_285
     LoadMemOffset         Target=264 BasePtr=260 OffsetBytes=0
     LoadConstInt          Target=265 Value=0
     CallKnown             Target=266 FuncLabel=__rcdrop_record_6 EnvTemp=265 ArgTemp=264
     LoadMemOffset         Target=267 BasePtr=260 OffsetBytes=8
     RcDrop                SourceTemp=260 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=71 Source=267
-    Jump                  Target=rcdrop_list_319
-  rcdrop_list_shared_320:
+    Jump                  Target=rcdrop_list_284
+  rcdrop_list_shared_285:
     RcDrop                SourceTemp=260 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_321
-  rcdrop_list_end_321:
-  rc_tco_drop_inactive_318:
+    Jump                  Target=rcdrop_list_end_286
+  rcdrop_list_end_286:
+  rc_tco_drop_inactive_283:
     StoreLocal            Slot=72 Source=71
-  rcdrop_list_322:
+  rcdrop_list_287:
     LoadLocal             Target=268 Slot=72
     LoadConstInt          Target=269 Value=0
     CmpIntNe              Target=270 Left=268 Right=269
-    JumpIfFalse           CondTemp=270 Target=rcdrop_list_end_324
+    JumpIfFalse           CondTemp=270 Target=rcdrop_list_end_289
     RcIsUnique            Target=271 SourceTemp=268
-    JumpIfFalse           CondTemp=271 Target=rcdrop_list_shared_323
+    JumpIfFalse           CondTemp=271 Target=rcdrop_list_shared_288
     LoadMemOffset         Target=272 BasePtr=268 OffsetBytes=0
     LoadConstInt          Target=273 Value=0
     CallKnown             Target=274 FuncLabel=__rcdrop_record_6 EnvTemp=273 ArgTemp=272
     LoadMemOffset         Target=275 BasePtr=268 OffsetBytes=8
     RcDrop                SourceTemp=268 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=72 Source=275
-    Jump                  Target=rcdrop_list_322
-  rcdrop_list_shared_323:
+    Jump                  Target=rcdrop_list_287
+  rcdrop_list_shared_288:
     RcDrop                SourceTemp=268 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_324
-  rcdrop_list_end_324:
+    Jump                  Target=rcdrop_list_end_289
+  rcdrop_list_end_289:
     LoadLocal             Target=276 Slot=24
     LoadConstInt          Target=277 Value=0
     CmpIntNe              Target=278 Left=276 Right=277
-    JumpIfFalse           CondTemp=278 Target=general_rc_owned_absent_325
+    JumpIfFalse           CondTemp=278 Target=general_rc_owned_absent_290
     IsReferenceCounted    Target=279 SourceTemp=276
-    JumpIfFalse           CondTemp=279 Target=general_rc_owned_absent_325
+    JumpIfFalse           CondTemp=279 Target=general_rc_owned_absent_290
     LoadConstInt          Target=280 Value=0
     CallKnown             Target=281 FuncLabel=__rcdrop_record_6 EnvTemp=280 ArgTemp=276
     StoreLocal            Slot=24 Source=277
-  general_rc_owned_absent_325:
+  general_rc_owned_absent_290:
     LoadLocal             Target=282 Slot=23
     LoadConstInt          Target=283 Value=0
     CmpIntNe              Target=284 Left=282 Right=283
-    JumpIfFalse           CondTemp=284 Target=general_rc_owned_absent_326
+    JumpIfFalse           CondTemp=284 Target=general_rc_owned_absent_291
     IsReferenceCounted    Target=285 SourceTemp=282
-    JumpIfFalse           CondTemp=285 Target=general_rc_owned_absent_326
+    JumpIfFalse           CondTemp=285 Target=general_rc_owned_absent_291
     LoadConstInt          Target=286 Value=0
     CallKnown             Target=287 FuncLabel=__rcdrop_record_6 EnvTemp=286 ArgTemp=282
     StoreLocal            Slot=23 Source=283
-  general_rc_owned_absent_326:
+  general_rc_owned_absent_291:
     RestoreArenaState     CursorLocalSlot=2 EndLocalSlot=3 PreRestoreEndSlot=70
     StoreLocal            Slot=1 Source=70
     LoadConstInt          Target=288 Value=1
@@ -1569,148 +1569,148 @@ function lambda_12  [ClosureHelper from count]
     StoreLocal            Slot=2 Source=0   (record_head_list_producer.ash:24:1)
     LoadLocal             Target=24 Slot=2   (record_head_list_producer.ash:24:1)
     IsReferenceCounted    Target=25 SourceTemp=24
-    JumpIfFalse           CondTemp=25 Target=rc_representation_copy_229   (record_head_list_producer.ash:24:1)
+    JumpIfFalse           CondTemp=25 Target=rc_representation_copy_196   (record_head_list_producer.ash:24:1)
     RcDup                 Target=26 SourceTemp=24 RuntimeManaged=true
     StoreLocal            Slot=22 Source=26   (record_head_list_producer.ash:24:1)
-    Jump                  Target=rc_representation_done_230   (record_head_list_producer.ash:24:1)
-  rc_representation_copy_229:
+    Jump                  Target=rc_representation_done_197   (record_head_list_producer.ash:24:1)
+  rc_representation_copy_196:
     LoadConstInt          Target=28 Value=0   (record_head_list_producer.ash:24:1)
     StoreLocal            Slot=23 Source=24   (record_head_list_producer.ash:24:1)
     StoreLocal            Slot=24 Source=28   (record_head_list_producer.ash:24:1)
     StoreLocal            Slot=25 Source=28   (record_head_list_producer.ash:24:1)
-  rc_normalize_list_231:
+  rc_normalize_list_198:
     LoadLocal             Target=29 Slot=23   (record_head_list_producer.ash:24:1)
     CmpIntNe              Target=30 Left=29 Right=28   (record_head_list_producer.ash:24:1)
-    JumpIfFalse           CondTemp=30 Target=rc_normalize_list_end_232   (record_head_list_producer.ash:24:1)
+    JumpIfFalse           CondTemp=30 Target=rc_normalize_list_end_199   (record_head_list_producer.ash:24:1)
     LoadMemOffset         Target=31 BasePtr=29 OffsetBytes=0   (record_head_list_producer.ash:24:1)
     LoadMemOffset         Target=32 BasePtr=29 OffsetBytes=8   (record_head_list_producer.ash:24:1)
     IsReferenceCounted    Target=33 SourceTemp=31
-    JumpIfFalse           CondTemp=33 Target=rc_representation_copy_233   (record_head_list_producer.ash:24:1)
+    JumpIfFalse           CondTemp=33 Target=rc_representation_copy_200   (record_head_list_producer.ash:24:1)
     RcDup                 Target=34 SourceTemp=31 RuntimeManaged=true
     StoreLocal            Slot=26 Source=34   (record_head_list_producer.ash:24:1)
-    Jump                  Target=rc_representation_done_234   (record_head_list_producer.ash:24:1)
-  rc_representation_copy_233:
+    Jump                  Target=rc_representation_done_201   (record_head_list_producer.ash:24:1)
+  rc_representation_copy_200:
     CopyOutArena          DestTemp=36 SrcTemp=31 StaticSizeBytes=16 RuntimeManaged=true Purpose=RcNormalization
     GetAdtField           Target=37 Ptr=31 FieldIndex=0 Tagless=true   (record_head_list_producer.ash:24:1)
     IsReferenceCounted    Target=38 SourceTemp=37
-    JumpIfFalse           CondTemp=38 Target=rc_representation_copy_235   (record_head_list_producer.ash:24:1)
+    JumpIfFalse           CondTemp=38 Target=rc_representation_copy_202   (record_head_list_producer.ash:24:1)
     RcDup                 Target=39 SourceTemp=37 RuntimeManaged=true
     StoreLocal            Slot=27 Source=39   (record_head_list_producer.ash:24:1)
-    Jump                  Target=rc_representation_done_236   (record_head_list_producer.ash:24:1)
-  rc_representation_copy_235:
+    Jump                  Target=rc_representation_done_203   (record_head_list_producer.ash:24:1)
+  rc_representation_copy_202:
     CopyOutArena          DestTemp=40 SrcTemp=37 RuntimeManaged=true Purpose=RcNormalization
     StoreLocal            Slot=27 Source=40   (record_head_list_producer.ash:24:1)
-  rc_representation_done_236:
+  rc_representation_done_203:
     LoadLocal             Target=41 Slot=27   (record_head_list_producer.ash:24:1)
     SetAdtField           Ptr=36 FieldIndex=0 Source=41 Tagless=true   (record_head_list_producer.ash:24:1)
     GetAdtField           Target=42 Ptr=31 FieldIndex=1 Tagless=true   (record_head_list_producer.ash:24:1)
     IsReferenceCounted    Target=43 SourceTemp=42
-    JumpIfFalse           CondTemp=43 Target=rc_representation_copy_237   (record_head_list_producer.ash:24:1)
+    JumpIfFalse           CondTemp=43 Target=rc_representation_copy_204   (record_head_list_producer.ash:24:1)
     RcDup                 Target=44 SourceTemp=42 RuntimeManaged=true
     StoreLocal            Slot=28 Source=44   (record_head_list_producer.ash:24:1)
-    Jump                  Target=rc_representation_done_238   (record_head_list_producer.ash:24:1)
-  rc_representation_copy_237:
+    Jump                  Target=rc_representation_done_205   (record_head_list_producer.ash:24:1)
+  rc_representation_copy_204:
     LoadConstInt          Target=45 Value=0   (record_head_list_producer.ash:24:1)
     StoreLocal            Slot=29 Source=42   (record_head_list_producer.ash:24:1)
     StoreLocal            Slot=30 Source=45   (record_head_list_producer.ash:24:1)
     StoreLocal            Slot=31 Source=45   (record_head_list_producer.ash:24:1)
-  rc_normalize_list_239:
+  rc_normalize_list_206:
     LoadLocal             Target=46 Slot=29   (record_head_list_producer.ash:24:1)
     CmpIntNe              Target=47 Left=46 Right=45   (record_head_list_producer.ash:24:1)
-    JumpIfFalse           CondTemp=47 Target=rc_normalize_list_end_240   (record_head_list_producer.ash:24:1)
+    JumpIfFalse           CondTemp=47 Target=rc_normalize_list_end_207   (record_head_list_producer.ash:24:1)
     IsReferenceCounted    Target=48 SourceTemp=46
-    JumpIfFalse           CondTemp=48 Target=rc_normalize_list_cell_241   (record_head_list_producer.ash:24:1)
+    JumpIfFalse           CondTemp=48 Target=rc_normalize_list_cell_208   (record_head_list_producer.ash:24:1)
     RcDup                 Target=49 SourceTemp=46 RuntimeManaged=true
     LoadLocal             Target=50 Slot=30   (record_head_list_producer.ash:24:1)
     CmpIntNe              Target=51 Left=50 Right=45   (record_head_list_producer.ash:24:1)
-    JumpIfFalse           CondTemp=51 Target=rc_normalize_list_first_242   (record_head_list_producer.ash:24:1)
+    JumpIfFalse           CondTemp=51 Target=rc_normalize_list_first_209   (record_head_list_producer.ash:24:1)
     LoadLocal             Target=52 Slot=31   (record_head_list_producer.ash:24:1)
     StoreMemOffset        BasePtr=52 OffsetBytes=8 Source=49   (record_head_list_producer.ash:24:1)
-    Jump                  Target=rc_normalize_list_linked_243   (record_head_list_producer.ash:24:1)
-  rc_normalize_list_first_242:
+    Jump                  Target=rc_normalize_list_linked_210   (record_head_list_producer.ash:24:1)
+  rc_normalize_list_first_209:
     StoreLocal            Slot=30 Source=49   (record_head_list_producer.ash:24:1)
-  rc_normalize_list_linked_243:
+  rc_normalize_list_linked_210:
     StoreLocal            Slot=31 Source=49   (record_head_list_producer.ash:24:1)
-    Jump                  Target=rc_normalize_list_end_240   (record_head_list_producer.ash:24:1)
-  rc_normalize_list_cell_241:
+    Jump                  Target=rc_normalize_list_end_207   (record_head_list_producer.ash:24:1)
+  rc_normalize_list_cell_208:
     LoadMemOffset         Target=53 BasePtr=46 OffsetBytes=0   (record_head_list_producer.ash:24:1)
     LoadMemOffset         Target=54 BasePtr=46 OffsetBytes=8   (record_head_list_producer.ash:24:1)
     IsReferenceCounted    Target=55 SourceTemp=53
-    JumpIfFalse           CondTemp=55 Target=rc_representation_copy_244   (record_head_list_producer.ash:24:1)
+    JumpIfFalse           CondTemp=55 Target=rc_representation_copy_211   (record_head_list_producer.ash:24:1)
     RcDup                 Target=56 SourceTemp=53 RuntimeManaged=true
     StoreLocal            Slot=32 Source=56   (record_head_list_producer.ash:24:1)
-    Jump                  Target=rc_representation_done_245   (record_head_list_producer.ash:24:1)
-  rc_representation_copy_244:
+    Jump                  Target=rc_representation_done_212   (record_head_list_producer.ash:24:1)
+  rc_representation_copy_211:
     GetAdtTag             Target=58 Ptr=53   (record_head_list_producer.ash:24:1)
-    SwitchTag             TagTemp=58 Cases=[2] DefaultLabel=rc_normalize_adt_246   (record_head_list_producer.ash:24:1)
-  rc_normalize_adt_246:
+    SwitchTag             TagTemp=58 Cases=[2] DefaultLabel=rc_normalize_adt_213   (record_head_list_producer.ash:24:1)
+  rc_normalize_adt_213:
     CopyOutArena          DestTemp=59 SrcTemp=53 StaticSizeBytes=24 RuntimeManaged=true Purpose=RcNormalization
     StoreLocal            Slot=33 Source=59   (record_head_list_producer.ash:24:1)
-    Jump                  Target=rc_normalize_adt_end_248   (record_head_list_producer.ash:24:1)
-  rc_normalize_adt_247:
+    Jump                  Target=rc_normalize_adt_end_215   (record_head_list_producer.ash:24:1)
+  rc_normalize_adt_214:
     CopyOutArena          DestTemp=60 SrcTemp=53 StaticSizeBytes=24 RuntimeManaged=true Purpose=RcNormalization
     GetAdtField           Target=61 Ptr=53 FieldIndex=0   (record_head_list_producer.ash:24:1)
     IsReferenceCounted    Target=62 SourceTemp=61
-    JumpIfFalse           CondTemp=62 Target=rc_representation_copy_249   (record_head_list_producer.ash:24:1)
+    JumpIfFalse           CondTemp=62 Target=rc_representation_copy_216   (record_head_list_producer.ash:24:1)
     RcDup                 Target=63 SourceTemp=61 RuntimeManaged=true
     StoreLocal            Slot=34 Source=63   (record_head_list_producer.ash:24:1)
-    Jump                  Target=rc_representation_done_250   (record_head_list_producer.ash:24:1)
-  rc_representation_copy_249:
+    Jump                  Target=rc_representation_done_217   (record_head_list_producer.ash:24:1)
+  rc_representation_copy_216:
     CopyOutArena          DestTemp=64 SrcTemp=61 RuntimeManaged=true Purpose=RcNormalization
     StoreLocal            Slot=34 Source=64   (record_head_list_producer.ash:24:1)
-  rc_representation_done_250:
+  rc_representation_done_217:
     LoadLocal             Target=65 Slot=34   (record_head_list_producer.ash:24:1)
     SetAdtField           Ptr=60 FieldIndex=0 Source=65   (record_head_list_producer.ash:24:1)
     StoreLocal            Slot=33 Source=60   (record_head_list_producer.ash:24:1)
-    Jump                  Target=rc_normalize_adt_end_248   (record_head_list_producer.ash:24:1)
-  rc_normalize_adt_end_248:
+    Jump                  Target=rc_normalize_adt_end_215   (record_head_list_producer.ash:24:1)
+  rc_normalize_adt_end_215:
     LoadLocal             Target=66 Slot=33   (record_head_list_producer.ash:24:1)
     StoreLocal            Slot=32 Source=66   (record_head_list_producer.ash:24:1)
-  rc_representation_done_245:
+  rc_representation_done_212:
     LoadLocal             Target=67 Slot=32   (record_head_list_producer.ash:24:1)
     Alloc                 Target=68 SizeBytes=16 RuntimeManaged=true   (record_head_list_producer.ash:24:1)
     StoreMemOffset        BasePtr=68 OffsetBytes=0 Source=67   (record_head_list_producer.ash:24:1)
     StoreMemOffset        BasePtr=68 OffsetBytes=8 Source=45   (record_head_list_producer.ash:24:1)
     LoadLocal             Target=69 Slot=30   (record_head_list_producer.ash:24:1)
     CmpIntNe              Target=70 Left=69 Right=45   (record_head_list_producer.ash:24:1)
-    JumpIfFalse           CondTemp=70 Target=rc_normalize_list_first_251   (record_head_list_producer.ash:24:1)
+    JumpIfFalse           CondTemp=70 Target=rc_normalize_list_first_218   (record_head_list_producer.ash:24:1)
     LoadLocal             Target=71 Slot=31   (record_head_list_producer.ash:24:1)
     StoreMemOffset        BasePtr=71 OffsetBytes=8 Source=68   (record_head_list_producer.ash:24:1)
-    Jump                  Target=rc_normalize_list_linked_252   (record_head_list_producer.ash:24:1)
-  rc_normalize_list_first_251:
+    Jump                  Target=rc_normalize_list_linked_219   (record_head_list_producer.ash:24:1)
+  rc_normalize_list_first_218:
     StoreLocal            Slot=30 Source=68   (record_head_list_producer.ash:24:1)
-  rc_normalize_list_linked_252:
+  rc_normalize_list_linked_219:
     StoreLocal            Slot=31 Source=68   (record_head_list_producer.ash:24:1)
     StoreLocal            Slot=29 Source=54   (record_head_list_producer.ash:24:1)
-    Jump                  Target=rc_normalize_list_239   (record_head_list_producer.ash:24:1)
-  rc_normalize_list_end_240:
+    Jump                  Target=rc_normalize_list_206   (record_head_list_producer.ash:24:1)
+  rc_normalize_list_end_207:
     LoadLocal             Target=72 Slot=30   (record_head_list_producer.ash:24:1)
     StoreLocal            Slot=28 Source=72   (record_head_list_producer.ash:24:1)
-  rc_representation_done_238:
+  rc_representation_done_205:
     LoadLocal             Target=73 Slot=28   (record_head_list_producer.ash:24:1)
     SetAdtField           Ptr=36 FieldIndex=1 Source=73 Tagless=true   (record_head_list_producer.ash:24:1)
     StoreLocal            Slot=26 Source=36   (record_head_list_producer.ash:24:1)
-  rc_representation_done_234:
+  rc_representation_done_201:
     LoadLocal             Target=74 Slot=26   (record_head_list_producer.ash:24:1)
     Alloc                 Target=75 SizeBytes=16 RuntimeManaged=true   (record_head_list_producer.ash:24:1)
     StoreMemOffset        BasePtr=75 OffsetBytes=0 Source=74   (record_head_list_producer.ash:24:1)
     StoreMemOffset        BasePtr=75 OffsetBytes=8 Source=28   (record_head_list_producer.ash:24:1)
     LoadLocal             Target=76 Slot=24   (record_head_list_producer.ash:24:1)
     CmpIntNe              Target=77 Left=76 Right=28   (record_head_list_producer.ash:24:1)
-    JumpIfFalse           CondTemp=77 Target=rc_normalize_list_first_253   (record_head_list_producer.ash:24:1)
+    JumpIfFalse           CondTemp=77 Target=rc_normalize_list_first_220   (record_head_list_producer.ash:24:1)
     LoadLocal             Target=78 Slot=25   (record_head_list_producer.ash:24:1)
     StoreMemOffset        BasePtr=78 OffsetBytes=8 Source=75   (record_head_list_producer.ash:24:1)
-    Jump                  Target=rc_normalize_list_linked_254   (record_head_list_producer.ash:24:1)
-  rc_normalize_list_first_253:
+    Jump                  Target=rc_normalize_list_linked_221   (record_head_list_producer.ash:24:1)
+  rc_normalize_list_first_220:
     StoreLocal            Slot=24 Source=75   (record_head_list_producer.ash:24:1)
-  rc_normalize_list_linked_254:
+  rc_normalize_list_linked_221:
     StoreLocal            Slot=25 Source=75   (record_head_list_producer.ash:24:1)
     StoreLocal            Slot=23 Source=32   (record_head_list_producer.ash:24:1)
-    Jump                  Target=rc_normalize_list_231   (record_head_list_producer.ash:24:1)
-  rc_normalize_list_end_232:
+    Jump                  Target=rc_normalize_list_198   (record_head_list_producer.ash:24:1)
+  rc_normalize_list_end_199:
     LoadLocal             Target=79 Slot=24   (record_head_list_producer.ash:24:1)
     StoreLocal            Slot=22 Source=79   (record_head_list_producer.ash:24:1)
-  rc_representation_done_230:
+  rc_representation_done_197:
     LoadLocal             Target=80 Slot=22   (record_head_list_producer.ash:24:1)
     StoreLocal            Slot=2 Source=80   (record_head_list_producer.ash:24:1)
     LoadConstInt          Target=81 Value=1   (record_head_list_producer.ash:24:1)
@@ -1727,21 +1727,21 @@ function lambda_12  [ClosureHelper from count]
     SaveArenaState        CursorLocalSlot=13 EndLocalSlot=14
     LoadConstInt          Target=3 Value=0   (record_head_list_producer.ash:25:5)
     CmpIntEq              Target=4 Left=2 Right=3   (record_head_list_producer.ash:25:5)
-    JumpIfFalse           CondTemp=4 Target=match_arm_cleanup_227   (record_head_list_producer.ash:25:5)
+    JumpIfFalse           CondTemp=4 Target=match_arm_cleanup_194   (record_head_list_producer.ash:25:5)
     LoadLocal             Target=5 Slot=1   (record_head_list_producer.ash:26:17)
     StoreLocal            Slot=12 Source=5   (record_head_list_producer.ash:25:5)
     RestoreArenaState     CursorLocalSlot=13 EndLocalSlot=14 PreRestoreEndSlot=15
     ReclaimArenaChunks    SavedEndSlot=14 PreRestoreEndSlot=15
-    Jump                  Target=match_end_224   (record_head_list_producer.ash:25:5)
-  match_arm_cleanup_227:
+    Jump                  Target=match_end_191   (record_head_list_producer.ash:25:5)
+  match_arm_cleanup_194:
     RestoreArenaState     CursorLocalSlot=13 EndLocalSlot=14 PreRestoreEndSlot=16
     ReclaimArenaChunks    SavedEndSlot=14 PreRestoreEndSlot=16
-    Jump                  Target=match_next_226   (record_head_list_producer.ash:25:5)
-  match_next_226:
+    Jump                  Target=match_next_193   (record_head_list_producer.ash:25:5)
+  match_next_193:
     SaveArenaState        CursorLocalSlot=17 EndLocalSlot=18
     LoadConstInt          Target=6 Value=0   (record_head_list_producer.ash:25:5)
     CmpIntNe              Target=7 Left=2 Right=6   (record_head_list_producer.ash:25:5)
-    JumpIfFalse           CondTemp=7 Target=match_arm_cleanup_228   (record_head_list_producer.ash:25:5)
+    JumpIfFalse           CondTemp=7 Target=match_arm_cleanup_195   (record_head_list_producer.ash:25:5)
     LoadMemOffset         Target=8 BasePtr=2 OffsetBytes=0   (record_head_list_producer.ash:25:5)
     LoadMemOffset         Target=9 BasePtr=2 OffsetBytes=8   (record_head_list_producer.ash:25:5)
     StoreLocal            Slot=19 Source=9   (record_head_list_producer.ash:25:5)
@@ -1760,46 +1760,46 @@ function lambda_12  [ClosureHelper from count]
     StoreLocal            Slot=2 Source=15   (record_head_list_producer.ash:27:24)
     StoreLocal            Slot=1 Source=14   (record_head_list_producer.ash:27:24)
     LoadLocal             Target=92 Slot=8
-    JumpIfFalse           CondTemp=92 Target=rc_tco_drop_inactive_327
+    JumpIfFalse           CondTemp=92 Target=rc_tco_drop_inactive_292
     StoreLocal            Slot=37 Source=18
-  rcdrop_list_328:
+  rcdrop_list_293:
     LoadLocal             Target=93 Slot=37
     LoadConstInt          Target=94 Value=0
     CmpIntNe              Target=95 Left=93 Right=94
-    JumpIfFalse           CondTemp=95 Target=rcdrop_list_end_330
+    JumpIfFalse           CondTemp=95 Target=rcdrop_list_end_295
     RcIsUnique            Target=96 SourceTemp=93
-    JumpIfFalse           CondTemp=96 Target=rcdrop_list_shared_329
+    JumpIfFalse           CondTemp=96 Target=rcdrop_list_shared_294
     LoadMemOffset         Target=97 BasePtr=93 OffsetBytes=0
     LoadConstInt          Target=98 Value=0
     CallKnown             Target=99 FuncLabel=__rcdrop_record_6 EnvTemp=98 ArgTemp=97
     LoadMemOffset         Target=100 BasePtr=93 OffsetBytes=8
     RcDrop                SourceTemp=93 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=37 Source=100
-    Jump                  Target=rcdrop_list_328
-  rcdrop_list_shared_329:
+    Jump                  Target=rcdrop_list_293
+  rcdrop_list_shared_294:
     RcDrop                SourceTemp=93 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_330
-  rcdrop_list_end_330:
-  rc_tco_drop_inactive_327:
+    Jump                  Target=rcdrop_list_end_295
+  rcdrop_list_end_295:
+  rc_tco_drop_inactive_292:
     StoreLocal            Slot=38 Source=16
-  rcdrop_list_331:
+  rcdrop_list_296:
     LoadLocal             Target=101 Slot=38
     LoadConstInt          Target=102 Value=0
     CmpIntNe              Target=103 Left=101 Right=102
-    JumpIfFalse           CondTemp=103 Target=rcdrop_list_end_333
+    JumpIfFalse           CondTemp=103 Target=rcdrop_list_end_298
     RcIsUnique            Target=104 SourceTemp=101
-    JumpIfFalse           CondTemp=104 Target=rcdrop_list_shared_332
+    JumpIfFalse           CondTemp=104 Target=rcdrop_list_shared_297
     LoadMemOffset         Target=105 BasePtr=101 OffsetBytes=0
     LoadConstInt          Target=106 Value=0
     CallKnown             Target=107 FuncLabel=__rcdrop_record_6 EnvTemp=106 ArgTemp=105
     LoadMemOffset         Target=108 BasePtr=101 OffsetBytes=8
     RcDrop                SourceTemp=101 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=38 Source=108
-    Jump                  Target=rcdrop_list_331
-  rcdrop_list_shared_332:
+    Jump                  Target=rcdrop_list_296
+  rcdrop_list_shared_297:
     RcDrop                SourceTemp=101 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_333
-  rcdrop_list_end_333:
+    Jump                  Target=rcdrop_list_end_298
+  rcdrop_list_end_298:
     RestoreArenaState     CursorLocalSlot=3 EndLocalSlot=4 PreRestoreEndSlot=36
     LoadConstInt          Target=109 Value=0
     StoreLocal            Slot=6 Source=109
@@ -1814,39 +1814,39 @@ function lambda_12  [ClosureHelper from count]
     StoreLocal            Slot=12 Source=20   (record_head_list_producer.ash:25:5)
     RestoreArenaState     CursorLocalSlot=17 EndLocalSlot=18 PreRestoreEndSlot=20
     ReclaimArenaChunks    SavedEndSlot=18 PreRestoreEndSlot=20
-    Jump                  Target=match_end_224   (record_head_list_producer.ash:25:5)
-  match_arm_cleanup_228:
+    Jump                  Target=match_end_191   (record_head_list_producer.ash:25:5)
+  match_arm_cleanup_195:
     RestoreArenaState     CursorLocalSlot=17 EndLocalSlot=18 PreRestoreEndSlot=21
     ReclaimArenaChunks    SavedEndSlot=18 PreRestoreEndSlot=21
-    Jump                  Target=match_none_225   (record_head_list_producer.ash:25:5)
-  match_none_225:
+    Jump                  Target=match_none_192   (record_head_list_producer.ash:25:5)
+  match_none_192:
     LoadConstInt          Target=22 Value=0   (record_head_list_producer.ash:25:5)
     StoreLocal            Slot=12 Source=22   (record_head_list_producer.ash:25:5)
-  match_end_224:
+  match_end_191:
     LoadLocal             Target=23 Slot=12   (record_head_list_producer.ash:25:5)
     LoadLocal             Target=82 Slot=2   (record_head_list_producer.ash:24:1)
     LoadLocal             Target=83 Slot=8   (record_head_list_producer.ash:24:1)
-    JumpIfFalse           CondTemp=83 Target=rc_tco_exit_drop_inactive_255   (record_head_list_producer.ash:24:1)
+    JumpIfFalse           CondTemp=83 Target=rc_tco_exit_drop_inactive_222   (record_head_list_producer.ash:24:1)
     StoreLocal            Slot=35 Source=82   (record_head_list_producer.ash:24:1)
-  rcdrop_list_256:
+  rcdrop_list_223:
     LoadLocal             Target=84 Slot=35   (record_head_list_producer.ash:24:1)
     LoadConstInt          Target=85 Value=0   (record_head_list_producer.ash:24:1)
     CmpIntNe              Target=86 Left=84 Right=85   (record_head_list_producer.ash:24:1)
-    JumpIfFalse           CondTemp=86 Target=rcdrop_list_end_258   (record_head_list_producer.ash:24:1)
+    JumpIfFalse           CondTemp=86 Target=rcdrop_list_end_225   (record_head_list_producer.ash:24:1)
     RcIsUnique            Target=87 SourceTemp=84
-    JumpIfFalse           CondTemp=87 Target=rcdrop_list_shared_257   (record_head_list_producer.ash:24:1)
+    JumpIfFalse           CondTemp=87 Target=rcdrop_list_shared_224   (record_head_list_producer.ash:24:1)
     LoadMemOffset         Target=88 BasePtr=84 OffsetBytes=0   (record_head_list_producer.ash:24:1)
     LoadConstInt          Target=89 Value=0   (record_head_list_producer.ash:24:1)
     CallKnown             Target=90 FuncLabel=__rcdrop_record_6 EnvTemp=89 ArgTemp=88   (record_head_list_producer.ash:24:1)
     LoadMemOffset         Target=91 BasePtr=84 OffsetBytes=8   (record_head_list_producer.ash:24:1)
     RcDrop                SourceTemp=84 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=35 Source=91   (record_head_list_producer.ash:24:1)
-    Jump                  Target=rcdrop_list_256   (record_head_list_producer.ash:24:1)
-  rcdrop_list_shared_257:
+    Jump                  Target=rcdrop_list_223   (record_head_list_producer.ash:24:1)
+  rcdrop_list_shared_224:
     RcDrop                SourceTemp=84 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_258   (record_head_list_producer.ash:24:1)
-  rcdrop_list_end_258:
-  rc_tco_exit_drop_inactive_255:
+    Jump                  Target=rcdrop_list_end_225   (record_head_list_producer.ash:24:1)
+  rcdrop_list_end_225:
+  rc_tco_exit_drop_inactive_222:
     Return                Source=23   (record_head_list_producer.ash:24:1)
 
 function __rc_cdrop_13  [RuntimeManagedClosureDropper]
@@ -1854,29 +1854,29 @@ function __rc_cdrop_13  [RuntimeManagedClosureDropper]
     LoadLocal             Target=0 Slot=1   (record_head_list_producer.ash:24:1)
     LoadMemOffset         Target=1 BasePtr=0 OffsetBytes=0   (record_head_list_producer.ash:24:1)
     IsNull                Target=2 SourceTemp=1   (record_head_list_producer.ash:24:1)
-    JumpIfFalse           CondTemp=2 Target=rc_capture_released_259   (record_head_list_producer.ash:24:1)
-    Jump                  Target=rc_capture_release_skipped_260   (record_head_list_producer.ash:24:1)
-  rc_capture_released_259:
+    JumpIfFalse           CondTemp=2 Target=rc_capture_released_226   (record_head_list_producer.ash:24:1)
+    Jump                  Target=rc_capture_release_skipped_227   (record_head_list_producer.ash:24:1)
+  rc_capture_released_226:
     StoreLocal            Slot=2 Source=1   (record_head_list_producer.ash:24:1)
-  rcdrop_list_261:
+  rcdrop_list_228:
     LoadLocal             Target=3 Slot=2   (record_head_list_producer.ash:24:1)
     LoadConstInt          Target=4 Value=0   (record_head_list_producer.ash:24:1)
     CmpIntNe              Target=5 Left=3 Right=4   (record_head_list_producer.ash:24:1)
-    JumpIfFalse           CondTemp=5 Target=rcdrop_list_end_263   (record_head_list_producer.ash:24:1)
+    JumpIfFalse           CondTemp=5 Target=rcdrop_list_end_230   (record_head_list_producer.ash:24:1)
     RcIsUnique            Target=6 SourceTemp=3
-    JumpIfFalse           CondTemp=6 Target=rcdrop_list_shared_262   (record_head_list_producer.ash:24:1)
+    JumpIfFalse           CondTemp=6 Target=rcdrop_list_shared_229   (record_head_list_producer.ash:24:1)
     LoadMemOffset         Target=7 BasePtr=3 OffsetBytes=0   (record_head_list_producer.ash:24:1)
     LoadConstInt          Target=8 Value=0   (record_head_list_producer.ash:24:1)
     CallKnown             Target=9 FuncLabel=__rcdrop_record_6 EnvTemp=8 ArgTemp=7   (record_head_list_producer.ash:24:1)
     LoadMemOffset         Target=10 BasePtr=3 OffsetBytes=8   (record_head_list_producer.ash:24:1)
     RcDrop                SourceTemp=3 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=2 Source=10   (record_head_list_producer.ash:24:1)
-    Jump                  Target=rcdrop_list_261   (record_head_list_producer.ash:24:1)
-  rcdrop_list_shared_262:
+    Jump                  Target=rcdrop_list_228   (record_head_list_producer.ash:24:1)
+  rcdrop_list_shared_229:
     RcDrop                SourceTemp=3 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_263   (record_head_list_producer.ash:24:1)
-  rcdrop_list_end_263:
-  rc_capture_release_skipped_260:
+    Jump                  Target=rcdrop_list_end_230   (record_head_list_producer.ash:24:1)
+  rcdrop_list_end_230:
+  rc_capture_release_skipped_227:
     LoadConstInt          Target=11 Value=0   (record_head_list_producer.ash:24:1)
     Return                Source=11   (record_head_list_producer.ash:24:1)
 
@@ -1886,395 +1886,203 @@ function lambda_12$env_normalize  [ClosureEnvironmentNormalizer from count]
     LoadLocal             Target=1 Slot=1   (record_head_list_producer.ash:24:1)
     LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (record_head_list_producer.ash:24:1)
     IsNull                Target=3 SourceTemp=2   (record_head_list_producer.ash:24:1)
-    JumpIfFalse           CondTemp=3 Target=rc_capture_word_normalized_264   (record_head_list_producer.ash:24:1)
+    JumpIfFalse           CondTemp=3 Target=rc_capture_word_normalized_231   (record_head_list_producer.ash:24:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=2   (record_head_list_producer.ash:24:1)
-    Jump                  Target=rc_capture_word_done_265   (record_head_list_producer.ash:24:1)
-  rc_capture_word_normalized_264:
+    Jump                  Target=rc_capture_word_done_232   (record_head_list_producer.ash:24:1)
+  rc_capture_word_normalized_231:
     IsReferenceCounted    Target=4 SourceTemp=2
-    JumpIfFalse           CondTemp=4 Target=rc_representation_copy_266   (record_head_list_producer.ash:24:1)
+    JumpIfFalse           CondTemp=4 Target=rc_representation_copy_233   (record_head_list_producer.ash:24:1)
     RcDup                 Target=5 SourceTemp=2 RuntimeManaged=true
     StoreLocal            Slot=2 Source=5   (record_head_list_producer.ash:24:1)
-    Jump                  Target=rc_representation_done_267   (record_head_list_producer.ash:24:1)
-  rc_representation_copy_266:
+    Jump                  Target=rc_representation_done_234   (record_head_list_producer.ash:24:1)
+  rc_representation_copy_233:
     IsReferenceCounted    Target=7 SourceTemp=2
-    JumpIfFalse           CondTemp=7 Target=rc_representation_copy_268   (record_head_list_producer.ash:24:1)
+    JumpIfFalse           CondTemp=7 Target=rc_representation_copy_235   (record_head_list_producer.ash:24:1)
     RcDup                 Target=8 SourceTemp=2 RuntimeManaged=true
     StoreLocal            Slot=3 Source=8   (record_head_list_producer.ash:24:1)
-    Jump                  Target=rc_representation_done_269   (record_head_list_producer.ash:24:1)
-  rc_representation_copy_268:
+    Jump                  Target=rc_representation_done_236   (record_head_list_producer.ash:24:1)
+  rc_representation_copy_235:
     LoadConstInt          Target=9 Value=0   (record_head_list_producer.ash:24:1)
     StoreLocal            Slot=4 Source=2   (record_head_list_producer.ash:24:1)
     StoreLocal            Slot=5 Source=9   (record_head_list_producer.ash:24:1)
     StoreLocal            Slot=6 Source=9   (record_head_list_producer.ash:24:1)
-  rc_normalize_list_270:
+  rc_normalize_list_237:
     LoadLocal             Target=10 Slot=4   (record_head_list_producer.ash:24:1)
     CmpIntNe              Target=11 Left=10 Right=9   (record_head_list_producer.ash:24:1)
-    JumpIfFalse           CondTemp=11 Target=rc_normalize_list_end_271   (record_head_list_producer.ash:24:1)
+    JumpIfFalse           CondTemp=11 Target=rc_normalize_list_end_238   (record_head_list_producer.ash:24:1)
     IsReferenceCounted    Target=12 SourceTemp=10
-    JumpIfFalse           CondTemp=12 Target=rc_normalize_list_cell_272   (record_head_list_producer.ash:24:1)
+    JumpIfFalse           CondTemp=12 Target=rc_normalize_list_cell_239   (record_head_list_producer.ash:24:1)
     RcDup                 Target=13 SourceTemp=10 RuntimeManaged=true
     LoadLocal             Target=14 Slot=5   (record_head_list_producer.ash:24:1)
     CmpIntNe              Target=15 Left=14 Right=9   (record_head_list_producer.ash:24:1)
-    JumpIfFalse           CondTemp=15 Target=rc_normalize_list_first_273   (record_head_list_producer.ash:24:1)
+    JumpIfFalse           CondTemp=15 Target=rc_normalize_list_first_240   (record_head_list_producer.ash:24:1)
     LoadLocal             Target=16 Slot=6   (record_head_list_producer.ash:24:1)
     StoreMemOffset        BasePtr=16 OffsetBytes=8 Source=13   (record_head_list_producer.ash:24:1)
-    Jump                  Target=rc_normalize_list_linked_274   (record_head_list_producer.ash:24:1)
-  rc_normalize_list_first_273:
+    Jump                  Target=rc_normalize_list_linked_241   (record_head_list_producer.ash:24:1)
+  rc_normalize_list_first_240:
     StoreLocal            Slot=5 Source=13   (record_head_list_producer.ash:24:1)
-  rc_normalize_list_linked_274:
+  rc_normalize_list_linked_241:
     StoreLocal            Slot=6 Source=13   (record_head_list_producer.ash:24:1)
-    Jump                  Target=rc_normalize_list_end_271   (record_head_list_producer.ash:24:1)
-  rc_normalize_list_cell_272:
+    Jump                  Target=rc_normalize_list_end_238   (record_head_list_producer.ash:24:1)
+  rc_normalize_list_cell_239:
     LoadMemOffset         Target=17 BasePtr=10 OffsetBytes=0   (record_head_list_producer.ash:24:1)
     LoadMemOffset         Target=18 BasePtr=10 OffsetBytes=8   (record_head_list_producer.ash:24:1)
     IsReferenceCounted    Target=19 SourceTemp=17
-    JumpIfFalse           CondTemp=19 Target=rc_representation_copy_275   (record_head_list_producer.ash:24:1)
+    JumpIfFalse           CondTemp=19 Target=rc_representation_copy_242   (record_head_list_producer.ash:24:1)
     RcDup                 Target=20 SourceTemp=17 RuntimeManaged=true
     StoreLocal            Slot=7 Source=20   (record_head_list_producer.ash:24:1)
-    Jump                  Target=rc_representation_done_276   (record_head_list_producer.ash:24:1)
-  rc_representation_copy_275:
+    Jump                  Target=rc_representation_done_243   (record_head_list_producer.ash:24:1)
+  rc_representation_copy_242:
     CopyOutArena          DestTemp=22 SrcTemp=17 StaticSizeBytes=16 RuntimeManaged=true Purpose=RcNormalization
     GetAdtField           Target=23 Ptr=17 FieldIndex=0 Tagless=true   (record_head_list_producer.ash:24:1)
     IsReferenceCounted    Target=24 SourceTemp=23
-    JumpIfFalse           CondTemp=24 Target=rc_representation_copy_277   (record_head_list_producer.ash:24:1)
+    JumpIfFalse           CondTemp=24 Target=rc_representation_copy_244   (record_head_list_producer.ash:24:1)
     RcDup                 Target=25 SourceTemp=23 RuntimeManaged=true
     StoreLocal            Slot=8 Source=25   (record_head_list_producer.ash:24:1)
-    Jump                  Target=rc_representation_done_278   (record_head_list_producer.ash:24:1)
-  rc_representation_copy_277:
+    Jump                  Target=rc_representation_done_245   (record_head_list_producer.ash:24:1)
+  rc_representation_copy_244:
     CopyOutArena          DestTemp=26 SrcTemp=23 RuntimeManaged=true Purpose=RcNormalization
     StoreLocal            Slot=8 Source=26   (record_head_list_producer.ash:24:1)
-  rc_representation_done_278:
+  rc_representation_done_245:
     LoadLocal             Target=27 Slot=8   (record_head_list_producer.ash:24:1)
     SetAdtField           Ptr=22 FieldIndex=0 Source=27 Tagless=true   (record_head_list_producer.ash:24:1)
     GetAdtField           Target=28 Ptr=17 FieldIndex=1 Tagless=true   (record_head_list_producer.ash:24:1)
     IsReferenceCounted    Target=29 SourceTemp=28
-    JumpIfFalse           CondTemp=29 Target=rc_representation_copy_279   (record_head_list_producer.ash:24:1)
+    JumpIfFalse           CondTemp=29 Target=rc_representation_copy_246   (record_head_list_producer.ash:24:1)
     RcDup                 Target=30 SourceTemp=28 RuntimeManaged=true
     StoreLocal            Slot=9 Source=30   (record_head_list_producer.ash:24:1)
-    Jump                  Target=rc_representation_done_280   (record_head_list_producer.ash:24:1)
-  rc_representation_copy_279:
+    Jump                  Target=rc_representation_done_247   (record_head_list_producer.ash:24:1)
+  rc_representation_copy_246:
     LoadConstInt          Target=31 Value=0   (record_head_list_producer.ash:24:1)
     StoreLocal            Slot=10 Source=28   (record_head_list_producer.ash:24:1)
     StoreLocal            Slot=11 Source=31   (record_head_list_producer.ash:24:1)
     StoreLocal            Slot=12 Source=31   (record_head_list_producer.ash:24:1)
-  rc_normalize_list_281:
+  rc_normalize_list_248:
     LoadLocal             Target=32 Slot=10   (record_head_list_producer.ash:24:1)
     CmpIntNe              Target=33 Left=32 Right=31   (record_head_list_producer.ash:24:1)
-    JumpIfFalse           CondTemp=33 Target=rc_normalize_list_end_282   (record_head_list_producer.ash:24:1)
+    JumpIfFalse           CondTemp=33 Target=rc_normalize_list_end_249   (record_head_list_producer.ash:24:1)
     IsReferenceCounted    Target=34 SourceTemp=32
-    JumpIfFalse           CondTemp=34 Target=rc_normalize_list_cell_283   (record_head_list_producer.ash:24:1)
+    JumpIfFalse           CondTemp=34 Target=rc_normalize_list_cell_250   (record_head_list_producer.ash:24:1)
     RcDup                 Target=35 SourceTemp=32 RuntimeManaged=true
     LoadLocal             Target=36 Slot=11   (record_head_list_producer.ash:24:1)
     CmpIntNe              Target=37 Left=36 Right=31   (record_head_list_producer.ash:24:1)
-    JumpIfFalse           CondTemp=37 Target=rc_normalize_list_first_284   (record_head_list_producer.ash:24:1)
+    JumpIfFalse           CondTemp=37 Target=rc_normalize_list_first_251   (record_head_list_producer.ash:24:1)
     LoadLocal             Target=38 Slot=12   (record_head_list_producer.ash:24:1)
     StoreMemOffset        BasePtr=38 OffsetBytes=8 Source=35   (record_head_list_producer.ash:24:1)
-    Jump                  Target=rc_normalize_list_linked_285   (record_head_list_producer.ash:24:1)
-  rc_normalize_list_first_284:
+    Jump                  Target=rc_normalize_list_linked_252   (record_head_list_producer.ash:24:1)
+  rc_normalize_list_first_251:
     StoreLocal            Slot=11 Source=35   (record_head_list_producer.ash:24:1)
-  rc_normalize_list_linked_285:
+  rc_normalize_list_linked_252:
     StoreLocal            Slot=12 Source=35   (record_head_list_producer.ash:24:1)
-    Jump                  Target=rc_normalize_list_end_282   (record_head_list_producer.ash:24:1)
-  rc_normalize_list_cell_283:
+    Jump                  Target=rc_normalize_list_end_249   (record_head_list_producer.ash:24:1)
+  rc_normalize_list_cell_250:
     LoadMemOffset         Target=39 BasePtr=32 OffsetBytes=0   (record_head_list_producer.ash:24:1)
     LoadMemOffset         Target=40 BasePtr=32 OffsetBytes=8   (record_head_list_producer.ash:24:1)
     IsReferenceCounted    Target=41 SourceTemp=39
-    JumpIfFalse           CondTemp=41 Target=rc_representation_copy_286   (record_head_list_producer.ash:24:1)
+    JumpIfFalse           CondTemp=41 Target=rc_representation_copy_253   (record_head_list_producer.ash:24:1)
     RcDup                 Target=42 SourceTemp=39 RuntimeManaged=true
     StoreLocal            Slot=13 Source=42   (record_head_list_producer.ash:24:1)
-    Jump                  Target=rc_representation_done_287   (record_head_list_producer.ash:24:1)
-  rc_representation_copy_286:
+    Jump                  Target=rc_representation_done_254   (record_head_list_producer.ash:24:1)
+  rc_representation_copy_253:
     GetAdtTag             Target=44 Ptr=39   (record_head_list_producer.ash:24:1)
-    SwitchTag             TagTemp=44 Cases=[2] DefaultLabel=rc_normalize_adt_288   (record_head_list_producer.ash:24:1)
-  rc_normalize_adt_288:
+    SwitchTag             TagTemp=44 Cases=[2] DefaultLabel=rc_normalize_adt_255   (record_head_list_producer.ash:24:1)
+  rc_normalize_adt_255:
     CopyOutArena          DestTemp=45 SrcTemp=39 StaticSizeBytes=24 RuntimeManaged=true Purpose=RcNormalization
     StoreLocal            Slot=14 Source=45   (record_head_list_producer.ash:24:1)
-    Jump                  Target=rc_normalize_adt_end_290   (record_head_list_producer.ash:24:1)
-  rc_normalize_adt_289:
+    Jump                  Target=rc_normalize_adt_end_257   (record_head_list_producer.ash:24:1)
+  rc_normalize_adt_256:
     CopyOutArena          DestTemp=46 SrcTemp=39 StaticSizeBytes=24 RuntimeManaged=true Purpose=RcNormalization
     GetAdtField           Target=47 Ptr=39 FieldIndex=0   (record_head_list_producer.ash:24:1)
     IsReferenceCounted    Target=48 SourceTemp=47
-    JumpIfFalse           CondTemp=48 Target=rc_representation_copy_291   (record_head_list_producer.ash:24:1)
+    JumpIfFalse           CondTemp=48 Target=rc_representation_copy_258   (record_head_list_producer.ash:24:1)
     RcDup                 Target=49 SourceTemp=47 RuntimeManaged=true
     StoreLocal            Slot=15 Source=49   (record_head_list_producer.ash:24:1)
-    Jump                  Target=rc_representation_done_292   (record_head_list_producer.ash:24:1)
-  rc_representation_copy_291:
+    Jump                  Target=rc_representation_done_259   (record_head_list_producer.ash:24:1)
+  rc_representation_copy_258:
     CopyOutArena          DestTemp=50 SrcTemp=47 RuntimeManaged=true Purpose=RcNormalization
     StoreLocal            Slot=15 Source=50   (record_head_list_producer.ash:24:1)
-  rc_representation_done_292:
+  rc_representation_done_259:
     LoadLocal             Target=51 Slot=15   (record_head_list_producer.ash:24:1)
     SetAdtField           Ptr=46 FieldIndex=0 Source=51   (record_head_list_producer.ash:24:1)
     StoreLocal            Slot=14 Source=46   (record_head_list_producer.ash:24:1)
-    Jump                  Target=rc_normalize_adt_end_290   (record_head_list_producer.ash:24:1)
-  rc_normalize_adt_end_290:
+    Jump                  Target=rc_normalize_adt_end_257   (record_head_list_producer.ash:24:1)
+  rc_normalize_adt_end_257:
     LoadLocal             Target=52 Slot=14   (record_head_list_producer.ash:24:1)
     StoreLocal            Slot=13 Source=52   (record_head_list_producer.ash:24:1)
-  rc_representation_done_287:
+  rc_representation_done_254:
     LoadLocal             Target=53 Slot=13   (record_head_list_producer.ash:24:1)
     Alloc                 Target=54 SizeBytes=16 RuntimeManaged=true   (record_head_list_producer.ash:24:1)
     StoreMemOffset        BasePtr=54 OffsetBytes=0 Source=53   (record_head_list_producer.ash:24:1)
     StoreMemOffset        BasePtr=54 OffsetBytes=8 Source=31   (record_head_list_producer.ash:24:1)
     LoadLocal             Target=55 Slot=11   (record_head_list_producer.ash:24:1)
     CmpIntNe              Target=56 Left=55 Right=31   (record_head_list_producer.ash:24:1)
-    JumpIfFalse           CondTemp=56 Target=rc_normalize_list_first_293   (record_head_list_producer.ash:24:1)
+    JumpIfFalse           CondTemp=56 Target=rc_normalize_list_first_260   (record_head_list_producer.ash:24:1)
     LoadLocal             Target=57 Slot=12   (record_head_list_producer.ash:24:1)
     StoreMemOffset        BasePtr=57 OffsetBytes=8 Source=54   (record_head_list_producer.ash:24:1)
-    Jump                  Target=rc_normalize_list_linked_294   (record_head_list_producer.ash:24:1)
-  rc_normalize_list_first_293:
+    Jump                  Target=rc_normalize_list_linked_261   (record_head_list_producer.ash:24:1)
+  rc_normalize_list_first_260:
     StoreLocal            Slot=11 Source=54   (record_head_list_producer.ash:24:1)
-  rc_normalize_list_linked_294:
+  rc_normalize_list_linked_261:
     StoreLocal            Slot=12 Source=54   (record_head_list_producer.ash:24:1)
     StoreLocal            Slot=10 Source=40   (record_head_list_producer.ash:24:1)
-    Jump                  Target=rc_normalize_list_281   (record_head_list_producer.ash:24:1)
-  rc_normalize_list_end_282:
+    Jump                  Target=rc_normalize_list_248   (record_head_list_producer.ash:24:1)
+  rc_normalize_list_end_249:
     LoadLocal             Target=58 Slot=11   (record_head_list_producer.ash:24:1)
     StoreLocal            Slot=9 Source=58   (record_head_list_producer.ash:24:1)
-  rc_representation_done_280:
+  rc_representation_done_247:
     LoadLocal             Target=59 Slot=9   (record_head_list_producer.ash:24:1)
     SetAdtField           Ptr=22 FieldIndex=1 Source=59 Tagless=true   (record_head_list_producer.ash:24:1)
     StoreLocal            Slot=7 Source=22   (record_head_list_producer.ash:24:1)
-  rc_representation_done_276:
+  rc_representation_done_243:
     LoadLocal             Target=60 Slot=7   (record_head_list_producer.ash:24:1)
     Alloc                 Target=61 SizeBytes=16 RuntimeManaged=true   (record_head_list_producer.ash:24:1)
     StoreMemOffset        BasePtr=61 OffsetBytes=0 Source=60   (record_head_list_producer.ash:24:1)
     StoreMemOffset        BasePtr=61 OffsetBytes=8 Source=9   (record_head_list_producer.ash:24:1)
     LoadLocal             Target=62 Slot=5   (record_head_list_producer.ash:24:1)
     CmpIntNe              Target=63 Left=62 Right=9   (record_head_list_producer.ash:24:1)
-    JumpIfFalse           CondTemp=63 Target=rc_normalize_list_first_295   (record_head_list_producer.ash:24:1)
+    JumpIfFalse           CondTemp=63 Target=rc_normalize_list_first_262   (record_head_list_producer.ash:24:1)
     LoadLocal             Target=64 Slot=6   (record_head_list_producer.ash:24:1)
     StoreMemOffset        BasePtr=64 OffsetBytes=8 Source=61   (record_head_list_producer.ash:24:1)
-    Jump                  Target=rc_normalize_list_linked_296   (record_head_list_producer.ash:24:1)
-  rc_normalize_list_first_295:
+    Jump                  Target=rc_normalize_list_linked_263   (record_head_list_producer.ash:24:1)
+  rc_normalize_list_first_262:
     StoreLocal            Slot=5 Source=61   (record_head_list_producer.ash:24:1)
-  rc_normalize_list_linked_296:
+  rc_normalize_list_linked_263:
     StoreLocal            Slot=6 Source=61   (record_head_list_producer.ash:24:1)
     StoreLocal            Slot=4 Source=18   (record_head_list_producer.ash:24:1)
-    Jump                  Target=rc_normalize_list_270   (record_head_list_producer.ash:24:1)
-  rc_normalize_list_end_271:
+    Jump                  Target=rc_normalize_list_237   (record_head_list_producer.ash:24:1)
+  rc_normalize_list_end_238:
     LoadLocal             Target=65 Slot=5   (record_head_list_producer.ash:24:1)
     StoreLocal            Slot=3 Source=65   (record_head_list_producer.ash:24:1)
-  rc_representation_done_269:
+  rc_representation_done_236:
     LoadLocal             Target=66 Slot=3   (record_head_list_producer.ash:24:1)
     StoreLocal            Slot=2 Source=66   (record_head_list_producer.ash:24:1)
-  rc_representation_done_267:
+  rc_representation_done_234:
     LoadLocal             Target=67 Slot=2   (record_head_list_producer.ash:24:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=67   (record_head_list_producer.ash:24:1)
-  rc_capture_word_done_265:
+  rc_capture_word_done_232:
     LoadFuncAddr          Target=68 FuncLabel=__rc_cdrop_13   (record_head_list_producer.ash:24:1)
     Return                Source=68   (record_head_list_producer.ash:24:1)
 
 function lambda_11  [SourceFunction from count]
-  locals=18 temps=93
-    Alloc                 Target=0 SizeBytes=8 RuntimeManaged=true   (record_head_list_producer.ash:24:1)
+  locals=2 temps=5
+    Alloc                 Target=0 SizeBytes=8   (record_head_list_producer.ash:24:1)
     LoadLocal             Target=1 Slot=1   (record_head_list_producer.ash:24:1)
-    IsReferenceCounted    Target=2 SourceTemp=1
-    JumpIfFalse           CondTemp=2 Target=rc_representation_copy_191   (record_head_list_producer.ash:24:1)
-    RcDup                 Target=3 SourceTemp=1 RuntimeManaged=true
-    StoreLocal            Slot=2 Source=3   (record_head_list_producer.ash:24:1)
-    Jump                  Target=rc_representation_done_192   (record_head_list_producer.ash:24:1)
-  rc_representation_copy_191:
-    IsReferenceCounted    Target=5 SourceTemp=1
-    JumpIfFalse           CondTemp=5 Target=rc_representation_copy_193   (record_head_list_producer.ash:24:1)
-    RcDup                 Target=6 SourceTemp=1 RuntimeManaged=true
-    StoreLocal            Slot=3 Source=6   (record_head_list_producer.ash:24:1)
-    Jump                  Target=rc_representation_done_194   (record_head_list_producer.ash:24:1)
-  rc_representation_copy_193:
-    LoadConstInt          Target=7 Value=0   (record_head_list_producer.ash:24:1)
-    StoreLocal            Slot=4 Source=1   (record_head_list_producer.ash:24:1)
-    StoreLocal            Slot=5 Source=7   (record_head_list_producer.ash:24:1)
-    StoreLocal            Slot=6 Source=7   (record_head_list_producer.ash:24:1)
-  rc_normalize_list_195:
-    LoadLocal             Target=8 Slot=4   (record_head_list_producer.ash:24:1)
-    CmpIntNe              Target=9 Left=8 Right=7   (record_head_list_producer.ash:24:1)
-    JumpIfFalse           CondTemp=9 Target=rc_normalize_list_end_196   (record_head_list_producer.ash:24:1)
-    IsReferenceCounted    Target=10 SourceTemp=8
-    JumpIfFalse           CondTemp=10 Target=rc_normalize_list_cell_197   (record_head_list_producer.ash:24:1)
-    RcDup                 Target=11 SourceTemp=8 RuntimeManaged=true
-    LoadLocal             Target=12 Slot=5   (record_head_list_producer.ash:24:1)
-    CmpIntNe              Target=13 Left=12 Right=7   (record_head_list_producer.ash:24:1)
-    JumpIfFalse           CondTemp=13 Target=rc_normalize_list_first_198   (record_head_list_producer.ash:24:1)
-    LoadLocal             Target=14 Slot=6   (record_head_list_producer.ash:24:1)
-    StoreMemOffset        BasePtr=14 OffsetBytes=8 Source=11   (record_head_list_producer.ash:24:1)
-    Jump                  Target=rc_normalize_list_linked_199   (record_head_list_producer.ash:24:1)
-  rc_normalize_list_first_198:
-    StoreLocal            Slot=5 Source=11   (record_head_list_producer.ash:24:1)
-  rc_normalize_list_linked_199:
-    StoreLocal            Slot=6 Source=11   (record_head_list_producer.ash:24:1)
-    Jump                  Target=rc_normalize_list_end_196   (record_head_list_producer.ash:24:1)
-  rc_normalize_list_cell_197:
-    LoadMemOffset         Target=15 BasePtr=8 OffsetBytes=0   (record_head_list_producer.ash:24:1)
-    LoadMemOffset         Target=16 BasePtr=8 OffsetBytes=8   (record_head_list_producer.ash:24:1)
-    IsReferenceCounted    Target=17 SourceTemp=15
-    JumpIfFalse           CondTemp=17 Target=rc_representation_copy_200   (record_head_list_producer.ash:24:1)
-    RcDup                 Target=18 SourceTemp=15 RuntimeManaged=true
-    StoreLocal            Slot=7 Source=18   (record_head_list_producer.ash:24:1)
-    Jump                  Target=rc_representation_done_201   (record_head_list_producer.ash:24:1)
-  rc_representation_copy_200:
-    CopyOutArena          DestTemp=20 SrcTemp=15 StaticSizeBytes=16 RuntimeManaged=true Purpose=RcNormalization
-    GetAdtField           Target=21 Ptr=15 FieldIndex=0 Tagless=true   (record_head_list_producer.ash:24:1)
-    IsReferenceCounted    Target=22 SourceTemp=21
-    JumpIfFalse           CondTemp=22 Target=rc_representation_copy_202   (record_head_list_producer.ash:24:1)
-    RcDup                 Target=23 SourceTemp=21 RuntimeManaged=true
-    StoreLocal            Slot=8 Source=23   (record_head_list_producer.ash:24:1)
-    Jump                  Target=rc_representation_done_203   (record_head_list_producer.ash:24:1)
-  rc_representation_copy_202:
-    CopyOutArena          DestTemp=24 SrcTemp=21 RuntimeManaged=true Purpose=RcNormalization
-    StoreLocal            Slot=8 Source=24   (record_head_list_producer.ash:24:1)
-  rc_representation_done_203:
-    LoadLocal             Target=25 Slot=8   (record_head_list_producer.ash:24:1)
-    SetAdtField           Ptr=20 FieldIndex=0 Source=25 Tagless=true   (record_head_list_producer.ash:24:1)
-    GetAdtField           Target=26 Ptr=15 FieldIndex=1 Tagless=true   (record_head_list_producer.ash:24:1)
-    IsReferenceCounted    Target=27 SourceTemp=26
-    JumpIfFalse           CondTemp=27 Target=rc_representation_copy_204   (record_head_list_producer.ash:24:1)
-    RcDup                 Target=28 SourceTemp=26 RuntimeManaged=true
-    StoreLocal            Slot=9 Source=28   (record_head_list_producer.ash:24:1)
-    Jump                  Target=rc_representation_done_205   (record_head_list_producer.ash:24:1)
-  rc_representation_copy_204:
-    LoadConstInt          Target=29 Value=0   (record_head_list_producer.ash:24:1)
-    StoreLocal            Slot=10 Source=26   (record_head_list_producer.ash:24:1)
-    StoreLocal            Slot=11 Source=29   (record_head_list_producer.ash:24:1)
-    StoreLocal            Slot=12 Source=29   (record_head_list_producer.ash:24:1)
-  rc_normalize_list_206:
-    LoadLocal             Target=30 Slot=10   (record_head_list_producer.ash:24:1)
-    CmpIntNe              Target=31 Left=30 Right=29   (record_head_list_producer.ash:24:1)
-    JumpIfFalse           CondTemp=31 Target=rc_normalize_list_end_207   (record_head_list_producer.ash:24:1)
-    IsReferenceCounted    Target=32 SourceTemp=30
-    JumpIfFalse           CondTemp=32 Target=rc_normalize_list_cell_208   (record_head_list_producer.ash:24:1)
-    RcDup                 Target=33 SourceTemp=30 RuntimeManaged=true
-    LoadLocal             Target=34 Slot=11   (record_head_list_producer.ash:24:1)
-    CmpIntNe              Target=35 Left=34 Right=29   (record_head_list_producer.ash:24:1)
-    JumpIfFalse           CondTemp=35 Target=rc_normalize_list_first_209   (record_head_list_producer.ash:24:1)
-    LoadLocal             Target=36 Slot=12   (record_head_list_producer.ash:24:1)
-    StoreMemOffset        BasePtr=36 OffsetBytes=8 Source=33   (record_head_list_producer.ash:24:1)
-    Jump                  Target=rc_normalize_list_linked_210   (record_head_list_producer.ash:24:1)
-  rc_normalize_list_first_209:
-    StoreLocal            Slot=11 Source=33   (record_head_list_producer.ash:24:1)
-  rc_normalize_list_linked_210:
-    StoreLocal            Slot=12 Source=33   (record_head_list_producer.ash:24:1)
-    Jump                  Target=rc_normalize_list_end_207   (record_head_list_producer.ash:24:1)
-  rc_normalize_list_cell_208:
-    LoadMemOffset         Target=37 BasePtr=30 OffsetBytes=0   (record_head_list_producer.ash:24:1)
-    LoadMemOffset         Target=38 BasePtr=30 OffsetBytes=8   (record_head_list_producer.ash:24:1)
-    IsReferenceCounted    Target=39 SourceTemp=37
-    JumpIfFalse           CondTemp=39 Target=rc_representation_copy_211   (record_head_list_producer.ash:24:1)
-    RcDup                 Target=40 SourceTemp=37 RuntimeManaged=true
-    StoreLocal            Slot=13 Source=40   (record_head_list_producer.ash:24:1)
-    Jump                  Target=rc_representation_done_212   (record_head_list_producer.ash:24:1)
-  rc_representation_copy_211:
-    GetAdtTag             Target=42 Ptr=37   (record_head_list_producer.ash:24:1)
-    SwitchTag             TagTemp=42 Cases=[2] DefaultLabel=rc_normalize_adt_213   (record_head_list_producer.ash:24:1)
-  rc_normalize_adt_213:
-    CopyOutArena          DestTemp=43 SrcTemp=37 StaticSizeBytes=24 RuntimeManaged=true Purpose=RcNormalization
-    StoreLocal            Slot=14 Source=43   (record_head_list_producer.ash:24:1)
-    Jump                  Target=rc_normalize_adt_end_215   (record_head_list_producer.ash:24:1)
-  rc_normalize_adt_214:
-    CopyOutArena          DestTemp=44 SrcTemp=37 StaticSizeBytes=24 RuntimeManaged=true Purpose=RcNormalization
-    GetAdtField           Target=45 Ptr=37 FieldIndex=0   (record_head_list_producer.ash:24:1)
-    IsReferenceCounted    Target=46 SourceTemp=45
-    JumpIfFalse           CondTemp=46 Target=rc_representation_copy_216   (record_head_list_producer.ash:24:1)
-    RcDup                 Target=47 SourceTemp=45 RuntimeManaged=true
-    StoreLocal            Slot=15 Source=47   (record_head_list_producer.ash:24:1)
-    Jump                  Target=rc_representation_done_217   (record_head_list_producer.ash:24:1)
-  rc_representation_copy_216:
-    CopyOutArena          DestTemp=48 SrcTemp=45 RuntimeManaged=true Purpose=RcNormalization
-    StoreLocal            Slot=15 Source=48   (record_head_list_producer.ash:24:1)
-  rc_representation_done_217:
-    LoadLocal             Target=49 Slot=15   (record_head_list_producer.ash:24:1)
-    SetAdtField           Ptr=44 FieldIndex=0 Source=49   (record_head_list_producer.ash:24:1)
-    StoreLocal            Slot=14 Source=44   (record_head_list_producer.ash:24:1)
-    Jump                  Target=rc_normalize_adt_end_215   (record_head_list_producer.ash:24:1)
-  rc_normalize_adt_end_215:
-    LoadLocal             Target=50 Slot=14   (record_head_list_producer.ash:24:1)
-    StoreLocal            Slot=13 Source=50   (record_head_list_producer.ash:24:1)
-  rc_representation_done_212:
-    LoadLocal             Target=51 Slot=13   (record_head_list_producer.ash:24:1)
-    Alloc                 Target=52 SizeBytes=16 RuntimeManaged=true   (record_head_list_producer.ash:24:1)
-    StoreMemOffset        BasePtr=52 OffsetBytes=0 Source=51   (record_head_list_producer.ash:24:1)
-    StoreMemOffset        BasePtr=52 OffsetBytes=8 Source=29   (record_head_list_producer.ash:24:1)
-    LoadLocal             Target=53 Slot=11   (record_head_list_producer.ash:24:1)
-    CmpIntNe              Target=54 Left=53 Right=29   (record_head_list_producer.ash:24:1)
-    JumpIfFalse           CondTemp=54 Target=rc_normalize_list_first_218   (record_head_list_producer.ash:24:1)
-    LoadLocal             Target=55 Slot=12   (record_head_list_producer.ash:24:1)
-    StoreMemOffset        BasePtr=55 OffsetBytes=8 Source=52   (record_head_list_producer.ash:24:1)
-    Jump                  Target=rc_normalize_list_linked_219   (record_head_list_producer.ash:24:1)
-  rc_normalize_list_first_218:
-    StoreLocal            Slot=11 Source=52   (record_head_list_producer.ash:24:1)
-  rc_normalize_list_linked_219:
-    StoreLocal            Slot=12 Source=52   (record_head_list_producer.ash:24:1)
-    StoreLocal            Slot=10 Source=38   (record_head_list_producer.ash:24:1)
-    Jump                  Target=rc_normalize_list_206   (record_head_list_producer.ash:24:1)
-  rc_normalize_list_end_207:
-    LoadLocal             Target=56 Slot=11   (record_head_list_producer.ash:24:1)
-    StoreLocal            Slot=9 Source=56   (record_head_list_producer.ash:24:1)
-  rc_representation_done_205:
-    LoadLocal             Target=57 Slot=9   (record_head_list_producer.ash:24:1)
-    SetAdtField           Ptr=20 FieldIndex=1 Source=57 Tagless=true   (record_head_list_producer.ash:24:1)
-    StoreLocal            Slot=7 Source=20   (record_head_list_producer.ash:24:1)
-  rc_representation_done_201:
-    LoadLocal             Target=58 Slot=7   (record_head_list_producer.ash:24:1)
-    Alloc                 Target=59 SizeBytes=16 RuntimeManaged=true   (record_head_list_producer.ash:24:1)
-    StoreMemOffset        BasePtr=59 OffsetBytes=0 Source=58   (record_head_list_producer.ash:24:1)
-    StoreMemOffset        BasePtr=59 OffsetBytes=8 Source=7   (record_head_list_producer.ash:24:1)
-    LoadLocal             Target=60 Slot=5   (record_head_list_producer.ash:24:1)
-    CmpIntNe              Target=61 Left=60 Right=7   (record_head_list_producer.ash:24:1)
-    JumpIfFalse           CondTemp=61 Target=rc_normalize_list_first_220   (record_head_list_producer.ash:24:1)
-    LoadLocal             Target=62 Slot=6   (record_head_list_producer.ash:24:1)
-    StoreMemOffset        BasePtr=62 OffsetBytes=8 Source=59   (record_head_list_producer.ash:24:1)
-    Jump                  Target=rc_normalize_list_linked_221   (record_head_list_producer.ash:24:1)
-  rc_normalize_list_first_220:
-    StoreLocal            Slot=5 Source=59   (record_head_list_producer.ash:24:1)
-  rc_normalize_list_linked_221:
-    StoreLocal            Slot=6 Source=59   (record_head_list_producer.ash:24:1)
-    StoreLocal            Slot=4 Source=16   (record_head_list_producer.ash:24:1)
-    Jump                  Target=rc_normalize_list_195   (record_head_list_producer.ash:24:1)
-  rc_normalize_list_end_196:
-    LoadLocal             Target=63 Slot=5   (record_head_list_producer.ash:24:1)
-    StoreLocal            Slot=3 Source=63   (record_head_list_producer.ash:24:1)
-  rc_representation_done_194:
-    LoadLocal             Target=64 Slot=3   (record_head_list_producer.ash:24:1)
-    StoreLocal            Slot=2 Source=64   (record_head_list_producer.ash:24:1)
-  rc_representation_done_192:
-    LoadLocal             Target=65 Slot=2   (record_head_list_producer.ash:24:1)
-    StoreMemOffset        BasePtr=0 OffsetBytes=0 Source=65   (record_head_list_producer.ash:24:1)
-    MakeClosure           Target=72 FuncLabel=lambda_12 EnvPtrTemp=0 EnvSizeBytes=8 RuntimeManaged=true   (record_head_list_producer.ash:24:1)
-    LoadFuncAddr          Target=73 FuncLabel=__rc_cdrop_13   (record_head_list_producer.ash:24:1)
-    StoreMemOffset        BasePtr=72 OffsetBytes=24 Source=73   (record_head_list_producer.ash:24:1)
-    StoreLocal            Slot=17 Source=72   (record_head_list_producer.ash:24:1)
-    LoadArgumentOwnership Target=74   (record_head_list_producer.ash:24:1)
-    LoadConstInt          Target=75 Value=2   (record_head_list_producer.ash:24:1)
-    ShrInt                Target=76 Left=74 Right=75   (record_head_list_producer.ash:24:1)
-    LoadConstInt          Target=77 Value=1   (record_head_list_producer.ash:24:1)
-    AndInt                Target=78 Left=76 Right=77   (record_head_list_producer.ash:24:1)
-    JumpIfFalse           CondTemp=78 Target=fresh_closure_result_not_requested_297   (record_head_list_producer.ash:24:1)
-    CopyOutClosure        DestTemp=79 SrcTemp=72 RuntimeManaged=true Purpose=RcNormalization   (record_head_list_producer.ash:24:1)
-    LoadMemOffset         Target=80 BasePtr=79 OffsetBytes=24   (record_head_list_producer.ash:24:1)
-    LoadConstInt          Target=81 Value=0   (record_head_list_producer.ash:24:1)
-    CmpIntEq              Target=82 Left=80 Right=81   (record_head_list_producer.ash:24:1)
-    JumpIfFalse           CondTemp=82 Target=closure_copy_owns_captures_298   (record_head_list_producer.ash:24:1)
-    LoadMemOffset         Target=83 BasePtr=79 OffsetBytes=16   (record_head_list_producer.ash:24:1)
-    LoadConstInt          Target=84 Value=288230376151711743   (record_head_list_producer.ash:24:1)
-    AndInt                Target=85 Left=83 Right=84   (record_head_list_producer.ash:24:1)
-    CmpIntEq              Target=86 Left=85 Right=81   (record_head_list_producer.ash:24:1)
-    JumpIfFalse           CondTemp=86 Target=closure_copy_shares_captures_299   (record_head_list_producer.ash:24:1)
-    Jump                  Target=closure_copy_owns_captures_298   (record_head_list_producer.ash:24:1)
-  closure_copy_shares_captures_299:
-    RcDrop                SourceTemp=79 TypeName=Function RuntimeManaged=true
-    Jump                  Target=fresh_closure_result_not_requested_297   (record_head_list_producer.ash:24:1)
-  closure_copy_owns_captures_298:
-    RcDrop                SourceTemp=72 TypeName=Function RuntimeManaged=true
-    StoreLocal            Slot=17 Source=79   (record_head_list_producer.ash:24:1)
-    LoadArgumentOwnership Target=87   (record_head_list_producer.ash:24:1)
-    LoadConstInt          Target=88 Value=72057594037927928   (record_head_list_producer.ash:24:1)
-    AndInt                Target=89 Left=87 Right=88   (record_head_list_producer.ash:24:1)
-    LoadConstInt          Target=90 Value=4611686018427387904   (record_head_list_producer.ash:24:1)
-    StoreMemOffset        BasePtr=89 OffsetBytes=0 Source=90   (record_head_list_producer.ash:24:1)
-  fresh_closure_result_not_requested_297:
-    LoadLocal             Target=91 Slot=17   (record_head_list_producer.ash:24:1)
-    LoadConstInt          Target=92 Value=0   (record_head_list_producer.ash:24:1)
-    Return                Source=91   (record_head_list_producer.ash:24:1)
+    StoreMemOffset        BasePtr=0 OffsetBytes=0 Source=1   (record_head_list_producer.ash:24:1)
+    MakeClosure           Target=4 FuncLabel=lambda_12 EnvPtrTemp=0 EnvSizeBytes=8   (record_head_list_producer.ash:24:1)
+    Return                Source=4   (record_head_list_producer.ash:24:1)
+
+function __rc_stage_release_14  [StructuralOwnerDropper]
+  locals=2 temps=3
+    LoadLocal             Target=0 Slot=1   (record_head_list_producer.ash:31:16)
+    IsReferenceCounted    Target=1 SourceTemp=0
+    JumpIfFalse           CondTemp=1 Target=rc_stage_closure_arena_264   (record_head_list_producer.ash:31:16)
+    RcDrop                SourceTemp=0 TypeName=Function RuntimeManaged=true
+  rc_stage_closure_arena_264:
+    LoadConstInt          Target=2 Value=0   (record_head_list_producer.ash:31:16)
+    Return                Source=2   (record_head_list_producer.ash:31:16)
 
 function _start_main  [ProgramEntry]
-  locals=29 temps=62
+  locals=21 temps=58
     LoadConstInt          Target=0 Value=0   (record_head_list_producer.ash:9:1)
     MakeClosure           Target=1 FuncLabel=lambda_0 EnvPtrTemp=0 EnvSizeBytes=0 ReturnsRuntimeManaged=true AcceptsRuntimeManagedArgument=true ReturnsGeneralRcOwned=true   (record_head_list_producer.ash:9:1)
     StoreLocal            Slot=0 Source=1   (record_head_list_producer.ash:9:1)
@@ -2291,7 +2099,7 @@ function _start_main  [ProgramEntry]
     MakeClosure           Target=8 FuncLabel=lambda_8 EnvPtrTemp=5 EnvSizeBytes=8 ReturnsRuntimeManaged=true AcceptsRuntimeManagedArgument=true ReturnsGeneralRcOwned=true   (record_head_list_producer.ash:19:1)
     StoreLocal            Slot=4 Source=8   (record_head_list_producer.ash:19:1)
     LoadConstInt          Target=9 Value=0   (record_head_list_producer.ash:24:1)
-    MakeClosure           Target=10 FuncLabel=lambda_11 EnvPtrTemp=9 EnvSizeBytes=0 ReturnsRuntimeManaged=true   (record_head_list_producer.ash:24:1)
+    MakeClosure           Target=10 FuncLabel=lambda_11 EnvPtrTemp=9 EnvSizeBytes=0   (record_head_list_producer.ash:24:1)
     StoreLocal            Slot=5 Source=10   (record_head_list_producer.ash:24:1)
     SaveArenaState        CursorLocalSlot=6 EndLocalSlot=7
     SaveArenaState        CursorLocalSlot=8 EndLocalSlot=9
@@ -2344,67 +2152,54 @@ function _start_main  [ProgramEntry]
     LoadLocal             Target=34 Slot=11   (record_head_list_producer.ash:29:15)
     StoreLocal            Slot=12 Source=34   (record_head_list_producer.ash:29:1)
     SaveArenaState        CursorLocalSlot=13 EndLocalSlot=14
-    SaveArenaState        CursorLocalSlot=15 EndLocalSlot=16
     LoadLocal             Target=35 Slot=5   (record_head_list_producer.ash:31:16)
     LoadLocal             Target=36 Slot=12   (record_head_list_producer.ash:31:22)
     Borrow                Target=37 SourceTemp=36
     CallClosure           Target=38 ClosureTemp=35 ArgTemp=37   (record_head_list_producer.ash:31:16)
-    RestoreArenaState     CursorLocalSlot=15 EndLocalSlot=16 PreRestoreEndSlot=17
-    ReclaimArenaChunks    SavedEndSlot=16 PreRestoreEndSlot=17
-    StoreLocal            Slot=18 Source=38   (record_head_list_producer.ash:31:16)
-    SaveArenaState        CursorLocalSlot=19 EndLocalSlot=20
-    LoadLocal             Target=39 Slot=18   (record_head_list_producer.ash:31:16)
-    Borrow                Target=40 SourceTemp=39
-    LoadConstInt          Target=41 Value=0   (record_head_list_producer.ash:31:31)
-    CallClosure           Target=42 ClosureTemp=40 ArgTemp=41   (record_head_list_producer.ash:31:16)
-    RestoreArenaState     CursorLocalSlot=19 EndLocalSlot=20 PreRestoreEndSlot=21
-    ReclaimArenaChunks    SavedEndSlot=20 PreRestoreEndSlot=21
-    StoreLocal            Slot=22 Source=42   (record_head_list_producer.ash:31:16)
-    LoadLocal             Target=43 Slot=18   (record_head_list_producer.ash:31:16)
-    CleanupResource       SourceTemp=43 TypeName=Function
-    RcDrop                SourceTemp=38 TypeName=Function OwnerSlot=18 RuntimeManaged=true
+    LoadConstInt          Target=39 Value=0   (record_head_list_producer.ash:31:31)
+    CallClosure           Target=40 ClosureTemp=38 ArgTemp=39   (record_head_list_producer.ash:31:16)
+    RestoreArenaState     CursorLocalSlot=13 EndLocalSlot=14 PreRestoreEndSlot=15
+    ReclaimArenaChunks    SavedEndSlot=14 PreRestoreEndSlot=15
+    RcDrop                SourceTemp=38 TypeName=Function RuntimeManaged=true StructuralDropperLabel=__rc_stage_release_14
     RcDrop                SourceTemp=34 TypeName=List OwnerSlot=12
-    RestoreArenaState     CursorLocalSlot=13 EndLocalSlot=14 PreRestoreEndSlot=23
-    ReclaimArenaChunks    SavedEndSlot=14 PreRestoreEndSlot=23
-    LoadLocal             Target=44 Slot=22   (record_head_list_producer.ash:31:16)
-    PrintInt              Source=44   (record_head_list_producer.ash:31:1)
-    AllocAdt              Target=45 Tag=0 FieldCount=0   (record_head_list_producer.ash:31:1)
-    StoreLocal            Slot=24 Source=45   (record_head_list_producer.ash:29:1)
-    RestoreArenaState     CursorLocalSlot=6 EndLocalSlot=7 PreRestoreEndSlot=25
-    AllocAdt              Target=47 Tag=0 FieldCount=0 RuntimeManaged=true   (record_head_list_producer.ash:29:1)
-    ReclaimArenaChunks    SavedEndSlot=7 PreRestoreEndSlot=25
-    StoreLocal            Slot=26 Source=47   (record_head_list_producer.ash:15:1)
-    LoadLocal             Target=48 Slot=3   (record_head_list_producer.ash:15:1)
-    CleanupResource       SourceTemp=48 TypeName=Function
-    RestoreArenaState     CursorLocalSlot=1 EndLocalSlot=2 PreRestoreEndSlot=27
-    ReclaimArenaChunks    SavedEndSlot=2 PreRestoreEndSlot=27
-    LoadLocal             Target=49 Slot=26   (record_head_list_producer.ash:15:1)
-    LoadLocal             Target=50 Slot=11
+    PrintInt              Source=40   (record_head_list_producer.ash:31:1)
+    AllocAdt              Target=41 Tag=0 FieldCount=0   (record_head_list_producer.ash:31:1)
+    StoreLocal            Slot=16 Source=41   (record_head_list_producer.ash:29:1)
+    RestoreArenaState     CursorLocalSlot=6 EndLocalSlot=7 PreRestoreEndSlot=17
+    AllocAdt              Target=43 Tag=0 FieldCount=0 RuntimeManaged=true   (record_head_list_producer.ash:29:1)
+    ReclaimArenaChunks    SavedEndSlot=7 PreRestoreEndSlot=17
+    StoreLocal            Slot=18 Source=43   (record_head_list_producer.ash:15:1)
+    LoadLocal             Target=44 Slot=3   (record_head_list_producer.ash:15:1)
+    CleanupResource       SourceTemp=44 TypeName=Function
+    RestoreArenaState     CursorLocalSlot=1 EndLocalSlot=2 PreRestoreEndSlot=19
+    ReclaimArenaChunks    SavedEndSlot=2 PreRestoreEndSlot=19
+    LoadLocal             Target=45 Slot=18   (record_head_list_producer.ash:15:1)
+    LoadLocal             Target=46 Slot=11
+    LoadConstInt          Target=47 Value=0
+    CmpIntNe              Target=48 Left=46 Right=47
+    JumpIfFalse           CondTemp=48 Target=general_rc_owned_absent_265
+    IsReferenceCounted    Target=49 SourceTemp=46
+    JumpIfFalse           CondTemp=49 Target=general_rc_owned_absent_265
+    StoreLocal            Slot=20 Source=46
+  rcdrop_list_266:
+    LoadLocal             Target=50 Slot=20
     LoadConstInt          Target=51 Value=0
     CmpIntNe              Target=52 Left=50 Right=51
-    JumpIfFalse           CondTemp=52 Target=general_rc_owned_absent_300
-    IsReferenceCounted    Target=53 SourceTemp=50
-    JumpIfFalse           CondTemp=53 Target=general_rc_owned_absent_300
-    StoreLocal            Slot=28 Source=50
-  rcdrop_list_301:
-    LoadLocal             Target=54 Slot=28
+    JumpIfFalse           CondTemp=52 Target=rcdrop_list_end_268
+    RcIsUnique            Target=53 SourceTemp=50
+    JumpIfFalse           CondTemp=53 Target=rcdrop_list_shared_267
+    LoadMemOffset         Target=54 BasePtr=50 OffsetBytes=0
     LoadConstInt          Target=55 Value=0
-    CmpIntNe              Target=56 Left=54 Right=55
-    JumpIfFalse           CondTemp=56 Target=rcdrop_list_end_303
-    RcIsUnique            Target=57 SourceTemp=54
-    JumpIfFalse           CondTemp=57 Target=rcdrop_list_shared_302
-    LoadMemOffset         Target=58 BasePtr=54 OffsetBytes=0
-    LoadConstInt          Target=59 Value=0
-    CallKnown             Target=60 FuncLabel=__rcdrop_record_6 EnvTemp=59 ArgTemp=58
-    LoadMemOffset         Target=61 BasePtr=54 OffsetBytes=8
-    RcDrop                SourceTemp=54 TypeName=List RuntimeManaged=true
-    StoreLocal            Slot=28 Source=61
-    Jump                  Target=rcdrop_list_301
-  rcdrop_list_shared_302:
-    RcDrop                SourceTemp=54 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_303
-  rcdrop_list_end_303:
-    StoreLocal            Slot=11 Source=51
-  general_rc_owned_absent_300:
-    Return                Source=49
+    CallKnown             Target=56 FuncLabel=__rcdrop_record_6 EnvTemp=55 ArgTemp=54
+    LoadMemOffset         Target=57 BasePtr=50 OffsetBytes=8
+    RcDrop                SourceTemp=50 TypeName=List RuntimeManaged=true
+    StoreLocal            Slot=20 Source=57
+    Jump                  Target=rcdrop_list_266
+  rcdrop_list_shared_267:
+    RcDrop                SourceTemp=50 TypeName=List RuntimeManaged=true
+    Jump                  Target=rcdrop_list_end_268
+  rcdrop_list_end_268:
+    StoreLocal            Slot=11 Source=47
+  general_rc_owned_absent_265:
+    Return                Source=45
 

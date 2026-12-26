@@ -42,9 +42,9 @@ Function: validateAll
     paths: consumed, move-safe yes
     result fresh: no
   perceus [lambda_7]
-    dup:                  17
-    drop:                 30
-    uniqueness checks:    6
+    dup:                  16
+    drop:                 43
+    uniqueness checks:    9
   perceus [lambda_7$env_normalize]
     dup:                  3
     drop:                 0
@@ -66,9 +66,9 @@ Function: validateAll
     drop:                 0
     uniqueness checks:    0
   representation [lambda_7]
-    conservative unknown: 23
-    region:               24
-    runtime rc:           55
+    conservative unknown: 21
+    region:               20
+    runtime rc:           52
   representation [lambda_6]
     conservative unknown: 2
     region:               2
@@ -93,16 +93,16 @@ Function: validateName
     drop:                 0
     uniqueness checks:    0
   perceus [lambda_1]
-    dup:                  2
-    drop:                 2
+    dup:                  0
+    drop:                 0
     uniqueness checks:    0
   perceus [lambda_1$env_normalize]
     dup:                  1
     drop:                 0
     uniqueness checks:    0
   perceus [lambda_0]
-    dup:                  1
-    drop:                 2
+    dup:                  0
+    drop:                 0
     uniqueness checks:    0
   representation [lambda_2]
     conservative unknown: 6
@@ -110,8 +110,10 @@ Function: validateName
     copy value:           1
   representation [lambda_1]
     conservative unknown: 1
-    runtime rc:           16
+    region:               2
+    runtime rc:           6
   representation [lambda_0]
     conservative unknown: 1
-    runtime rc:           10
+    region:               2
+    runtime rc:           3
 

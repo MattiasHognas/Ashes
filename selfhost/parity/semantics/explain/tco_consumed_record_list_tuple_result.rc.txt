@@ -43,13 +43,13 @@ Function: total [lambda_2$env_normalize]
 
 Function: total [lambda_1]
   Operations
-    dup:                  5
-    drop:                 2
+    dup:                  0
+    drop:                 0
     uniqueness checks:    0
-    allocations:          2
+    allocations:          1
     reused allocations:   0
     reuse tokens:         0
-    copies:               2
+    copies:               0
 
 Function: total [lambda_1$env_normalize]
   Operations
@@ -63,13 +63,13 @@ Function: total [lambda_1$env_normalize]
 
 Function: total
   Operations
-    dup:                  5
-    drop:                 2
+    dup:                  0
+    drop:                 0
     uniqueness checks:    0
-    allocations:          2
+    allocations:          1
     reused allocations:   0
     reuse tokens:         0
-    copies:               2
+    copies:               0
 
 Function: __rc_stage_release_5
   Operations
@@ -84,7 +84,7 @@ Function: __rc_stage_release_5
 Function: _start_main
   Operations
     dup:                  0
-    drop:                 2
+    drop:                 3
     uniqueness checks:    0
     allocations:          6
     reused allocations:   0

@@ -9,19 +9,19 @@ Function: collect
     result fresh: no
   perceus [lambda_2]
     dup:                  3
-    drop:                 3
+    drop:                 4
     uniqueness checks:    0
   perceus [lambda_2$env_normalize]
     dup:                  1
     drop:                 0
     uniqueness checks:    0
   perceus [lambda_1]
-    dup:                  1
-    drop:                 2
+    dup:                  0
+    drop:                 0
     uniqueness checks:    0
   perceus [lambda_0]
     dup:                  0
-    drop:                 2
+    drop:                 0
     uniqueness checks:    0
   representation [lambda_2]
     conservative unknown: 1
@@ -30,10 +30,10 @@ Function: collect
     copy value:           10
   representation [lambda_1]
     conservative unknown: 1
-    runtime rc:           13
+    region:               2
+    runtime rc:           3
     copy value:           1
   representation [lambda_0]
-    region:               1
-    runtime rc:           7
+    region:               3
     copy value:           1
 

@@ -53,33 +53,33 @@ Function: extend [lambda_1$env_normalize]
 
 Function: extend
   Operations
-    dup:                  1
-    drop:                 2
+    dup:                  0
+    drop:                 0
     uniqueness checks:    0
     allocations:          1
     reused allocations:   0
     reuse tokens:         0
-    copies:               1
+    copies:               0
 
-Function: scan [lambda_6]
-  Operations
-    dup:                  36
-    drop:                 50
-    uniqueness checks:    13
-    allocations:          8
-    reused allocations:   0
-    reuse tokens:         0
-    copies:               17
-
-Function: __rc_cdrop_7
+Function: __rc_stage_release_7
   Operations
     dup:                  0
-    drop:                 3
-    uniqueness checks:    1
+    drop:                 1
+    uniqueness checks:    0
     allocations:          0
     reused allocations:   0
     reuse tokens:         0
     copies:               0
+
+Function: scan [lambda_6]
+  Operations
+    dup:                  32
+    drop:                 46
+    uniqueness checks:    12
+    allocations:          7
+    reused allocations:   0
+    reuse tokens:         0
+    copies:               14
 
 Function: __rc_cdrop_8
   Operations
@@ -103,13 +103,13 @@ Function: scan [lambda_6$env_normalize]
 
 Function: scan
   Operations
-    dup:                  1
-    drop:                 2
+    dup:                  0
+    drop:                 0
     uniqueness checks:    0
     allocations:          1
     reused allocations:   0
     reuse tokens:         0
-    copies:               1
+    copies:               0
 
 Function: __rc_cdrop_9
   Operations
@@ -141,6 +141,16 @@ Function: joinAll [lambda_11]
     reuse tokens:         0
     copies:               4
 
+Function: __rc_cdrop_12
+  Operations
+    dup:                  0
+    drop:                 3
+    uniqueness checks:    1
+    allocations:          0
+    reused allocations:   0
+    reuse tokens:         0
+    copies:               0
+
 Function: joinAll [lambda_11$env_normalize]
   Operations
     dup:                  1
@@ -153,13 +163,13 @@ Function: joinAll [lambda_11$env_normalize]
 
 Function: joinAll
   Operations
-    dup:                  1
-    drop:                 2
+    dup:                  0
+    drop:                 0
     uniqueness checks:    0
     allocations:          1
     reused allocations:   0
     reuse tokens:         0
-    copies:               1
+    copies:               0
 
 Function: _start_main
   Operations
@@ -169,5 +179,5 @@ Function: _start_main
     allocations:          21
     reused allocations:   0
     reuse tokens:         0
-    copies:               2
+    copies:               0
 

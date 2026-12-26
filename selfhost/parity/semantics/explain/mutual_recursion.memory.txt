@@ -17,27 +17,25 @@ Function: isEven
     region:               1
     copy value:           9
   representation [lambda_4]
-    conservative unknown: 1
-    runtime rc:           3
-    copy value:           4
+    conservative unknown: 2
+    copy value:           3
 
 Function: isOdd
   ownership
     n: consumed, move-safe yes
     result fresh: yes
-  perceus [lambda_6]
+  perceus [lambda_7]
     dup:                  0
     drop:                 1
     uniqueness checks:    0
-  perceus [lambda_6$env_normalize]
+  perceus [lambda_7$env_normalize]
     dup:                  1
     drop:                 0
     uniqueness checks:    0
   representation [recgroup_1_isOdd]
     region:               1
     copy value:           9
-  representation [lambda_6]
-    conservative unknown: 1
-    runtime rc:           3
-    copy value:           4
+  representation [lambda_7]
+    conservative unknown: 2
+    copy value:           3
 

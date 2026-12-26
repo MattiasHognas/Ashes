@@ -284,50 +284,50 @@ function lambda_6  [ClosureHelper from countLive]
     StoreLocal            Slot=2 Source=0   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
     LoadLocal             Target=43 Slot=2   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
     IsReferenceCounted    Target=44 SourceTemp=43
-    JumpIfFalse           CondTemp=44 Target=rc_representation_copy_45   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
+    JumpIfFalse           CondTemp=44 Target=rc_representation_copy_30   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
     RcDup                 Target=45 SourceTemp=43 RuntimeManaged=true
     StoreLocal            Slot=27 Source=45   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-    Jump                  Target=rc_representation_done_46   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-  rc_representation_copy_45:
+    Jump                  Target=rc_representation_done_31   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
+  rc_representation_copy_30:
     LoadConstInt          Target=47 Value=0   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
     StoreLocal            Slot=28 Source=43   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
     StoreLocal            Slot=29 Source=47   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
     StoreLocal            Slot=30 Source=47   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-  rc_normalize_list_47:
+  rc_normalize_list_32:
     LoadLocal             Target=48 Slot=28   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
     CmpIntNe              Target=49 Left=48 Right=47   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-    JumpIfFalse           CondTemp=49 Target=rc_normalize_list_end_48   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
+    JumpIfFalse           CondTemp=49 Target=rc_normalize_list_end_33   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
     LoadMemOffset         Target=50 BasePtr=48 OffsetBytes=0   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
     LoadMemOffset         Target=51 BasePtr=48 OffsetBytes=8   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
     IsReferenceCounted    Target=52 SourceTemp=50
-    JumpIfFalse           CondTemp=52 Target=rc_representation_copy_49   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
+    JumpIfFalse           CondTemp=52 Target=rc_representation_copy_34   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
     RcDup                 Target=53 SourceTemp=50 RuntimeManaged=true
     StoreLocal            Slot=31 Source=53   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-    Jump                  Target=rc_representation_done_50   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-  rc_representation_copy_49:
+    Jump                  Target=rc_representation_done_35   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
+  rc_representation_copy_34:
     CopyOutArena          DestTemp=54 SrcTemp=50 StaticSizeBytes=24 RuntimeManaged=true Purpose=RcNormalization
     StoreLocal            Slot=31 Source=54   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-  rc_representation_done_50:
+  rc_representation_done_35:
     LoadLocal             Target=55 Slot=31   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
     Alloc                 Target=56 SizeBytes=16 RuntimeManaged=true   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
     StoreMemOffset        BasePtr=56 OffsetBytes=0 Source=55   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
     StoreMemOffset        BasePtr=56 OffsetBytes=8 Source=47   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
     LoadLocal             Target=57 Slot=29   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
     CmpIntNe              Target=58 Left=57 Right=47   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-    JumpIfFalse           CondTemp=58 Target=rc_normalize_list_first_51   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
+    JumpIfFalse           CondTemp=58 Target=rc_normalize_list_first_36   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
     LoadLocal             Target=59 Slot=30   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
     StoreMemOffset        BasePtr=59 OffsetBytes=8 Source=56   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-    Jump                  Target=rc_normalize_list_linked_52   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-  rc_normalize_list_first_51:
+    Jump                  Target=rc_normalize_list_linked_37   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
+  rc_normalize_list_first_36:
     StoreLocal            Slot=29 Source=56   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-  rc_normalize_list_linked_52:
+  rc_normalize_list_linked_37:
     StoreLocal            Slot=30 Source=56   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
     StoreLocal            Slot=28 Source=51   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-    Jump                  Target=rc_normalize_list_47   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-  rc_normalize_list_end_48:
+    Jump                  Target=rc_normalize_list_32   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
+  rc_normalize_list_end_33:
     LoadLocal             Target=60 Slot=29   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
     StoreLocal            Slot=27 Source=60   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-  rc_representation_done_46:
+  rc_representation_done_31:
     LoadLocal             Target=61 Slot=27   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
     StoreLocal            Slot=2 Source=61   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
     LoadConstInt          Target=62 Value=1   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
@@ -344,30 +344,30 @@ function lambda_6  [ClosureHelper from countLive]
     SaveArenaState        CursorLocalSlot=13 EndLocalSlot=14
     LoadConstInt          Target=3 Value=0   (spine_cell_head_bound_by_let_releases_its_binding.ash:19:5)
     CmpIntEq              Target=4 Left=2 Right=3   (spine_cell_head_bound_by_let_releases_its_binding.ash:19:5)
-    JumpIfFalse           CondTemp=4 Target=match_arm_cleanup_41   (spine_cell_head_bound_by_let_releases_its_binding.ash:19:5)
+    JumpIfFalse           CondTemp=4 Target=match_arm_cleanup_26   (spine_cell_head_bound_by_let_releases_its_binding.ash:19:5)
     LoadLocal             Target=5 Slot=1   (spine_cell_head_bound_by_let_releases_its_binding.ash:20:17)
     StoreLocal            Slot=12 Source=5   (spine_cell_head_bound_by_let_releases_its_binding.ash:19:5)
     RestoreArenaState     CursorLocalSlot=13 EndLocalSlot=14 PreRestoreEndSlot=15
     ReclaimArenaChunks    SavedEndSlot=14 PreRestoreEndSlot=15
-    Jump                  Target=match_end_38   (spine_cell_head_bound_by_let_releases_its_binding.ash:19:5)
-  match_arm_cleanup_41:
+    Jump                  Target=match_end_23   (spine_cell_head_bound_by_let_releases_its_binding.ash:19:5)
+  match_arm_cleanup_26:
     RestoreArenaState     CursorLocalSlot=13 EndLocalSlot=14 PreRestoreEndSlot=16
     ReclaimArenaChunks    SavedEndSlot=14 PreRestoreEndSlot=16
-    Jump                  Target=match_next_40   (spine_cell_head_bound_by_let_releases_its_binding.ash:19:5)
-  match_next_40:
+    Jump                  Target=match_next_25   (spine_cell_head_bound_by_let_releases_its_binding.ash:19:5)
+  match_next_25:
     SaveArenaState        CursorLocalSlot=17 EndLocalSlot=18
     LoadConstInt          Target=6 Value=0   (spine_cell_head_bound_by_let_releases_its_binding.ash:19:5)
     CmpIntNe              Target=7 Left=2 Right=6   (spine_cell_head_bound_by_let_releases_its_binding.ash:19:5)
-    JumpIfFalse           CondTemp=7 Target=match_arm_cleanup_43   (spine_cell_head_bound_by_let_releases_its_binding.ash:19:5)
+    JumpIfFalse           CondTemp=7 Target=match_arm_cleanup_28   (spine_cell_head_bound_by_let_releases_its_binding.ash:19:5)
     LoadMemOffset         Target=8 BasePtr=2 OffsetBytes=0   (spine_cell_head_bound_by_let_releases_its_binding.ash:19:5)
     LoadMemOffset         Target=9 BasePtr=2 OffsetBytes=8   (spine_cell_head_bound_by_let_releases_its_binding.ash:19:5)
     LoadConstInt          Target=10 Value=0   (spine_cell_head_bound_by_let_releases_its_binding.ash:19:5)
     CmpIntNe              Target=11 Left=8 Right=10   (spine_cell_head_bound_by_let_releases_its_binding.ash:19:5)
-    JumpIfFalse           CondTemp=11 Target=match_arm_cleanup_43   (spine_cell_head_bound_by_let_releases_its_binding.ash:19:5)
+    JumpIfFalse           CondTemp=11 Target=match_arm_cleanup_28   (spine_cell_head_bound_by_let_releases_its_binding.ash:19:5)
     GetAdtField           Target=12 Ptr=8 FieldIndex=1 Tagless=true   (spine_cell_head_bound_by_let_releases_its_binding.ash:19:5)
     LoadConstBool         Target=13 Value=true   (spine_cell_head_bound_by_let_releases_its_binding.ash:19:5)
     CmpIntEq              Target=14 Left=12 Right=13   (spine_cell_head_bound_by_let_releases_its_binding.ash:19:5)
-    JumpIfFalse           CondTemp=14 Target=match_arm_cleanup_43   (spine_cell_head_bound_by_let_releases_its_binding.ash:19:5)
+    JumpIfFalse           CondTemp=14 Target=match_arm_cleanup_28   (spine_cell_head_bound_by_let_releases_its_binding.ash:19:5)
     StoreLocal            Slot=19 Source=9   (spine_cell_head_bound_by_let_releases_its_binding.ash:19:5)
     LoadLocal             Target=15 Slot=19   (spine_cell_head_bound_by_let_releases_its_binding.ash:21:59)
     Borrow                Target=16 SourceTemp=15
@@ -384,44 +384,44 @@ function lambda_6  [ClosureHelper from countLive]
     StoreLocal            Slot=2 Source=20   (spine_cell_head_bound_by_let_releases_its_binding.ash:21:49)
     StoreLocal            Slot=1 Source=19   (spine_cell_head_bound_by_let_releases_its_binding.ash:21:49)
     LoadLocal             Target=71 Slot=8
-    JumpIfFalse           CondTemp=71 Target=rc_tco_drop_inactive_85
+    JumpIfFalse           CondTemp=71 Target=rc_tco_drop_inactive_67
     StoreLocal            Slot=34 Source=23
-  rcdrop_list_86:
+  rcdrop_list_68:
     LoadLocal             Target=72 Slot=34
     LoadConstInt          Target=73 Value=0
     CmpIntNe              Target=74 Left=72 Right=73
-    JumpIfFalse           CondTemp=74 Target=rcdrop_list_end_88
+    JumpIfFalse           CondTemp=74 Target=rcdrop_list_end_70
     RcIsUnique            Target=75 SourceTemp=72
-    JumpIfFalse           CondTemp=75 Target=rcdrop_list_shared_87
+    JumpIfFalse           CondTemp=75 Target=rcdrop_list_shared_69
     LoadMemOffset         Target=76 BasePtr=72 OffsetBytes=0
     RcDrop                SourceTemp=76 TypeName=Liveness RuntimeManaged=true
     LoadMemOffset         Target=77 BasePtr=72 OffsetBytes=8
     RcDrop                SourceTemp=72 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=34 Source=77
-    Jump                  Target=rcdrop_list_86
-  rcdrop_list_shared_87:
+    Jump                  Target=rcdrop_list_68
+  rcdrop_list_shared_69:
     RcDrop                SourceTemp=72 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_88
-  rcdrop_list_end_88:
-  rc_tco_drop_inactive_85:
+    Jump                  Target=rcdrop_list_end_70
+  rcdrop_list_end_70:
+  rc_tco_drop_inactive_67:
     StoreLocal            Slot=35 Source=21
-  rcdrop_list_89:
+  rcdrop_list_71:
     LoadLocal             Target=78 Slot=35
     LoadConstInt          Target=79 Value=0
     CmpIntNe              Target=80 Left=78 Right=79
-    JumpIfFalse           CondTemp=80 Target=rcdrop_list_end_91
+    JumpIfFalse           CondTemp=80 Target=rcdrop_list_end_73
     RcIsUnique            Target=81 SourceTemp=78
-    JumpIfFalse           CondTemp=81 Target=rcdrop_list_shared_90
+    JumpIfFalse           CondTemp=81 Target=rcdrop_list_shared_72
     LoadMemOffset         Target=82 BasePtr=78 OffsetBytes=0
     RcDrop                SourceTemp=82 TypeName=Liveness RuntimeManaged=true
     LoadMemOffset         Target=83 BasePtr=78 OffsetBytes=8
     RcDrop                SourceTemp=78 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=35 Source=83
-    Jump                  Target=rcdrop_list_89
-  rcdrop_list_shared_90:
+    Jump                  Target=rcdrop_list_71
+  rcdrop_list_shared_72:
     RcDrop                SourceTemp=78 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_91
-  rcdrop_list_end_91:
+    Jump                  Target=rcdrop_list_end_73
+  rcdrop_list_end_73:
     RestoreArenaState     CursorLocalSlot=3 EndLocalSlot=4 PreRestoreEndSlot=33
     LoadConstInt          Target=84 Value=0
     StoreLocal            Slot=6 Source=84
@@ -436,16 +436,16 @@ function lambda_6  [ClosureHelper from countLive]
     StoreLocal            Slot=12 Source=25   (spine_cell_head_bound_by_let_releases_its_binding.ash:19:5)
     RestoreArenaState     CursorLocalSlot=17 EndLocalSlot=18 PreRestoreEndSlot=20
     ReclaimArenaChunks    SavedEndSlot=18 PreRestoreEndSlot=20
-    Jump                  Target=match_end_38   (spine_cell_head_bound_by_let_releases_its_binding.ash:19:5)
-  match_arm_cleanup_43:
+    Jump                  Target=match_end_23   (spine_cell_head_bound_by_let_releases_its_binding.ash:19:5)
+  match_arm_cleanup_28:
     RestoreArenaState     CursorLocalSlot=17 EndLocalSlot=18 PreRestoreEndSlot=21
     ReclaimArenaChunks    SavedEndSlot=18 PreRestoreEndSlot=21
-    Jump                  Target=match_next_42   (spine_cell_head_bound_by_let_releases_its_binding.ash:19:5)
-  match_next_42:
+    Jump                  Target=match_next_27   (spine_cell_head_bound_by_let_releases_its_binding.ash:19:5)
+  match_next_27:
     SaveArenaState        CursorLocalSlot=22 EndLocalSlot=23
     LoadConstInt          Target=27 Value=0   (spine_cell_head_bound_by_let_releases_its_binding.ash:19:5)
     CmpIntNe              Target=28 Left=2 Right=27   (spine_cell_head_bound_by_let_releases_its_binding.ash:19:5)
-    JumpIfFalse           CondTemp=28 Target=match_arm_cleanup_44   (spine_cell_head_bound_by_let_releases_its_binding.ash:19:5)
+    JumpIfFalse           CondTemp=28 Target=match_arm_cleanup_29   (spine_cell_head_bound_by_let_releases_its_binding.ash:19:5)
     LoadMemOffset         Target=29 BasePtr=2 OffsetBytes=0   (spine_cell_head_bound_by_let_releases_its_binding.ash:19:5)
     LoadMemOffset         Target=30 BasePtr=2 OffsetBytes=8   (spine_cell_head_bound_by_let_releases_its_binding.ash:19:5)
     StoreLocal            Slot=24 Source=30   (spine_cell_head_bound_by_let_releases_its_binding.ash:19:5)
@@ -462,44 +462,44 @@ function lambda_6  [ClosureHelper from countLive]
     StoreLocal            Slot=2 Source=34   (spine_cell_head_bound_by_let_releases_its_binding.ash:22:24)
     StoreLocal            Slot=1 Source=33   (spine_cell_head_bound_by_let_releases_its_binding.ash:22:24)
     LoadLocal             Target=86 Slot=8
-    JumpIfFalse           CondTemp=86 Target=rc_tco_drop_inactive_92
+    JumpIfFalse           CondTemp=86 Target=rc_tco_drop_inactive_74
     StoreLocal            Slot=37 Source=37
-  rcdrop_list_93:
+  rcdrop_list_75:
     LoadLocal             Target=87 Slot=37
     LoadConstInt          Target=88 Value=0
     CmpIntNe              Target=89 Left=87 Right=88
-    JumpIfFalse           CondTemp=89 Target=rcdrop_list_end_95
+    JumpIfFalse           CondTemp=89 Target=rcdrop_list_end_77
     RcIsUnique            Target=90 SourceTemp=87
-    JumpIfFalse           CondTemp=90 Target=rcdrop_list_shared_94
+    JumpIfFalse           CondTemp=90 Target=rcdrop_list_shared_76
     LoadMemOffset         Target=91 BasePtr=87 OffsetBytes=0
     RcDrop                SourceTemp=91 TypeName=Liveness RuntimeManaged=true
     LoadMemOffset         Target=92 BasePtr=87 OffsetBytes=8
     RcDrop                SourceTemp=87 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=37 Source=92
-    Jump                  Target=rcdrop_list_93
-  rcdrop_list_shared_94:
+    Jump                  Target=rcdrop_list_75
+  rcdrop_list_shared_76:
     RcDrop                SourceTemp=87 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_95
-  rcdrop_list_end_95:
-  rc_tco_drop_inactive_92:
+    Jump                  Target=rcdrop_list_end_77
+  rcdrop_list_end_77:
+  rc_tco_drop_inactive_74:
     StoreLocal            Slot=38 Source=35
-  rcdrop_list_96:
+  rcdrop_list_78:
     LoadLocal             Target=93 Slot=38
     LoadConstInt          Target=94 Value=0
     CmpIntNe              Target=95 Left=93 Right=94
-    JumpIfFalse           CondTemp=95 Target=rcdrop_list_end_98
+    JumpIfFalse           CondTemp=95 Target=rcdrop_list_end_80
     RcIsUnique            Target=96 SourceTemp=93
-    JumpIfFalse           CondTemp=96 Target=rcdrop_list_shared_97
+    JumpIfFalse           CondTemp=96 Target=rcdrop_list_shared_79
     LoadMemOffset         Target=97 BasePtr=93 OffsetBytes=0
     RcDrop                SourceTemp=97 TypeName=Liveness RuntimeManaged=true
     LoadMemOffset         Target=98 BasePtr=93 OffsetBytes=8
     RcDrop                SourceTemp=93 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=38 Source=98
-    Jump                  Target=rcdrop_list_96
-  rcdrop_list_shared_97:
+    Jump                  Target=rcdrop_list_78
+  rcdrop_list_shared_79:
     RcDrop                SourceTemp=93 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_98
-  rcdrop_list_end_98:
+    Jump                  Target=rcdrop_list_end_80
+  rcdrop_list_end_80:
     RestoreArenaState     CursorLocalSlot=3 EndLocalSlot=4 PreRestoreEndSlot=36
     LoadConstInt          Target=99 Value=0
     StoreLocal            Slot=6 Source=99
@@ -514,38 +514,38 @@ function lambda_6  [ClosureHelper from countLive]
     StoreLocal            Slot=12 Source=39   (spine_cell_head_bound_by_let_releases_its_binding.ash:19:5)
     RestoreArenaState     CursorLocalSlot=22 EndLocalSlot=23 PreRestoreEndSlot=25
     ReclaimArenaChunks    SavedEndSlot=23 PreRestoreEndSlot=25
-    Jump                  Target=match_end_38   (spine_cell_head_bound_by_let_releases_its_binding.ash:19:5)
-  match_arm_cleanup_44:
+    Jump                  Target=match_end_23   (spine_cell_head_bound_by_let_releases_its_binding.ash:19:5)
+  match_arm_cleanup_29:
     RestoreArenaState     CursorLocalSlot=22 EndLocalSlot=23 PreRestoreEndSlot=26
     ReclaimArenaChunks    SavedEndSlot=23 PreRestoreEndSlot=26
-    Jump                  Target=match_none_39   (spine_cell_head_bound_by_let_releases_its_binding.ash:19:5)
-  match_none_39:
+    Jump                  Target=match_none_24   (spine_cell_head_bound_by_let_releases_its_binding.ash:19:5)
+  match_none_24:
     LoadConstInt          Target=41 Value=0   (spine_cell_head_bound_by_let_releases_its_binding.ash:19:5)
     StoreLocal            Slot=12 Source=41   (spine_cell_head_bound_by_let_releases_its_binding.ash:19:5)
-  match_end_38:
+  match_end_23:
     LoadLocal             Target=42 Slot=12   (spine_cell_head_bound_by_let_releases_its_binding.ash:19:5)
     LoadLocal             Target=63 Slot=2   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
     LoadLocal             Target=64 Slot=8   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-    JumpIfFalse           CondTemp=64 Target=rc_tco_exit_drop_inactive_53   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
+    JumpIfFalse           CondTemp=64 Target=rc_tco_exit_drop_inactive_38   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
     StoreLocal            Slot=32 Source=63   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-  rcdrop_list_54:
+  rcdrop_list_39:
     LoadLocal             Target=65 Slot=32   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
     LoadConstInt          Target=66 Value=0   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
     CmpIntNe              Target=67 Left=65 Right=66   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-    JumpIfFalse           CondTemp=67 Target=rcdrop_list_end_56   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
+    JumpIfFalse           CondTemp=67 Target=rcdrop_list_end_41   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
     RcIsUnique            Target=68 SourceTemp=65
-    JumpIfFalse           CondTemp=68 Target=rcdrop_list_shared_55   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
+    JumpIfFalse           CondTemp=68 Target=rcdrop_list_shared_40   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
     LoadMemOffset         Target=69 BasePtr=65 OffsetBytes=0   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
     RcDrop                SourceTemp=69 TypeName=Liveness RuntimeManaged=true
     LoadMemOffset         Target=70 BasePtr=65 OffsetBytes=8   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
     RcDrop                SourceTemp=65 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=32 Source=70   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-    Jump                  Target=rcdrop_list_54   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-  rcdrop_list_shared_55:
+    Jump                  Target=rcdrop_list_39   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
+  rcdrop_list_shared_40:
     RcDrop                SourceTemp=65 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_56   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-  rcdrop_list_end_56:
-  rc_tco_exit_drop_inactive_53:
+    Jump                  Target=rcdrop_list_end_41   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
+  rcdrop_list_end_41:
+  rc_tco_exit_drop_inactive_38:
     Return                Source=42   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
 
 function __rc_cdrop_7  [RuntimeManagedClosureDropper]
@@ -553,28 +553,28 @@ function __rc_cdrop_7  [RuntimeManagedClosureDropper]
     LoadLocal             Target=0 Slot=1   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
     LoadMemOffset         Target=1 BasePtr=0 OffsetBytes=0   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
     IsNull                Target=2 SourceTemp=1   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-    JumpIfFalse           CondTemp=2 Target=rc_capture_released_57   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-    Jump                  Target=rc_capture_release_skipped_58   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-  rc_capture_released_57:
+    JumpIfFalse           CondTemp=2 Target=rc_capture_released_42   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
+    Jump                  Target=rc_capture_release_skipped_43   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
+  rc_capture_released_42:
     StoreLocal            Slot=2 Source=1   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-  rcdrop_list_59:
+  rcdrop_list_44:
     LoadLocal             Target=3 Slot=2   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
     LoadConstInt          Target=4 Value=0   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
     CmpIntNe              Target=5 Left=3 Right=4   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-    JumpIfFalse           CondTemp=5 Target=rcdrop_list_end_61   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
+    JumpIfFalse           CondTemp=5 Target=rcdrop_list_end_46   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
     RcIsUnique            Target=6 SourceTemp=3
-    JumpIfFalse           CondTemp=6 Target=rcdrop_list_shared_60   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
+    JumpIfFalse           CondTemp=6 Target=rcdrop_list_shared_45   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
     LoadMemOffset         Target=7 BasePtr=3 OffsetBytes=0   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
     RcDrop                SourceTemp=7 TypeName=Liveness RuntimeManaged=true
     LoadMemOffset         Target=8 BasePtr=3 OffsetBytes=8   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
     RcDrop                SourceTemp=3 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=2 Source=8   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-    Jump                  Target=rcdrop_list_59   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-  rcdrop_list_shared_60:
+    Jump                  Target=rcdrop_list_44   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
+  rcdrop_list_shared_45:
     RcDrop                SourceTemp=3 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_61   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-  rcdrop_list_end_61:
-  rc_capture_release_skipped_58:
+    Jump                  Target=rcdrop_list_end_46   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
+  rcdrop_list_end_46:
+  rc_capture_release_skipped_43:
     LoadConstInt          Target=9 Value=0   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
     Return                Source=9   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
 
@@ -584,199 +584,105 @@ function lambda_6$env_normalize  [ClosureEnvironmentNormalizer from countLive]
     LoadLocal             Target=1 Slot=1   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
     LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
     IsNull                Target=3 SourceTemp=2   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-    JumpIfFalse           CondTemp=3 Target=rc_capture_word_normalized_62   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
+    JumpIfFalse           CondTemp=3 Target=rc_capture_word_normalized_47   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=2   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-    Jump                  Target=rc_capture_word_done_63   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-  rc_capture_word_normalized_62:
+    Jump                  Target=rc_capture_word_done_48   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
+  rc_capture_word_normalized_47:
     IsReferenceCounted    Target=4 SourceTemp=2
-    JumpIfFalse           CondTemp=4 Target=rc_representation_copy_64   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
+    JumpIfFalse           CondTemp=4 Target=rc_representation_copy_49   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
     RcDup                 Target=5 SourceTemp=2 RuntimeManaged=true
     StoreLocal            Slot=2 Source=5   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-    Jump                  Target=rc_representation_done_65   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-  rc_representation_copy_64:
+    Jump                  Target=rc_representation_done_50   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
+  rc_representation_copy_49:
     IsReferenceCounted    Target=7 SourceTemp=2
-    JumpIfFalse           CondTemp=7 Target=rc_representation_copy_66   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
+    JumpIfFalse           CondTemp=7 Target=rc_representation_copy_51   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
     RcDup                 Target=8 SourceTemp=2 RuntimeManaged=true
     StoreLocal            Slot=3 Source=8   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-    Jump                  Target=rc_representation_done_67   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-  rc_representation_copy_66:
+    Jump                  Target=rc_representation_done_52   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
+  rc_representation_copy_51:
     LoadConstInt          Target=9 Value=0   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
     StoreLocal            Slot=4 Source=2   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
     StoreLocal            Slot=5 Source=9   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
     StoreLocal            Slot=6 Source=9   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-  rc_normalize_list_68:
+  rc_normalize_list_53:
     LoadLocal             Target=10 Slot=4   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
     CmpIntNe              Target=11 Left=10 Right=9   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-    JumpIfFalse           CondTemp=11 Target=rc_normalize_list_end_69   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
+    JumpIfFalse           CondTemp=11 Target=rc_normalize_list_end_54   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
     IsReferenceCounted    Target=12 SourceTemp=10
-    JumpIfFalse           CondTemp=12 Target=rc_normalize_list_cell_70   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
+    JumpIfFalse           CondTemp=12 Target=rc_normalize_list_cell_55   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
     RcDup                 Target=13 SourceTemp=10 RuntimeManaged=true
     LoadLocal             Target=14 Slot=5   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
     CmpIntNe              Target=15 Left=14 Right=9   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-    JumpIfFalse           CondTemp=15 Target=rc_normalize_list_first_71   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
+    JumpIfFalse           CondTemp=15 Target=rc_normalize_list_first_56   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
     LoadLocal             Target=16 Slot=6   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
     StoreMemOffset        BasePtr=16 OffsetBytes=8 Source=13   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-    Jump                  Target=rc_normalize_list_linked_72   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-  rc_normalize_list_first_71:
+    Jump                  Target=rc_normalize_list_linked_57   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
+  rc_normalize_list_first_56:
     StoreLocal            Slot=5 Source=13   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-  rc_normalize_list_linked_72:
+  rc_normalize_list_linked_57:
     StoreLocal            Slot=6 Source=13   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-    Jump                  Target=rc_normalize_list_end_69   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-  rc_normalize_list_cell_70:
+    Jump                  Target=rc_normalize_list_end_54   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
+  rc_normalize_list_cell_55:
     LoadMemOffset         Target=17 BasePtr=10 OffsetBytes=0   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
     LoadMemOffset         Target=18 BasePtr=10 OffsetBytes=8   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
     IsReferenceCounted    Target=19 SourceTemp=17
-    JumpIfFalse           CondTemp=19 Target=rc_representation_copy_73   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
+    JumpIfFalse           CondTemp=19 Target=rc_representation_copy_58   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
     RcDup                 Target=20 SourceTemp=17 RuntimeManaged=true
     StoreLocal            Slot=7 Source=20   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-    Jump                  Target=rc_representation_done_74   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-  rc_representation_copy_73:
+    Jump                  Target=rc_representation_done_59   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
+  rc_representation_copy_58:
     CopyOutArena          DestTemp=21 SrcTemp=17 StaticSizeBytes=24 RuntimeManaged=true Purpose=RcNormalization
     StoreLocal            Slot=7 Source=21   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-  rc_representation_done_74:
+  rc_representation_done_59:
     LoadLocal             Target=22 Slot=7   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
     Alloc                 Target=23 SizeBytes=16 RuntimeManaged=true   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
     StoreMemOffset        BasePtr=23 OffsetBytes=0 Source=22   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
     StoreMemOffset        BasePtr=23 OffsetBytes=8 Source=9   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
     LoadLocal             Target=24 Slot=5   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
     CmpIntNe              Target=25 Left=24 Right=9   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-    JumpIfFalse           CondTemp=25 Target=rc_normalize_list_first_75   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
+    JumpIfFalse           CondTemp=25 Target=rc_normalize_list_first_60   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
     LoadLocal             Target=26 Slot=6   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
     StoreMemOffset        BasePtr=26 OffsetBytes=8 Source=23   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-    Jump                  Target=rc_normalize_list_linked_76   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-  rc_normalize_list_first_75:
+    Jump                  Target=rc_normalize_list_linked_61   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
+  rc_normalize_list_first_60:
     StoreLocal            Slot=5 Source=23   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-  rc_normalize_list_linked_76:
+  rc_normalize_list_linked_61:
     StoreLocal            Slot=6 Source=23   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
     StoreLocal            Slot=4 Source=18   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-    Jump                  Target=rc_normalize_list_68   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-  rc_normalize_list_end_69:
+    Jump                  Target=rc_normalize_list_53   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
+  rc_normalize_list_end_54:
     LoadLocal             Target=27 Slot=5   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
     StoreLocal            Slot=3 Source=27   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-  rc_representation_done_67:
+  rc_representation_done_52:
     LoadLocal             Target=28 Slot=3   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
     StoreLocal            Slot=2 Source=28   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-  rc_representation_done_65:
+  rc_representation_done_50:
     LoadLocal             Target=29 Slot=2   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=29   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-  rc_capture_word_done_63:
+  rc_capture_word_done_48:
     LoadFuncAddr          Target=30 FuncLabel=__rc_cdrop_7   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
     Return                Source=30   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
 
 function lambda_5  [SourceFunction from countLive]
-  locals=10 temps=55
-    Alloc                 Target=0 SizeBytes=8 RuntimeManaged=true   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
+  locals=2 temps=5
+    Alloc                 Target=0 SizeBytes=8   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
     LoadLocal             Target=1 Slot=1   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-    IsReferenceCounted    Target=2 SourceTemp=1
-    JumpIfFalse           CondTemp=2 Target=rc_representation_copy_23   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-    RcDup                 Target=3 SourceTemp=1 RuntimeManaged=true
-    StoreLocal            Slot=2 Source=3   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-    Jump                  Target=rc_representation_done_24   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-  rc_representation_copy_23:
-    IsReferenceCounted    Target=5 SourceTemp=1
-    JumpIfFalse           CondTemp=5 Target=rc_representation_copy_25   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-    RcDup                 Target=6 SourceTemp=1 RuntimeManaged=true
-    StoreLocal            Slot=3 Source=6   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-    Jump                  Target=rc_representation_done_26   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-  rc_representation_copy_25:
-    LoadConstInt          Target=7 Value=0   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-    StoreLocal            Slot=4 Source=1   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-    StoreLocal            Slot=5 Source=7   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-    StoreLocal            Slot=6 Source=7   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-  rc_normalize_list_27:
-    LoadLocal             Target=8 Slot=4   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-    CmpIntNe              Target=9 Left=8 Right=7   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-    JumpIfFalse           CondTemp=9 Target=rc_normalize_list_end_28   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-    IsReferenceCounted    Target=10 SourceTemp=8
-    JumpIfFalse           CondTemp=10 Target=rc_normalize_list_cell_29   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-    RcDup                 Target=11 SourceTemp=8 RuntimeManaged=true
-    LoadLocal             Target=12 Slot=5   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-    CmpIntNe              Target=13 Left=12 Right=7   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-    JumpIfFalse           CondTemp=13 Target=rc_normalize_list_first_30   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-    LoadLocal             Target=14 Slot=6   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-    StoreMemOffset        BasePtr=14 OffsetBytes=8 Source=11   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-    Jump                  Target=rc_normalize_list_linked_31   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-  rc_normalize_list_first_30:
-    StoreLocal            Slot=5 Source=11   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-  rc_normalize_list_linked_31:
-    StoreLocal            Slot=6 Source=11   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-    Jump                  Target=rc_normalize_list_end_28   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-  rc_normalize_list_cell_29:
-    LoadMemOffset         Target=15 BasePtr=8 OffsetBytes=0   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-    LoadMemOffset         Target=16 BasePtr=8 OffsetBytes=8   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-    IsReferenceCounted    Target=17 SourceTemp=15
-    JumpIfFalse           CondTemp=17 Target=rc_representation_copy_32   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-    RcDup                 Target=18 SourceTemp=15 RuntimeManaged=true
-    StoreLocal            Slot=7 Source=18   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-    Jump                  Target=rc_representation_done_33   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-  rc_representation_copy_32:
-    CopyOutArena          DestTemp=19 SrcTemp=15 StaticSizeBytes=24 RuntimeManaged=true Purpose=RcNormalization
-    StoreLocal            Slot=7 Source=19   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-  rc_representation_done_33:
-    LoadLocal             Target=20 Slot=7   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-    Alloc                 Target=21 SizeBytes=16 RuntimeManaged=true   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-    StoreMemOffset        BasePtr=21 OffsetBytes=0 Source=20   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-    StoreMemOffset        BasePtr=21 OffsetBytes=8 Source=7   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-    LoadLocal             Target=22 Slot=5   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-    CmpIntNe              Target=23 Left=22 Right=7   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-    JumpIfFalse           CondTemp=23 Target=rc_normalize_list_first_34   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-    LoadLocal             Target=24 Slot=6   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-    StoreMemOffset        BasePtr=24 OffsetBytes=8 Source=21   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-    Jump                  Target=rc_normalize_list_linked_35   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-  rc_normalize_list_first_34:
-    StoreLocal            Slot=5 Source=21   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-  rc_normalize_list_linked_35:
-    StoreLocal            Slot=6 Source=21   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-    StoreLocal            Slot=4 Source=16   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-    Jump                  Target=rc_normalize_list_27   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-  rc_normalize_list_end_28:
-    LoadLocal             Target=25 Slot=5   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-    StoreLocal            Slot=3 Source=25   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-  rc_representation_done_26:
-    LoadLocal             Target=26 Slot=3   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-    StoreLocal            Slot=2 Source=26   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-  rc_representation_done_24:
-    LoadLocal             Target=27 Slot=2   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-    StoreMemOffset        BasePtr=0 OffsetBytes=0 Source=27   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-    MakeClosure           Target=34 FuncLabel=lambda_6 EnvPtrTemp=0 EnvSizeBytes=8 RuntimeManaged=true   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-    LoadFuncAddr          Target=35 FuncLabel=__rc_cdrop_7   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-    StoreMemOffset        BasePtr=34 OffsetBytes=24 Source=35   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-    StoreLocal            Slot=9 Source=34   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-    LoadArgumentOwnership Target=36   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-    LoadConstInt          Target=37 Value=2   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-    ShrInt                Target=38 Left=36 Right=37   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-    LoadConstInt          Target=39 Value=1   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-    AndInt                Target=40 Left=38 Right=39   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-    JumpIfFalse           CondTemp=40 Target=fresh_closure_result_not_requested_77   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-    CopyOutClosure        DestTemp=41 SrcTemp=34 RuntimeManaged=true Purpose=RcNormalization   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-    LoadMemOffset         Target=42 BasePtr=41 OffsetBytes=24   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-    LoadConstInt          Target=43 Value=0   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-    CmpIntEq              Target=44 Left=42 Right=43   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-    JumpIfFalse           CondTemp=44 Target=closure_copy_owns_captures_78   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-    LoadMemOffset         Target=45 BasePtr=41 OffsetBytes=16   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-    LoadConstInt          Target=46 Value=288230376151711743   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-    AndInt                Target=47 Left=45 Right=46   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-    CmpIntEq              Target=48 Left=47 Right=43   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-    JumpIfFalse           CondTemp=48 Target=closure_copy_shares_captures_79   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-    Jump                  Target=closure_copy_owns_captures_78   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-  closure_copy_shares_captures_79:
-    RcDrop                SourceTemp=41 TypeName=Function RuntimeManaged=true
-    Jump                  Target=fresh_closure_result_not_requested_77   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-  closure_copy_owns_captures_78:
-    RcDrop                SourceTemp=34 TypeName=Function RuntimeManaged=true
-    StoreLocal            Slot=9 Source=41   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-    LoadArgumentOwnership Target=49   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-    LoadConstInt          Target=50 Value=72057594037927928   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-    AndInt                Target=51 Left=49 Right=50   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-    LoadConstInt          Target=52 Value=4611686018427387904   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-    StoreMemOffset        BasePtr=51 OffsetBytes=0 Source=52   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-  fresh_closure_result_not_requested_77:
-    LoadLocal             Target=53 Slot=9   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-    LoadConstInt          Target=54 Value=0   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-    Return                Source=53   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
+    StoreMemOffset        BasePtr=0 OffsetBytes=0 Source=1   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
+    MakeClosure           Target=4 FuncLabel=lambda_6 EnvPtrTemp=0 EnvSizeBytes=8   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
+    Return                Source=4   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
+
+function __rc_stage_release_8  [StructuralOwnerDropper]
+  locals=2 temps=3
+    LoadLocal             Target=0 Slot=1   (spine_cell_head_bound_by_let_releases_its_binding.ash:24:1)
+    IsReferenceCounted    Target=1 SourceTemp=0
+    JumpIfFalse           CondTemp=1 Target=rc_stage_closure_arena_66   (spine_cell_head_bound_by_let_releases_its_binding.ash:24:1)
+    RcDrop                SourceTemp=0 TypeName=Function RuntimeManaged=true
+  rc_stage_closure_arena_66:
+    LoadConstInt          Target=2 Value=0   (spine_cell_head_bound_by_let_releases_its_binding.ash:24:1)
+    Return                Source=2   (spine_cell_head_bound_by_let_releases_its_binding.ash:24:1)
 
 function _start_main  [ProgramEntry]
-  locals=24 temps=49
+  locals=15 temps=41
     SaveArenaState        CursorLocalSlot=0 EndLocalSlot=1
     LoadConstInt          Target=0 Value=0   (spine_cell_head_bound_by_let_releases_its_binding.ash:9:1)
     MakeClosureStack      Target=1 FuncLabel=lambda_0 EnvPtrTemp=0 EnvSizeBytes=0 ReturnsRuntimeManaged=true   (spine_cell_head_bound_by_let_releases_its_binding.ash:9:1)
@@ -788,12 +694,11 @@ function _start_main  [ProgramEntry]
     MakeClosure           Target=5 FuncLabel=lambda_2 EnvPtrTemp=2 EnvSizeBytes=8 ReturnsRuntimeManaged=true ReturnsGeneralRcOwned=true   (spine_cell_head_bound_by_let_releases_its_binding.ash:11:1)
     StoreLocal            Slot=3 Source=5   (spine_cell_head_bound_by_let_releases_its_binding.ash:11:1)
     LoadConstInt          Target=6 Value=0   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
-    MakeClosure           Target=7 FuncLabel=lambda_5 EnvPtrTemp=6 EnvSizeBytes=0 ReturnsRuntimeManaged=true   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
+    MakeClosure           Target=7 FuncLabel=lambda_5 EnvPtrTemp=6 EnvSizeBytes=0   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
     StoreLocal            Slot=4 Source=7   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
     SaveArenaState        CursorLocalSlot=5 EndLocalSlot=6
-    SaveArenaState        CursorLocalSlot=7 EndLocalSlot=8
     LoadLocal             Target=8 Slot=4   (spine_cell_head_bound_by_let_releases_its_binding.ash:25:4)
-    SaveArenaState        CursorLocalSlot=9 EndLocalSlot=10
+    SaveArenaState        CursorLocalSlot=7 EndLocalSlot=8
     LoadLocal             Target=9 Slot=3   (spine_cell_head_bound_by_let_releases_its_binding.ash:25:14)
     LoadConstInt          Target=10 Value=0   (spine_cell_head_bound_by_let_releases_its_binding.ash:25:19)
     LoadConstInt          Target=11 Value=4   (spine_cell_head_bound_by_let_releases_its_binding.ash:25:32)
@@ -817,71 +722,50 @@ function _start_main  [ProgramEntry]
     StoreMemOffset        BasePtr=20 OffsetBytes=0 Source=19   (spine_cell_head_bound_by_let_releases_its_binding.ash:25:19)
     StoreMemOffset        BasePtr=20 OffsetBytes=8 Source=18   (spine_cell_head_bound_by_let_releases_its_binding.ash:25:19)
     CallClosure           Target=21 ClosureTemp=9 ArgTemp=20   (spine_cell_head_bound_by_let_releases_its_binding.ash:25:14)
-    RestoreArenaState     CursorLocalSlot=9 EndLocalSlot=10 PreRestoreEndSlot=11
-    ReclaimArenaChunks    SavedEndSlot=10 PreRestoreEndSlot=11
+    RestoreArenaState     CursorLocalSlot=7 EndLocalSlot=8 PreRestoreEndSlot=9
+    ReclaimArenaChunks    SavedEndSlot=8 PreRestoreEndSlot=9
     LoadMemOffset         Target=22 BasePtr=8 OffsetBytes=16   (spine_cell_head_bound_by_let_releases_its_binding.ash:24:1)
     LoadConstInt          Target=23 Value=62   (spine_cell_head_bound_by_let_releases_its_binding.ash:24:1)
     ShrInt                Target=24 Left=22 Right=23   (spine_cell_head_bound_by_let_releases_its_binding.ash:24:1)
     LoadConstInt          Target=25 Value=1   (spine_cell_head_bound_by_let_releases_its_binding.ash:24:1)
     AndInt                Target=26 Left=24 Right=25   (spine_cell_head_bound_by_let_releases_its_binding.ash:24:1)
-    StoreLocal            Slot=12 Source=21   (spine_cell_head_bound_by_let_releases_its_binding.ash:24:1)
-    JumpIfFalse           CondTemp=26 Target=rc_call_argument_not_retained_80   (spine_cell_head_bound_by_let_releases_its_binding.ash:24:1)
+    StoreLocal            Slot=10 Source=21   (spine_cell_head_bound_by_let_releases_its_binding.ash:24:1)
+    JumpIfFalse           CondTemp=26 Target=rc_call_argument_not_retained_62   (spine_cell_head_bound_by_let_releases_its_binding.ash:24:1)
     RcDup                 Target=27 SourceTemp=21 RuntimeManaged=true MayBeEmpty=true
-    StoreLocal            Slot=12 Source=27   (spine_cell_head_bound_by_let_releases_its_binding.ash:24:1)
-  rc_call_argument_not_retained_80:
-    LoadLocal             Target=28 Slot=12   (spine_cell_head_bound_by_let_releases_its_binding.ash:24:1)
+    StoreLocal            Slot=10 Source=27   (spine_cell_head_bound_by_let_releases_its_binding.ash:24:1)
+  rc_call_argument_not_retained_62:
+    LoadLocal             Target=28 Slot=10   (spine_cell_head_bound_by_let_releases_its_binding.ash:24:1)
     CallClosure           Target=29 ClosureTemp=8 ArgTemp=28 RuntimeManagedArgumentFlagTemp=26   (spine_cell_head_bound_by_let_releases_its_binding.ash:24:1)
-    RestoreArenaState     CursorLocalSlot=7 EndLocalSlot=8 PreRestoreEndSlot=13
-    ReclaimArenaChunks    SavedEndSlot=8 PreRestoreEndSlot=13
-    StoreLocal            Slot=14 Source=21   (spine_cell_head_bound_by_let_releases_its_binding.ash:24:1)
-    StoreLocal            Slot=15 Source=29   (spine_cell_head_bound_by_let_releases_its_binding.ash:24:1)
-    SaveArenaState        CursorLocalSlot=16 EndLocalSlot=17
-    LoadLocal             Target=30 Slot=15   (spine_cell_head_bound_by_let_releases_its_binding.ash:24:1)
-    Borrow                Target=31 SourceTemp=30
-    LoadConstInt          Target=32 Value=0   (spine_cell_head_bound_by_let_releases_its_binding.ash:24:1)
-    CallClosure           Target=33 ClosureTemp=31 ArgTemp=32   (spine_cell_head_bound_by_let_releases_its_binding.ash:24:1)
-    RestoreArenaState     CursorLocalSlot=16 EndLocalSlot=17 PreRestoreEndSlot=18
-    ReclaimArenaChunks    SavedEndSlot=17 PreRestoreEndSlot=18
-    StoreLocal            Slot=19 Source=33   (spine_cell_head_bound_by_let_releases_its_binding.ash:24:1)
-    LoadLocal             Target=34 Slot=15   (spine_cell_head_bound_by_let_releases_its_binding.ash:24:1)
-    CleanupResource       SourceTemp=34 TypeName=Function
-    RcDrop                SourceTemp=29 TypeName=Function OwnerSlot=15 RuntimeManaged=true
-    RestoreArenaState     CursorLocalSlot=5 EndLocalSlot=6 PreRestoreEndSlot=20
-    ReclaimArenaChunks    SavedEndSlot=6 PreRestoreEndSlot=20
-    LoadLocal             Target=35 Slot=19   (spine_cell_head_bound_by_let_releases_its_binding.ash:24:1)
-    PrintInt              Source=35   (spine_cell_head_bound_by_let_releases_its_binding.ash:24:1)
-    AllocAdt              Target=36 Tag=0 FieldCount=0   (spine_cell_head_bound_by_let_releases_its_binding.ash:24:1)
-    StoreLocal            Slot=21 Source=36   (spine_cell_head_bound_by_let_releases_its_binding.ash:9:1)
-    LoadLocal             Target=37 Slot=2   (spine_cell_head_bound_by_let_releases_its_binding.ash:9:1)
-    CleanupResource       SourceTemp=37 TypeName=Function
-    RestoreArenaState     CursorLocalSlot=0 EndLocalSlot=1 PreRestoreEndSlot=22
-    AllocAdt              Target=38 Tag=0 FieldCount=0 RuntimeManaged=true   (spine_cell_head_bound_by_let_releases_its_binding.ash:9:1)
-    ReclaimArenaChunks    SavedEndSlot=1 PreRestoreEndSlot=22
-    LoadLocal             Target=39 Slot=14
-    LoadConstInt          Target=40 Value=0
-    CmpIntNe              Target=41 Left=39 Right=40
-    JumpIfFalse           CondTemp=41 Target=general_rc_owned_absent_81
-    IsReferenceCounted    Target=42 SourceTemp=39
-    JumpIfFalse           CondTemp=42 Target=general_rc_owned_absent_81
-    StoreLocal            Slot=23 Source=39
-  rcdrop_list_82:
-    LoadLocal             Target=43 Slot=23
-    LoadConstInt          Target=44 Value=0
-    CmpIntNe              Target=45 Left=43 Right=44
-    JumpIfFalse           CondTemp=45 Target=rcdrop_list_end_84
-    RcIsUnique            Target=46 SourceTemp=43
-    JumpIfFalse           CondTemp=46 Target=rcdrop_list_shared_83
-    LoadMemOffset         Target=47 BasePtr=43 OffsetBytes=0
-    RcDrop                SourceTemp=47 TypeName=Liveness RuntimeManaged=true
-    LoadMemOffset         Target=48 BasePtr=43 OffsetBytes=8
-    RcDrop                SourceTemp=43 TypeName=List RuntimeManaged=true
-    StoreLocal            Slot=23 Source=48
-    Jump                  Target=rcdrop_list_82
-  rcdrop_list_shared_83:
-    RcDrop                SourceTemp=43 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_84
-  rcdrop_list_end_84:
-    StoreLocal            Slot=14 Source=40
-  general_rc_owned_absent_81:
-    Return                Source=38
+    LoadConstInt          Target=30 Value=0   (spine_cell_head_bound_by_let_releases_its_binding.ash:24:1)
+    CallClosure           Target=31 ClosureTemp=29 ArgTemp=30   (spine_cell_head_bound_by_let_releases_its_binding.ash:24:1)
+    RestoreArenaState     CursorLocalSlot=5 EndLocalSlot=6 PreRestoreEndSlot=11
+    ReclaimArenaChunks    SavedEndSlot=6 PreRestoreEndSlot=11
+    StoreLocal            Slot=12 Source=21   (spine_cell_head_bound_by_let_releases_its_binding.ash:24:1)
+  rcdrop_list_63:
+    LoadLocal             Target=32 Slot=12   (spine_cell_head_bound_by_let_releases_its_binding.ash:24:1)
+    LoadConstInt          Target=33 Value=0   (spine_cell_head_bound_by_let_releases_its_binding.ash:24:1)
+    CmpIntNe              Target=34 Left=32 Right=33   (spine_cell_head_bound_by_let_releases_its_binding.ash:24:1)
+    JumpIfFalse           CondTemp=34 Target=rcdrop_list_end_65   (spine_cell_head_bound_by_let_releases_its_binding.ash:24:1)
+    RcIsUnique            Target=35 SourceTemp=32
+    JumpIfFalse           CondTemp=35 Target=rcdrop_list_shared_64   (spine_cell_head_bound_by_let_releases_its_binding.ash:24:1)
+    LoadMemOffset         Target=36 BasePtr=32 OffsetBytes=0   (spine_cell_head_bound_by_let_releases_its_binding.ash:24:1)
+    RcDrop                SourceTemp=36 TypeName=Liveness RuntimeManaged=true
+    LoadMemOffset         Target=37 BasePtr=32 OffsetBytes=8   (spine_cell_head_bound_by_let_releases_its_binding.ash:24:1)
+    RcDrop                SourceTemp=32 TypeName=List RuntimeManaged=true
+    StoreLocal            Slot=12 Source=37   (spine_cell_head_bound_by_let_releases_its_binding.ash:24:1)
+    Jump                  Target=rcdrop_list_63   (spine_cell_head_bound_by_let_releases_its_binding.ash:24:1)
+  rcdrop_list_shared_64:
+    RcDrop                SourceTemp=32 TypeName=List RuntimeManaged=true
+    Jump                  Target=rcdrop_list_end_65   (spine_cell_head_bound_by_let_releases_its_binding.ash:24:1)
+  rcdrop_list_end_65:
+    RcDrop                SourceTemp=29 TypeName=Function RuntimeManaged=true StructuralDropperLabel=__rc_stage_release_8
+    PrintInt              Source=31   (spine_cell_head_bound_by_let_releases_its_binding.ash:24:1)
+    AllocAdt              Target=38 Tag=0 FieldCount=0   (spine_cell_head_bound_by_let_releases_its_binding.ash:24:1)
+    StoreLocal            Slot=13 Source=38   (spine_cell_head_bound_by_let_releases_its_binding.ash:9:1)
+    LoadLocal             Target=39 Slot=2   (spine_cell_head_bound_by_let_releases_its_binding.ash:9:1)
+    CleanupResource       SourceTemp=39 TypeName=Function
+    RestoreArenaState     CursorLocalSlot=0 EndLocalSlot=1 PreRestoreEndSlot=14
+    AllocAdt              Target=40 Tag=0 FieldCount=0 RuntimeManaged=true   (spine_cell_head_bound_by_let_releases_its_binding.ash:9:1)
+    ReclaimArenaChunks    SavedEndSlot=1 PreRestoreEndSlot=14
+    Return                Source=40
 

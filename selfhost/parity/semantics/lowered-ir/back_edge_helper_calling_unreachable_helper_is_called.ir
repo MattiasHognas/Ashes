@@ -280,46 +280,14 @@ function lambda_6$env_normalize  [ClosureEnvironmentNormalizer from pairFresh]
     Return                Source=10   (back_edge_helper_calling_unreachable_helper_is_called.ash:6:1)
 
 function lambda_1__element  [ElementSpecialization from pairFresh]
-  locals=3 temps=23
-    Alloc                 Target=0 SizeBytes=16 RuntimeManaged=true   (back_edge_helper_calling_unreachable_helper_is_called.ash:6:1)
+  locals=2 temps=4
+    Alloc                 Target=0 SizeBytes=16   (back_edge_helper_calling_unreachable_helper_is_called.ash:6:1)
     LoadEnv               Target=1 Index=0   (back_edge_helper_calling_unreachable_helper_is_called.ash:6:1)
     StoreMemOffset        BasePtr=0 OffsetBytes=0 Source=1   (back_edge_helper_calling_unreachable_helper_is_called.ash:6:1)
     LoadLocal             Target=2 Slot=1   (back_edge_helper_calling_unreachable_helper_is_called.ash:6:1)
     StoreMemOffset        BasePtr=0 OffsetBytes=8 Source=2   (back_edge_helper_calling_unreachable_helper_is_called.ash:6:1)
-    MakeClosure           Target=3 FuncLabel=lambda_6 EnvPtrTemp=0 EnvSizeBytes=16 RuntimeManaged=true ReturnsRuntimeManaged=true ReturnsGeneralRcOwned=true   (back_edge_helper_calling_unreachable_helper_is_called.ash:6:1)
-    StoreLocal            Slot=2 Source=3
-    LoadArgumentOwnership Target=4
-    LoadConstInt          Target=5 Value=2
-    ShrInt                Target=6 Left=4 Right=5
-    LoadConstInt          Target=7 Value=1
-    AndInt                Target=8 Left=6 Right=7
-    JumpIfFalse           CondTemp=8 Target=fresh_closure_result_not_requested_39
-    CopyOutClosure        DestTemp=9 SrcTemp=3 RuntimeManaged=true Purpose=RcNormalization
-    LoadMemOffset         Target=10 BasePtr=9 OffsetBytes=24
-    LoadConstInt          Target=11 Value=0
-    CmpIntEq              Target=12 Left=10 Right=11
-    JumpIfFalse           CondTemp=12 Target=closure_copy_owns_captures_40
-    LoadMemOffset         Target=13 BasePtr=9 OffsetBytes=16
-    LoadConstInt          Target=14 Value=288230376151711743
-    AndInt                Target=15 Left=13 Right=14
-    CmpIntEq              Target=16 Left=15 Right=11
-    JumpIfFalse           CondTemp=16 Target=closure_copy_shares_captures_41
-    Jump                  Target=closure_copy_owns_captures_40
-  closure_copy_shares_captures_41:
-    RcDrop                SourceTemp=9 TypeName=Function RuntimeManaged=true
-    Jump                  Target=fresh_closure_result_not_requested_39
-  closure_copy_owns_captures_40:
-    RcDrop                SourceTemp=3 TypeName=Function RuntimeManaged=true
-    StoreLocal            Slot=2 Source=9
-    LoadArgumentOwnership Target=17
-    LoadConstInt          Target=18 Value=72057594037927928
-    AndInt                Target=19 Left=17 Right=18
-    LoadConstInt          Target=20 Value=4611686018427387904
-    StoreMemOffset        BasePtr=19 OffsetBytes=0 Source=20
-  fresh_closure_result_not_requested_39:
-    LoadLocal             Target=21 Slot=2
-    LoadConstInt          Target=22 Value=0
-    Return                Source=21
+    MakeClosure           Target=3 FuncLabel=lambda_6 EnvPtrTemp=0 EnvSizeBytes=16 ReturnsRuntimeManaged=true ReturnsGeneralRcOwned=true   (back_edge_helper_calling_unreachable_helper_is_called.ash:6:1)
+    Return                Source=3
 
 function lambda_1__element$env_normalize  [ClosureEnvironmentNormalizer from pairFresh]
   locals=3 temps=9
@@ -327,22 +295,22 @@ function lambda_1__element$env_normalize  [ClosureEnvironmentNormalizer from pai
     LoadLocal             Target=1 Slot=1
     LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0
     IsNull                Target=3 SourceTemp=2
-    JumpIfFalse           CondTemp=3 Target=rc_capture_word_normalized_42
+    JumpIfFalse           CondTemp=3 Target=rc_capture_word_normalized_39
     StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=2
-    Jump                  Target=rc_capture_word_done_43
-  rc_capture_word_normalized_42:
+    Jump                  Target=rc_capture_word_done_40
+  rc_capture_word_normalized_39:
     IsReferenceCounted    Target=4 SourceTemp=2
-    JumpIfFalse           CondTemp=4 Target=rc_representation_copy_44
+    JumpIfFalse           CondTemp=4 Target=rc_representation_copy_41
     RcDup                 Target=5 SourceTemp=2 RuntimeManaged=true
     StoreLocal            Slot=2 Source=5
-    Jump                  Target=rc_representation_done_45
-  rc_representation_copy_44:
+    Jump                  Target=rc_representation_done_42
+  rc_representation_copy_41:
     CopyOutClosure        DestTemp=6 SrcTemp=2 RuntimeManaged=true Purpose=RcNormalization
     StoreLocal            Slot=2 Source=6
-  rc_representation_done_45:
+  rc_representation_done_42:
     LoadLocal             Target=7 Slot=2
     StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=7
-  rc_capture_word_done_43:
+  rc_capture_word_done_40:
     LoadFuncAddr          Target=8 FuncLabel=__rc_cdrop_4
     Return                Source=8
 
@@ -350,70 +318,61 @@ function __rc_stage_release_7  [StructuralOwnerDropper]
   locals=2 temps=3
     LoadLocal             Target=0 Slot=1   (back_edge_helper_calling_unreachable_helper_is_called.ash:11:11)
     IsReferenceCounted    Target=1 SourceTemp=0
-    JumpIfFalse           CondTemp=1 Target=rc_stage_closure_arena_46   (back_edge_helper_calling_unreachable_helper_is_called.ash:11:11)
+    JumpIfFalse           CondTemp=1 Target=rc_stage_closure_arena_43   (back_edge_helper_calling_unreachable_helper_is_called.ash:11:11)
     RcDrop                SourceTemp=0 TypeName=Function RuntimeManaged=true
-  rc_stage_closure_arena_46:
+  rc_stage_closure_arena_43:
     LoadConstInt          Target=2 Value=0   (back_edge_helper_calling_unreachable_helper_is_called.ash:11:11)
     Return                Source=2   (back_edge_helper_calling_unreachable_helper_is_called.ash:11:11)
 
 function lambda_5  [SourceFunction from measure]
-  locals=16 temps=26
+  locals=15 temps=22
     SaveArenaState        CursorLocalSlot=2 EndLocalSlot=3
     LoadEnv               Target=0 Index=0   (back_edge_helper_calling_unreachable_helper_is_called.ash:11:11)
     Borrow                Target=1 SourceTemp=0
     LoadLocal             Target=2 Slot=1   (back_edge_helper_calling_unreachable_helper_is_called.ash:11:21)
     LoadMemOffset         Target=3 BasePtr=1 OffsetBytes=8   (back_edge_helper_calling_unreachable_helper_is_called.ash:11:11)
-    MakeClosure           Target=4 FuncLabel=lambda_1__element EnvPtrTemp=3 EnvSizeBytes=8 ReturnsRuntimeManaged=true   (back_edge_helper_calling_unreachable_helper_is_called.ash:11:11)
+    MakeClosure           Target=4 FuncLabel=lambda_1__element EnvPtrTemp=3 EnvSizeBytes=8   (back_edge_helper_calling_unreachable_helper_is_called.ash:11:11)
     StoreLocal            Slot=4 Source=4   (back_edge_helper_calling_unreachable_helper_is_called.ash:11:11)
     CallClosure           Target=5 ClosureTemp=4 ArgTemp=2   (back_edge_helper_calling_unreachable_helper_is_called.ash:11:11)
-    StoreLocal            Slot=5 Source=5   (back_edge_helper_calling_unreachable_helper_is_called.ash:11:11)
     LoadLocal             Target=6 Slot=1   (back_edge_helper_calling_unreachable_helper_is_called.ash:11:24)
     CallClosure           Target=7 ClosureTemp=5 ArgTemp=6   (back_edge_helper_calling_unreachable_helper_is_called.ash:11:11)
-    RestoreArenaState     CursorLocalSlot=2 EndLocalSlot=3 PreRestoreEndSlot=6
-    ReclaimArenaChunks    SavedEndSlot=3 PreRestoreEndSlot=6
-    SaveArenaState        CursorLocalSlot=8 EndLocalSlot=9
+    RestoreArenaState     CursorLocalSlot=2 EndLocalSlot=3 PreRestoreEndSlot=5
+    ReclaimArenaChunks    SavedEndSlot=3 PreRestoreEndSlot=5
+    RcDrop                SourceTemp=5 TypeName=Function RuntimeManaged=true StructuralDropperLabel=__rc_stage_release_7
+    SaveArenaState        CursorLocalSlot=7 EndLocalSlot=8
     LoadMemOffset         Target=8 BasePtr=7 OffsetBytes=0   (back_edge_helper_calling_unreachable_helper_is_called.ash:11:5)
     LoadMemOffset         Target=9 BasePtr=8 OffsetBytes=0   (back_edge_helper_calling_unreachable_helper_is_called.ash:11:5)
-    StoreLocal            Slot=10 Source=9   (back_edge_helper_calling_unreachable_helper_is_called.ash:11:5)
+    StoreLocal            Slot=9 Source=9   (back_edge_helper_calling_unreachable_helper_is_called.ash:11:5)
     LoadMemOffset         Target=10 BasePtr=8 OffsetBytes=8   (back_edge_helper_calling_unreachable_helper_is_called.ash:11:5)
-    StoreLocal            Slot=11 Source=10   (back_edge_helper_calling_unreachable_helper_is_called.ash:11:5)
+    StoreLocal            Slot=10 Source=10   (back_edge_helper_calling_unreachable_helper_is_called.ash:11:5)
     LoadMemOffset         Target=11 BasePtr=7 OffsetBytes=8   (back_edge_helper_calling_unreachable_helper_is_called.ash:11:5)
-    StoreLocal            Slot=12 Source=11   (back_edge_helper_calling_unreachable_helper_is_called.ash:11:5)
-    StoreLocal            Slot=13 Source=7   (back_edge_helper_calling_unreachable_helper_is_called.ash:11:5)
-    LoadLocal             Target=12 Slot=10   (back_edge_helper_calling_unreachable_helper_is_called.ash:12:37)
-    LoadLocal             Target=13 Slot=11   (back_edge_helper_calling_unreachable_helper_is_called.ash:12:48)
+    StoreLocal            Slot=11 Source=11   (back_edge_helper_calling_unreachable_helper_is_called.ash:11:5)
+    StoreLocal            Slot=12 Source=7   (back_edge_helper_calling_unreachable_helper_is_called.ash:11:5)
+    LoadLocal             Target=12 Slot=9   (back_edge_helper_calling_unreachable_helper_is_called.ash:12:37)
+    LoadLocal             Target=13 Slot=10   (back_edge_helper_calling_unreachable_helper_is_called.ash:12:48)
     AddInt                Target=14 Left=12 Right=13   (back_edge_helper_calling_unreachable_helper_is_called.ash:12:37)
-    LoadLocal             Target=15 Slot=12   (back_edge_helper_calling_unreachable_helper_is_called.ash:12:53)
+    LoadLocal             Target=15 Slot=11   (back_edge_helper_calling_unreachable_helper_is_called.ash:12:53)
     AddInt                Target=16 Left=14 Right=15   (back_edge_helper_calling_unreachable_helper_is_called.ash:12:37)
-    StoreLocal            Slot=7 Source=16   (back_edge_helper_calling_unreachable_helper_is_called.ash:11:5)
-    LoadLocal             Target=17 Slot=13   (back_edge_helper_calling_unreachable_helper_is_called.ash:11:5)
+    StoreLocal            Slot=6 Source=16   (back_edge_helper_calling_unreachable_helper_is_called.ash:11:5)
+    LoadLocal             Target=17 Slot=12   (back_edge_helper_calling_unreachable_helper_is_called.ash:11:5)
     RcIsUnique            Target=18 SourceTemp=17
-    JumpIfFalse           CondTemp=18 Target=rc_drop_tuple_shared_50   (back_edge_helper_calling_unreachable_helper_is_called.ash:11:5)
+    JumpIfFalse           CondTemp=18 Target=rc_drop_tuple_shared_47   (back_edge_helper_calling_unreachable_helper_is_called.ash:11:5)
     LoadMemOffset         Target=19 BasePtr=17 OffsetBytes=0   (back_edge_helper_calling_unreachable_helper_is_called.ash:11:5)
     RcDrop                SourceTemp=19 TypeName=Tuple RuntimeManaged=true
-  rc_drop_tuple_shared_50:
+  rc_drop_tuple_shared_47:
     RcDrop                SourceTemp=17 TypeName=Tuple RuntimeManaged=true
-    RestoreArenaState     CursorLocalSlot=8 EndLocalSlot=9 PreRestoreEndSlot=14
-    ReclaimArenaChunks    SavedEndSlot=9 PreRestoreEndSlot=14
-    Jump                  Target=match_end_47   (back_edge_helper_calling_unreachable_helper_is_called.ash:11:5)
-  match_arm_cleanup_49:
-    RestoreArenaState     CursorLocalSlot=8 EndLocalSlot=9 PreRestoreEndSlot=15
-    ReclaimArenaChunks    SavedEndSlot=9 PreRestoreEndSlot=15
-    Jump                  Target=match_none_48   (back_edge_helper_calling_unreachable_helper_is_called.ash:11:5)
-  match_none_48:
+    RestoreArenaState     CursorLocalSlot=7 EndLocalSlot=8 PreRestoreEndSlot=13
+    ReclaimArenaChunks    SavedEndSlot=8 PreRestoreEndSlot=13
+    Jump                  Target=match_end_44   (back_edge_helper_calling_unreachable_helper_is_called.ash:11:5)
+  match_arm_cleanup_46:
+    RestoreArenaState     CursorLocalSlot=7 EndLocalSlot=8 PreRestoreEndSlot=14
+    ReclaimArenaChunks    SavedEndSlot=8 PreRestoreEndSlot=14
+    Jump                  Target=match_none_45   (back_edge_helper_calling_unreachable_helper_is_called.ash:11:5)
+  match_none_45:
     LoadConstInt          Target=20 Value=0   (back_edge_helper_calling_unreachable_helper_is_called.ash:11:5)
-    StoreLocal            Slot=7 Source=20   (back_edge_helper_calling_unreachable_helper_is_called.ash:11:5)
-  match_end_47:
-    LoadLocal             Target=21 Slot=7   (back_edge_helper_calling_unreachable_helper_is_called.ash:11:5)
-    LoadLocal             Target=22 Slot=5   (back_edge_helper_calling_unreachable_helper_is_called.ash:10:1)
-    LoadConstInt          Target=23 Value=0   (back_edge_helper_calling_unreachable_helper_is_called.ash:10:1)
-    CmpIntNe              Target=24 Left=22 Right=23   (back_edge_helper_calling_unreachable_helper_is_called.ash:10:1)
-    JumpIfFalse           CondTemp=24 Target=general_rc_owned_absent_52   (back_edge_helper_calling_unreachable_helper_is_called.ash:10:1)
-    IsReferenceCounted    Target=25 SourceTemp=22
-    JumpIfFalse           CondTemp=25 Target=general_rc_owned_absent_52   (back_edge_helper_calling_unreachable_helper_is_called.ash:10:1)
-    RcDrop                SourceTemp=22 TypeName=Function RuntimeManaged=true
-    StoreLocal            Slot=5 Source=23   (back_edge_helper_calling_unreachable_helper_is_called.ash:10:1)
-  general_rc_owned_absent_52:
+    StoreLocal            Slot=6 Source=20   (back_edge_helper_calling_unreachable_helper_is_called.ash:11:5)
+  match_end_44:
+    LoadLocal             Target=21 Slot=6   (back_edge_helper_calling_unreachable_helper_is_called.ash:11:5)
     Return                Source=21   (back_edge_helper_calling_unreachable_helper_is_called.ash:10:1)
 
 function __rc_cdrop_8  [RuntimeManagedClosureDropper]
@@ -421,11 +380,11 @@ function __rc_cdrop_8  [RuntimeManagedClosureDropper]
     LoadLocal             Target=0 Slot=1   (back_edge_helper_calling_unreachable_helper_is_called.ash:10:1)
     LoadMemOffset         Target=1 BasePtr=0 OffsetBytes=0   (back_edge_helper_calling_unreachable_helper_is_called.ash:10:1)
     IsNull                Target=2 SourceTemp=1   (back_edge_helper_calling_unreachable_helper_is_called.ash:10:1)
-    JumpIfFalse           CondTemp=2 Target=rc_capture_released_53   (back_edge_helper_calling_unreachable_helper_is_called.ash:10:1)
-    Jump                  Target=rc_capture_release_skipped_54   (back_edge_helper_calling_unreachable_helper_is_called.ash:10:1)
-  rc_capture_released_53:
+    JumpIfFalse           CondTemp=2 Target=rc_capture_released_49   (back_edge_helper_calling_unreachable_helper_is_called.ash:10:1)
+    Jump                  Target=rc_capture_release_skipped_50   (back_edge_helper_calling_unreachable_helper_is_called.ash:10:1)
+  rc_capture_released_49:
     RcDrop                SourceTemp=1 TypeName=Function RuntimeManaged=true
-  rc_capture_release_skipped_54:
+  rc_capture_release_skipped_50:
     LoadConstInt          Target=3 Value=0   (back_edge_helper_calling_unreachable_helper_is_called.ash:10:1)
     Return                Source=3   (back_edge_helper_calling_unreachable_helper_is_called.ash:10:1)
 
@@ -435,27 +394,27 @@ function lambda_5$env_normalize  [ClosureEnvironmentNormalizer from measure]
     LoadLocal             Target=1 Slot=1   (back_edge_helper_calling_unreachable_helper_is_called.ash:10:1)
     LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (back_edge_helper_calling_unreachable_helper_is_called.ash:10:1)
     IsNull                Target=3 SourceTemp=2   (back_edge_helper_calling_unreachable_helper_is_called.ash:10:1)
-    JumpIfFalse           CondTemp=3 Target=rc_capture_word_normalized_55   (back_edge_helper_calling_unreachable_helper_is_called.ash:10:1)
+    JumpIfFalse           CondTemp=3 Target=rc_capture_word_normalized_51   (back_edge_helper_calling_unreachable_helper_is_called.ash:10:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=2   (back_edge_helper_calling_unreachable_helper_is_called.ash:10:1)
-    Jump                  Target=rc_capture_word_done_56   (back_edge_helper_calling_unreachable_helper_is_called.ash:10:1)
-  rc_capture_word_normalized_55:
+    Jump                  Target=rc_capture_word_done_52   (back_edge_helper_calling_unreachable_helper_is_called.ash:10:1)
+  rc_capture_word_normalized_51:
     IsReferenceCounted    Target=4 SourceTemp=2
-    JumpIfFalse           CondTemp=4 Target=rc_representation_copy_57   (back_edge_helper_calling_unreachable_helper_is_called.ash:10:1)
+    JumpIfFalse           CondTemp=4 Target=rc_representation_copy_53   (back_edge_helper_calling_unreachable_helper_is_called.ash:10:1)
     RcDup                 Target=5 SourceTemp=2 RuntimeManaged=true
     StoreLocal            Slot=2 Source=5   (back_edge_helper_calling_unreachable_helper_is_called.ash:10:1)
-    Jump                  Target=rc_representation_done_58   (back_edge_helper_calling_unreachable_helper_is_called.ash:10:1)
-  rc_representation_copy_57:
+    Jump                  Target=rc_representation_done_54   (back_edge_helper_calling_unreachable_helper_is_called.ash:10:1)
+  rc_representation_copy_53:
     CopyOutClosure        DestTemp=6 SrcTemp=2 RuntimeManaged=true Purpose=RcNormalization   (back_edge_helper_calling_unreachable_helper_is_called.ash:10:1)
     StoreLocal            Slot=2 Source=6   (back_edge_helper_calling_unreachable_helper_is_called.ash:10:1)
-  rc_representation_done_58:
+  rc_representation_done_54:
     LoadLocal             Target=7 Slot=2   (back_edge_helper_calling_unreachable_helper_is_called.ash:10:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=7   (back_edge_helper_calling_unreachable_helper_is_called.ash:10:1)
-  rc_capture_word_done_56:
+  rc_capture_word_done_52:
     LoadFuncAddr          Target=8 FuncLabel=__rc_cdrop_8   (back_edge_helper_calling_unreachable_helper_is_called.ash:10:1)
     Return                Source=8   (back_edge_helper_calling_unreachable_helper_is_called.ash:10:1)
 
 function lambda_10  [ClosureHelper from rounds]
-  locals=14 temps=24
+  locals=15 temps=26
     LoadEnv               Target=0 Index=0   (back_edge_helper_calling_unreachable_helper_is_called.ash:14:1)
     StoreLocal            Slot=2 Source=0   (back_edge_helper_calling_unreachable_helper_is_called.ash:14:1)
     SaveArenaState        CursorLocalSlot=3 EndLocalSlot=4
@@ -467,52 +426,56 @@ function lambda_10  [ClosureHelper from rounds]
     LoadLocal             Target=2 Slot=2   (back_edge_helper_calling_unreachable_helper_is_called.ash:15:8)
     LoadConstInt          Target=3 Value=0   (back_edge_helper_calling_unreachable_helper_is_called.ash:15:13)
     CmpIntEq              Target=4 Left=2 Right=3   (back_edge_helper_calling_unreachable_helper_is_called.ash:15:8)
-    JumpIfFalse           CondTemp=4 Target=else_59   (back_edge_helper_calling_unreachable_helper_is_called.ash:15:5)
+    JumpIfFalse           CondTemp=4 Target=else_55   (back_edge_helper_calling_unreachable_helper_is_called.ash:15:5)
     LoadLocal             Target=5 Slot=1   (back_edge_helper_calling_unreachable_helper_is_called.ash:16:10)
     StoreLocal            Slot=9 Source=5   (back_edge_helper_calling_unreachable_helper_is_called.ash:15:5)
-    Jump                  Target=endif_60   (back_edge_helper_calling_unreachable_helper_is_called.ash:15:5)
-  else_59:
-    LoadLocal             Target=6 Slot=2   (back_edge_helper_calling_unreachable_helper_is_called.ash:17:17)
-    LoadConstInt          Target=7 Value=1   (back_edge_helper_calling_unreachable_helper_is_called.ash:17:21)
-    SubInt                Target=8 Left=6 Right=7   (back_edge_helper_calling_unreachable_helper_is_called.ash:17:17)
-    SaveArenaState        CursorLocalSlot=10 EndLocalSlot=11
-    LoadEnv               Target=9 Index=1   (back_edge_helper_calling_unreachable_helper_is_called.ash:17:24)
-    Borrow                Target=10 SourceTemp=9
-    LoadLocal             Target=11 Slot=2   (back_edge_helper_calling_unreachable_helper_is_called.ash:17:32)
-    LoadMemOffset         Target=12 BasePtr=10 OffsetBytes=16   (back_edge_helper_calling_unreachable_helper_is_called.ash:17:24)
-    LoadConstInt          Target=13 Value=62   (back_edge_helper_calling_unreachable_helper_is_called.ash:17:24)
-    ShrInt                Target=14 Left=12 Right=13   (back_edge_helper_calling_unreachable_helper_is_called.ash:17:24)
-    LoadConstInt          Target=15 Value=1   (back_edge_helper_calling_unreachable_helper_is_called.ash:17:24)
-    LoadConstInt          Target=16 Value=0   (back_edge_helper_calling_unreachable_helper_is_called.ash:17:24)
-    CallClosure           Target=17 ClosureTemp=10 ArgTemp=11 RuntimeManagedArgumentFlagTemp=16   (back_edge_helper_calling_unreachable_helper_is_called.ash:17:24)
-    RestoreArenaState     CursorLocalSlot=10 EndLocalSlot=11 PreRestoreEndSlot=12
-    ReclaimArenaChunks    SavedEndSlot=11 PreRestoreEndSlot=12
-    LoadLocal             Target=18 Slot=1   (back_edge_helper_calling_unreachable_helper_is_called.ash:17:37)
-    AddInt                Target=19 Left=17 Right=18   (back_edge_helper_calling_unreachable_helper_is_called.ash:17:24)
-    LoadLocal             Target=20 Slot=2   (back_edge_helper_calling_unreachable_helper_is_called.ash:17:10)
-    LoadLocal             Target=21 Slot=1   (back_edge_helper_calling_unreachable_helper_is_called.ash:17:10)
-    StoreLocal            Slot=2 Source=8   (back_edge_helper_calling_unreachable_helper_is_called.ash:17:10)
-    StoreLocal            Slot=1 Source=19   (back_edge_helper_calling_unreachable_helper_is_called.ash:17:10)
-    RestoreArenaState     CursorLocalSlot=6 EndLocalSlot=7 PreRestoreEndSlot=13
-    ReclaimArenaChunks    SavedEndSlot=7 PreRestoreEndSlot=13
+    LoadConstInt          Target=6 Value=0   (back_edge_helper_calling_unreachable_helper_is_called.ash:15:5)
+    StoreLocal            Slot=10 Source=6   (back_edge_helper_calling_unreachable_helper_is_called.ash:15:5)
+    Jump                  Target=endif_56   (back_edge_helper_calling_unreachable_helper_is_called.ash:15:5)
+  else_55:
+    LoadLocal             Target=7 Slot=2   (back_edge_helper_calling_unreachable_helper_is_called.ash:17:17)
+    LoadConstInt          Target=8 Value=1   (back_edge_helper_calling_unreachable_helper_is_called.ash:17:21)
+    SubInt                Target=9 Left=7 Right=8   (back_edge_helper_calling_unreachable_helper_is_called.ash:17:17)
+    SaveArenaState        CursorLocalSlot=11 EndLocalSlot=12
+    LoadEnv               Target=10 Index=1   (back_edge_helper_calling_unreachable_helper_is_called.ash:17:24)
+    Borrow                Target=11 SourceTemp=10
+    LoadLocal             Target=12 Slot=2   (back_edge_helper_calling_unreachable_helper_is_called.ash:17:32)
+    LoadMemOffset         Target=13 BasePtr=11 OffsetBytes=16   (back_edge_helper_calling_unreachable_helper_is_called.ash:17:24)
+    LoadConstInt          Target=14 Value=62   (back_edge_helper_calling_unreachable_helper_is_called.ash:17:24)
+    ShrInt                Target=15 Left=13 Right=14   (back_edge_helper_calling_unreachable_helper_is_called.ash:17:24)
+    LoadConstInt          Target=16 Value=1   (back_edge_helper_calling_unreachable_helper_is_called.ash:17:24)
+    LoadConstInt          Target=17 Value=0   (back_edge_helper_calling_unreachable_helper_is_called.ash:17:24)
+    CallClosure           Target=18 ClosureTemp=11 ArgTemp=12 RuntimeManagedArgumentFlagTemp=17   (back_edge_helper_calling_unreachable_helper_is_called.ash:17:24)
+    RestoreArenaState     CursorLocalSlot=11 EndLocalSlot=12 PreRestoreEndSlot=13
+    ReclaimArenaChunks    SavedEndSlot=12 PreRestoreEndSlot=13
+    LoadLocal             Target=19 Slot=1   (back_edge_helper_calling_unreachable_helper_is_called.ash:17:37)
+    AddInt                Target=20 Left=18 Right=19   (back_edge_helper_calling_unreachable_helper_is_called.ash:17:24)
+    LoadLocal             Target=21 Slot=2   (back_edge_helper_calling_unreachable_helper_is_called.ash:17:10)
+    LoadLocal             Target=22 Slot=1   (back_edge_helper_calling_unreachable_helper_is_called.ash:17:10)
+    StoreLocal            Slot=2 Source=9   (back_edge_helper_calling_unreachable_helper_is_called.ash:17:10)
+    StoreLocal            Slot=1 Source=20   (back_edge_helper_calling_unreachable_helper_is_called.ash:17:10)
+    RestoreArenaState     CursorLocalSlot=6 EndLocalSlot=7 PreRestoreEndSlot=14
+    ReclaimArenaChunks    SavedEndSlot=7 PreRestoreEndSlot=14
     RestoreStackPointer   Slot=8   (back_edge_helper_calling_unreachable_helper_is_called.ash:17:10)
     Jump                  Target=lambda_10_body   (back_edge_helper_calling_unreachable_helper_is_called.ash:17:10)
-    LoadConstInt          Target=22 Value=0   (back_edge_helper_calling_unreachable_helper_is_called.ash:17:10)
-    StoreLocal            Slot=9 Source=22   (back_edge_helper_calling_unreachable_helper_is_called.ash:15:5)
-  endif_60:
-    LoadLocal             Target=23 Slot=9   (back_edge_helper_calling_unreachable_helper_is_called.ash:15:5)
-    Return                Source=23   (back_edge_helper_calling_unreachable_helper_is_called.ash:14:1)
+    LoadConstInt          Target=23 Value=0   (back_edge_helper_calling_unreachable_helper_is_called.ash:17:10)
+    StoreLocal            Slot=9 Source=23   (back_edge_helper_calling_unreachable_helper_is_called.ash:15:5)
+    LoadConstInt          Target=24 Value=1   (back_edge_helper_calling_unreachable_helper_is_called.ash:15:5)
+    StoreLocal            Slot=10 Source=24   (back_edge_helper_calling_unreachable_helper_is_called.ash:15:5)
+  endif_56:
+    LoadLocal             Target=25 Slot=9   (back_edge_helper_calling_unreachable_helper_is_called.ash:15:5)
+    Return                Source=25   (back_edge_helper_calling_unreachable_helper_is_called.ash:14:1)
 
 function __rc_cdrop_11  [RuntimeManagedClosureDropper]
   locals=2 temps=4
     LoadLocal             Target=0 Slot=1   (back_edge_helper_calling_unreachable_helper_is_called.ash:14:1)
     LoadMemOffset         Target=1 BasePtr=0 OffsetBytes=8   (back_edge_helper_calling_unreachable_helper_is_called.ash:14:1)
     IsNull                Target=2 SourceTemp=1   (back_edge_helper_calling_unreachable_helper_is_called.ash:14:1)
-    JumpIfFalse           CondTemp=2 Target=rc_capture_released_61   (back_edge_helper_calling_unreachable_helper_is_called.ash:14:1)
-    Jump                  Target=rc_capture_release_skipped_62   (back_edge_helper_calling_unreachable_helper_is_called.ash:14:1)
-  rc_capture_released_61:
+    JumpIfFalse           CondTemp=2 Target=rc_capture_released_57   (back_edge_helper_calling_unreachable_helper_is_called.ash:14:1)
+    Jump                  Target=rc_capture_release_skipped_58   (back_edge_helper_calling_unreachable_helper_is_called.ash:14:1)
+  rc_capture_released_57:
     RcDrop                SourceTemp=1 TypeName=Function RuntimeManaged=true
-  rc_capture_release_skipped_62:
+  rc_capture_release_skipped_58:
     LoadConstInt          Target=3 Value=0   (back_edge_helper_calling_unreachable_helper_is_called.ash:14:1)
     Return                Source=3   (back_edge_helper_calling_unreachable_helper_is_called.ash:14:1)
 
@@ -522,30 +485,30 @@ function lambda_10$env_normalize  [ClosureEnvironmentNormalizer from rounds]
     LoadLocal             Target=1 Slot=1   (back_edge_helper_calling_unreachable_helper_is_called.ash:14:1)
     LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (back_edge_helper_calling_unreachable_helper_is_called.ash:14:1)
     IsNull                Target=3 SourceTemp=2   (back_edge_helper_calling_unreachable_helper_is_called.ash:14:1)
-    JumpIfFalse           CondTemp=3 Target=rc_capture_word_normalized_63   (back_edge_helper_calling_unreachable_helper_is_called.ash:14:1)
+    JumpIfFalse           CondTemp=3 Target=rc_capture_word_normalized_59   (back_edge_helper_calling_unreachable_helper_is_called.ash:14:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=2   (back_edge_helper_calling_unreachable_helper_is_called.ash:14:1)
-    Jump                  Target=rc_capture_word_done_64   (back_edge_helper_calling_unreachable_helper_is_called.ash:14:1)
-  rc_capture_word_normalized_63:
+    Jump                  Target=rc_capture_word_done_60   (back_edge_helper_calling_unreachable_helper_is_called.ash:14:1)
+  rc_capture_word_normalized_59:
     StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=2   (back_edge_helper_calling_unreachable_helper_is_called.ash:14:1)
-  rc_capture_word_done_64:
+  rc_capture_word_done_60:
     LoadMemOffset         Target=4 BasePtr=0 OffsetBytes=8   (back_edge_helper_calling_unreachable_helper_is_called.ash:14:1)
     IsNull                Target=5 SourceTemp=4   (back_edge_helper_calling_unreachable_helper_is_called.ash:14:1)
-    JumpIfFalse           CondTemp=5 Target=rc_capture_word_normalized_65   (back_edge_helper_calling_unreachable_helper_is_called.ash:14:1)
+    JumpIfFalse           CondTemp=5 Target=rc_capture_word_normalized_61   (back_edge_helper_calling_unreachable_helper_is_called.ash:14:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=4   (back_edge_helper_calling_unreachable_helper_is_called.ash:14:1)
-    Jump                  Target=rc_capture_word_done_66   (back_edge_helper_calling_unreachable_helper_is_called.ash:14:1)
-  rc_capture_word_normalized_65:
+    Jump                  Target=rc_capture_word_done_62   (back_edge_helper_calling_unreachable_helper_is_called.ash:14:1)
+  rc_capture_word_normalized_61:
     IsReferenceCounted    Target=6 SourceTemp=4
-    JumpIfFalse           CondTemp=6 Target=rc_representation_copy_67   (back_edge_helper_calling_unreachable_helper_is_called.ash:14:1)
+    JumpIfFalse           CondTemp=6 Target=rc_representation_copy_63   (back_edge_helper_calling_unreachable_helper_is_called.ash:14:1)
     RcDup                 Target=7 SourceTemp=4 RuntimeManaged=true
     StoreLocal            Slot=2 Source=7   (back_edge_helper_calling_unreachable_helper_is_called.ash:14:1)
-    Jump                  Target=rc_representation_done_68   (back_edge_helper_calling_unreachable_helper_is_called.ash:14:1)
-  rc_representation_copy_67:
+    Jump                  Target=rc_representation_done_64   (back_edge_helper_calling_unreachable_helper_is_called.ash:14:1)
+  rc_representation_copy_63:
     CopyOutClosure        DestTemp=8 SrcTemp=4 RuntimeManaged=true Purpose=RcNormalization   (back_edge_helper_calling_unreachable_helper_is_called.ash:14:1)
     StoreLocal            Slot=2 Source=8   (back_edge_helper_calling_unreachable_helper_is_called.ash:14:1)
-  rc_representation_done_68:
+  rc_representation_done_64:
     LoadLocal             Target=9 Slot=2   (back_edge_helper_calling_unreachable_helper_is_called.ash:14:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=9   (back_edge_helper_calling_unreachable_helper_is_called.ash:14:1)
-  rc_capture_word_done_66:
+  rc_capture_word_done_62:
     LoadFuncAddr          Target=10 FuncLabel=__rc_cdrop_11   (back_edge_helper_calling_unreachable_helper_is_called.ash:14:1)
     Return                Source=10   (back_edge_helper_calling_unreachable_helper_is_called.ash:14:1)
 
@@ -565,11 +528,11 @@ function __rc_cdrop_12  [RuntimeManagedClosureDropper]
     LoadLocal             Target=0 Slot=1   (back_edge_helper_calling_unreachable_helper_is_called.ash:14:1)
     LoadMemOffset         Target=1 BasePtr=0 OffsetBytes=0   (back_edge_helper_calling_unreachable_helper_is_called.ash:14:1)
     IsNull                Target=2 SourceTemp=1   (back_edge_helper_calling_unreachable_helper_is_called.ash:14:1)
-    JumpIfFalse           CondTemp=2 Target=rc_capture_released_69   (back_edge_helper_calling_unreachable_helper_is_called.ash:14:1)
-    Jump                  Target=rc_capture_release_skipped_70   (back_edge_helper_calling_unreachable_helper_is_called.ash:14:1)
-  rc_capture_released_69:
+    JumpIfFalse           CondTemp=2 Target=rc_capture_released_65   (back_edge_helper_calling_unreachable_helper_is_called.ash:14:1)
+    Jump                  Target=rc_capture_release_skipped_66   (back_edge_helper_calling_unreachable_helper_is_called.ash:14:1)
+  rc_capture_released_65:
     RcDrop                SourceTemp=1 TypeName=Function RuntimeManaged=true
-  rc_capture_release_skipped_70:
+  rc_capture_release_skipped_66:
     LoadConstInt          Target=3 Value=0   (back_edge_helper_calling_unreachable_helper_is_called.ash:14:1)
     Return                Source=3   (back_edge_helper_calling_unreachable_helper_is_called.ash:14:1)
 
@@ -579,22 +542,22 @@ function lambda_9$env_normalize  [ClosureEnvironmentNormalizer from rounds]
     LoadLocal             Target=1 Slot=1   (back_edge_helper_calling_unreachable_helper_is_called.ash:14:1)
     LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (back_edge_helper_calling_unreachable_helper_is_called.ash:14:1)
     IsNull                Target=3 SourceTemp=2   (back_edge_helper_calling_unreachable_helper_is_called.ash:14:1)
-    JumpIfFalse           CondTemp=3 Target=rc_capture_word_normalized_71   (back_edge_helper_calling_unreachable_helper_is_called.ash:14:1)
+    JumpIfFalse           CondTemp=3 Target=rc_capture_word_normalized_67   (back_edge_helper_calling_unreachable_helper_is_called.ash:14:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=2   (back_edge_helper_calling_unreachable_helper_is_called.ash:14:1)
-    Jump                  Target=rc_capture_word_done_72   (back_edge_helper_calling_unreachable_helper_is_called.ash:14:1)
-  rc_capture_word_normalized_71:
+    Jump                  Target=rc_capture_word_done_68   (back_edge_helper_calling_unreachable_helper_is_called.ash:14:1)
+  rc_capture_word_normalized_67:
     IsReferenceCounted    Target=4 SourceTemp=2
-    JumpIfFalse           CondTemp=4 Target=rc_representation_copy_73   (back_edge_helper_calling_unreachable_helper_is_called.ash:14:1)
+    JumpIfFalse           CondTemp=4 Target=rc_representation_copy_69   (back_edge_helper_calling_unreachable_helper_is_called.ash:14:1)
     RcDup                 Target=5 SourceTemp=2 RuntimeManaged=true
     StoreLocal            Slot=2 Source=5   (back_edge_helper_calling_unreachable_helper_is_called.ash:14:1)
-    Jump                  Target=rc_representation_done_74   (back_edge_helper_calling_unreachable_helper_is_called.ash:14:1)
-  rc_representation_copy_73:
+    Jump                  Target=rc_representation_done_70   (back_edge_helper_calling_unreachable_helper_is_called.ash:14:1)
+  rc_representation_copy_69:
     CopyOutClosure        DestTemp=6 SrcTemp=2 RuntimeManaged=true Purpose=RcNormalization   (back_edge_helper_calling_unreachable_helper_is_called.ash:14:1)
     StoreLocal            Slot=2 Source=6   (back_edge_helper_calling_unreachable_helper_is_called.ash:14:1)
-  rc_representation_done_74:
+  rc_representation_done_70:
     LoadLocal             Target=7 Slot=2   (back_edge_helper_calling_unreachable_helper_is_called.ash:14:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=7   (back_edge_helper_calling_unreachable_helper_is_called.ash:14:1)
-  rc_capture_word_done_72:
+  rc_capture_word_done_68:
     LoadFuncAddr          Target=8 FuncLabel=__rc_cdrop_12   (back_edge_helper_calling_unreachable_helper_is_called.ash:14:1)
     Return                Source=8   (back_edge_helper_calling_unreachable_helper_is_called.ash:14:1)
 

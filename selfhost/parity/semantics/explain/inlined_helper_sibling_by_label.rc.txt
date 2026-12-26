@@ -34,9 +34,19 @@ Function: wrap [lambda_1$env_normalize]
 Function: go
   Operations
     dup:                  0
-    drop:                 2
+    drop:                 0
     uniqueness checks:    0
     allocations:          1
+    reused allocations:   0
+    reuse tokens:         0
+    copies:               0
+
+Function: __rc_stage_release_6
+  Operations
+    dup:                  0
+    drop:                 1
+    uniqueness checks:    0
+    allocations:          0
     reused allocations:   0
     reuse tokens:         0
     copies:               0
@@ -54,14 +64,14 @@ Function: count
 Function: go
   Operations
     dup:                  0
-    drop:                 2
+    drop:                 0
     uniqueness checks:    0
     allocations:          1
     reused allocations:   0
     reuse tokens:         0
     copies:               0
 
-Function: loop [lambda_7]
+Function: loop [lambda_8]
   Operations
     dup:                  0
     drop:                 1
@@ -81,7 +91,7 @@ Function: loop
     reuse tokens:         0
     copies:               0
 
-Function: __rc_cdrop_10
+Function: __rc_cdrop_11
   Operations
     dup:                  0
     drop:                 2
@@ -91,20 +101,10 @@ Function: __rc_cdrop_10
     reuse tokens:         0
     copies:               0
 
-Function: loop [lambda_6$env_normalize]
+Function: loop [lambda_7$env_normalize]
   Operations
     dup:                  2
     drop:                 0
-    uniqueness checks:    0
-    allocations:          0
-    reused allocations:   0
-    reuse tokens:         0
-    copies:               0
-
-Function: __rc_stage_release_11
-  Operations
-    dup:                  0
-    drop:                 1
     uniqueness checks:    0
     allocations:          0
     reused allocations:   0

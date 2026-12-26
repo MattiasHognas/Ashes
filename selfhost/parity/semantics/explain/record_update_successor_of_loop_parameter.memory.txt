@@ -15,8 +15,8 @@ Function: extend
     drop:                 0
     uniqueness checks:    0
   perceus [lambda_0]
-    dup:                  1
-    drop:                 2
+    dup:                  0
+    drop:                 0
     uniqueness checks:    0
   representation [lambda_1]
     conservative unknown: 17
@@ -25,7 +25,8 @@ Function: extend
     copy value:           2
   representation [lambda_0]
     conservative unknown: 1
-    runtime rc:           10
+    region:               2
+    runtime rc:           3
 
 Function: joinAll
   ownership
@@ -41,8 +42,8 @@ Function: joinAll
     drop:                 0
     uniqueness checks:    0
   perceus [lambda_10]
-    dup:                  1
-    drop:                 2
+    dup:                  0
+    drop:                 0
     uniqueness checks:    0
   representation [lambda_11]
     conservative unknown: 3
@@ -50,8 +51,8 @@ Function: joinAll
     runtime rc:           20
   representation [lambda_10]
     conservative unknown: 1
-    region:               1
-    runtime rc:           13
+    region:               3
+    runtime rc:           3
 
 Function: scan
   ownership
@@ -59,28 +60,28 @@ Function: scan
     state: consumed, move-safe yes
     result fresh: no
   perceus [lambda_6]
-    dup:                  36
-    drop:                 50
-    uniqueness checks:    13
+    dup:                  32
+    drop:                 46
+    uniqueness checks:    12
   perceus [lambda_6$env_normalize]
     dup:                  2
     drop:                 0
     uniqueness checks:    0
   perceus [lambda_5]
-    dup:                  1
-    drop:                 2
+    dup:                  0
+    drop:                 0
     uniqueness checks:    0
   perceus [lambda_5$env_normalize]
     dup:                  1
     drop:                 0
     uniqueness checks:    0
   representation [lambda_6]
-    conservative unknown: 9
-    region:               4
-    runtime rc:           69
+    conservative unknown: 11
+    region:               3
+    runtime rc:           53
     copy value:           4
   representation [lambda_5]
     conservative unknown: 2
-    region:               1
-    runtime rc:           16
+    region:               3
+    runtime rc:           6
 

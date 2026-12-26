@@ -53,18 +53,18 @@ Function: collect [lambda_2$env_normalize]
 
 Function: collect [lambda_1]
   Operations
-    dup:                  2
-    drop:                 2
+    dup:                  0
+    drop:                 0
     uniqueness checks:    0
     allocations:          1
     reused allocations:   0
     reuse tokens:         0
-    copies:               2
+    copies:               0
 
 Function: collect
   Operations
     dup:                  0
-    drop:                 2
+    drop:                 0
     uniqueness checks:    0
     allocations:          1
     reused allocations:   0
@@ -103,13 +103,13 @@ Function: labelBytes [lambda_8$env_normalize]
 
 Function: labelBytes
   Operations
-    dup:                  5
-    drop:                 2
+    dup:                  0
+    drop:                 0
     uniqueness checks:    0
-    allocations:          2
+    allocations:          1
     reused allocations:   0
     reuse tokens:         0
-    copies:               2
+    copies:               0
 
 Function: __rc_stage_release_10
   Operations
@@ -123,11 +123,11 @@ Function: __rc_stage_release_10
 
 Function: _start_main
   Operations
-    dup:                  5
+    dup:                  0
     drop:                 5
     uniqueness checks:    1
-    allocations:          5
+    allocations:          3
     reused allocations:   0
     reuse tokens:         0
-    copies:               2
+    copies:               0
 

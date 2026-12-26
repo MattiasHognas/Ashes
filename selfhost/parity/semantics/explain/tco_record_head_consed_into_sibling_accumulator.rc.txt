@@ -53,18 +53,18 @@ Function: collect [lambda_2$env_normalize]
 
 Function: collect [lambda_1]
   Operations
-    dup:                  2
-    drop:                 2
+    dup:                  0
+    drop:                 0
     uniqueness checks:    0
     allocations:          1
     reused allocations:   0
     reuse tokens:         0
-    copies:               2
+    copies:               0
 
 Function: collect
   Operations
     dup:                  0
-    drop:                 2
+    drop:                 0
     uniqueness checks:    0
     allocations:          1
     reused allocations:   0
@@ -103,13 +103,13 @@ Function: total [lambda_9$env_normalize]
 
 Function: total [lambda_8]
   Operations
-    dup:                  5
-    drop:                 2
+    dup:                  0
+    drop:                 0
     uniqueness checks:    0
-    allocations:          2
+    allocations:          1
     reused allocations:   0
     reuse tokens:         0
-    copies:               2
+    copies:               0
 
 Function: total [lambda_8$env_normalize]
   Operations
@@ -123,13 +123,13 @@ Function: total [lambda_8$env_normalize]
 
 Function: total
   Operations
-    dup:                  5
-    drop:                 2
+    dup:                  0
+    drop:                 0
     uniqueness checks:    0
-    allocations:          2
+    allocations:          1
     reused allocations:   0
     reuse tokens:         0
-    copies:               2
+    copies:               0
 
 Function: __rc_stage_release_13
   Operations
@@ -154,16 +154,6 @@ Function: firstLabels [lambda_12]
 Function: __rc_cdrop_14
   Operations
     dup:                  0
-    drop:                 3
-    uniqueness checks:    1
-    allocations:          0
-    reused allocations:   0
-    reuse tokens:         0
-    copies:               0
-
-Function: __rc_cdrop_15
-  Operations
-    dup:                  0
     drop:                 1
     uniqueness checks:    0
     allocations:          0
@@ -183,15 +173,15 @@ Function: firstLabels [lambda_12$env_normalize]
 
 Function: firstLabels
   Operations
-    dup:                  6
-    drop:                 2
+    dup:                  0
+    drop:                 0
     uniqueness checks:    0
-    allocations:          2
+    allocations:          1
     reused allocations:   0
     reuse tokens:         0
-    copies:               2
+    copies:               0
 
-Function: reversed [lambda_17]
+Function: reversed [lambda_16]
   Operations
     dup:                  17
     drop:                 14
@@ -201,7 +191,7 @@ Function: reversed [lambda_17]
     reuse tokens:         0
     copies:               10
 
-Function: reversed [lambda_17$env_normalize]
+Function: reversed [lambda_16$env_normalize]
   Operations
     dup:                  5
     drop:                 0
@@ -213,21 +203,21 @@ Function: reversed [lambda_17$env_normalize]
 
 Function: reversed
   Operations
-    dup:                  5
-    drop:                 2
+    dup:                  0
+    drop:                 0
     uniqueness checks:    0
-    allocations:          2
+    allocations:          1
     reused allocations:   0
     reuse tokens:         0
-    copies:               2
+    copies:               0
 
 Function: _start_main
   Operations
-    dup:                  11
-    drop:                 13
+    dup:                  0
+    drop:                 14
     uniqueness checks:    2
-    allocations:          7
+    allocations:          3
     reused allocations:   0
     reuse tokens:         0
-    copies:               6
+    copies:               0
 

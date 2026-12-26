@@ -12,7 +12,7 @@ Function: step
     uniqueness checks:    0
   perceus [lambda_0]
     dup:                  0
-    drop:                 2
+    drop:                 0
     uniqueness checks:    0
   reuse: entry copy elided
   reuse: runtime uniqueness check omitted
@@ -37,7 +37,6 @@ Function: step
     region:               5
     copy value:           32
   representation [lambda_0]
-    region:               1
-    runtime rc:           7
+    region:               3
     copy value:           1
 

@@ -54,7 +54,7 @@ Function: walk [lambda_1]
 Function: walk
   Operations
     dup:                  0
-    drop:                 2
+    drop:                 0
     uniqueness checks:    0
     allocations:          1
     reused allocations:   0
@@ -83,18 +83,18 @@ Function: carry [lambda_8$env_normalize]
 
 Function: carry [lambda_7]
   Operations
-    dup:                  2
-    drop:                 2
+    dup:                  0
+    drop:                 0
     uniqueness checks:    0
     allocations:          1
     reused allocations:   0
     reuse tokens:         0
-    copies:               2
+    copies:               0
 
 Function: carry
   Operations
     dup:                  0
-    drop:                 2
+    drop:                 0
     uniqueness checks:    0
     allocations:          1
     reused allocations:   0
@@ -113,11 +113,11 @@ Function: __rc_stage_release_10
 
 Function: _start_main
   Operations
-    dup:                  10
+    dup:                  0
     drop:                 3
     uniqueness checks:    0
-    allocations:          10
+    allocations:          9
     reused allocations:   0
     reuse tokens:         0
-    copies:               10
+    copies:               0
 

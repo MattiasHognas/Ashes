@@ -17,10 +17,9 @@ Function: count
     drop:                 1
     uniqueness checks:    0
   representation [lambda_3]
-    conservative unknown: 2
+    conservative unknown: 3
     region:               1
-    runtime rc:           3
-    copy value:           3
+    copy value:           2
 
 Function: go
   ownership
@@ -29,25 +28,23 @@ Function: go
     result fresh: no
   perceus [lambda_4]
     dup:                  0
-    drop:                 2
+    drop:                 0
     uniqueness checks:    0
-  perceus [lambda_8]
+  perceus [lambda_9]
     dup:                  0
-    drop:                 2
+    drop:                 0
     uniqueness checks:    0
   representation [lambda_5]
     conservative unknown: 3
     copy value:           6
   representation [lambda_4]
-    region:               1
-    runtime rc:           7
+    region:               3
     copy value:           1
-  representation [lambda_9]
+  representation [lambda_10]
     conservative unknown: 3
     copy value:           6
-  representation [lambda_8]
-    region:               1
-    runtime rc:           7
+  representation [lambda_9]
+    region:               3
     copy value:           1
 
 Function: loop
@@ -55,24 +52,23 @@ Function: loop
     i: consumed, move-safe yes
     acc: consumed, move-safe yes
     result fresh: no
-  perceus [lambda_7]
+  perceus [lambda_8]
     dup:                  0
     drop:                 1
     uniqueness checks:    0
-  perceus [lambda_6]
+  perceus [lambda_7]
     dup:                  0
     drop:                 0
     uniqueness checks:    0
-  perceus [lambda_6$env_normalize]
+  perceus [lambda_7$env_normalize]
     dup:                  2
     drop:                 0
     uniqueness checks:    0
-  representation [lambda_7]
-    conservative unknown: 2
+  representation [lambda_8]
+    conservative unknown: 3
     region:               3
-    runtime rc:           3
-    copy value:           17
-  representation [lambda_6]
+    copy value:           16
+  representation [lambda_7]
     conservative unknown: 2
     region:               3
     copy value:           1

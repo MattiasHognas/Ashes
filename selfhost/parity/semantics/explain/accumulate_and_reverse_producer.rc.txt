@@ -141,47 +141,27 @@ Function: bumpInto [lambda_6]
     reuse tokens:         0
     copies:               13
 
-Function: __rc_cdrop_12
+Function: bumpInto
   Operations
     dup:                  0
-    drop:                 2
-    uniqueness checks:    1
-    allocations:          0
-    reused allocations:   0
-    reuse tokens:         0
-    copies:               0
-
-Function: __rc_cdrop_13
-  Operations
-    dup:                  0
-    drop:                 3
-    uniqueness checks:    1
-    allocations:          0
-    reused allocations:   0
-    reuse tokens:         0
-    copies:               0
-
-Function: bumpInto [lambda_6$env_normalize]
-  Operations
-    dup:                  6
     drop:                 0
     uniqueness checks:    0
     allocations:          1
     reused allocations:   0
     reuse tokens:         0
-    copies:               3
+    copies:               0
 
-Function: bumpInto
+Function: bump
   Operations
-    dup:                  5
-    drop:                 2
-    uniqueness checks:    0
-    allocations:          2
+    dup:                  0
+    drop:                 3
+    uniqueness checks:    1
+    allocations:          1
     reused allocations:   0
     reuse tokens:         0
-    copies:               3
+    copies:               0
 
-Function: __rc_cdrop_14
+Function: __rc_cdrop_13
   Operations
     dup:                  0
     drop:                 1
@@ -191,7 +171,7 @@ Function: __rc_cdrop_14
     reuse tokens:         0
     copies:               0
 
-Function: bumpInto [lambda_5$env_normalize]
+Function: bump [lambda_12$env_normalize]
   Operations
     dup:                  1
     drop:                 0
@@ -201,12 +181,12 @@ Function: bumpInto [lambda_5$env_normalize]
     reuse tokens:         0
     copies:               0
 
-Function: bump
+Function: passes [lambda_15]
   Operations
     dup:                  4
-    drop:                 6
-    uniqueness checks:    2
-    allocations:          3
+    drop:                 8
+    uniqueness checks:    4
+    allocations:          2
     reused allocations:   0
     reuse tokens:         0
     copies:               3
@@ -221,37 +201,7 @@ Function: __rc_cdrop_16
     reuse tokens:         0
     copies:               0
 
-Function: bump [lambda_15$env_normalize]
-  Operations
-    dup:                  1
-    drop:                 0
-    uniqueness checks:    0
-    allocations:          0
-    reused allocations:   0
-    reuse tokens:         0
-    copies:               0
-
-Function: passes [lambda_18]
-  Operations
-    dup:                  4
-    drop:                 8
-    uniqueness checks:    4
-    allocations:          2
-    reused allocations:   0
-    reuse tokens:         0
-    copies:               3
-
-Function: __rc_cdrop_19
-  Operations
-    dup:                  0
-    drop:                 1
-    uniqueness checks:    0
-    allocations:          0
-    reused allocations:   0
-    reuse tokens:         0
-    copies:               0
-
-Function: passes [lambda_18$env_normalize]
+Function: passes [lambda_15$env_normalize]
   Operations
     dup:                  1
     drop:                 0
@@ -271,7 +221,7 @@ Function: passes
     reuse tokens:         0
     copies:               0
 
-Function: __rc_cdrop_20
+Function: __rc_cdrop_17
   Operations
     dup:                  0
     drop:                 1
@@ -281,7 +231,7 @@ Function: __rc_cdrop_20
     reuse tokens:         0
     copies:               0
 
-Function: passes [lambda_17$env_normalize]
+Function: passes [lambda_14$env_normalize]
   Operations
     dup:                  1
     drop:                 0
@@ -291,7 +241,7 @@ Function: passes [lambda_17$env_normalize]
     reuse tokens:         0
     copies:               0
 
-Function: count [lambda_22]
+Function: count [lambda_19]
   Operations
     dup:                  4
     drop:                 6
@@ -301,7 +251,17 @@ Function: count [lambda_22]
     reuse tokens:         0
     copies:               3
 
-Function: count [lambda_22$env_normalize]
+Function: __rc_cdrop_20
+  Operations
+    dup:                  0
+    drop:                 2
+    uniqueness checks:    1
+    allocations:          0
+    reused allocations:   0
+    reuse tokens:         0
+    copies:               0
+
+Function: count [lambda_19$env_normalize]
   Operations
     dup:                  5
     drop:                 0
@@ -313,13 +273,13 @@ Function: count [lambda_22$env_normalize]
 
 Function: count
   Operations
-    dup:                  5
-    drop:                 2
+    dup:                  0
+    drop:                 0
     uniqueness checks:    0
-    allocations:          2
+    allocations:          1
     reused allocations:   0
     reuse tokens:         0
-    copies:               3
+    copies:               0
 
 Function: _start_main
   Operations

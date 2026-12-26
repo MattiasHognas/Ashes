@@ -30,7 +30,7 @@ Function: bumpIf
     uniqueness checks:    0
   perceus [lambda_4]
     dup:                  0
-    drop:                 2
+    drop:                 0
     uniqueness checks:    0
   perceus [lambda_4$env_normalize]
     dup:                  1
@@ -38,7 +38,7 @@ Function: bumpIf
     uniqueness checks:    0
   perceus [lambda_4__scalarenv0]
     dup:                  0
-    drop:                 2
+    drop:                 0
     uniqueness checks:    0
   reuse: specialization candidate qualification rejected
   representation [lambda_5]
@@ -47,7 +47,8 @@ Function: bumpIf
     runtime rc:           14
     copy value:           3
   representation [lambda_4]
-    runtime rc:           7
+    region:               2
+    runtime rc:           3
     copy value:           1
 
 Function: bumpTimes
@@ -64,8 +65,8 @@ Function: bumpTimes
     drop:                 0
     uniqueness checks:    0
   perceus [lambda_9]
-    dup:                  1
-    drop:                 2
+    dup:                  0
+    drop:                 0
     uniqueness checks:    0
   perceus [lambda_9$env_normalize]
     dup:                  1
@@ -78,8 +79,8 @@ Function: bumpTimes
     runtime rc:           15
     copy value:           6
   representation [lambda_9]
-    region:               1
-    runtime rc:           13
+    region:               3
+    runtime rc:           6
     copy value:           1
 
 Function: count
@@ -87,26 +88,26 @@ Function: count
     insts: consumed, move-safe yes
     acc: consumed, move-safe yes
     result fresh: no
-  perceus [lambda_15]
+  perceus [lambda_14]
     dup:                  4
     drop:                 6
     uniqueness checks:    3
-  perceus [lambda_15$env_normalize]
+  perceus [lambda_14$env_normalize]
     dup:                  5
     drop:                 0
     uniqueness checks:    0
-  perceus [lambda_14]
-    dup:                  5
-    drop:                 2
+  perceus [lambda_13]
+    dup:                  0
+    drop:                 0
     uniqueness checks:    0
-  representation [lambda_15]
+  representation [lambda_14]
     conservative unknown: 1
     runtime rc:           16
     copy value:           6
-  representation [lambda_14]
+  representation [lambda_13]
     conservative unknown: 2
-    region:               1
-    runtime rc:           37
+    region:               3
+    runtime rc:           15
 
 Function: keepOrBump
   ownership

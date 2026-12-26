@@ -4,7 +4,7 @@ RC report
 Function: collect [lambda_2]
   Operations
     dup:                  3
-    drop:                 3
+    drop:                 4
     uniqueness checks:    0
     allocations:          0
     reused allocations:   0
@@ -33,18 +33,18 @@ Function: collect [lambda_2$env_normalize]
 
 Function: collect [lambda_1]
   Operations
-    dup:                  1
-    drop:                 2
+    dup:                  0
+    drop:                 0
     uniqueness checks:    0
     allocations:          1
     reused allocations:   0
     reuse tokens:         0
-    copies:               1
+    copies:               0
 
 Function: collect
   Operations
     dup:                  0
-    drop:                 2
+    drop:                 0
     uniqueness checks:    0
     allocations:          1
     reused allocations:   0
@@ -66,8 +66,8 @@ Function: _start_main
     dup:                  0
     drop:                 3
     uniqueness checks:    0
-    allocations:          3
+    allocations:          2
     reused allocations:   0
     reuse tokens:         0
-    copies:               1
+    copies:               0
 

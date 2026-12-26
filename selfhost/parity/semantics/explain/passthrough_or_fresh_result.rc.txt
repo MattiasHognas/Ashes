@@ -74,7 +74,7 @@ Function: bumpIf [lambda_5$env_normalize]
 Function: bumpIf
   Operations
     dup:                  0
-    drop:                 2
+    drop:                 0
     uniqueness checks:    0
     allocations:          1
     reused allocations:   0
@@ -144,16 +144,6 @@ Function: bumpTimes [lambda_10]
 Function: __rc_cdrop_12
   Operations
     dup:                  0
-    drop:                 1
-    uniqueness checks:    0
-    allocations:          0
-    reused allocations:   0
-    reuse tokens:         0
-    copies:               0
-
-Function: __rc_cdrop_13
-  Operations
-    dup:                  0
     drop:                 2
     uniqueness checks:    0
     allocations:          0
@@ -173,8 +163,8 @@ Function: bumpTimes [lambda_10$env_normalize]
 
 Function: bumpTimes
   Operations
-    dup:                  1
-    drop:                 2
+    dup:                  0
+    drop:                 0
     uniqueness checks:    0
     allocations:          1
     reused allocations:   0
@@ -191,7 +181,7 @@ Function: bumpTimes [lambda_9$env_normalize]
     reuse tokens:         0
     copies:               0
 
-Function: count [lambda_15]
+Function: count [lambda_14]
   Operations
     dup:                  4
     drop:                 6
@@ -201,7 +191,7 @@ Function: count [lambda_15]
     reuse tokens:         0
     copies:               3
 
-Function: __rc_cdrop_16
+Function: __rc_cdrop_15
   Operations
     dup:                  0
     drop:                 2
@@ -211,7 +201,7 @@ Function: __rc_cdrop_16
     reuse tokens:         0
     copies:               0
 
-Function: count [lambda_15$env_normalize]
+Function: count [lambda_14$env_normalize]
   Operations
     dup:                  5
     drop:                 0
@@ -223,18 +213,18 @@ Function: count [lambda_15$env_normalize]
 
 Function: count
   Operations
-    dup:                  5
-    drop:                 2
+    dup:                  0
+    drop:                 0
     uniqueness checks:    0
-    allocations:          2
+    allocations:          1
     reused allocations:   0
     reuse tokens:         0
-    copies:               3
+    copies:               0
 
 Function: bumpIf
   Operations
     dup:                  0
-    drop:                 2
+    drop:                 0
     uniqueness checks:    0
     allocations:          1
     reused allocations:   0
@@ -243,11 +233,11 @@ Function: bumpIf
 
 Function: _start_main
   Operations
-    dup:                  9
-    drop:                 15
-    uniqueness checks:    5
-    allocations:          11
+    dup:                  1
+    drop:                 9
+    uniqueness checks:    3
+    allocations:          7
     reused allocations:   0
     reuse tokens:         0
-    copies:               6
+    copies:               0
 

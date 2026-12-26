@@ -198,40 +198,40 @@ function __rcdrop_8  [RuntimeManagedAdtDropper]
   locals=3 temps=13
     LoadLocal             Target=0 Slot=1   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
     RcIsUnique            Target=1 SourceTemp=0
-    JumpIfFalse           CondTemp=1 Target=rcdrop_shared_53   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+    JumpIfFalse           CondTemp=1 Target=rcdrop_shared_51   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
     GetAdtTag             Target=2 Ptr=0   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    SwitchTag             TagTemp=2 Cases=[2] DefaultLabel=rcdrop_shared_53   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-  rcdrop_ctor_54:
+    SwitchTag             TagTemp=2 Cases=[2] DefaultLabel=rcdrop_shared_51   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+  rcdrop_ctor_52:
     GetAdtField           Target=3 Ptr=0 FieldIndex=0   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
     StoreLocal            Slot=2 Source=3   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-  rcdrop_list_56:
+  rcdrop_list_54:
     LoadLocal             Target=4 Slot=2   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
     LoadConstInt          Target=5 Value=0   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
     CmpIntNe              Target=6 Left=4 Right=5   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    JumpIfFalse           CondTemp=6 Target=rcdrop_list_end_58   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+    JumpIfFalse           CondTemp=6 Target=rcdrop_list_end_56   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
     RcIsUnique            Target=7 SourceTemp=4
-    JumpIfFalse           CondTemp=7 Target=rcdrop_list_shared_57   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+    JumpIfFalse           CondTemp=7 Target=rcdrop_list_shared_55   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
     LoadMemOffset         Target=8 BasePtr=4 OffsetBytes=8   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
     RcDrop                SourceTemp=4 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=2 Source=8   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    Jump                  Target=rcdrop_list_56   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-  rcdrop_list_shared_57:
+    Jump                  Target=rcdrop_list_54   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+  rcdrop_list_shared_55:
     RcDrop                SourceTemp=4 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_58   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-  rcdrop_list_end_58:
-    Jump                  Target=rcdrop_shared_53   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-  rcdrop_ctor_55:
+    Jump                  Target=rcdrop_list_end_56   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+  rcdrop_list_end_56:
+    Jump                  Target=rcdrop_shared_51   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+  rcdrop_ctor_53:
     GetAdtField           Target=9 Ptr=0 FieldIndex=0   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
     LoadConstInt          Target=10 Value=0   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
     CallKnown             Target=11 FuncLabel=__rcdrop_record_4 EnvTemp=10 ArgTemp=9   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    Jump                  Target=rcdrop_shared_53   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-  rcdrop_shared_53:
+    Jump                  Target=rcdrop_shared_51   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+  rcdrop_shared_51:
     RcDrop                SourceTemp=0 TypeName=Result RuntimeManaged=true
     LoadConstInt          Target=12 Value=0   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
     Return                Source=12   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
 
 function lambda_6  [ClosureHelper from go]
-  locals=40 temps=144
+  locals=41 temps=146
     LoadEnv               Target=0 Index=0   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
     StoreLocal            Slot=2 Source=0   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
     SaveArenaState        CursorLocalSlot=3 EndLocalSlot=4
@@ -243,306 +243,310 @@ function lambda_6  [ClosureHelper from go]
     LoadLocal             Target=2 Slot=2   (tco_list_top_cell_compacted_at_back_edge.ash:13:8)
     LoadConstInt          Target=3 Value=0   (tco_list_top_cell_compacted_at_back_edge.ash:13:13)
     CmpIntEq              Target=4 Left=2 Right=3   (tco_list_top_cell_compacted_at_back_edge.ash:13:8)
-    JumpIfFalse           CondTemp=4 Target=else_20   (tco_list_top_cell_compacted_at_back_edge.ash:13:5)
+    JumpIfFalse           CondTemp=4 Target=else_18   (tco_list_top_cell_compacted_at_back_edge.ash:13:5)
     LoadLocal             Target=5 Slot=1   (tco_list_top_cell_compacted_at_back_edge.ash:14:13)
     LoadConstInt          Target=6 Value=0   (tco_list_top_cell_compacted_at_back_edge.ash:14:10)
-    StoreLocal            Slot=10 Source=5   (tco_list_top_cell_compacted_at_back_edge.ash:14:10)
-    JumpIfFalse           CondTemp=6 Target=rc_constructor_field_not_retained_22   (tco_list_top_cell_compacted_at_back_edge.ash:14:10)
+    StoreLocal            Slot=11 Source=5   (tco_list_top_cell_compacted_at_back_edge.ash:14:10)
+    JumpIfFalse           CondTemp=6 Target=rc_constructor_field_not_retained_20   (tco_list_top_cell_compacted_at_back_edge.ash:14:10)
     RcDup                 Target=7 SourceTemp=5
-    StoreLocal            Slot=10 Source=7   (tco_list_top_cell_compacted_at_back_edge.ash:14:10)
-  rc_constructor_field_not_retained_22:
-    LoadLocal             Target=8 Slot=10   (tco_list_top_cell_compacted_at_back_edge.ash:14:10)
+    StoreLocal            Slot=11 Source=7   (tco_list_top_cell_compacted_at_back_edge.ash:14:10)
+  rc_constructor_field_not_retained_20:
+    LoadLocal             Target=8 Slot=11   (tco_list_top_cell_compacted_at_back_edge.ash:14:10)
     AllocAdt              Target=9 Tag=0 FieldCount=1   (tco_list_top_cell_compacted_at_back_edge.ash:14:10)
     SetAdtField           Ptr=9 FieldIndex=0 Source=8   (tco_list_top_cell_compacted_at_back_edge.ash:14:10)
     StoreLocal            Slot=9 Source=9   (tco_list_top_cell_compacted_at_back_edge.ash:13:5)
-    Jump                  Target=endif_21   (tco_list_top_cell_compacted_at_back_edge.ash:13:5)
-  else_20:
-    LoadLocal             Target=10 Slot=2   (tco_list_top_cell_compacted_at_back_edge.ash:16:12)
-    LoadConstInt          Target=11 Value=100   (tco_list_top_cell_compacted_at_back_edge.ash:16:17)
-    CmpIntEq              Target=12 Left=10 Right=11   (tco_list_top_cell_compacted_at_back_edge.ash:16:12)
-    JumpIfFalse           CondTemp=12 Target=else_23   (tco_list_top_cell_compacted_at_back_edge.ash:16:9)
-    LoadLocal             Target=13 Slot=2   (tco_list_top_cell_compacted_at_back_edge.ash:17:17)
-    LoadConstInt          Target=14 Value=1   (tco_list_top_cell_compacted_at_back_edge.ash:17:21)
-    SubInt                Target=15 Left=13 Right=14   (tco_list_top_cell_compacted_at_back_edge.ash:17:17)
-    LoadLocal             Target=16 Slot=1   (tco_list_top_cell_compacted_at_back_edge.ash:17:24)
-    LoadLocal             Target=17 Slot=2   (tco_list_top_cell_compacted_at_back_edge.ash:17:14)
-    LoadLocal             Target=18 Slot=1   (tco_list_top_cell_compacted_at_back_edge.ash:17:14)
-    StoreLocal            Slot=2 Source=15   (tco_list_top_cell_compacted_at_back_edge.ash:17:14)
-    StoreLocal            Slot=1 Source=16   (tco_list_top_cell_compacted_at_back_edge.ash:17:14)
+    LoadConstInt          Target=10 Value=0   (tco_list_top_cell_compacted_at_back_edge.ash:13:5)
+    StoreLocal            Slot=10 Source=10   (tco_list_top_cell_compacted_at_back_edge.ash:13:5)
+    Jump                  Target=endif_19   (tco_list_top_cell_compacted_at_back_edge.ash:13:5)
+  else_18:
+    LoadLocal             Target=11 Slot=2   (tco_list_top_cell_compacted_at_back_edge.ash:16:12)
+    LoadConstInt          Target=12 Value=100   (tco_list_top_cell_compacted_at_back_edge.ash:16:17)
+    CmpIntEq              Target=13 Left=11 Right=12   (tco_list_top_cell_compacted_at_back_edge.ash:16:12)
+    JumpIfFalse           CondTemp=13 Target=else_21   (tco_list_top_cell_compacted_at_back_edge.ash:16:9)
+    LoadLocal             Target=14 Slot=2   (tco_list_top_cell_compacted_at_back_edge.ash:17:17)
+    LoadConstInt          Target=15 Value=1   (tco_list_top_cell_compacted_at_back_edge.ash:17:21)
+    SubInt                Target=16 Left=14 Right=15   (tco_list_top_cell_compacted_at_back_edge.ash:17:17)
+    LoadLocal             Target=17 Slot=1   (tco_list_top_cell_compacted_at_back_edge.ash:17:24)
+    LoadLocal             Target=18 Slot=2   (tco_list_top_cell_compacted_at_back_edge.ash:17:14)
+    LoadLocal             Target=19 Slot=1   (tco_list_top_cell_compacted_at_back_edge.ash:17:14)
+    StoreLocal            Slot=2 Source=16   (tco_list_top_cell_compacted_at_back_edge.ash:17:14)
+    StoreLocal            Slot=1 Source=17   (tco_list_top_cell_compacted_at_back_edge.ash:17:14)
     RestoreStackPointer   Slot=8   (tco_list_top_cell_compacted_at_back_edge.ash:17:14)
     Jump                  Target=lambda_6_body   (tco_list_top_cell_compacted_at_back_edge.ash:17:14)
-    LoadConstInt          Target=19 Value=0   (tco_list_top_cell_compacted_at_back_edge.ash:17:14)
-    StoreLocal            Slot=11 Source=19   (tco_list_top_cell_compacted_at_back_edge.ash:16:9)
-    Jump                  Target=endif_24   (tco_list_top_cell_compacted_at_back_edge.ash:16:9)
-  else_23:
-    SaveArenaState        CursorLocalSlot=12 EndLocalSlot=13
-    LoadEnv               Target=20 Index=1   (tco_list_top_cell_compacted_at_back_edge.ash:19:19)
-    Borrow                Target=21 SourceTemp=20
-    LoadLocal             Target=22 Slot=2   (tco_list_top_cell_compacted_at_back_edge.ash:19:25)
-    LoadMemOffset         Target=23 BasePtr=21 OffsetBytes=16   (tco_list_top_cell_compacted_at_back_edge.ash:19:19)
-    LoadConstInt          Target=24 Value=62   (tco_list_top_cell_compacted_at_back_edge.ash:19:19)
-    ShrInt                Target=25 Left=23 Right=24   (tco_list_top_cell_compacted_at_back_edge.ash:19:19)
-    LoadConstInt          Target=26 Value=1   (tco_list_top_cell_compacted_at_back_edge.ash:19:19)
-    LoadConstInt          Target=27 Value=0   (tco_list_top_cell_compacted_at_back_edge.ash:19:19)
-    CallClosure           Target=28 ClosureTemp=21 ArgTemp=22 RuntimeManagedArgumentFlagTemp=27   (tco_list_top_cell_compacted_at_back_edge.ash:19:19)
-    LoadLocal             Target=29 Slot=15   (tco_list_top_cell_compacted_at_back_edge.ash:19:19)
-    StoreLocal            Slot=16 Source=29   (tco_list_top_cell_compacted_at_back_edge.ash:19:19)
-    StoreLocal            Slot=15 Source=28   (tco_list_top_cell_compacted_at_back_edge.ash:19:19)
-    RestoreArenaState     CursorLocalSlot=12 EndLocalSlot=13 PreRestoreEndSlot=14
-    ReclaimArenaChunks    SavedEndSlot=13 PreRestoreEndSlot=14
-    LoadConstInt          Target=30 Value=1   (tco_list_top_cell_compacted_at_back_edge.ash:19:19)
+    LoadConstInt          Target=20 Value=0   (tco_list_top_cell_compacted_at_back_edge.ash:17:14)
+    StoreLocal            Slot=12 Source=20   (tco_list_top_cell_compacted_at_back_edge.ash:16:9)
+    Jump                  Target=endif_22   (tco_list_top_cell_compacted_at_back_edge.ash:16:9)
+  else_21:
+    SaveArenaState        CursorLocalSlot=13 EndLocalSlot=14
+    LoadEnv               Target=21 Index=1   (tco_list_top_cell_compacted_at_back_edge.ash:19:19)
+    Borrow                Target=22 SourceTemp=21
+    LoadLocal             Target=23 Slot=2   (tco_list_top_cell_compacted_at_back_edge.ash:19:25)
+    LoadMemOffset         Target=24 BasePtr=22 OffsetBytes=16   (tco_list_top_cell_compacted_at_back_edge.ash:19:19)
+    LoadConstInt          Target=25 Value=62   (tco_list_top_cell_compacted_at_back_edge.ash:19:19)
+    ShrInt                Target=26 Left=24 Right=25   (tco_list_top_cell_compacted_at_back_edge.ash:19:19)
+    LoadConstInt          Target=27 Value=1   (tco_list_top_cell_compacted_at_back_edge.ash:19:19)
+    LoadConstInt          Target=28 Value=0   (tco_list_top_cell_compacted_at_back_edge.ash:19:19)
+    CallClosure           Target=29 ClosureTemp=22 ArgTemp=23 RuntimeManagedArgumentFlagTemp=28   (tco_list_top_cell_compacted_at_back_edge.ash:19:19)
+    LoadLocal             Target=30 Slot=16   (tco_list_top_cell_compacted_at_back_edge.ash:19:19)
     StoreLocal            Slot=17 Source=30   (tco_list_top_cell_compacted_at_back_edge.ash:19:19)
-    LoadLocal             Target=31 Slot=15   (tco_list_top_cell_compacted_at_back_edge.ash:19:19)
-    SaveArenaState        CursorLocalSlot=19 EndLocalSlot=20
-    LoadConstInt          Target=32 Value=0   (tco_list_top_cell_compacted_at_back_edge.ash:19:13)
-    CmpIntNe              Target=33 Left=31 Right=32   (tco_list_top_cell_compacted_at_back_edge.ash:19:13)
-    JumpIfFalse           CondTemp=33 Target=match_arm_cleanup_28   (tco_list_top_cell_compacted_at_back_edge.ash:19:13)
-    GetAdtTag             Target=34 Ptr=31   (tco_list_top_cell_compacted_at_back_edge.ash:19:13)
-    LoadConstInt          Target=36 Value=1   (tco_list_top_cell_compacted_at_back_edge.ash:19:13)
-    CmpIntEq              Target=35 Left=34 Right=36   (tco_list_top_cell_compacted_at_back_edge.ash:19:13)
-    JumpIfFalse           CondTemp=35 Target=match_arm_cleanup_28   (tco_list_top_cell_compacted_at_back_edge.ash:19:13)
-    GetAdtField           Target=37 Ptr=31 FieldIndex=0   (tco_list_top_cell_compacted_at_back_edge.ash:19:13)
-    StoreLocal            Slot=21 Source=37   (tco_list_top_cell_compacted_at_back_edge.ash:19:13)
-    LoadLocal             Target=38 Slot=21   (tco_list_top_cell_compacted_at_back_edge.ash:20:41)
-    Borrow                Target=39 SourceTemp=38
-    AllocAdt              Target=40 Tag=1 FieldCount=1   (tco_list_top_cell_compacted_at_back_edge.ash:20:35)
-    SetAdtField           Ptr=40 FieldIndex=0 Source=39   (tco_list_top_cell_compacted_at_back_edge.ash:20:35)
-    StoreLocal            Slot=18 Source=40   (tco_list_top_cell_compacted_at_back_edge.ash:19:13)
-    RcDrop                SourceTemp=37 TypeName=E OwnerSlot=21
-    Jump                  Target=match_end_25   (tco_list_top_cell_compacted_at_back_edge.ash:19:13)
-  match_arm_cleanup_28:
-    RestoreArenaState     CursorLocalSlot=19 EndLocalSlot=20 PreRestoreEndSlot=23
-    ReclaimArenaChunks    SavedEndSlot=20 PreRestoreEndSlot=23
-    Jump                  Target=match_next_27   (tco_list_top_cell_compacted_at_back_edge.ash:19:13)
-  match_next_27:
-    SaveArenaState        CursorLocalSlot=24 EndLocalSlot=25
-    LoadConstInt          Target=42 Value=0   (tco_list_top_cell_compacted_at_back_edge.ash:19:13)
-    CmpIntNe              Target=43 Left=31 Right=42   (tco_list_top_cell_compacted_at_back_edge.ash:19:13)
-    JumpIfFalse           CondTemp=43 Target=match_arm_cleanup_29   (tco_list_top_cell_compacted_at_back_edge.ash:19:13)
-    GetAdtTag             Target=44 Ptr=31   (tco_list_top_cell_compacted_at_back_edge.ash:19:13)
-    LoadConstInt          Target=46 Value=0   (tco_list_top_cell_compacted_at_back_edge.ash:19:13)
-    CmpIntEq              Target=45 Left=44 Right=46   (tco_list_top_cell_compacted_at_back_edge.ash:19:13)
-    JumpIfFalse           CondTemp=45 Target=match_arm_cleanup_29   (tco_list_top_cell_compacted_at_back_edge.ash:19:13)
-    GetAdtField           Target=47 Ptr=31 FieldIndex=0   (tco_list_top_cell_compacted_at_back_edge.ash:19:13)
-    StoreLocal            Slot=26 Source=47   (tco_list_top_cell_compacted_at_back_edge.ash:19:13)
-    LoadLocal             Target=48 Slot=2   (tco_list_top_cell_compacted_at_back_edge.ash:21:31)
-    LoadConstInt          Target=49 Value=1   (tco_list_top_cell_compacted_at_back_edge.ash:21:35)
-    SubInt                Target=50 Left=48 Right=49   (tco_list_top_cell_compacted_at_back_edge.ash:21:31)
-    LoadLocal             Target=51 Slot=26   (tco_list_top_cell_compacted_at_back_edge.ash:21:38)
-    LoadLocal             Target=52 Slot=1   (tco_list_top_cell_compacted_at_back_edge.ash:21:43)
-    Alloc                 Target=53 SizeBytes=16   (tco_list_top_cell_compacted_at_back_edge.ash:21:38)
-    StoreMemOffset        BasePtr=53 OffsetBytes=0 Source=51   (tco_list_top_cell_compacted_at_back_edge.ash:21:38)
-    StoreMemOffset        BasePtr=53 OffsetBytes=8 Source=52   (tco_list_top_cell_compacted_at_back_edge.ash:21:38)
-    LoadLocal             Target=54 Slot=2   (tco_list_top_cell_compacted_at_back_edge.ash:21:28)
-    LoadLocal             Target=55 Slot=1   (tco_list_top_cell_compacted_at_back_edge.ash:21:28)
-    StoreLocal            Slot=2 Source=50   (tco_list_top_cell_compacted_at_back_edge.ash:21:28)
-    StoreLocal            Slot=1 Source=53   (tco_list_top_cell_compacted_at_back_edge.ash:21:28)
-    LoadLocal             Target=130 Slot=16
-    LoadConstInt          Target=131 Value=0
-    CmpIntNe              Target=132 Left=130 Right=131
-    JumpIfFalse           CondTemp=132 Target=general_rc_owned_absent_148
-    IsReferenceCounted    Target=133 SourceTemp=130
-    JumpIfFalse           CondTemp=133 Target=general_rc_owned_absent_148
-    LoadConstInt          Target=134 Value=0
-    CallKnown             Target=135 FuncLabel=__rcdrop_3 EnvTemp=134 ArgTemp=130
-    StoreLocal            Slot=16 Source=131
-  general_rc_owned_absent_148:
-    LoadLocal             Target=136 Slot=15
-    LoadConstInt          Target=137 Value=0
-    CmpIntNe              Target=138 Left=136 Right=137
-    JumpIfFalse           CondTemp=138 Target=general_rc_owned_absent_149
-    IsReferenceCounted    Target=139 SourceTemp=136
-    JumpIfFalse           CondTemp=139 Target=general_rc_owned_absent_149
-    LoadConstInt          Target=140 Value=0
-    CallKnown             Target=141 FuncLabel=__rcdrop_3 EnvTemp=140 ArgTemp=136
-    StoreLocal            Slot=15 Source=137
-  general_rc_owned_absent_149:
-    CopyOutArena          DestTemp=142 SrcTemp=53 StaticSizeBytes=16 Purpose=ArenaTcoCompaction
-    RestoreArenaState     CursorLocalSlot=6 EndLocalSlot=7 PreRestoreEndSlot=39
-    CopyOutArena          DestTemp=143 SrcTemp=142 StaticSizeBytes=16 Purpose=ArenaTcoCompaction
-    StoreLocal            Slot=1 Source=143
-    ReclaimArenaChunks    SavedEndSlot=7 PreRestoreEndSlot=39
+    StoreLocal            Slot=16 Source=29   (tco_list_top_cell_compacted_at_back_edge.ash:19:19)
+    RestoreArenaState     CursorLocalSlot=13 EndLocalSlot=14 PreRestoreEndSlot=15
+    ReclaimArenaChunks    SavedEndSlot=14 PreRestoreEndSlot=15
+    LoadConstInt          Target=31 Value=1   (tco_list_top_cell_compacted_at_back_edge.ash:19:19)
+    StoreLocal            Slot=18 Source=31   (tco_list_top_cell_compacted_at_back_edge.ash:19:19)
+    LoadLocal             Target=32 Slot=16   (tco_list_top_cell_compacted_at_back_edge.ash:19:19)
+    SaveArenaState        CursorLocalSlot=20 EndLocalSlot=21
+    LoadConstInt          Target=33 Value=0   (tco_list_top_cell_compacted_at_back_edge.ash:19:13)
+    CmpIntNe              Target=34 Left=32 Right=33   (tco_list_top_cell_compacted_at_back_edge.ash:19:13)
+    JumpIfFalse           CondTemp=34 Target=match_arm_cleanup_26   (tco_list_top_cell_compacted_at_back_edge.ash:19:13)
+    GetAdtTag             Target=35 Ptr=32   (tco_list_top_cell_compacted_at_back_edge.ash:19:13)
+    LoadConstInt          Target=37 Value=1   (tco_list_top_cell_compacted_at_back_edge.ash:19:13)
+    CmpIntEq              Target=36 Left=35 Right=37   (tco_list_top_cell_compacted_at_back_edge.ash:19:13)
+    JumpIfFalse           CondTemp=36 Target=match_arm_cleanup_26   (tco_list_top_cell_compacted_at_back_edge.ash:19:13)
+    GetAdtField           Target=38 Ptr=32 FieldIndex=0   (tco_list_top_cell_compacted_at_back_edge.ash:19:13)
+    StoreLocal            Slot=22 Source=38   (tco_list_top_cell_compacted_at_back_edge.ash:19:13)
+    LoadLocal             Target=39 Slot=22   (tco_list_top_cell_compacted_at_back_edge.ash:20:41)
+    Borrow                Target=40 SourceTemp=39
+    AllocAdt              Target=41 Tag=1 FieldCount=1   (tco_list_top_cell_compacted_at_back_edge.ash:20:35)
+    SetAdtField           Ptr=41 FieldIndex=0 Source=40   (tco_list_top_cell_compacted_at_back_edge.ash:20:35)
+    StoreLocal            Slot=19 Source=41   (tco_list_top_cell_compacted_at_back_edge.ash:19:13)
+    RcDrop                SourceTemp=38 TypeName=E OwnerSlot=22
+    Jump                  Target=match_end_23   (tco_list_top_cell_compacted_at_back_edge.ash:19:13)
+  match_arm_cleanup_26:
+    RestoreArenaState     CursorLocalSlot=20 EndLocalSlot=21 PreRestoreEndSlot=24
+    ReclaimArenaChunks    SavedEndSlot=21 PreRestoreEndSlot=24
+    Jump                  Target=match_next_25   (tco_list_top_cell_compacted_at_back_edge.ash:19:13)
+  match_next_25:
+    SaveArenaState        CursorLocalSlot=25 EndLocalSlot=26
+    LoadConstInt          Target=43 Value=0   (tco_list_top_cell_compacted_at_back_edge.ash:19:13)
+    CmpIntNe              Target=44 Left=32 Right=43   (tco_list_top_cell_compacted_at_back_edge.ash:19:13)
+    JumpIfFalse           CondTemp=44 Target=match_arm_cleanup_27   (tco_list_top_cell_compacted_at_back_edge.ash:19:13)
+    GetAdtTag             Target=45 Ptr=32   (tco_list_top_cell_compacted_at_back_edge.ash:19:13)
+    LoadConstInt          Target=47 Value=0   (tco_list_top_cell_compacted_at_back_edge.ash:19:13)
+    CmpIntEq              Target=46 Left=45 Right=47   (tco_list_top_cell_compacted_at_back_edge.ash:19:13)
+    JumpIfFalse           CondTemp=46 Target=match_arm_cleanup_27   (tco_list_top_cell_compacted_at_back_edge.ash:19:13)
+    GetAdtField           Target=48 Ptr=32 FieldIndex=0   (tco_list_top_cell_compacted_at_back_edge.ash:19:13)
+    StoreLocal            Slot=27 Source=48   (tco_list_top_cell_compacted_at_back_edge.ash:19:13)
+    LoadLocal             Target=49 Slot=2   (tco_list_top_cell_compacted_at_back_edge.ash:21:31)
+    LoadConstInt          Target=50 Value=1   (tco_list_top_cell_compacted_at_back_edge.ash:21:35)
+    SubInt                Target=51 Left=49 Right=50   (tco_list_top_cell_compacted_at_back_edge.ash:21:31)
+    LoadLocal             Target=52 Slot=27   (tco_list_top_cell_compacted_at_back_edge.ash:21:38)
+    LoadLocal             Target=53 Slot=1   (tco_list_top_cell_compacted_at_back_edge.ash:21:43)
+    Alloc                 Target=54 SizeBytes=16   (tco_list_top_cell_compacted_at_back_edge.ash:21:38)
+    StoreMemOffset        BasePtr=54 OffsetBytes=0 Source=52   (tco_list_top_cell_compacted_at_back_edge.ash:21:38)
+    StoreMemOffset        BasePtr=54 OffsetBytes=8 Source=53   (tco_list_top_cell_compacted_at_back_edge.ash:21:38)
+    LoadLocal             Target=55 Slot=2   (tco_list_top_cell_compacted_at_back_edge.ash:21:28)
+    LoadLocal             Target=56 Slot=1   (tco_list_top_cell_compacted_at_back_edge.ash:21:28)
+    StoreLocal            Slot=2 Source=51   (tco_list_top_cell_compacted_at_back_edge.ash:21:28)
+    StoreLocal            Slot=1 Source=54   (tco_list_top_cell_compacted_at_back_edge.ash:21:28)
+    LoadLocal             Target=132 Slot=17
+    LoadConstInt          Target=133 Value=0
+    CmpIntNe              Target=134 Left=132 Right=133
+    JumpIfFalse           CondTemp=134 Target=general_rc_owned_absent_112
+    IsReferenceCounted    Target=135 SourceTemp=132
+    JumpIfFalse           CondTemp=135 Target=general_rc_owned_absent_112
+    LoadConstInt          Target=136 Value=0
+    CallKnown             Target=137 FuncLabel=__rcdrop_3 EnvTemp=136 ArgTemp=132
+    StoreLocal            Slot=17 Source=133
+  general_rc_owned_absent_112:
+    LoadLocal             Target=138 Slot=16
+    LoadConstInt          Target=139 Value=0
+    CmpIntNe              Target=140 Left=138 Right=139
+    JumpIfFalse           CondTemp=140 Target=general_rc_owned_absent_113
+    IsReferenceCounted    Target=141 SourceTemp=138
+    JumpIfFalse           CondTemp=141 Target=general_rc_owned_absent_113
+    LoadConstInt          Target=142 Value=0
+    CallKnown             Target=143 FuncLabel=__rcdrop_3 EnvTemp=142 ArgTemp=138
+    StoreLocal            Slot=16 Source=139
+  general_rc_owned_absent_113:
+    CopyOutArena          DestTemp=144 SrcTemp=54 StaticSizeBytes=16 Purpose=ArenaTcoCompaction
+    RestoreArenaState     CursorLocalSlot=6 EndLocalSlot=7 PreRestoreEndSlot=40
+    CopyOutArena          DestTemp=145 SrcTemp=144 StaticSizeBytes=16 Purpose=ArenaTcoCompaction
+    StoreLocal            Slot=1 Source=145
+    ReclaimArenaChunks    SavedEndSlot=7 PreRestoreEndSlot=40
     RestoreStackPointer   Slot=8   (tco_list_top_cell_compacted_at_back_edge.ash:21:28)
     Jump                  Target=lambda_6_body   (tco_list_top_cell_compacted_at_back_edge.ash:21:28)
-    LoadConstInt          Target=56 Value=0   (tco_list_top_cell_compacted_at_back_edge.ash:21:28)
-    StoreLocal            Slot=18 Source=56   (tco_list_top_cell_compacted_at_back_edge.ash:19:13)
-    RestoreArenaState     CursorLocalSlot=24 EndLocalSlot=25 PreRestoreEndSlot=27
-    ReclaimArenaChunks    SavedEndSlot=25 PreRestoreEndSlot=27
-    Jump                  Target=match_end_25   (tco_list_top_cell_compacted_at_back_edge.ash:19:13)
-  match_arm_cleanup_29:
-    RestoreArenaState     CursorLocalSlot=24 EndLocalSlot=25 PreRestoreEndSlot=28
-    ReclaimArenaChunks    SavedEndSlot=25 PreRestoreEndSlot=28
-    Jump                  Target=match_none_26   (tco_list_top_cell_compacted_at_back_edge.ash:19:13)
-  match_none_26:
-    LoadConstInt          Target=57 Value=0   (tco_list_top_cell_compacted_at_back_edge.ash:19:13)
-    StoreLocal            Slot=18 Source=57   (tco_list_top_cell_compacted_at_back_edge.ash:19:13)
-  match_end_25:
-    LoadLocal             Target=58 Slot=18   (tco_list_top_cell_compacted_at_back_edge.ash:19:13)
-    StoreLocal            Slot=11 Source=58   (tco_list_top_cell_compacted_at_back_edge.ash:16:9)
-  endif_24:
-    LoadLocal             Target=59 Slot=11   (tco_list_top_cell_compacted_at_back_edge.ash:16:9)
-    StoreLocal            Slot=9 Source=59   (tco_list_top_cell_compacted_at_back_edge.ash:13:5)
-  endif_21:
-    LoadLocal             Target=60 Slot=9   (tco_list_top_cell_compacted_at_back_edge.ash:13:5)
-    IsReferenceCounted    Target=61 SourceTemp=60
-    JumpIfFalse           CondTemp=61 Target=rc_representation_copy_30   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    RcDup                 Target=62 SourceTemp=60 RuntimeManaged=true
-    StoreLocal            Slot=29 Source=62   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    Jump                  Target=rc_representation_done_31   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-  rc_representation_copy_30:
-    GetAdtTag             Target=64 Ptr=60   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    SwitchTag             TagTemp=64 Cases=[2] DefaultLabel=rc_normalize_adt_32   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-  rc_normalize_adt_32:
-    CopyOutArena          DestTemp=65 SrcTemp=60 StaticSizeBytes=16 RuntimeManaged=true Purpose=RcNormalization
-    GetAdtField           Target=66 Ptr=60 FieldIndex=0   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    IsReferenceCounted    Target=67 SourceTemp=66
-    JumpIfFalse           CondTemp=67 Target=rc_representation_copy_35   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    RcDup                 Target=68 SourceTemp=66 RuntimeManaged=true
-    StoreLocal            Slot=31 Source=68   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    Jump                  Target=rc_representation_done_36   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-  rc_representation_copy_35:
-    LoadConstInt          Target=69 Value=0   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    StoreLocal            Slot=32 Source=66   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    StoreLocal            Slot=33 Source=69   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    StoreLocal            Slot=34 Source=69   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-  rc_normalize_list_37:
-    LoadLocal             Target=70 Slot=32   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    CmpIntNe              Target=71 Left=70 Right=69   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    JumpIfFalse           CondTemp=71 Target=rc_normalize_list_end_38   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    IsReferenceCounted    Target=72 SourceTemp=70
-    JumpIfFalse           CondTemp=72 Target=rc_normalize_list_cell_39   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    RcDup                 Target=73 SourceTemp=70 RuntimeManaged=true
-    LoadLocal             Target=74 Slot=33   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    CmpIntNe              Target=75 Left=74 Right=69   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    JumpIfFalse           CondTemp=75 Target=rc_normalize_list_first_40   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+    LoadConstInt          Target=57 Value=0   (tco_list_top_cell_compacted_at_back_edge.ash:21:28)
+    StoreLocal            Slot=19 Source=57   (tco_list_top_cell_compacted_at_back_edge.ash:19:13)
+    RestoreArenaState     CursorLocalSlot=25 EndLocalSlot=26 PreRestoreEndSlot=28
+    ReclaimArenaChunks    SavedEndSlot=26 PreRestoreEndSlot=28
+    Jump                  Target=match_end_23   (tco_list_top_cell_compacted_at_back_edge.ash:19:13)
+  match_arm_cleanup_27:
+    RestoreArenaState     CursorLocalSlot=25 EndLocalSlot=26 PreRestoreEndSlot=29
+    ReclaimArenaChunks    SavedEndSlot=26 PreRestoreEndSlot=29
+    Jump                  Target=match_none_24   (tco_list_top_cell_compacted_at_back_edge.ash:19:13)
+  match_none_24:
+    LoadConstInt          Target=58 Value=0   (tco_list_top_cell_compacted_at_back_edge.ash:19:13)
+    StoreLocal            Slot=19 Source=58   (tco_list_top_cell_compacted_at_back_edge.ash:19:13)
+  match_end_23:
+    LoadLocal             Target=59 Slot=19   (tco_list_top_cell_compacted_at_back_edge.ash:19:13)
+    StoreLocal            Slot=12 Source=59   (tco_list_top_cell_compacted_at_back_edge.ash:16:9)
+  endif_22:
+    LoadLocal             Target=60 Slot=12   (tco_list_top_cell_compacted_at_back_edge.ash:16:9)
+    StoreLocal            Slot=9 Source=60   (tco_list_top_cell_compacted_at_back_edge.ash:13:5)
+    LoadConstInt          Target=61 Value=0   (tco_list_top_cell_compacted_at_back_edge.ash:13:5)
+    StoreLocal            Slot=10 Source=61   (tco_list_top_cell_compacted_at_back_edge.ash:13:5)
+  endif_19:
+    LoadLocal             Target=62 Slot=9   (tco_list_top_cell_compacted_at_back_edge.ash:13:5)
+    IsReferenceCounted    Target=63 SourceTemp=62
+    JumpIfFalse           CondTemp=63 Target=rc_representation_copy_28   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+    RcDup                 Target=64 SourceTemp=62 RuntimeManaged=true
+    StoreLocal            Slot=30 Source=64   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+    Jump                  Target=rc_representation_done_29   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+  rc_representation_copy_28:
+    GetAdtTag             Target=66 Ptr=62   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+    SwitchTag             TagTemp=66 Cases=[2] DefaultLabel=rc_normalize_adt_30   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+  rc_normalize_adt_30:
+    CopyOutArena          DestTemp=67 SrcTemp=62 StaticSizeBytes=16 RuntimeManaged=true Purpose=RcNormalization
+    GetAdtField           Target=68 Ptr=62 FieldIndex=0   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+    IsReferenceCounted    Target=69 SourceTemp=68
+    JumpIfFalse           CondTemp=69 Target=rc_representation_copy_33   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+    RcDup                 Target=70 SourceTemp=68 RuntimeManaged=true
+    StoreLocal            Slot=32 Source=70   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+    Jump                  Target=rc_representation_done_34   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+  rc_representation_copy_33:
+    LoadConstInt          Target=71 Value=0   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+    StoreLocal            Slot=33 Source=68   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+    StoreLocal            Slot=34 Source=71   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+    StoreLocal            Slot=35 Source=71   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+  rc_normalize_list_35:
+    LoadLocal             Target=72 Slot=33   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+    CmpIntNe              Target=73 Left=72 Right=71   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+    JumpIfFalse           CondTemp=73 Target=rc_normalize_list_end_36   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+    IsReferenceCounted    Target=74 SourceTemp=72
+    JumpIfFalse           CondTemp=74 Target=rc_normalize_list_cell_37   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+    RcDup                 Target=75 SourceTemp=72 RuntimeManaged=true
     LoadLocal             Target=76 Slot=34   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    StoreMemOffset        BasePtr=76 OffsetBytes=8 Source=73   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+    CmpIntNe              Target=77 Left=76 Right=71   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+    JumpIfFalse           CondTemp=77 Target=rc_normalize_list_first_38   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+    LoadLocal             Target=78 Slot=35   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+    StoreMemOffset        BasePtr=78 OffsetBytes=8 Source=75   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+    Jump                  Target=rc_normalize_list_linked_39   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+  rc_normalize_list_first_38:
+    StoreLocal            Slot=34 Source=75   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+  rc_normalize_list_linked_39:
+    StoreLocal            Slot=35 Source=75   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+    Jump                  Target=rc_normalize_list_end_36   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+  rc_normalize_list_cell_37:
+    LoadMemOffset         Target=79 BasePtr=72 OffsetBytes=0   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+    LoadMemOffset         Target=80 BasePtr=72 OffsetBytes=8   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+    Alloc                 Target=81 SizeBytes=16 RuntimeManaged=true   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+    StoreMemOffset        BasePtr=81 OffsetBytes=0 Source=79   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+    StoreMemOffset        BasePtr=81 OffsetBytes=8 Source=71   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+    LoadLocal             Target=82 Slot=34   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+    CmpIntNe              Target=83 Left=82 Right=71   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+    JumpIfFalse           CondTemp=83 Target=rc_normalize_list_first_40   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+    LoadLocal             Target=84 Slot=35   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+    StoreMemOffset        BasePtr=84 OffsetBytes=8 Source=81   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
     Jump                  Target=rc_normalize_list_linked_41   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
   rc_normalize_list_first_40:
-    StoreLocal            Slot=33 Source=73   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+    StoreLocal            Slot=34 Source=81   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
   rc_normalize_list_linked_41:
-    StoreLocal            Slot=34 Source=73   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    Jump                  Target=rc_normalize_list_end_38   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-  rc_normalize_list_cell_39:
-    LoadMemOffset         Target=77 BasePtr=70 OffsetBytes=0   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    LoadMemOffset         Target=78 BasePtr=70 OffsetBytes=8   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    Alloc                 Target=79 SizeBytes=16 RuntimeManaged=true   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    StoreMemOffset        BasePtr=79 OffsetBytes=0 Source=77   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    StoreMemOffset        BasePtr=79 OffsetBytes=8 Source=69   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    LoadLocal             Target=80 Slot=33   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    CmpIntNe              Target=81 Left=80 Right=69   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    JumpIfFalse           CondTemp=81 Target=rc_normalize_list_first_42   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    LoadLocal             Target=82 Slot=34   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    StoreMemOffset        BasePtr=82 OffsetBytes=8 Source=79   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    Jump                  Target=rc_normalize_list_linked_43   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-  rc_normalize_list_first_42:
-    StoreLocal            Slot=33 Source=79   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-  rc_normalize_list_linked_43:
-    StoreLocal            Slot=34 Source=79   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    StoreLocal            Slot=32 Source=78   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    Jump                  Target=rc_normalize_list_37   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-  rc_normalize_list_end_38:
-    LoadLocal             Target=83 Slot=33   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    StoreLocal            Slot=31 Source=83   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-  rc_representation_done_36:
-    LoadLocal             Target=84 Slot=31   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    SetAdtField           Ptr=65 FieldIndex=0 Source=84   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    StoreLocal            Slot=30 Source=65   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    Jump                  Target=rc_normalize_adt_end_34   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-  rc_normalize_adt_33:
-    CopyOutArena          DestTemp=85 SrcTemp=60 StaticSizeBytes=16 RuntimeManaged=true Purpose=RcNormalization
-    GetAdtField           Target=86 Ptr=60 FieldIndex=0   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    IsReferenceCounted    Target=87 SourceTemp=86
-    JumpIfFalse           CondTemp=87 Target=rc_representation_copy_44   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    RcDup                 Target=88 SourceTemp=86 RuntimeManaged=true
-    StoreLocal            Slot=35 Source=88   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+    StoreLocal            Slot=35 Source=81   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+    StoreLocal            Slot=33 Source=80   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+    Jump                  Target=rc_normalize_list_35   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+  rc_normalize_list_end_36:
+    LoadLocal             Target=85 Slot=34   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+    StoreLocal            Slot=32 Source=85   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+  rc_representation_done_34:
+    LoadLocal             Target=86 Slot=32   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+    SetAdtField           Ptr=67 FieldIndex=0 Source=86   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+    StoreLocal            Slot=31 Source=67   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+    Jump                  Target=rc_normalize_adt_end_32   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+  rc_normalize_adt_31:
+    CopyOutArena          DestTemp=87 SrcTemp=62 StaticSizeBytes=16 RuntimeManaged=true Purpose=RcNormalization
+    GetAdtField           Target=88 Ptr=62 FieldIndex=0   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+    IsReferenceCounted    Target=89 SourceTemp=88
+    JumpIfFalse           CondTemp=89 Target=rc_representation_copy_42   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+    RcDup                 Target=90 SourceTemp=88 RuntimeManaged=true
+    StoreLocal            Slot=36 Source=90   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+    Jump                  Target=rc_representation_done_43   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+  rc_representation_copy_42:
+    CopyOutArena          DestTemp=92 SrcTemp=88 StaticSizeBytes=16 RuntimeManaged=true Purpose=RcNormalization
+    GetAdtField           Target=93 Ptr=88 FieldIndex=1 Tagless=true   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+    IsReferenceCounted    Target=94 SourceTemp=93
+    JumpIfFalse           CondTemp=94 Target=rc_representation_copy_44   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+    RcDup                 Target=95 SourceTemp=93 RuntimeManaged=true
+    StoreLocal            Slot=37 Source=95   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
     Jump                  Target=rc_representation_done_45   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
   rc_representation_copy_44:
-    CopyOutArena          DestTemp=90 SrcTemp=86 StaticSizeBytes=16 RuntimeManaged=true Purpose=RcNormalization
-    GetAdtField           Target=91 Ptr=86 FieldIndex=1 Tagless=true   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    IsReferenceCounted    Target=92 SourceTemp=91
-    JumpIfFalse           CondTemp=92 Target=rc_representation_copy_46   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    RcDup                 Target=93 SourceTemp=91 RuntimeManaged=true
-    StoreLocal            Slot=36 Source=93   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    Jump                  Target=rc_representation_done_47   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-  rc_representation_copy_46:
-    CopyOutArena          DestTemp=94 SrcTemp=91 RuntimeManaged=true Purpose=RcNormalization
-    StoreLocal            Slot=36 Source=94   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-  rc_representation_done_47:
-    LoadLocal             Target=95 Slot=36   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    SetAdtField           Ptr=90 FieldIndex=1 Source=95 Tagless=true   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    StoreLocal            Slot=35 Source=90   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+    CopyOutArena          DestTemp=96 SrcTemp=93 RuntimeManaged=true Purpose=RcNormalization
+    StoreLocal            Slot=37 Source=96   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
   rc_representation_done_45:
-    LoadLocal             Target=96 Slot=35   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    SetAdtField           Ptr=85 FieldIndex=0 Source=96   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    StoreLocal            Slot=30 Source=85   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    Jump                  Target=rc_normalize_adt_end_34   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-  rc_normalize_adt_end_34:
-    LoadLocal             Target=97 Slot=30   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    StoreLocal            Slot=29 Source=97   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-  rc_representation_done_31:
-    LoadLocal             Target=98 Slot=29   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    LoadArgumentOwnership Target=99   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    LoadConstInt          Target=100 Value=2   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    ShrInt                Target=101 Left=99 Right=100   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    LoadConstInt          Target=102 Value=1   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    AndInt                Target=103 Left=101 Right=102   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    JumpIfFalse           CondTemp=103 Target=independent_result_not_requested_48   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    LoadArgumentOwnership Target=104   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    LoadConstInt          Target=105 Value=72057594037927928   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    AndInt                Target=106 Left=104 Right=105   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    LoadConstInt          Target=107 Value=2305843009213693952   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    StoreMemOffset        BasePtr=106 OffsetBytes=0 Source=107   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-  independent_result_not_requested_48:
-    LoadLocal             Target=108 Slot=15   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    LoadConstInt          Target=109 Value=0   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    CmpIntNe              Target=110 Left=108 Right=109   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    JumpIfFalse           CondTemp=110 Target=general_rc_owned_absent_49   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    IsReferenceCounted    Target=111 SourceTemp=108
-    JumpIfFalse           CondTemp=111 Target=general_rc_owned_absent_49   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    LoadConstInt          Target=112 Value=0   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    CallKnown             Target=113 FuncLabel=__rcdrop_3 EnvTemp=112 ArgTemp=108   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    StoreLocal            Slot=15 Source=109   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-  general_rc_owned_absent_49:
-    LoadLocal             Target=114 Slot=16   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    LoadConstInt          Target=115 Value=0   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    CmpIntNe              Target=116 Left=114 Right=115   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    JumpIfFalse           CondTemp=116 Target=general_rc_owned_absent_50   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    IsReferenceCounted    Target=117 SourceTemp=114
-    JumpIfFalse           CondTemp=117 Target=general_rc_owned_absent_50   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    LoadConstInt          Target=118 Value=0   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    CallKnown             Target=119 FuncLabel=__rcdrop_3 EnvTemp=118 ArgTemp=114   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    StoreLocal            Slot=16 Source=115   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-  general_rc_owned_absent_50:
-    LoadArgumentOwnership Target=120   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    LoadConstInt          Target=121 Value=1   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    ShrInt                Target=122 Left=120 Right=121   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    AndInt                Target=123 Left=122 Right=121   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    JumpIfFalse           CondTemp=123 Target=rc_result_owned_51   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    Alloc                 Target=124 SizeBytes=8   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    MakeClosure           Target=125 FuncLabel=__deepcopy_7 EnvPtrTemp=124 EnvSizeBytes=8   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    StoreMemOffset        BasePtr=124 OffsetBytes=0 Source=125   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    CallClosure           Target=126 ClosureTemp=125 ArgTemp=98   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    LoadConstInt          Target=127 Value=0   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    CallKnown             Target=128 FuncLabel=__rcdrop_8 EnvTemp=127 ArgTemp=98   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    StoreLocal            Slot=37 Source=126   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    Jump                  Target=rc_result_done_52   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-  rc_result_owned_51:
-    StoreLocal            Slot=37 Source=98   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-  rc_result_done_52:
-    LoadLocal             Target=129 Slot=37   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    Return                Source=129   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+    LoadLocal             Target=97 Slot=37   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+    SetAdtField           Ptr=92 FieldIndex=1 Source=97 Tagless=true   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+    StoreLocal            Slot=36 Source=92   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+  rc_representation_done_43:
+    LoadLocal             Target=98 Slot=36   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+    SetAdtField           Ptr=87 FieldIndex=0 Source=98   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+    StoreLocal            Slot=31 Source=87   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+    Jump                  Target=rc_normalize_adt_end_32   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+  rc_normalize_adt_end_32:
+    LoadLocal             Target=99 Slot=31   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+    StoreLocal            Slot=30 Source=99   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+  rc_representation_done_29:
+    LoadLocal             Target=100 Slot=30   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+    LoadArgumentOwnership Target=101   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+    LoadConstInt          Target=102 Value=2   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+    ShrInt                Target=103 Left=101 Right=102   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+    LoadConstInt          Target=104 Value=1   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+    AndInt                Target=105 Left=103 Right=104   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+    JumpIfFalse           CondTemp=105 Target=independent_result_not_requested_46   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+    LoadArgumentOwnership Target=106   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+    LoadConstInt          Target=107 Value=72057594037927928   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+    AndInt                Target=108 Left=106 Right=107   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+    LoadConstInt          Target=109 Value=2305843009213693952   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+    StoreMemOffset        BasePtr=108 OffsetBytes=0 Source=109   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+  independent_result_not_requested_46:
+    LoadLocal             Target=110 Slot=16   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+    LoadConstInt          Target=111 Value=0   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+    CmpIntNe              Target=112 Left=110 Right=111   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+    JumpIfFalse           CondTemp=112 Target=general_rc_owned_absent_47   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+    IsReferenceCounted    Target=113 SourceTemp=110
+    JumpIfFalse           CondTemp=113 Target=general_rc_owned_absent_47   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+    LoadConstInt          Target=114 Value=0   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+    CallKnown             Target=115 FuncLabel=__rcdrop_3 EnvTemp=114 ArgTemp=110   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+    StoreLocal            Slot=16 Source=111   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+  general_rc_owned_absent_47:
+    LoadLocal             Target=116 Slot=17   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+    LoadConstInt          Target=117 Value=0   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+    CmpIntNe              Target=118 Left=116 Right=117   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+    JumpIfFalse           CondTemp=118 Target=general_rc_owned_absent_48   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+    IsReferenceCounted    Target=119 SourceTemp=116
+    JumpIfFalse           CondTemp=119 Target=general_rc_owned_absent_48   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+    LoadConstInt          Target=120 Value=0   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+    CallKnown             Target=121 FuncLabel=__rcdrop_3 EnvTemp=120 ArgTemp=116   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+    StoreLocal            Slot=17 Source=117   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+  general_rc_owned_absent_48:
+    LoadArgumentOwnership Target=122   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+    LoadConstInt          Target=123 Value=1   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+    ShrInt                Target=124 Left=122 Right=123   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+    AndInt                Target=125 Left=124 Right=123   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+    JumpIfFalse           CondTemp=125 Target=rc_result_owned_49   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+    Alloc                 Target=126 SizeBytes=8   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+    MakeClosure           Target=127 FuncLabel=__deepcopy_7 EnvPtrTemp=126 EnvSizeBytes=8   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+    StoreMemOffset        BasePtr=126 OffsetBytes=0 Source=127   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+    CallClosure           Target=128 ClosureTemp=127 ArgTemp=100   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+    LoadConstInt          Target=129 Value=0   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+    CallKnown             Target=130 FuncLabel=__rcdrop_8 EnvTemp=129 ArgTemp=100   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+    StoreLocal            Slot=38 Source=128   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+    Jump                  Target=rc_result_done_50   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+  rc_result_owned_49:
+    StoreLocal            Slot=38 Source=100   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+  rc_result_done_50:
+    LoadLocal             Target=131 Slot=38   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+    Return                Source=131   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
 
 function __rc_cdrop_9  [RuntimeManagedClosureDropper]
   locals=2 temps=4
     LoadLocal             Target=0 Slot=1   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
     LoadMemOffset         Target=1 BasePtr=0 OffsetBytes=8   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
     IsNull                Target=2 SourceTemp=1   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    JumpIfFalse           CondTemp=2 Target=rc_capture_released_59   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    Jump                  Target=rc_capture_release_skipped_60   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-  rc_capture_released_59:
+    JumpIfFalse           CondTemp=2 Target=rc_capture_released_57   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+    Jump                  Target=rc_capture_release_skipped_58   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+  rc_capture_released_57:
     RcDrop                SourceTemp=1 TypeName=Function RuntimeManaged=true
-  rc_capture_release_skipped_60:
+  rc_capture_release_skipped_58:
     LoadConstInt          Target=3 Value=0   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
     Return                Source=3   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
 
@@ -552,86 +556,54 @@ function lambda_6$env_normalize  [ClosureEnvironmentNormalizer from go]
     LoadLocal             Target=1 Slot=1   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
     LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
     IsNull                Target=3 SourceTemp=2   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    JumpIfFalse           CondTemp=3 Target=rc_capture_word_normalized_61   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+    JumpIfFalse           CondTemp=3 Target=rc_capture_word_normalized_59   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=2   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    Jump                  Target=rc_capture_word_done_62   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-  rc_capture_word_normalized_61:
+    Jump                  Target=rc_capture_word_done_60   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+  rc_capture_word_normalized_59:
     StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=2   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-  rc_capture_word_done_62:
+  rc_capture_word_done_60:
     LoadMemOffset         Target=4 BasePtr=0 OffsetBytes=8   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
     IsNull                Target=5 SourceTemp=4   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    JumpIfFalse           CondTemp=5 Target=rc_capture_word_normalized_63   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+    JumpIfFalse           CondTemp=5 Target=rc_capture_word_normalized_61   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=4   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    Jump                  Target=rc_capture_word_done_64   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-  rc_capture_word_normalized_63:
+    Jump                  Target=rc_capture_word_done_62   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+  rc_capture_word_normalized_61:
     IsReferenceCounted    Target=6 SourceTemp=4
-    JumpIfFalse           CondTemp=6 Target=rc_representation_copy_65   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+    JumpIfFalse           CondTemp=6 Target=rc_representation_copy_63   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
     RcDup                 Target=7 SourceTemp=4 RuntimeManaged=true
     StoreLocal            Slot=2 Source=7   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    Jump                  Target=rc_representation_done_66   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-  rc_representation_copy_65:
+    Jump                  Target=rc_representation_done_64   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+  rc_representation_copy_63:
     CopyOutClosure        DestTemp=8 SrcTemp=4 RuntimeManaged=true Purpose=RcNormalization   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
     StoreLocal            Slot=2 Source=8   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-  rc_representation_done_66:
+  rc_representation_done_64:
     LoadLocal             Target=9 Slot=2   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=9   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-  rc_capture_word_done_64:
+  rc_capture_word_done_62:
     LoadFuncAddr          Target=10 FuncLabel=__rc_cdrop_9   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
     Return                Source=10   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
 
 function lambda_5  [SourceFunction from go]
-  locals=4 temps=30
-    Alloc                 Target=0 SizeBytes=16 RuntimeManaged=true   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+  locals=2 temps=7
+    Alloc                 Target=0 SizeBytes=16   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
     LoadLocal             Target=1 Slot=1   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
     StoreMemOffset        BasePtr=0 OffsetBytes=0 Source=1   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    LoadEnv               Target=8 Index=0   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    Borrow                Target=9 SourceTemp=8
-    StoreMemOffset        BasePtr=0 OffsetBytes=8 Source=9   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    MakeClosure           Target=10 FuncLabel=lambda_6 EnvPtrTemp=0 EnvSizeBytes=16 RuntimeManaged=true ReturnsRuntimeManaged=true ReturnsGeneralRcOwned=true   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    StoreLocal            Slot=3 Source=10   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    LoadArgumentOwnership Target=11   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    LoadConstInt          Target=12 Value=2   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    ShrInt                Target=13 Left=11 Right=12   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    LoadConstInt          Target=14 Value=1   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    AndInt                Target=15 Left=13 Right=14   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    JumpIfFalse           CondTemp=15 Target=fresh_closure_result_not_requested_67   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    CopyOutClosure        DestTemp=16 SrcTemp=10 RuntimeManaged=true Purpose=RcNormalization   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    LoadMemOffset         Target=17 BasePtr=16 OffsetBytes=24   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    LoadConstInt          Target=18 Value=0   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    CmpIntEq              Target=19 Left=17 Right=18   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    JumpIfFalse           CondTemp=19 Target=closure_copy_owns_captures_68   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    LoadMemOffset         Target=20 BasePtr=16 OffsetBytes=16   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    LoadConstInt          Target=21 Value=288230376151711743   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    AndInt                Target=22 Left=20 Right=21   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    CmpIntEq              Target=23 Left=22 Right=18   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    JumpIfFalse           CondTemp=23 Target=closure_copy_shares_captures_69   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    Jump                  Target=closure_copy_owns_captures_68   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-  closure_copy_shares_captures_69:
-    RcDrop                SourceTemp=16 TypeName=Function RuntimeManaged=true
-    Jump                  Target=fresh_closure_result_not_requested_67   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-  closure_copy_owns_captures_68:
-    RcDrop                SourceTemp=10 TypeName=Function RuntimeManaged=true
-    StoreLocal            Slot=3 Source=16   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    LoadArgumentOwnership Target=24   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    LoadConstInt          Target=25 Value=72057594037927928   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    AndInt                Target=26 Left=24 Right=25   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    LoadConstInt          Target=27 Value=4611686018427387904   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    StoreMemOffset        BasePtr=26 OffsetBytes=0 Source=27   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-  fresh_closure_result_not_requested_67:
-    LoadLocal             Target=28 Slot=3   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    LoadConstInt          Target=29 Value=0   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    Return                Source=28   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+    LoadEnv               Target=4 Index=0   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+    Borrow                Target=5 SourceTemp=4
+    StoreMemOffset        BasePtr=0 OffsetBytes=8 Source=5   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+    MakeClosure           Target=6 FuncLabel=lambda_6 EnvPtrTemp=0 EnvSizeBytes=16 ReturnsRuntimeManaged=true ReturnsGeneralRcOwned=true   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+    Return                Source=6   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
 
 function __rc_cdrop_10  [RuntimeManagedClosureDropper]
   locals=2 temps=4
     LoadLocal             Target=0 Slot=1   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
     LoadMemOffset         Target=1 BasePtr=0 OffsetBytes=0   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
     IsNull                Target=2 SourceTemp=1   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    JumpIfFalse           CondTemp=2 Target=rc_capture_released_70   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    Jump                  Target=rc_capture_release_skipped_71   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-  rc_capture_released_70:
+    JumpIfFalse           CondTemp=2 Target=rc_capture_released_65   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+    Jump                  Target=rc_capture_release_skipped_66   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+  rc_capture_released_65:
     RcDrop                SourceTemp=1 TypeName=Function RuntimeManaged=true
-  rc_capture_release_skipped_71:
+  rc_capture_release_skipped_66:
     LoadConstInt          Target=3 Value=0   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
     Return                Source=3   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
 
@@ -641,22 +613,22 @@ function lambda_5$env_normalize  [ClosureEnvironmentNormalizer from go]
     LoadLocal             Target=1 Slot=1   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
     LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
     IsNull                Target=3 SourceTemp=2   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    JumpIfFalse           CondTemp=3 Target=rc_capture_word_normalized_72   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+    JumpIfFalse           CondTemp=3 Target=rc_capture_word_normalized_67   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=2   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    Jump                  Target=rc_capture_word_done_73   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-  rc_capture_word_normalized_72:
+    Jump                  Target=rc_capture_word_done_68   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+  rc_capture_word_normalized_67:
     IsReferenceCounted    Target=4 SourceTemp=2
-    JumpIfFalse           CondTemp=4 Target=rc_representation_copy_74   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+    JumpIfFalse           CondTemp=4 Target=rc_representation_copy_69   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
     RcDup                 Target=5 SourceTemp=2 RuntimeManaged=true
     StoreLocal            Slot=2 Source=5   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    Jump                  Target=rc_representation_done_75   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-  rc_representation_copy_74:
+    Jump                  Target=rc_representation_done_70   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+  rc_representation_copy_69:
     CopyOutClosure        DestTemp=6 SrcTemp=2 RuntimeManaged=true Purpose=RcNormalization   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
     StoreLocal            Slot=2 Source=6   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-  rc_representation_done_75:
+  rc_representation_done_70:
     LoadLocal             Target=7 Slot=2   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=7   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-  rc_capture_word_done_73:
+  rc_capture_word_done_68:
     LoadFuncAddr          Target=8 FuncLabel=__rc_cdrop_10   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
     Return                Source=8   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
 
@@ -664,8 +636,8 @@ function lambda_11  [SourceFunction from describe]
   locals=23 temps=28
     LoadLocal             Target=0 Slot=1   (tco_list_top_cell_compacted_at_back_edge.ash:24:11)
     GetAdtTag             Target=1 Ptr=0   (tco_list_top_cell_compacted_at_back_edge.ash:24:5)
-    SwitchTag             TagTemp=1 Cases=[2] DefaultLabel=match_none_77   (tco_list_top_cell_compacted_at_back_edge.ash:24:5)
-  match_group_78:
+    SwitchTag             TagTemp=1 Cases=[2] DefaultLabel=match_none_72   (tco_list_top_cell_compacted_at_back_edge.ash:24:5)
+  match_group_73:
     SaveArenaState        CursorLocalSlot=3 EndLocalSlot=4
     GetAdtField           Target=2 Ptr=0 FieldIndex=0   (tco_list_top_cell_compacted_at_back_edge.ash:24:5)
     StoreLocal            Slot=5 Source=2   (tco_list_top_cell_compacted_at_back_edge.ash:24:5)
@@ -673,21 +645,21 @@ function lambda_11  [SourceFunction from describe]
     SaveArenaState        CursorLocalSlot=7 EndLocalSlot=8
     LoadConstInt          Target=4 Value=0   (tco_list_top_cell_compacted_at_back_edge.ash:26:13)
     CmpIntEq              Target=5 Left=3 Right=4   (tco_list_top_cell_compacted_at_back_edge.ash:26:13)
-    JumpIfFalse           CondTemp=5 Target=match_arm_cleanup_83   (tco_list_top_cell_compacted_at_back_edge.ash:26:13)
+    JumpIfFalse           CondTemp=5 Target=match_arm_cleanup_78   (tco_list_top_cell_compacted_at_back_edge.ash:26:13)
     LoadConstInt          Target=6 Value=0   (tco_list_top_cell_compacted_at_back_edge.ash:27:25)
     StoreLocal            Slot=6 Source=6   (tco_list_top_cell_compacted_at_back_edge.ash:26:13)
     RestoreArenaState     CursorLocalSlot=7 EndLocalSlot=8 PreRestoreEndSlot=9
     ReclaimArenaChunks    SavedEndSlot=8 PreRestoreEndSlot=9
-    Jump                  Target=match_end_80   (tco_list_top_cell_compacted_at_back_edge.ash:26:13)
-  match_arm_cleanup_83:
+    Jump                  Target=match_end_75   (tco_list_top_cell_compacted_at_back_edge.ash:26:13)
+  match_arm_cleanup_78:
     RestoreArenaState     CursorLocalSlot=7 EndLocalSlot=8 PreRestoreEndSlot=10
     ReclaimArenaChunks    SavedEndSlot=8 PreRestoreEndSlot=10
-    Jump                  Target=match_next_82   (tco_list_top_cell_compacted_at_back_edge.ash:26:13)
-  match_next_82:
+    Jump                  Target=match_next_77   (tco_list_top_cell_compacted_at_back_edge.ash:26:13)
+  match_next_77:
     SaveArenaState        CursorLocalSlot=11 EndLocalSlot=12
     LoadConstInt          Target=7 Value=0   (tco_list_top_cell_compacted_at_back_edge.ash:26:13)
     CmpIntNe              Target=8 Left=3 Right=7   (tco_list_top_cell_compacted_at_back_edge.ash:26:13)
-    JumpIfFalse           CondTemp=8 Target=match_arm_cleanup_84   (tco_list_top_cell_compacted_at_back_edge.ash:26:13)
+    JumpIfFalse           CondTemp=8 Target=match_arm_cleanup_79   (tco_list_top_cell_compacted_at_back_edge.ash:26:13)
     LoadMemOffset         Target=9 BasePtr=3 OffsetBytes=0   (tco_list_top_cell_compacted_at_back_edge.ash:26:13)
     LoadMemOffset         Target=10 BasePtr=3 OffsetBytes=8   (tco_list_top_cell_compacted_at_back_edge.ash:26:13)
     StoreLocal            Slot=13 Source=9   (tco_list_top_cell_compacted_at_back_edge.ash:26:13)
@@ -695,33 +667,33 @@ function lambda_11  [SourceFunction from describe]
     StoreLocal            Slot=6 Source=11   (tco_list_top_cell_compacted_at_back_edge.ash:26:13)
     RestoreArenaState     CursorLocalSlot=11 EndLocalSlot=12 PreRestoreEndSlot=14
     ReclaimArenaChunks    SavedEndSlot=12 PreRestoreEndSlot=14
-    Jump                  Target=match_end_80   (tco_list_top_cell_compacted_at_back_edge.ash:26:13)
-  match_arm_cleanup_84:
+    Jump                  Target=match_end_75   (tco_list_top_cell_compacted_at_back_edge.ash:26:13)
+  match_arm_cleanup_79:
     RestoreArenaState     CursorLocalSlot=11 EndLocalSlot=12 PreRestoreEndSlot=15
     ReclaimArenaChunks    SavedEndSlot=12 PreRestoreEndSlot=15
-    Jump                  Target=match_none_81   (tco_list_top_cell_compacted_at_back_edge.ash:26:13)
-  match_none_81:
+    Jump                  Target=match_none_76   (tco_list_top_cell_compacted_at_back_edge.ash:26:13)
+  match_none_76:
     LoadConstInt          Target=12 Value=0   (tco_list_top_cell_compacted_at_back_edge.ash:26:13)
     StoreLocal            Slot=6 Source=12   (tco_list_top_cell_compacted_at_back_edge.ash:26:13)
-  match_end_80:
+  match_end_75:
     LoadLocal             Target=13 Slot=6   (tco_list_top_cell_compacted_at_back_edge.ash:26:13)
     StoreLocal            Slot=2 Source=13   (tco_list_top_cell_compacted_at_back_edge.ash:24:5)
     RestoreArenaState     CursorLocalSlot=3 EndLocalSlot=4 PreRestoreEndSlot=16
     ReclaimArenaChunks    SavedEndSlot=4 PreRestoreEndSlot=16
-    Jump                  Target=match_end_76   (tco_list_top_cell_compacted_at_back_edge.ash:24:5)
-  match_group_79:
+    Jump                  Target=match_end_71   (tco_list_top_cell_compacted_at_back_edge.ash:24:5)
+  match_group_74:
     SaveArenaState        CursorLocalSlot=17 EndLocalSlot=18
     LoadConstInt          Target=14 Value=0   (tco_list_top_cell_compacted_at_back_edge.ash:24:5)
     CmpIntNe              Target=15 Left=0 Right=14   (tco_list_top_cell_compacted_at_back_edge.ash:24:5)
-    JumpIfFalse           CondTemp=15 Target=match_arm_cleanup_85   (tco_list_top_cell_compacted_at_back_edge.ash:24:5)
+    JumpIfFalse           CondTemp=15 Target=match_arm_cleanup_80   (tco_list_top_cell_compacted_at_back_edge.ash:24:5)
     GetAdtTag             Target=16 Ptr=0   (tco_list_top_cell_compacted_at_back_edge.ash:24:5)
     LoadConstInt          Target=18 Value=1   (tco_list_top_cell_compacted_at_back_edge.ash:24:5)
     CmpIntEq              Target=17 Left=16 Right=18   (tco_list_top_cell_compacted_at_back_edge.ash:24:5)
-    JumpIfFalse           CondTemp=17 Target=match_arm_cleanup_85   (tco_list_top_cell_compacted_at_back_edge.ash:24:5)
+    JumpIfFalse           CondTemp=17 Target=match_arm_cleanup_80   (tco_list_top_cell_compacted_at_back_edge.ash:24:5)
     GetAdtField           Target=19 Ptr=0 FieldIndex=0   (tco_list_top_cell_compacted_at_back_edge.ash:24:5)
     LoadConstInt          Target=20 Value=0   (tco_list_top_cell_compacted_at_back_edge.ash:24:5)
     CmpIntNe              Target=21 Left=19 Right=20   (tco_list_top_cell_compacted_at_back_edge.ash:24:5)
-    JumpIfFalse           CondTemp=21 Target=match_arm_cleanup_85   (tco_list_top_cell_compacted_at_back_edge.ash:24:5)
+    JumpIfFalse           CondTemp=21 Target=match_arm_cleanup_80   (tco_list_top_cell_compacted_at_back_edge.ash:24:5)
     GetAdtField           Target=22 Ptr=19 FieldIndex=0 Tagless=true   (tco_list_top_cell_compacted_at_back_edge.ash:24:5)
     StoreLocal            Slot=19 Source=22   (tco_list_top_cell_compacted_at_back_edge.ash:24:5)
     GetAdtField           Target=23 Ptr=19 FieldIndex=1 Tagless=true   (tco_list_top_cell_compacted_at_back_edge.ash:24:5)
@@ -731,20 +703,30 @@ function lambda_11  [SourceFunction from describe]
     StoreLocal            Slot=2 Source=24   (tco_list_top_cell_compacted_at_back_edge.ash:24:5)
     RestoreArenaState     CursorLocalSlot=17 EndLocalSlot=18 PreRestoreEndSlot=21
     ReclaimArenaChunks    SavedEndSlot=18 PreRestoreEndSlot=21
-    Jump                  Target=match_end_76   (tco_list_top_cell_compacted_at_back_edge.ash:24:5)
-  match_arm_cleanup_85:
+    Jump                  Target=match_end_71   (tco_list_top_cell_compacted_at_back_edge.ash:24:5)
+  match_arm_cleanup_80:
     RestoreArenaState     CursorLocalSlot=17 EndLocalSlot=18 PreRestoreEndSlot=22
     ReclaimArenaChunks    SavedEndSlot=18 PreRestoreEndSlot=22
-    Jump                  Target=match_none_77   (tco_list_top_cell_compacted_at_back_edge.ash:24:5)
-  match_none_77:
+    Jump                  Target=match_none_72   (tco_list_top_cell_compacted_at_back_edge.ash:24:5)
+  match_none_72:
     LoadConstInt          Target=26 Value=0   (tco_list_top_cell_compacted_at_back_edge.ash:24:5)
     StoreLocal            Slot=2 Source=26   (tco_list_top_cell_compacted_at_back_edge.ash:24:5)
-  match_end_76:
+  match_end_71:
     LoadLocal             Target=27 Slot=2   (tco_list_top_cell_compacted_at_back_edge.ash:24:5)
     Return                Source=27   (tco_list_top_cell_compacted_at_back_edge.ash:23:1)
 
+function __rc_stage_release_14  [StructuralOwnerDropper]
+  locals=2 temps=3
+    LoadLocal             Target=0 Slot=1   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
+    IsReferenceCounted    Target=1 SourceTemp=0
+    JumpIfFalse           CondTemp=1 Target=rc_stage_closure_arena_83   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
+    RcDrop                SourceTemp=0 TypeName=Function RuntimeManaged=true
+  rc_stage_closure_arena_83:
+    LoadConstInt          Target=2 Value=0   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
+    Return                Source=2   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
+
 function lambda_13  [ClosureHelper from rounds]
-  locals=41 temps=133
+  locals=23 temps=56
     LoadEnv               Target=0 Index=0   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
     StoreLocal            Slot=2 Source=0   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
     SaveArenaState        CursorLocalSlot=3 EndLocalSlot=4
@@ -758,296 +740,116 @@ function lambda_13  [ClosureHelper from rounds]
     LoadLocal             Target=2 Slot=2   (tco_list_top_cell_compacted_at_back_edge.ash:32:8)
     LoadConstInt          Target=3 Value=0   (tco_list_top_cell_compacted_at_back_edge.ash:32:13)
     CmpIntEq              Target=4 Left=2 Right=3   (tco_list_top_cell_compacted_at_back_edge.ash:32:8)
-    JumpIfFalse           CondTemp=4 Target=else_88   (tco_list_top_cell_compacted_at_back_edge.ash:32:5)
+    JumpIfFalse           CondTemp=4 Target=else_81   (tco_list_top_cell_compacted_at_back_edge.ash:32:5)
     LoadLocal             Target=5 Slot=1   (tco_list_top_cell_compacted_at_back_edge.ash:33:10)
     StoreLocal            Slot=11 Source=5   (tco_list_top_cell_compacted_at_back_edge.ash:32:5)
-    Jump                  Target=endif_89   (tco_list_top_cell_compacted_at_back_edge.ash:32:5)
-  else_88:
-    LoadLocal             Target=6 Slot=2   (tco_list_top_cell_compacted_at_back_edge.ash:35:16)
-    LoadConstInt          Target=7 Value=1   (tco_list_top_cell_compacted_at_back_edge.ash:35:20)
-    SubInt                Target=8 Left=6 Right=7   (tco_list_top_cell_compacted_at_back_edge.ash:35:16)
-    LoadLocal             Target=9 Slot=1   (tco_list_top_cell_compacted_at_back_edge.ash:35:23)
-    SaveArenaState        CursorLocalSlot=12 EndLocalSlot=13
-    LoadEnv               Target=10 Index=1   (tco_list_top_cell_compacted_at_back_edge.ash:35:31)
-    Borrow                Target=11 SourceTemp=10
-    SaveArenaState        CursorLocalSlot=14 EndLocalSlot=15
-    SaveArenaState        CursorLocalSlot=16 EndLocalSlot=17
-    LoadEnv               Target=12 Index=2   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
-    LoadLocal             Target=13 Slot=2   (tco_list_top_cell_compacted_at_back_edge.ash:35:43)
-    LoadConstInt          Target=14 Value=9   (tco_list_top_cell_compacted_at_back_edge.ash:35:47)
-    DivInt                Target=15 Left=13 Right=14   (tco_list_top_cell_compacted_at_back_edge.ash:35:43)
-    MulInt                Target=16 Left=15 Right=14   (tco_list_top_cell_compacted_at_back_edge.ash:35:43)
-    SubInt                Target=17 Left=13 Right=16   (tco_list_top_cell_compacted_at_back_edge.ash:35:43)
-    CallClosure           Target=18 ClosureTemp=12 ArgTemp=17   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
-    RestoreArenaState     CursorLocalSlot=16 EndLocalSlot=17 PreRestoreEndSlot=18
-    ReclaimArenaChunks    SavedEndSlot=17 PreRestoreEndSlot=18
-    StoreLocal            Slot=19 Source=18   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
-    SaveArenaState        CursorLocalSlot=20 EndLocalSlot=21
-    LoadLocal             Target=19 Slot=19   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
-    Borrow                Target=20 SourceTemp=19
-    LoadConstInt          Target=21 Value=0   (tco_list_top_cell_compacted_at_back_edge.ash:35:50)
-    AllocStack            Target=23 SizeBytes=8 HandOverMaskCell=true   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
-    LoadConstInt          Target=24 Value=0   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
-    StoreMemOffset        BasePtr=23 OffsetBytes=0 Source=24   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
-    LoadConstInt          Target=25 Value=4   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
-    OrInt                 Target=26 Left=25 Right=23   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
-    CallClosure           Target=22 ClosureTemp=20 ArgTemp=21 RuntimeManagedArgumentFlagTemp=26   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
-    LoadMemOffset         Target=27 BasePtr=20 OffsetBytes=16   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
-    LoadConstInt          Target=28 Value=60   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
-    ShrInt                Target=29 Left=27 Right=28   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
-    LoadConstInt          Target=30 Value=1   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
-    AndInt                Target=31 Left=29 Right=30   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
-    LoadLocal             Target=32 Slot=23   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
-    StoreLocal            Slot=24 Source=32   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
-    StoreLocal            Slot=23 Source=22   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
-    RestoreArenaState     CursorLocalSlot=20 EndLocalSlot=21 PreRestoreEndSlot=22
-    JumpIfFalse           CondTemp=31 Target=general_rc_result_normalize_91   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
-    Jump                  Target=general_rc_result_owned_90   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
-  general_rc_result_normalize_91:
-    LoadMemOffset         Target=33 BasePtr=23 OffsetBytes=0   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
-    LoadConstInt          Target=34 Value=4611686018427387904   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
-    AndInt                Target=35 Left=33 Right=34   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
-    LoadConstInt          Target=36 Value=0   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
-    CmpIntNe              Target=37 Left=35 Right=36   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
-    JumpIfFalse           CondTemp=37 Target=whole_result_not_handed_over_92   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
-    Jump                  Target=general_rc_result_owned_90   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
-  whole_result_not_handed_over_92:
-    LoadConstInt          Target=38 Value=2305843009213693952   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
-    AndInt                Target=39 Left=33 Right=38   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
-    LoadConstInt          Target=40 Value=0   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
-    CmpIntNe              Target=41 Left=39 Right=40   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
-    JumpIfFalse           CondTemp=41 Target=independent_result_not_counted_93   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
-    IsReferenceCounted    Target=42 SourceTemp=22
-    JumpIfFalse           CondTemp=42 Target=independent_result_not_counted_93   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
-    Jump                  Target=general_rc_result_owned_90   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
-  independent_result_not_counted_93:
-    IsReferenceCounted    Target=43 SourceTemp=22
-    JumpIfFalse           CondTemp=43 Target=rc_representation_copy_94   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
-    RcDup                 Target=44 SourceTemp=22 RuntimeManaged=true
-    StoreLocal            Slot=25 Source=44   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
-    Jump                  Target=rc_representation_done_95   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
-  rc_representation_copy_94:
-    GetAdtTag             Target=46 Ptr=22   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
-    SwitchTag             TagTemp=46 Cases=[2] DefaultLabel=rc_normalize_adt_96   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
-  rc_normalize_adt_96:
-    CopyOutArena          DestTemp=47 SrcTemp=22 StaticSizeBytes=16 RuntimeManaged=true Purpose=RcNormalization
-    GetAdtField           Target=48 Ptr=22 FieldIndex=0   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
-    IsReferenceCounted    Target=49 SourceTemp=48
-    JumpIfFalse           CondTemp=49 Target=rc_representation_copy_99   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
-    RcDup                 Target=50 SourceTemp=48 RuntimeManaged=true
-    StoreLocal            Slot=27 Source=50   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
-    Jump                  Target=rc_representation_done_100   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
-  rc_representation_copy_99:
-    LoadConstInt          Target=51 Value=0   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
-    StoreLocal            Slot=28 Source=48   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
-    StoreLocal            Slot=29 Source=51   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
-    StoreLocal            Slot=30 Source=51   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
-  rc_normalize_list_101:
-    LoadLocal             Target=52 Slot=28   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
-    CmpIntNe              Target=53 Left=52 Right=51   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
-    JumpIfFalse           CondTemp=53 Target=rc_normalize_list_end_102   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
-    IsReferenceCounted    Target=54 SourceTemp=52
-    JumpIfFalse           CondTemp=54 Target=rc_normalize_list_cell_103   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
-    RcDup                 Target=55 SourceTemp=52 RuntimeManaged=true
-    LoadLocal             Target=56 Slot=29   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
-    CmpIntNe              Target=57 Left=56 Right=51   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
-    JumpIfFalse           CondTemp=57 Target=rc_normalize_list_first_104   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
-    LoadLocal             Target=58 Slot=30   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
-    StoreMemOffset        BasePtr=58 OffsetBytes=8 Source=55   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
-    Jump                  Target=rc_normalize_list_linked_105   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
-  rc_normalize_list_first_104:
-    StoreLocal            Slot=29 Source=55   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
-  rc_normalize_list_linked_105:
-    StoreLocal            Slot=30 Source=55   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
-    Jump                  Target=rc_normalize_list_end_102   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
-  rc_normalize_list_cell_103:
-    LoadMemOffset         Target=59 BasePtr=52 OffsetBytes=0   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
-    LoadMemOffset         Target=60 BasePtr=52 OffsetBytes=8   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
-    Alloc                 Target=61 SizeBytes=16 RuntimeManaged=true   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
-    StoreMemOffset        BasePtr=61 OffsetBytes=0 Source=59   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
-    StoreMemOffset        BasePtr=61 OffsetBytes=8 Source=51   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
-    LoadLocal             Target=62 Slot=29   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
-    CmpIntNe              Target=63 Left=62 Right=51   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
-    JumpIfFalse           CondTemp=63 Target=rc_normalize_list_first_106   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
-    LoadLocal             Target=64 Slot=30   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
-    StoreMemOffset        BasePtr=64 OffsetBytes=8 Source=61   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
-    Jump                  Target=rc_normalize_list_linked_107   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
-  rc_normalize_list_first_106:
-    StoreLocal            Slot=29 Source=61   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
-  rc_normalize_list_linked_107:
-    StoreLocal            Slot=30 Source=61   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
-    StoreLocal            Slot=28 Source=60   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
-    Jump                  Target=rc_normalize_list_101   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
-  rc_normalize_list_end_102:
-    LoadLocal             Target=65 Slot=29   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
-    StoreLocal            Slot=27 Source=65   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
-  rc_representation_done_100:
-    LoadLocal             Target=66 Slot=27   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
-    SetAdtField           Ptr=47 FieldIndex=0 Source=66   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
-    StoreLocal            Slot=26 Source=47   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
-    Jump                  Target=rc_normalize_adt_end_98   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
-  rc_normalize_adt_97:
-    CopyOutArena          DestTemp=67 SrcTemp=22 StaticSizeBytes=16 RuntimeManaged=true Purpose=RcNormalization
-    GetAdtField           Target=68 Ptr=22 FieldIndex=0   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
-    IsReferenceCounted    Target=69 SourceTemp=68
-    JumpIfFalse           CondTemp=69 Target=rc_representation_copy_108   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
-    RcDup                 Target=70 SourceTemp=68 RuntimeManaged=true
-    StoreLocal            Slot=31 Source=70   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
-    Jump                  Target=rc_representation_done_109   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
-  rc_representation_copy_108:
-    CopyOutArena          DestTemp=72 SrcTemp=68 StaticSizeBytes=16 RuntimeManaged=true Purpose=RcNormalization
-    GetAdtField           Target=73 Ptr=68 FieldIndex=1 Tagless=true   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
-    IsReferenceCounted    Target=74 SourceTemp=73
-    JumpIfFalse           CondTemp=74 Target=rc_representation_copy_110   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
-    RcDup                 Target=75 SourceTemp=73 RuntimeManaged=true
-    StoreLocal            Slot=32 Source=75   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
-    Jump                  Target=rc_representation_done_111   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
-  rc_representation_copy_110:
-    CopyOutArena          DestTemp=76 SrcTemp=73 RuntimeManaged=true Purpose=RcNormalization
-    StoreLocal            Slot=32 Source=76   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
-  rc_representation_done_111:
-    LoadLocal             Target=77 Slot=32   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
-    SetAdtField           Ptr=72 FieldIndex=1 Source=77 Tagless=true   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
-    StoreLocal            Slot=31 Source=72   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
-  rc_representation_done_109:
-    LoadLocal             Target=78 Slot=31   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
-    SetAdtField           Ptr=67 FieldIndex=0 Source=78   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
-    StoreLocal            Slot=26 Source=67   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
-    Jump                  Target=rc_normalize_adt_end_98   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
-  rc_normalize_adt_end_98:
-    LoadLocal             Target=79 Slot=26   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
-    StoreLocal            Slot=25 Source=79   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
-  rc_representation_done_95:
-    LoadLocal             Target=80 Slot=25   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
-    StoreLocal            Slot=23 Source=80   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
-  general_rc_result_owned_90:
-    ReclaimArenaChunks    SavedEndSlot=21 PreRestoreEndSlot=22
-    LoadConstInt          Target=81 Value=1   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
-    StoreLocal            Slot=33 Source=81   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
-    LoadLocal             Target=82 Slot=23   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
-    LoadLocal             Target=83 Slot=19   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
-    StoreLocal            Slot=34 Source=83   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
-    LoadConstInt          Target=84 Value=1   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
-    StoreLocal            Slot=35 Source=84   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
-    CallClosure           Target=85 ClosureTemp=11 ArgTemp=82   (tco_list_top_cell_compacted_at_back_edge.ash:35:31)
-    RestoreArenaState     CursorLocalSlot=12 EndLocalSlot=13 PreRestoreEndSlot=38
-    ReclaimArenaChunks    SavedEndSlot=13 PreRestoreEndSlot=38
-    AddInt                Target=86 Left=9 Right=85   (tco_list_top_cell_compacted_at_back_edge.ash:35:23)
-    LoadLocal             Target=87 Slot=2   (tco_list_top_cell_compacted_at_back_edge.ash:35:9)
-    LoadLocal             Target=88 Slot=1   (tco_list_top_cell_compacted_at_back_edge.ash:35:9)
-    StoreLocal            Slot=2 Source=8   (tco_list_top_cell_compacted_at_back_edge.ash:35:9)
-    StoreLocal            Slot=1 Source=86   (tco_list_top_cell_compacted_at_back_edge.ash:35:9)
-    LoadLocal             Target=117 Slot=24
-    LoadConstInt          Target=118 Value=0
-    CmpIntNe              Target=119 Left=117 Right=118
-    JumpIfFalse           CondTemp=119 Target=general_rc_owned_absent_150
-    IsReferenceCounted    Target=120 SourceTemp=117
-    JumpIfFalse           CondTemp=120 Target=general_rc_owned_absent_150
-    LoadConstInt          Target=121 Value=0
-    CallKnown             Target=122 FuncLabel=__rcdrop_8 EnvTemp=121 ArgTemp=117
-    StoreLocal            Slot=24 Source=118
-  general_rc_owned_absent_150:
-    LoadLocal             Target=123 Slot=34
-    LoadConstInt          Target=124 Value=0
-    CmpIntNe              Target=125 Left=123 Right=124
-    JumpIfFalse           CondTemp=125 Target=general_rc_owned_absent_151
-    IsReferenceCounted    Target=126 SourceTemp=123
-    JumpIfFalse           CondTemp=126 Target=general_rc_owned_absent_151
-    RcDrop                SourceTemp=123 TypeName=Function RuntimeManaged=true
-    StoreLocal            Slot=34 Source=124
-  general_rc_owned_absent_151:
-    LoadLocal             Target=127 Slot=23
-    LoadConstInt          Target=128 Value=0
-    CmpIntNe              Target=129 Left=127 Right=128
-    JumpIfFalse           CondTemp=129 Target=general_rc_owned_absent_152
-    IsReferenceCounted    Target=130 SourceTemp=127
-    JumpIfFalse           CondTemp=130 Target=general_rc_owned_absent_152
-    LoadConstInt          Target=131 Value=0
-    CallKnown             Target=132 FuncLabel=__rcdrop_8 EnvTemp=131 ArgTemp=127
-    StoreLocal            Slot=23 Source=128
-  general_rc_owned_absent_152:
-    RestoreArenaState     CursorLocalSlot=8 EndLocalSlot=9 PreRestoreEndSlot=40
-    ReclaimArenaChunks    SavedEndSlot=9 PreRestoreEndSlot=40
+    LoadConstInt          Target=6 Value=0   (tco_list_top_cell_compacted_at_back_edge.ash:32:5)
+    StoreLocal            Slot=12 Source=6   (tco_list_top_cell_compacted_at_back_edge.ash:32:5)
+    Jump                  Target=endif_82   (tco_list_top_cell_compacted_at_back_edge.ash:32:5)
+  else_81:
+    LoadLocal             Target=7 Slot=2   (tco_list_top_cell_compacted_at_back_edge.ash:35:16)
+    LoadConstInt          Target=8 Value=1   (tco_list_top_cell_compacted_at_back_edge.ash:35:20)
+    SubInt                Target=9 Left=7 Right=8   (tco_list_top_cell_compacted_at_back_edge.ash:35:16)
+    LoadLocal             Target=10 Slot=1   (tco_list_top_cell_compacted_at_back_edge.ash:35:23)
+    SaveArenaState        CursorLocalSlot=13 EndLocalSlot=14
+    LoadEnv               Target=11 Index=1   (tco_list_top_cell_compacted_at_back_edge.ash:35:31)
+    Borrow                Target=12 SourceTemp=11
+    SaveArenaState        CursorLocalSlot=15 EndLocalSlot=16
+    LoadEnv               Target=13 Index=2   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
+    LoadLocal             Target=14 Slot=2   (tco_list_top_cell_compacted_at_back_edge.ash:35:43)
+    LoadConstInt          Target=15 Value=9   (tco_list_top_cell_compacted_at_back_edge.ash:35:47)
+    DivInt                Target=16 Left=14 Right=15   (tco_list_top_cell_compacted_at_back_edge.ash:35:43)
+    MulInt                Target=17 Left=16 Right=15   (tco_list_top_cell_compacted_at_back_edge.ash:35:43)
+    SubInt                Target=18 Left=14 Right=17   (tco_list_top_cell_compacted_at_back_edge.ash:35:43)
+    CallClosure           Target=19 ClosureTemp=13 ArgTemp=18   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
+    LoadConstInt          Target=20 Value=0   (tco_list_top_cell_compacted_at_back_edge.ash:35:50)
+    CallClosure           Target=21 ClosureTemp=19 ArgTemp=20   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
+    LoadLocal             Target=22 Slot=18   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
+    StoreLocal            Slot=19 Source=22   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
+    StoreLocal            Slot=18 Source=21   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
+    RestoreArenaState     CursorLocalSlot=15 EndLocalSlot=16 PreRestoreEndSlot=17
+    ReclaimArenaChunks    SavedEndSlot=16 PreRestoreEndSlot=17
+    LoadConstInt          Target=23 Value=1   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
+    StoreLocal            Slot=20 Source=23   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
+    LoadLocal             Target=24 Slot=18   (tco_list_top_cell_compacted_at_back_edge.ash:35:40)
+    RcDrop                SourceTemp=19 TypeName=Function RuntimeManaged=true StructuralDropperLabel=__rc_stage_release_14
+    CallClosure           Target=25 ClosureTemp=12 ArgTemp=24   (tco_list_top_cell_compacted_at_back_edge.ash:35:31)
+    RestoreArenaState     CursorLocalSlot=13 EndLocalSlot=14 PreRestoreEndSlot=21
+    ReclaimArenaChunks    SavedEndSlot=14 PreRestoreEndSlot=21
+    AddInt                Target=26 Left=10 Right=25   (tco_list_top_cell_compacted_at_back_edge.ash:35:23)
+    LoadLocal             Target=27 Slot=2   (tco_list_top_cell_compacted_at_back_edge.ash:35:9)
+    LoadLocal             Target=28 Slot=1   (tco_list_top_cell_compacted_at_back_edge.ash:35:9)
+    StoreLocal            Slot=2 Source=9   (tco_list_top_cell_compacted_at_back_edge.ash:35:9)
+    StoreLocal            Slot=1 Source=26   (tco_list_top_cell_compacted_at_back_edge.ash:35:9)
+    LoadLocal             Target=44 Slot=19
+    LoadConstInt          Target=45 Value=0
+    CmpIntNe              Target=46 Left=44 Right=45
+    JumpIfFalse           CondTemp=46 Target=general_rc_owned_absent_114
+    IsReferenceCounted    Target=47 SourceTemp=44
+    JumpIfFalse           CondTemp=47 Target=general_rc_owned_absent_114
+    LoadConstInt          Target=48 Value=0
+    CallKnown             Target=49 FuncLabel=__rcdrop_8 EnvTemp=48 ArgTemp=44
+    StoreLocal            Slot=19 Source=45
+  general_rc_owned_absent_114:
+    LoadLocal             Target=50 Slot=18
+    LoadConstInt          Target=51 Value=0
+    CmpIntNe              Target=52 Left=50 Right=51
+    JumpIfFalse           CondTemp=52 Target=general_rc_owned_absent_115
+    IsReferenceCounted    Target=53 SourceTemp=50
+    JumpIfFalse           CondTemp=53 Target=general_rc_owned_absent_115
+    LoadConstInt          Target=54 Value=0
+    CallKnown             Target=55 FuncLabel=__rcdrop_8 EnvTemp=54 ArgTemp=50
+    StoreLocal            Slot=18 Source=51
+  general_rc_owned_absent_115:
+    RestoreArenaState     CursorLocalSlot=8 EndLocalSlot=9 PreRestoreEndSlot=22
+    ReclaimArenaChunks    SavedEndSlot=9 PreRestoreEndSlot=22
     RestoreStackPointer   Slot=10   (tco_list_top_cell_compacted_at_back_edge.ash:35:9)
     Jump                  Target=lambda_13_body   (tco_list_top_cell_compacted_at_back_edge.ash:35:9)
-    LoadConstInt          Target=89 Value=0   (tco_list_top_cell_compacted_at_back_edge.ash:35:9)
-    StoreLocal            Slot=11 Source=89   (tco_list_top_cell_compacted_at_back_edge.ash:32:5)
-  endif_89:
-    LoadLocal             Target=90 Slot=11   (tco_list_top_cell_compacted_at_back_edge.ash:32:5)
-    LoadLocal             Target=91 Slot=23   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-    LoadConstInt          Target=92 Value=0   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-    CmpIntNe              Target=93 Left=91 Right=92   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-    JumpIfFalse           CondTemp=93 Target=general_rc_owned_absent_112   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-    IsReferenceCounted    Target=94 SourceTemp=91
-    JumpIfFalse           CondTemp=94 Target=general_rc_owned_absent_112   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-    LoadConstInt          Target=95 Value=0   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-    CallKnown             Target=96 FuncLabel=__rcdrop_8 EnvTemp=95 ArgTemp=91   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-    StoreLocal            Slot=23 Source=92   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-  general_rc_owned_absent_112:
-    LoadLocal             Target=97 Slot=24   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-    LoadConstInt          Target=98 Value=0   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-    CmpIntNe              Target=99 Left=97 Right=98   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-    JumpIfFalse           CondTemp=99 Target=general_rc_owned_absent_113   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-    IsReferenceCounted    Target=100 SourceTemp=97
-    JumpIfFalse           CondTemp=100 Target=general_rc_owned_absent_113   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-    LoadConstInt          Target=101 Value=0   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-    CallKnown             Target=102 FuncLabel=__rcdrop_8 EnvTemp=101 ArgTemp=97   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-    StoreLocal            Slot=24 Source=98   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-  general_rc_owned_absent_113:
-    LoadLocal             Target=103 Slot=34   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-    LoadConstInt          Target=104 Value=0   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-    CmpIntNe              Target=105 Left=103 Right=104   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-    JumpIfFalse           CondTemp=105 Target=general_rc_owned_absent_114   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-    IsReferenceCounted    Target=106 SourceTemp=103
-    JumpIfFalse           CondTemp=106 Target=general_rc_owned_absent_114   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-    RcDrop                SourceTemp=103 TypeName=Function RuntimeManaged=true
-    StoreLocal            Slot=34 Source=104   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-  general_rc_owned_absent_114:
-    LoadLocal             Target=107 Slot=36   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-    LoadConstInt          Target=108 Value=0   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-    CmpIntNe              Target=109 Left=107 Right=108   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-    JumpIfFalse           CondTemp=109 Target=general_rc_owned_absent_115   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-    IsReferenceCounted    Target=110 SourceTemp=107
-    JumpIfFalse           CondTemp=110 Target=general_rc_owned_absent_115   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-    StoreLocal            Slot=39 Source=107   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-  rcdrop_list_116:
-    LoadLocal             Target=111 Slot=39   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-    LoadConstInt          Target=112 Value=0   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-    CmpIntNe              Target=113 Left=111 Right=112   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-    JumpIfFalse           CondTemp=113 Target=rcdrop_list_end_118   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-    RcIsUnique            Target=114 SourceTemp=111
-    JumpIfFalse           CondTemp=114 Target=rcdrop_list_shared_117   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-    LoadMemOffset         Target=115 BasePtr=111 OffsetBytes=0   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-    RcDrop                SourceTemp=115 TypeName=Function RuntimeManaged=true
-    LoadMemOffset         Target=116 BasePtr=111 OffsetBytes=8   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-    RcDrop                SourceTemp=111 TypeName=List RuntimeManaged=true
-    StoreLocal            Slot=39 Source=116   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-    Jump                  Target=rcdrop_list_116   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-  rcdrop_list_shared_117:
-    RcDrop                SourceTemp=111 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_118   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-  rcdrop_list_end_118:
-    StoreLocal            Slot=36 Source=108   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-  general_rc_owned_absent_115:
-    Return                Source=90   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
+    LoadConstInt          Target=29 Value=0   (tco_list_top_cell_compacted_at_back_edge.ash:35:9)
+    StoreLocal            Slot=11 Source=29   (tco_list_top_cell_compacted_at_back_edge.ash:32:5)
+    LoadConstInt          Target=30 Value=1   (tco_list_top_cell_compacted_at_back_edge.ash:32:5)
+    StoreLocal            Slot=12 Source=30   (tco_list_top_cell_compacted_at_back_edge.ash:32:5)
+  endif_82:
+    LoadLocal             Target=31 Slot=11   (tco_list_top_cell_compacted_at_back_edge.ash:32:5)
+    LoadLocal             Target=32 Slot=18   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
+    LoadConstInt          Target=33 Value=0   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
+    CmpIntNe              Target=34 Left=32 Right=33   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
+    JumpIfFalse           CondTemp=34 Target=general_rc_owned_absent_84   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
+    IsReferenceCounted    Target=35 SourceTemp=32
+    JumpIfFalse           CondTemp=35 Target=general_rc_owned_absent_84   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
+    LoadConstInt          Target=36 Value=0   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
+    CallKnown             Target=37 FuncLabel=__rcdrop_8 EnvTemp=36 ArgTemp=32   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
+    StoreLocal            Slot=18 Source=33   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
+  general_rc_owned_absent_84:
+    LoadLocal             Target=38 Slot=19   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
+    LoadConstInt          Target=39 Value=0   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
+    CmpIntNe              Target=40 Left=38 Right=39   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
+    JumpIfFalse           CondTemp=40 Target=general_rc_owned_absent_85   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
+    IsReferenceCounted    Target=41 SourceTemp=38
+    JumpIfFalse           CondTemp=41 Target=general_rc_owned_absent_85   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
+    LoadConstInt          Target=42 Value=0   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
+    CallKnown             Target=43 FuncLabel=__rcdrop_8 EnvTemp=42 ArgTemp=38   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
+    StoreLocal            Slot=19 Source=39   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
+  general_rc_owned_absent_85:
+    Return                Source=31   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
 
-function __rc_cdrop_14  [RuntimeManagedClosureDropper]
+function __rc_cdrop_15  [RuntimeManagedClosureDropper]
   locals=2 temps=6
     LoadLocal             Target=0 Slot=1   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
     LoadMemOffset         Target=1 BasePtr=0 OffsetBytes=8   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
     IsNull                Target=2 SourceTemp=1   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-    JumpIfFalse           CondTemp=2 Target=rc_capture_released_119   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-    Jump                  Target=rc_capture_release_skipped_120   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-  rc_capture_released_119:
+    JumpIfFalse           CondTemp=2 Target=rc_capture_released_86   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
+    Jump                  Target=rc_capture_release_skipped_87   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
+  rc_capture_released_86:
     RcDrop                SourceTemp=1 TypeName=Function RuntimeManaged=true
-  rc_capture_release_skipped_120:
+  rc_capture_release_skipped_87:
     LoadMemOffset         Target=3 BasePtr=0 OffsetBytes=16   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
     IsNull                Target=4 SourceTemp=3   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-    JumpIfFalse           CondTemp=4 Target=rc_capture_released_121   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-    Jump                  Target=rc_capture_release_skipped_122   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-  rc_capture_released_121:
+    JumpIfFalse           CondTemp=4 Target=rc_capture_released_88   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
+    Jump                  Target=rc_capture_release_skipped_89   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
+  rc_capture_released_88:
     RcDrop                SourceTemp=3 TypeName=Function RuntimeManaged=true
-  rc_capture_release_skipped_122:
+  rc_capture_release_skipped_89:
     LoadConstInt          Target=5 Value=0   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
     Return                Source=5   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
 
@@ -1057,113 +859,81 @@ function lambda_13$env_normalize  [ClosureEnvironmentNormalizer from rounds]
     LoadLocal             Target=1 Slot=1   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
     LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
     IsNull                Target=3 SourceTemp=2   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-    JumpIfFalse           CondTemp=3 Target=rc_capture_word_normalized_123   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
+    JumpIfFalse           CondTemp=3 Target=rc_capture_word_normalized_90   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=2   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-    Jump                  Target=rc_capture_word_done_124   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-  rc_capture_word_normalized_123:
+    Jump                  Target=rc_capture_word_done_91   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
+  rc_capture_word_normalized_90:
     StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=2   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-  rc_capture_word_done_124:
+  rc_capture_word_done_91:
     LoadMemOffset         Target=4 BasePtr=0 OffsetBytes=8   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
     IsNull                Target=5 SourceTemp=4   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-    JumpIfFalse           CondTemp=5 Target=rc_capture_word_normalized_125   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
+    JumpIfFalse           CondTemp=5 Target=rc_capture_word_normalized_92   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=4   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-    Jump                  Target=rc_capture_word_done_126   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-  rc_capture_word_normalized_125:
+    Jump                  Target=rc_capture_word_done_93   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
+  rc_capture_word_normalized_92:
     IsReferenceCounted    Target=6 SourceTemp=4
-    JumpIfFalse           CondTemp=6 Target=rc_representation_copy_127   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
+    JumpIfFalse           CondTemp=6 Target=rc_representation_copy_94   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
     RcDup                 Target=7 SourceTemp=4 RuntimeManaged=true
     StoreLocal            Slot=2 Source=7   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-    Jump                  Target=rc_representation_done_128   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-  rc_representation_copy_127:
+    Jump                  Target=rc_representation_done_95   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
+  rc_representation_copy_94:
     CopyOutClosure        DestTemp=8 SrcTemp=4 RuntimeManaged=true Purpose=RcNormalization   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
     StoreLocal            Slot=2 Source=8   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-  rc_representation_done_128:
+  rc_representation_done_95:
     LoadLocal             Target=9 Slot=2   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=9   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-  rc_capture_word_done_126:
+  rc_capture_word_done_93:
     LoadMemOffset         Target=10 BasePtr=0 OffsetBytes=16   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
     IsNull                Target=11 SourceTemp=10   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-    JumpIfFalse           CondTemp=11 Target=rc_capture_word_normalized_129   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
+    JumpIfFalse           CondTemp=11 Target=rc_capture_word_normalized_96   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=16 Source=10   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-    Jump                  Target=rc_capture_word_done_130   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-  rc_capture_word_normalized_129:
+    Jump                  Target=rc_capture_word_done_97   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
+  rc_capture_word_normalized_96:
     IsReferenceCounted    Target=12 SourceTemp=10
-    JumpIfFalse           CondTemp=12 Target=rc_representation_copy_131   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
+    JumpIfFalse           CondTemp=12 Target=rc_representation_copy_98   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
     RcDup                 Target=13 SourceTemp=10 RuntimeManaged=true
     StoreLocal            Slot=3 Source=13   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-    Jump                  Target=rc_representation_done_132   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-  rc_representation_copy_131:
+    Jump                  Target=rc_representation_done_99   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
+  rc_representation_copy_98:
     CopyOutClosure        DestTemp=14 SrcTemp=10 RuntimeManaged=true Purpose=RcNormalization   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
     StoreLocal            Slot=3 Source=14   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-  rc_representation_done_132:
+  rc_representation_done_99:
     LoadLocal             Target=15 Slot=3   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=16 Source=15   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-  rc_capture_word_done_130:
-    LoadFuncAddr          Target=16 FuncLabel=__rc_cdrop_14   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
+  rc_capture_word_done_97:
+    LoadFuncAddr          Target=16 FuncLabel=__rc_cdrop_15   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
     Return                Source=16   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
 
 function lambda_12  [SourceFunction from rounds]
-  locals=4 temps=31
-    Alloc                 Target=0 SizeBytes=24 RuntimeManaged=true   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
+  locals=2 temps=8
+    Alloc                 Target=0 SizeBytes=24   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
     LoadLocal             Target=1 Slot=1   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
     StoreMemOffset        BasePtr=0 OffsetBytes=0 Source=1   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-    LoadEnv               Target=8 Index=0   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-    Borrow                Target=9 SourceTemp=8
-    StoreMemOffset        BasePtr=0 OffsetBytes=8 Source=9   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-    LoadEnv               Target=10 Index=1   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-    StoreMemOffset        BasePtr=0 OffsetBytes=16 Source=10   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-    MakeClosure           Target=11 FuncLabel=lambda_13 EnvPtrTemp=0 EnvSizeBytes=24 RuntimeManaged=true   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-    StoreLocal            Slot=3 Source=11   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-    LoadArgumentOwnership Target=12   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-    LoadConstInt          Target=13 Value=2   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-    ShrInt                Target=14 Left=12 Right=13   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-    LoadConstInt          Target=15 Value=1   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-    AndInt                Target=16 Left=14 Right=15   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-    JumpIfFalse           CondTemp=16 Target=fresh_closure_result_not_requested_133   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-    CopyOutClosure        DestTemp=17 SrcTemp=11 RuntimeManaged=true Purpose=RcNormalization   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-    LoadMemOffset         Target=18 BasePtr=17 OffsetBytes=24   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-    LoadConstInt          Target=19 Value=0   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-    CmpIntEq              Target=20 Left=18 Right=19   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-    JumpIfFalse           CondTemp=20 Target=closure_copy_owns_captures_134   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-    LoadMemOffset         Target=21 BasePtr=17 OffsetBytes=16   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-    LoadConstInt          Target=22 Value=288230376151711743   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-    AndInt                Target=23 Left=21 Right=22   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-    CmpIntEq              Target=24 Left=23 Right=19   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-    JumpIfFalse           CondTemp=24 Target=closure_copy_shares_captures_135   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-    Jump                  Target=closure_copy_owns_captures_134   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-  closure_copy_shares_captures_135:
-    RcDrop                SourceTemp=17 TypeName=Function RuntimeManaged=true
-    Jump                  Target=fresh_closure_result_not_requested_133   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-  closure_copy_owns_captures_134:
-    RcDrop                SourceTemp=11 TypeName=Function RuntimeManaged=true
-    StoreLocal            Slot=3 Source=17   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-    LoadArgumentOwnership Target=25   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-    LoadConstInt          Target=26 Value=72057594037927928   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-    AndInt                Target=27 Left=25 Right=26   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-    LoadConstInt          Target=28 Value=4611686018427387904   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-    StoreMemOffset        BasePtr=27 OffsetBytes=0 Source=28   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-  fresh_closure_result_not_requested_133:
-    LoadLocal             Target=29 Slot=3   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-    LoadConstInt          Target=30 Value=0   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-    Return                Source=29   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
+    LoadEnv               Target=4 Index=0   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
+    Borrow                Target=5 SourceTemp=4
+    StoreMemOffset        BasePtr=0 OffsetBytes=8 Source=5   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
+    LoadEnv               Target=6 Index=1   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
+    StoreMemOffset        BasePtr=0 OffsetBytes=16 Source=6   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
+    MakeClosure           Target=7 FuncLabel=lambda_13 EnvPtrTemp=0 EnvSizeBytes=24   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
+    Return                Source=7   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
 
-function __rc_cdrop_15  [RuntimeManagedClosureDropper]
+function __rc_cdrop_16  [RuntimeManagedClosureDropper]
   locals=2 temps=6
     LoadLocal             Target=0 Slot=1   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
     LoadMemOffset         Target=1 BasePtr=0 OffsetBytes=0   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
     IsNull                Target=2 SourceTemp=1   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-    JumpIfFalse           CondTemp=2 Target=rc_capture_released_136   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-    Jump                  Target=rc_capture_release_skipped_137   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-  rc_capture_released_136:
+    JumpIfFalse           CondTemp=2 Target=rc_capture_released_100   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
+    Jump                  Target=rc_capture_release_skipped_101   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
+  rc_capture_released_100:
     RcDrop                SourceTemp=1 TypeName=Function RuntimeManaged=true
-  rc_capture_release_skipped_137:
+  rc_capture_release_skipped_101:
     LoadMemOffset         Target=3 BasePtr=0 OffsetBytes=8   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
     IsNull                Target=4 SourceTemp=3   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-    JumpIfFalse           CondTemp=4 Target=rc_capture_released_138   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-    Jump                  Target=rc_capture_release_skipped_139   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-  rc_capture_released_138:
+    JumpIfFalse           CondTemp=4 Target=rc_capture_released_102   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
+    Jump                  Target=rc_capture_release_skipped_103   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
+  rc_capture_released_102:
     RcDrop                SourceTemp=3 TypeName=Function RuntimeManaged=true
-  rc_capture_release_skipped_139:
+  rc_capture_release_skipped_103:
     LoadConstInt          Target=5 Value=0   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
     Return                Source=5   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
 
@@ -1173,45 +943,45 @@ function lambda_12$env_normalize  [ClosureEnvironmentNormalizer from rounds]
     LoadLocal             Target=1 Slot=1   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
     LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
     IsNull                Target=3 SourceTemp=2   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-    JumpIfFalse           CondTemp=3 Target=rc_capture_word_normalized_140   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
+    JumpIfFalse           CondTemp=3 Target=rc_capture_word_normalized_104   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=2   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-    Jump                  Target=rc_capture_word_done_141   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-  rc_capture_word_normalized_140:
+    Jump                  Target=rc_capture_word_done_105   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
+  rc_capture_word_normalized_104:
     IsReferenceCounted    Target=4 SourceTemp=2
-    JumpIfFalse           CondTemp=4 Target=rc_representation_copy_142   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
+    JumpIfFalse           CondTemp=4 Target=rc_representation_copy_106   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
     RcDup                 Target=5 SourceTemp=2 RuntimeManaged=true
     StoreLocal            Slot=2 Source=5   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-    Jump                  Target=rc_representation_done_143   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-  rc_representation_copy_142:
+    Jump                  Target=rc_representation_done_107   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
+  rc_representation_copy_106:
     CopyOutClosure        DestTemp=6 SrcTemp=2 RuntimeManaged=true Purpose=RcNormalization   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
     StoreLocal            Slot=2 Source=6   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-  rc_representation_done_143:
+  rc_representation_done_107:
     LoadLocal             Target=7 Slot=2   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=7   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-  rc_capture_word_done_141:
+  rc_capture_word_done_105:
     LoadMemOffset         Target=8 BasePtr=0 OffsetBytes=8   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
     IsNull                Target=9 SourceTemp=8   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-    JumpIfFalse           CondTemp=9 Target=rc_capture_word_normalized_144   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
+    JumpIfFalse           CondTemp=9 Target=rc_capture_word_normalized_108   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=8   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-    Jump                  Target=rc_capture_word_done_145   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-  rc_capture_word_normalized_144:
+    Jump                  Target=rc_capture_word_done_109   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
+  rc_capture_word_normalized_108:
     IsReferenceCounted    Target=10 SourceTemp=8
-    JumpIfFalse           CondTemp=10 Target=rc_representation_copy_146   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
+    JumpIfFalse           CondTemp=10 Target=rc_representation_copy_110   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
     RcDup                 Target=11 SourceTemp=8 RuntimeManaged=true
     StoreLocal            Slot=3 Source=11   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-    Jump                  Target=rc_representation_done_147   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-  rc_representation_copy_146:
+    Jump                  Target=rc_representation_done_111   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
+  rc_representation_copy_110:
     CopyOutClosure        DestTemp=12 SrcTemp=8 RuntimeManaged=true Purpose=RcNormalization   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
     StoreLocal            Slot=3 Source=12   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-  rc_representation_done_147:
+  rc_representation_done_111:
     LoadLocal             Target=13 Slot=3   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=13   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-  rc_capture_word_done_145:
-    LoadFuncAddr          Target=14 FuncLabel=__rc_cdrop_15   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
+  rc_capture_word_done_109:
+    LoadFuncAddr          Target=14 FuncLabel=__rc_cdrop_16   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
     Return                Source=14   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
 
 function _start_main  [ProgramEntry]
-  locals=23 temps=27
+  locals=15 temps=23
     SaveArenaState        CursorLocalSlot=0 EndLocalSlot=1
     LoadConstInt          Target=0 Value=0   (tco_list_top_cell_compacted_at_back_edge.ash:4:1)
     MakeClosureStack      Target=1 FuncLabel=lambda_0 EnvPtrTemp=0 EnvSizeBytes=0 ReturnsRuntimeManaged=true ReturnsGeneralRcOwned=true   (tco_list_top_cell_compacted_at_back_edge.ash:4:1)
@@ -1220,7 +990,7 @@ function _start_main  [ProgramEntry]
     LoadLocal             Target=3 Slot=2   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
     Borrow                Target=4 SourceTemp=3
     StoreMemOffset        BasePtr=2 OffsetBytes=0 Source=4   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
-    MakeClosure           Target=5 FuncLabel=lambda_5 EnvPtrTemp=2 EnvSizeBytes=8 ReturnsRuntimeManaged=true   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
+    MakeClosure           Target=5 FuncLabel=lambda_5 EnvPtrTemp=2 EnvSizeBytes=8   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
     StoreLocal            Slot=3 Source=5   (tco_list_top_cell_compacted_at_back_edge.ash:12:1)
     SaveArenaState        CursorLocalSlot=4 EndLocalSlot=5
     LoadConstInt          Target=6 Value=0   (tco_list_top_cell_compacted_at_back_edge.ash:23:1)
@@ -1232,43 +1002,30 @@ function _start_main  [ProgramEntry]
     StoreMemOffset        BasePtr=8 OffsetBytes=0 Source=10   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
     LoadLocal             Target=11 Slot=3   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
     StoreMemOffset        BasePtr=8 OffsetBytes=8 Source=11   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
-    MakeClosure           Target=12 FuncLabel=lambda_12 EnvPtrTemp=8 EnvSizeBytes=16 ReturnsRuntimeManaged=true   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
+    MakeClosure           Target=12 FuncLabel=lambda_12 EnvPtrTemp=8 EnvSizeBytes=16   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
     StoreLocal            Slot=7 Source=12   (tco_list_top_cell_compacted_at_back_edge.ash:31:1)
     SaveArenaState        CursorLocalSlot=8 EndLocalSlot=9
-    SaveArenaState        CursorLocalSlot=10 EndLocalSlot=11
     LoadLocal             Target=13 Slot=7   (tco_list_top_cell_compacted_at_back_edge.ash:38:4)
     LoadConstInt          Target=14 Value=3   (tco_list_top_cell_compacted_at_back_edge.ash:38:11)
     CallClosure           Target=15 ClosureTemp=13 ArgTemp=14   (tco_list_top_cell_compacted_at_back_edge.ash:37:1)
-    RestoreArenaState     CursorLocalSlot=10 EndLocalSlot=11 PreRestoreEndSlot=12
-    ReclaimArenaChunks    SavedEndSlot=11 PreRestoreEndSlot=12
-    StoreLocal            Slot=13 Source=15   (tco_list_top_cell_compacted_at_back_edge.ash:37:1)
-    SaveArenaState        CursorLocalSlot=14 EndLocalSlot=15
-    LoadLocal             Target=16 Slot=13   (tco_list_top_cell_compacted_at_back_edge.ash:37:1)
-    Borrow                Target=17 SourceTemp=16
-    LoadConstInt          Target=18 Value=0   (tco_list_top_cell_compacted_at_back_edge.ash:37:1)
-    CallClosure           Target=19 ClosureTemp=17 ArgTemp=18   (tco_list_top_cell_compacted_at_back_edge.ash:37:1)
-    RestoreArenaState     CursorLocalSlot=14 EndLocalSlot=15 PreRestoreEndSlot=16
-    ReclaimArenaChunks    SavedEndSlot=15 PreRestoreEndSlot=16
-    StoreLocal            Slot=17 Source=19   (tco_list_top_cell_compacted_at_back_edge.ash:37:1)
-    LoadLocal             Target=20 Slot=13   (tco_list_top_cell_compacted_at_back_edge.ash:37:1)
-    CleanupResource       SourceTemp=20 TypeName=Function
-    RcDrop                SourceTemp=15 TypeName=Function OwnerSlot=13 RuntimeManaged=true
-    RestoreArenaState     CursorLocalSlot=8 EndLocalSlot=9 PreRestoreEndSlot=18
-    ReclaimArenaChunks    SavedEndSlot=9 PreRestoreEndSlot=18
-    LoadLocal             Target=21 Slot=17   (tco_list_top_cell_compacted_at_back_edge.ash:37:1)
-    PrintInt              Source=21   (tco_list_top_cell_compacted_at_back_edge.ash:37:1)
-    AllocAdt              Target=22 Tag=0 FieldCount=0   (tco_list_top_cell_compacted_at_back_edge.ash:37:1)
-    StoreLocal            Slot=19 Source=22   (tco_list_top_cell_compacted_at_back_edge.ash:23:1)
-    LoadLocal             Target=23 Slot=6   (tco_list_top_cell_compacted_at_back_edge.ash:23:1)
-    CleanupResource       SourceTemp=23 TypeName=Function
-    RestoreArenaState     CursorLocalSlot=4 EndLocalSlot=5 PreRestoreEndSlot=20
-    AllocAdt              Target=24 Tag=0 FieldCount=0 RuntimeManaged=true   (tco_list_top_cell_compacted_at_back_edge.ash:23:1)
-    ReclaimArenaChunks    SavedEndSlot=5 PreRestoreEndSlot=20
-    StoreLocal            Slot=21 Source=24   (tco_list_top_cell_compacted_at_back_edge.ash:4:1)
-    LoadLocal             Target=25 Slot=2   (tco_list_top_cell_compacted_at_back_edge.ash:4:1)
-    CleanupResource       SourceTemp=25 TypeName=Function
-    RestoreArenaState     CursorLocalSlot=0 EndLocalSlot=1 PreRestoreEndSlot=22
-    ReclaimArenaChunks    SavedEndSlot=1 PreRestoreEndSlot=22
-    LoadLocal             Target=26 Slot=21   (tco_list_top_cell_compacted_at_back_edge.ash:4:1)
-    Return                Source=26
+    LoadConstInt          Target=16 Value=0   (tco_list_top_cell_compacted_at_back_edge.ash:37:1)
+    CallClosure           Target=17 ClosureTemp=15 ArgTemp=16   (tco_list_top_cell_compacted_at_back_edge.ash:37:1)
+    RestoreArenaState     CursorLocalSlot=8 EndLocalSlot=9 PreRestoreEndSlot=10
+    ReclaimArenaChunks    SavedEndSlot=9 PreRestoreEndSlot=10
+    RcDrop                SourceTemp=15 TypeName=Function RuntimeManaged=true StructuralDropperLabel=__rc_stage_release_14
+    PrintInt              Source=17   (tco_list_top_cell_compacted_at_back_edge.ash:37:1)
+    AllocAdt              Target=18 Tag=0 FieldCount=0   (tco_list_top_cell_compacted_at_back_edge.ash:37:1)
+    StoreLocal            Slot=11 Source=18   (tco_list_top_cell_compacted_at_back_edge.ash:23:1)
+    LoadLocal             Target=19 Slot=6   (tco_list_top_cell_compacted_at_back_edge.ash:23:1)
+    CleanupResource       SourceTemp=19 TypeName=Function
+    RestoreArenaState     CursorLocalSlot=4 EndLocalSlot=5 PreRestoreEndSlot=12
+    AllocAdt              Target=20 Tag=0 FieldCount=0 RuntimeManaged=true   (tco_list_top_cell_compacted_at_back_edge.ash:23:1)
+    ReclaimArenaChunks    SavedEndSlot=5 PreRestoreEndSlot=12
+    StoreLocal            Slot=13 Source=20   (tco_list_top_cell_compacted_at_back_edge.ash:4:1)
+    LoadLocal             Target=21 Slot=2   (tco_list_top_cell_compacted_at_back_edge.ash:4:1)
+    CleanupResource       SourceTemp=21 TypeName=Function
+    RestoreArenaState     CursorLocalSlot=0 EndLocalSlot=1 PreRestoreEndSlot=14
+    ReclaimArenaChunks    SavedEndSlot=1 PreRestoreEndSlot=14
+    LoadLocal             Target=22 Slot=13   (tco_list_top_cell_compacted_at_back_edge.ash:4:1)
+    Return                Source=22
 
