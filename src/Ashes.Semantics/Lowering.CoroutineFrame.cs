@@ -70,6 +70,25 @@ public sealed partial class Lowering
         NoteLaterRelease(owner);
         if (owner is not { RuntimeManaged: true, IsDropped: false })
         {
+            // A capture the call protocol hands over — a parameter, or any free name without an
+            // ownership record — is placed on the counted heap when its type admits reference-counted
+            // data (the placement rule normalizes it into a counted cell the cell's owner releases).
+            // A function type is always such data: EmitReferenceOrCopy retains a counted closure and
+            // copies an arena one through its own normalizer. The frame outlives that owner, so it
+            // takes a reference of its own, released by the frame dropper at teardown
+            // (GRC_NO_UNOWNEDCAPTURERETAIN).
+            TypeRef unowned = Prune(captureType);
+            if (RuleSwitches.UNOWNEDCAPTURERETAIN
+                && !ContainsUnresolvedLayoutType(unowned, [])
+                && (unowned is TypeRef.TFun || IsClosureDataAdmissible(unowned) || CanRuntimeNormalizeClosureCapture(unowned)))
+            {
+                int unownedRetainedTemp = EmitReferenceOrCopy(
+                    captureTemp,
+                    () => EmitRuntimeManagedTcoDeepCopyByCopy(captureTemp, unowned, releaseAdtSourceChildren: false, sourceExpression: null));
+                MarkRuntimeManagedTemp(unownedRetainedTemp, LoweredTempOwnershipReason.OwnershipTransfer, type: unowned);
+                return unownedRetainedTemp;
+            }
+
             return captureTemp;
         }
 
@@ -384,6 +403,11 @@ public sealed partial class Lowering
             TypeRef.TList => OrdinaryHeapChildDropKind.List,
             TypeRef.TTuple => OrdinaryHeapChildDropKind.Tuple,
             TypeRef.TNamedType => OrdinaryHeapChildDropKind.Adt,
+            // A function-typed capture is a closure cell like any other counted word: the frame's
+            // reference is retained and released through the closure protocol (GRC_NO_COROUTINEFUNCCAPTUREDROP).
+            TypeRef.TFun => RuleSwitches.COROUTINEFUNCCAPTUREDROP
+                ? OrdinaryHeapChildDropKind.Closure
+                : OrdinaryHeapChildDropKind.None,
             _ => OrdinaryHeapChildDropKind.None,
         };
 

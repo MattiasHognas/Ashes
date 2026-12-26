@@ -4665,16 +4665,7 @@ public sealed partial class Lowering
         Emit(new IrInst.LoadLocal(targetEnvTemp, targetEnvSlot));
         foreach ((int envOffset, TypeRef type) in captures)
         {
-            int capturedTemp = NewTemp();
-            Emit(new IrInst.LoadMemOffset(capturedTemp, sourceEnvTemp, envOffset));
-            int normalizedTemp = RuleSwitches.UNRESOLVEDCAPTURESHARE && Prune(type) is TypeRef.TVar or TypeRef.TTypeParam
-                // A capture whose type inference never resolved holds any word: a counted cell takes
-                // a reference of its own, and anything else — a scalar or an arena-local cell —
-                // shares the word as it stands, the convention an unresolved tuple element copy
-                // uses. A string-shaped copy-out would read the word's value as a pointer.
-                ? EmitReferenceOrCopy(capturedTemp, () => capturedTemp)
-                : EmitRuntimeManagedTcoDeepCopy(capturedTemp, type);
-            Emit(new IrInst.StoreMemOffset(targetEnvTemp, envOffset, normalizedTemp));
+            EmitNormalizedClosureCapture(sourceEnvTemp, targetEnvTemp, envOffset, type);
         }
 
         foreach (int envOffset in sharedCaptureOffsets)
@@ -4701,6 +4692,82 @@ public sealed partial class Lowering
         return label;
     }
 
+    // One capture word's normalization into the counted environment cell: an empty word passes
+    // through as it stands (GRC_NO_EMPTYCAPTUREWORD), otherwise the value's counted copy is stored.
+    private void EmitNormalizedClosureCapture(int sourceEnvTemp, int targetEnvTemp, int envOffset, TypeRef type)
+    {
+        int capturedTemp = NewTemp();
+        Emit(new IrInst.LoadMemOffset(capturedTemp, sourceEnvTemp, envOffset));
+        if (!RuleSwitches.EMPTYCAPTUREWORD)
+        {
+            StoreNormalizedClosureCapture(targetEnvTemp, envOffset, capturedTemp, type);
+            return;
+        }
+
+        // An empty capture word — a carrier slot read before it is bound, or an environment left
+        // null — holds no value to normalize: it passes into the counted cell as it stands.
+        int zeroTemp = NewTemp();
+        Emit(new IrInst.LoadConstInt(zeroTemp, 0));
+        int emptyFlagTemp = NewTemp();
+        Emit(new IrInst.CmpIntEq(emptyFlagTemp, capturedTemp, zeroTemp));
+        string normalizedLabel = NewLabel("rc_capture_word_normalized");
+        string wordDoneLabel = NewLabel("rc_capture_word_done");
+        Emit(new IrInst.JumpIfFalse(emptyFlagTemp, normalizedLabel));
+        Emit(new IrInst.StoreMemOffset(targetEnvTemp, envOffset, capturedTemp));
+        Emit(new IrInst.Jump(wordDoneLabel));
+        Emit(new IrInst.Label(normalizedLabel));
+        StoreNormalizedClosureCapture(targetEnvTemp, envOffset, capturedTemp, type);
+        Emit(new IrInst.Label(wordDoneLabel));
+    }
+
+    // The counted copy of one capture: a capture whose type inference never resolved shares the word
+    // (a reference of its own for the counted cell), everything else is deep-copied as its type.
+    private void StoreNormalizedClosureCapture(int targetEnvTemp, int envOffset, int capturedTemp, TypeRef type)
+    {
+        int normalizedTemp = RuleSwitches.UNRESOLVEDCAPTURESHARE && Prune(type) is TypeRef.TVar or TypeRef.TTypeParam
+            ? EmitReferenceOrCopy(capturedTemp, () => capturedTemp)
+            : EmitRuntimeManagedTcoDeepCopy(capturedTemp, type);
+        Emit(new IrInst.StoreMemOffset(targetEnvTemp, envOffset, normalizedTemp));
+    }
+
+    // One capture word's release in a counted closure's dropper: an empty word has nothing to
+    // release and is skipped (GRC_NO_EMPTYCAPTUREWORD); a guarded offset releases only where it
+    // holds a reference-counted value.
+    private void EmitClosureCaptureRelease(int targetEnvTemp, int envOffset, TypeRef type, bool guarded)
+    {
+        int capturedTemp = NewTemp();
+        Emit(new IrInst.LoadMemOffset(capturedTemp, targetEnvTemp, envOffset));
+        string? releaseSkippedLabel = null;
+        if (RuleSwitches.EMPTYCAPTUREWORD)
+        {
+            int zeroTemp = NewTemp();
+            Emit(new IrInst.LoadConstInt(zeroTemp, 0));
+            int presentFlagTemp = NewTemp();
+            Emit(new IrInst.CmpIntNe(presentFlagTemp, capturedTemp, zeroTemp));
+            releaseSkippedLabel = NewLabel("rc_capture_release_skipped");
+            Emit(new IrInst.JumpIfFalse(presentFlagTemp, releaseSkippedLabel));
+        }
+
+        if (guarded)
+        {
+            int countedTemp = NewTemp();
+            string keptLabel = NewLabel("rc_capture_not_counted");
+            Emit(new IrInst.IsReferenceCounted(countedTemp, capturedTemp));
+            Emit(new IrInst.JumpIfFalse(countedTemp, keptLabel));
+            EmitRuntimeManagedClosureCaptureDrop(capturedTemp, type);
+            Emit(new IrInst.Label(keptLabel));
+        }
+        else
+        {
+            EmitRuntimeManagedClosureCaptureDrop(capturedTemp, type);
+        }
+
+        if (releaseSkippedLabel is not null)
+        {
+            Emit(new IrInst.Label(releaseSkippedLabel));
+        }
+    }
+
     private string SynthesizeRuntimeManagedClosureDropper(List<(int EnvOffset, TypeRef Type)> captures, IReadOnlyCollection<int>? guardedOffsets = null)
     {
         string key = string.Join(";", captures.Select(capture => $"{capture.EnvOffset}:{Pretty(capture.Type)}{(guardedOffsets?.Contains(capture.EnvOffset) == true ? "?" : string.Empty)}"));
@@ -4719,20 +4786,7 @@ public sealed partial class Lowering
         Emit(new IrInst.LoadLocal(targetEnvTemp, targetEnvSlot));
         foreach ((int envOffset, TypeRef type) in captures)
         {
-            int capturedTemp = NewTemp();
-            Emit(new IrInst.LoadMemOffset(capturedTemp, targetEnvTemp, envOffset));
-            if (guardedOffsets?.Contains(envOffset) == true)
-            {
-                int countedTemp = NewTemp();
-                string keptLabel = NewLabel("rc_capture_not_counted");
-                Emit(new IrInst.IsReferenceCounted(countedTemp, capturedTemp));
-                Emit(new IrInst.JumpIfFalse(countedTemp, keptLabel));
-                EmitRuntimeManagedClosureCaptureDrop(capturedTemp, type);
-                Emit(new IrInst.Label(keptLabel));
-                continue;
-            }
-
-            EmitRuntimeManagedClosureCaptureDrop(capturedTemp, type);
+            EmitClosureCaptureRelease(targetEnvTemp, envOffset, type, guardedOffsets?.Contains(envOffset) == true);
         }
 
         int resultTemp = NewTemp();

@@ -6154,7 +6154,8 @@ public sealed partial class Lowering
         if (_collectInferredTraitElaboration
             || !AllowsAsyncIndependentRcPlacement
             || !AllowsOrdinaryRcPlacement
-            || !IsRuntimeRcCopyClosureProducer(let.Value, escapes: IsEscapingBindingResult(let.Body, let.Name)))
+            || !(IsRuntimeRcCopyClosureProducer(let.Value, escapes: IsEscapingBindingResult(let.Body, let.Name))
+                || LeavesClosureByPartialApplication(let.Value)))
         {
             lowered = default;
             return false;
@@ -6164,7 +6165,8 @@ public sealed partial class Lowering
         bool directEscape = IsEscapingBindingResult(let.Body, let.Name);
         if ((!directCall && !directEscape)
             || directEscape && !directCall && _lambdaDepth > 0
-                && !ClosureCapturesRuntimeManagedHeapValue(let.Value))
+                && !ClosureCapturesRuntimeManagedHeapValue(let.Value)
+                && !LeavesClosureByPartialApplication(let.Value))
         {
             lowered = default;
             return false;
@@ -6176,6 +6178,47 @@ public sealed partial class Lowering
                 condition: true,
                 LoweredValueRuntimeRepresentation.Closure)).AsPair();
         return true;
+    }
+
+    // A `let` binding a partial application — `let partial = stage(count) in partial("p")` — holds
+    // the closure the applied function returns: applying fewer arguments than the function declares
+    // leaves an arrow behind, and that is the value the binding owns. Such a thunk is placed on the
+    // counted heap like any other factory result (GRC_NO_UNOWNEDCAPTUREPARTIALAPP), so its
+    // environment and closure cells are not tied to the call's arena window, which closes once the
+    // counted result survives it.
+    private bool LeavesClosureByPartialApplication(Expr value)
+    {
+        if (!RuleSwitches.UNOWNEDCAPTUREPARTIALAPP || value is not Expr.Call call)
+        {
+            return false;
+        }
+
+        List<Expr> arguments = [];
+        if (CollectCallArgs(call, arguments) is not Expr.Var root)
+        {
+            return false;
+        }
+
+        TypeRef? boundType = Lookup(root.Name)?.Type;
+        if (boundType is null)
+        {
+            return false;
+        }
+
+        TypeRef type = boundType;
+        for (int index = 0; index < arguments.Count; index++)
+        {
+            if (Prune(type) is not TypeRef.TFun function)
+            {
+                return false;
+            }
+
+            type = function.Ret;
+        }
+
+        // The application leaves a function behind: the bound value is the partially applied closure.
+        bool leaves = Prune(type) is TypeRef.TFun;
+        return leaves;
     }
 
     private bool IsRuntimeRcCopyClosureProducer(Expr expression, bool escapes = false)
@@ -9241,7 +9284,7 @@ public sealed partial class Lowering
         var outerTcoCtx = LowerLambdaCoreSuspendOuterTco(isChainLambda, lam);
         var savedTcoCtx = isInnermostTco ? outerTcoCtx : null;
         if (savedTcoCtx is not null) savedTcoCtx.ResultType = retTy;
-        var (bodyTemp, bodyType) = LowerLambdaCoreLowerBodyWithNormalizedParameter(lam, label, paramTy, argSlot, rowTy, retTy, selfName);
+        var (bodyTemp, bodyType) = LowerLambdaCoreLowerBodyWithNormalizedParameter(lam, label, paramTy, argSlot, rowTy, retTy, selfName, request);
         if (isInnermostTco && savedTcoCtx is not null) savedTcoCtx.InTailPosition = false;
 
         LowerLambdaCoreFinalizeTcoOwnership(
@@ -10015,7 +10058,8 @@ public sealed partial class Lowering
         int argSlot,
         TypeRef rowTy,
         TypeRef resultType,
-        string? selfName)
+        string? selfName,
+        LoweredValueRequest request)
     {
         NoteCapturedResults(lam.Body, resultType);
         (string, int, TypeRef)? outerNormalizedParameter = _normalizedAlwaysReturnedParameter;
@@ -10032,7 +10076,7 @@ public sealed partial class Lowering
         _normalizedParameterClonedIntoArenaTuple = false;
         int outerMoveNest = SuspendNormalizedParameterMoveNest();
         bool outerStringTakeOver = BeginNormalizedStringParameterTakeOverScope();
-        (int, TypeRef) body = WithFunctionBody(lam.Body, resultType, () => LowerLambdaCoreLowerBody(lam, rowTy, resultType, selfName));
+        (int, TypeRef) body = WithFunctionBody(lam.Body, resultType, () => LowerLambdaCoreLowerBody(lam, rowTy, resultType, selfName, request));
         EndNormalizedStringParameterTakeOverScope(label, outerStringTakeOver);
         ResumeNormalizedParameterMoveNest(outerMoveNest);
         if (_normalizedParameterMovedIntoAggregate)
@@ -12581,7 +12625,7 @@ public sealed partial class Lowering
         return outerTcoCtx;
     }
 
-    private (int Temp, TypeRef Type) LowerLambdaCoreLowerBody(Expr.Lambda lam, TypeRef rowTy, TypeRef resultType, string? selfName)
+    private (int Temp, TypeRef Type) LowerLambdaCoreLowerBody(Expr.Lambda lam, TypeRef rowTy, TypeRef resultType, string? selfName, LoweredValueRequest request)
     {
         if (lam.Body is not Expr.Lambda)
         {
@@ -12604,9 +12648,13 @@ public sealed partial class Lowering
         // A hidden dictionary parameter's body is the binding's own value: once the binding's source
         // type is known it is the type that value is lowered against, so a reference to another
         // constrained binding there is settled before its evidence is chosen.
+        // The body inherits the representation this lambda's own value was requested under (minus
+        // the expected type, which already seeded the function's parameter), so a placement
+        // decision made at the creation site reaches the nested curried stages inside the body.
+        LoweredValueRequest propagatedRequest = request.WithoutExpectedType();
         LoweredValueRequest bodyRequest = (TakesOpenResultCopyType(lam) || traitDictionaryScope is not null) && Prune(resultType) is not TypeRef.TVar
-            ? default(LoweredValueRequest).WithExpectedType(resultType)
-            : default;
+            ? propagatedRequest.WithExpectedType(resultType)
+            : propagatedRequest;
         SelfProducerFrame? savedSelfProducer = EnterSelfProducerFrame(lam, selfName);
         HashSet<Expr>? outerResultCalls = EnterFunctionResultCalls(lam);
         var (bodyTemp, bodyType) = AllowsAsyncIndependentRcPlacement
@@ -16249,7 +16297,7 @@ public sealed partial class Lowering
 
         // For non-TCO calls, sub-expressions are NOT in tail position
         using TcoTailPositionScope tailPosition = new(_tcoCtx);
-        (int currentTemp, TypeRef currentType) = physicalHelper is null ? LowerCallRoot(rootExpr, collectedArgs) : LowerVar(physicalHelper);
+        (int currentTemp, TypeRef currentType) = physicalHelper is null ? LowerCallRoot(rootExpr, collectedArgs, request) : LowerVar(physicalHelper);
         currentType = Prune(currentType);
         if (currentType is TypeRef.TNever)
         {
@@ -16848,7 +16896,7 @@ public sealed partial class Lowering
         int flagTemp)
         => resultDeepCopied && !severs ? (true, runtimeManagedResultFlagTemp) : (severs, flagTemp);
 
-    private (int Temp, TypeRef Type) LowerCallRoot(Expr rootExpr, IReadOnlyList<Expr> arguments)
+    private (int Temp, TypeRef Type) LowerCallRoot(Expr rootExpr, IReadOnlyList<Expr> arguments, LoweredValueRequest request)
     {
         bool hasExplicitTraitEvidence = arguments.Count > 0
             && arguments[0] is Expr.Var evidence
@@ -16867,9 +16915,14 @@ public sealed partial class Lowering
                 return closure;
             }
 
+            // The callee value is built under the call's own demand (its representation request,
+            // without the result's expected type, which constrains the application, not the root):
+            // a coroutine helper reference eta-expands into its stage chain there, and the demand
+            // decides whether those stages take counted placement like the call's result does.
+            LoweredValueRequest rootRequest = request.WithoutExpectedType();
             return hasExplicitTraitEvidence
-                    ? WithEvidenceApplicationRoot(rootExpr, () => LowerExpr(rootExpr).AsPair())
-                    : LowerExpr(rootExpr).AsPair();
+                    ? WithEvidenceApplicationRoot(rootExpr, () => LowerExpr(rootExpr, rootRequest).AsPair())
+                    : LowerExpr(rootExpr, rootRequest).AsPair();
         }
         finally
         {
