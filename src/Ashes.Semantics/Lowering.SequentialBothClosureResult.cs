@@ -93,9 +93,11 @@ public sealed partial class Lowering
     // descriptor as a raw word and each application consumes its thunk leaving no release behind, so
     // a thunk that landed on the counted heap (a factory result under the unowned-capture placement)
     // would stay live for the whole run. Once both sides are done — after the join's cleanup on the
-    // fork path, after the applications elsewhere — each thunk is released: an arena-placed one needs
-    // no release (the call window reclaims it), a counted one is dropped through its own dropper
-    // (GRC_NO_PARALLELBOTHTHUNKRELEASE).
+    // fork path, after the applications elsewhere — each thunk is released on its placement: a
+    // counted one goes through its own dropper (which closes what its environment owns when the
+    // last reference goes), an arena-placed one needs no drop because the call window reclaims its
+    // cell, but that reclamation frees memory and closes nothing, so its moved-in resources are
+    // closed by the closure protocol's cleanup first (GRC_NO_PARALLELBOTHTHUNKRELEASE).
     private void EmitBothThunkRelease(int thunkTemp, TypeRef? thunkType = null)
     {
         if (!RuleSwitches.PARALLELBOTHTHUNKRELEASE)
@@ -107,9 +109,13 @@ public sealed partial class Lowering
         int countedTemp = NewTemp();
         Emit(new IrInst.IsReferenceCounted(countedTemp, thunkTemp));
         string releaseSkippedLabel = NewLabel("both_thunk_arena");
+        string doneLabel = NewLabel("both_thunk_done");
         Emit(new IrInst.JumpIfFalse(countedTemp, releaseSkippedLabel));
         Emit(new IrInst.RcDrop(thunkTemp, typeName, RuntimeManaged: true));
+        Emit(new IrInst.Jump(doneLabel));
         Emit(new IrInst.Label(releaseSkippedLabel));
+        Emit(new IrInst.CleanupResource(thunkTemp, typeName));
+        Emit(new IrInst.Label(doneLabel));
     }
 
     // Both sides of a `both` pair released once its results are settled.
