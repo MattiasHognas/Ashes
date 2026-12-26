@@ -947,8 +947,12 @@ public sealed class TraitEvidenceLoweringTests
         oneDiagnostics.StructuredErrors.ShouldBeEmpty();
         twoDiagnostics.StructuredErrors.ShouldBeEmpty();
         threeDiagnostics.StructuredErrors.ShouldBeEmpty();
+        // Each use site contributes its own three functions: the `let`'s source function, the
+        // dictionary-application helper the call rebuilds per use (a runtime-managed ClosureHelper),
+        // and that helper's `$env_normalize` entry — codegen dispatches a copy's normalization by
+        // matching `<label>$env_normalize`, so every runtime-managed closure needs one of its own.
         int perUse = two.Functions.Count - one.Functions.Count;
-        perUse.ShouldBeLessThanOrEqualTo(2);
+        perUse.ShouldBeLessThanOrEqualTo(3);
         (three.Functions.Count - two.Functions.Count).ShouldBe(perUse);
         static int ClosureLabels(IrProgram program) => program.Functions
             .Append(program.EntryFunction)
