@@ -13685,7 +13685,11 @@ public sealed partial class Lowering
     private static Expr.Let AppliedClosureLet(Expr.Call call, Expr rootExpr, List<Expr> collectedArgs, int applied)
     {
         TextSpan span = GetSpan(call);
-        string name = $"__applied_closure_{span.Start}_{applied}";
+        // The whole call range identifies the binding: a pipe's left operand starts at the same
+        // offset as the pipe expression itself (`xs |> f(g)` registers the outer call at the left
+        // operand's start), so the start alone would collide with a synthesis for an argument and
+        // leak that argument's trait hints into this binding's seed.
+        string name = $"__applied_closure_{span.Start}_{span.End}_{applied}";
         Expr closure = rootExpr;
         for (int i = 0; i < applied; i++)
         {
