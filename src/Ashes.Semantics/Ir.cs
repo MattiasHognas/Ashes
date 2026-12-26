@@ -460,6 +460,10 @@ public abstract record IrInst
     /// <param name="Left">Temp holding the left operand.</param>
     /// <param name="Right">Temp holding the right operand.</param>
     public sealed record CmpIntNe(int Target, int Left, int Right) : IrInst;
+    /// <summary>Null test <c>Target = SourceTemp == 0</c>, for a pointer or word that may hold no value.</summary>
+    /// <param name="Target">Temp receiving the boolean result.</param>
+    /// <param name="SourceTemp">Temp holding the word to test.</param>
+    public sealed record IsNull(int Target, int SourceTemp) : IrInst;
     /// <summary>Floating-point "greater than" comparison <c>Target = Left &gt; Right</c>.</summary>
     /// <param name="Target">Temp receiving the boolean result.</param>
     /// <param name="Left">Temp holding the left operand.</param>

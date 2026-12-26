@@ -226,6 +226,7 @@ duplicate stays identity-preserving so an empty value is its own result.
 | `CmpIntLe` | `Target`, `Left`, `Right` | `Target = (Left <= Right) ? 1 : 0` |
 | `CmpIntEq` | `Target`, `Left`, `Right` | `Target = (Left == Right) ? 1 : 0` |
 | `CmpIntNe` | `Target`, `Left`, `Right` | `Target = (Left != Right) ? 1 : 0` |
+| `IsNull` | `Target`, `SourceTemp` | `Target = (SourceTemp == 0) ? 1 : 0`; the null test of a pointer or word that may hold no value |
 
 ### Float Comparisons
 

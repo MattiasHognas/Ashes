@@ -4706,10 +4706,8 @@ public sealed partial class Lowering
 
         // An empty capture word — a carrier slot read before it is bound, or an environment left
         // null — holds no value to normalize: it passes into the counted cell as it stands.
-        int zeroTemp = NewTemp();
-        Emit(new IrInst.LoadConstInt(zeroTemp, 0));
         int emptyFlagTemp = NewTemp();
-        Emit(new IrInst.CmpIntEq(emptyFlagTemp, capturedTemp, zeroTemp));
+        Emit(new IrInst.IsNull(emptyFlagTemp, capturedTemp));
         string normalizedLabel = NewLabel("rc_capture_word_normalized");
         string wordDoneLabel = NewLabel("rc_capture_word_done");
         Emit(new IrInst.JumpIfFalse(emptyFlagTemp, normalizedLabel));
@@ -4740,12 +4738,14 @@ public sealed partial class Lowering
         string? releaseSkippedLabel = null;
         if (RuleSwitches.EMPTYCAPTUREWORD)
         {
-            int zeroTemp = NewTemp();
-            Emit(new IrInst.LoadConstInt(zeroTemp, 0));
+            // An empty word holds nothing to release: the release is skipped when the word is null.
             int presentFlagTemp = NewTemp();
-            Emit(new IrInst.CmpIntNe(presentFlagTemp, capturedTemp, zeroTemp));
+            Emit(new IrInst.IsNull(presentFlagTemp, capturedTemp));
+            string releaseLabel = NewLabel("rc_capture_released");
             releaseSkippedLabel = NewLabel("rc_capture_release_skipped");
-            Emit(new IrInst.JumpIfFalse(presentFlagTemp, releaseSkippedLabel));
+            Emit(new IrInst.JumpIfFalse(presentFlagTemp, releaseLabel));
+            Emit(new IrInst.Jump(releaseSkippedLabel));
+            Emit(new IrInst.Label(releaseLabel));
         }
 
         if (guarded)
