@@ -1288,6 +1288,7 @@ internal static class RuleSwitches
     internal static readonly bool OWNUNRESOLVEDLETSONLY = IsOn("GRC_NO_OWNUNRESOLVEDLETSONLY");
     internal static readonly bool OWNVALUECOPY = IsOn("GRC_NO_OWNVALUECOPY");
     internal static readonly bool PARALLELBOTHCOMPLETE = IsOn("GRC_NO_PARALLELBOTHCOMPLETE");
+    internal static readonly bool PARALLELBOTHTHUNKRELEASE = IsOn("GRC_NO_PARALLELBOTHTHUNKRELEASE");
     internal static readonly bool PARALLELBOTHWORKERSEED = IsOn("GRC_NO_PARALLELBOTHWORKERSEED");
     internal static readonly bool PARALLELRIGHTARENARESULT = IsOn("GRC_NO_PARALLELRIGHTARENARESULT");
     internal static readonly bool PARALLELSPECARENARESULT = IsOn("GRC_NO_PARALLELSPECARENARESULT");

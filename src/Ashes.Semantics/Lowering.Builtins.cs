@@ -574,6 +574,7 @@ public sealed partial class Lowering
             Emit(new IrInst.ParallelJoin(bRawTemp, descTemp));
             bTemp = ParallelBothCompleteCopyEnabled ? EmitDeepCopyBehindRelease(bRawTemp, bType) : EmitDeepCopy(bRawTemp, bType);
             Emit(new IrInst.ParallelCleanup(descTemp));
+            EmitBothThunkReleases(leftTemp, leftType, rightTemp, rightType);
         }
         else
         {
@@ -581,6 +582,7 @@ public sealed partial class Lowering
             var (rightUnit, _) = LowerUnitValue();
             bTemp = NewTemp();
             Emit(new IrInst.CallClosure(bTemp, rightTemp, rightUnit, ParallelThunkResultRequest(bType)));
+            EmitBothThunkReleases(leftTemp, leftType, rightTemp, rightType);
         }
 
         int tupleTemp = NewTemp();
@@ -658,6 +660,8 @@ public sealed partial class Lowering
             CopySpan(right.Source, new Expr.Call(new Expr.Var(rightName), new Expr.Var("Unit"))),
         ]));
         (int temp, TypeRef type) = LowerExpr(pair);
+        EmitBothThunkRelease(left.Temp, left.Type);
+        EmitBothThunkRelease(right.Temp, right.Type);
         _scopes.Pop();
         _scopes.Pop();
         return (temp, type);
@@ -681,6 +685,8 @@ public sealed partial class Lowering
         Emit(new IrInst.ParallelJoin(bRawTemp, descTemp));
         int bTemp = EmitDeepCopyBehindRelease(bRawTemp, right.ResultType);
         Emit(new IrInst.ParallelCleanup(descTemp));
+        EmitBothThunkRelease(left.Temp, left.Type);
+        EmitBothThunkRelease(right.Temp);
         BindLoweredValueToFreshLocal(leftValueName, aTemp, aType);
         BindLoweredValueToFreshLocal(rightValueName, bTemp, right.ResultType);
         (int temp, TypeRef type) = LowerExpr(CopySpan(left.Source, new Expr.TupleLit(
