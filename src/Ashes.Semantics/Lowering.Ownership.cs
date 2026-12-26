@@ -2308,7 +2308,7 @@ public sealed partial class Lowering
     private string SynthesizeRuntimeManagedAdtDropper(TypeRef.TNamedType named)
     {
         RequireRegularType(named, "reference-counted dropper");
-        string key = Pretty(named);
+        string key = RuntimeManagedHelperKey(named);
         if (_runtimeRcDropperLabels.TryGetValue(key, out string? existing))
         {
             return existing;
@@ -4373,7 +4373,7 @@ public sealed partial class Lowering
         bool resultCopyOnly = false;
         for (int index = 0; index < bindings.Count; index++)
         {
-            TypeRef type = CapturedClosureType(captures[index], bindings[index]);
+            TypeRef type = EvidenceThunkCaptureType(captures[index], bindings[index]);
             switch (ClassifyClosureNormalizerCapture(captures[index], bindings[index], type, capturesSelf, capturesEvidence))
             {
                 case ClosureNormalizerCapture.Rejected:
@@ -4509,12 +4509,30 @@ public sealed partial class Lowering
             return ClosureNormalizerCapture.Shared;
         }
 
+        if (RuleSwitches.RESOURCEHANDLESHARE
+            && Prune(type) is TypeRef.TNamedType named
+            && BuiltinRegistry.IsResourceTypeName(named.Symbol.Name))
+        {
+            // A single-word external handle — a file, socket, process or join handle — is a scalar
+            // word that is never a counted cell: its packed bits (a descriptor number beside a close
+            // count) drift into the reference-counted reservation as a loop keeps opening and closing
+            // the same number, and a representation test would then duplicate a header that does not
+            // exist. The capture shares the word as it stands; the close belongs to the declared
+            // destructor machinery — the resource keeper binding this environment already owns.
+            return ClosureNormalizerCapture.Shared;
+        }
+
         if (Prune(type) is TypeRef.TFun)
         {
-            // A captured function value shares its word: the environment holds the pointer and
-            // the function's own machinery owns its lifetime, so a copy of the closure needs no
-            // second copy discipline for it — and the closure's other captures still normalize.
-            return ClosureNormalizerCapture.Shared;
+            // A captured function value is normalized into a counted copy of the closure it names,
+            // released by the copy's dropper: the captured value may itself live on the counted
+            // heap (a factory result handed in as a parameter), and a raw shared word would leave
+            // that cell to its original owner's release while the copy still points at it. The
+            // copy runs the closure's own normalizer, so its environment's captures normalize too.
+            // Without the rule the capture shares its word with the environment as it stands.
+            return RuleSwitches.FUNCCAPTURENORMALIZE
+                ? ClosureNormalizerCapture.Normalized
+                : ClosureNormalizerCapture.Shared;
         }
 
         if (!capturesSelf && !CanArenaReset(Prune(type)))
@@ -4649,7 +4667,13 @@ public sealed partial class Lowering
         {
             int capturedTemp = NewTemp();
             Emit(new IrInst.LoadMemOffset(capturedTemp, sourceEnvTemp, envOffset));
-            int normalizedTemp = EmitRuntimeManagedTcoDeepCopy(capturedTemp, type);
+            int normalizedTemp = RuleSwitches.UNRESOLVEDCAPTURESHARE && Prune(type) is TypeRef.TVar or TypeRef.TTypeParam
+                // A capture whose type inference never resolved holds any word: a counted cell takes
+                // a reference of its own, and anything else — a scalar or an arena-local cell —
+                // shares the word as it stands, the convention an unresolved tuple element copy
+                // uses. A string-shaped copy-out would read the word's value as a pointer.
+                ? EmitReferenceOrCopy(capturedTemp, () => capturedTemp)
+                : EmitRuntimeManagedTcoDeepCopy(capturedTemp, type);
             Emit(new IrInst.StoreMemOffset(targetEnvTemp, envOffset, normalizedTemp));
         }
 

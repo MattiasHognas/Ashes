@@ -3174,10 +3174,10 @@ public sealed partial class Lowering
     }
 
     // One field child of the constructor deep copy: read from the source cell and copied into it.
-    // A list-typed child takes a per-cell rebuild that owns every cell it copies — the source is a
-    // round-scoped arena value the reset reclaims, so a shared tail would leave the copy pointing
-    // at cells nothing owns once the round ends. Returns the temp holding the source-side field
-    // read.
+    // A list-typed child is copied by representation test — a counted word takes a reference of its
+    // own, an arena-built chain copies its new cells and shares the counted suffix retained as the
+    // copy's own tail, so the copy never points at cells nothing owns once the round ends.
+    // Returns the temp holding the source-side field read.
     private int EmitRuntimeManagedTcoConstructorChild(
         int resultTemp,
         int sourceTemp,
@@ -3186,9 +3186,16 @@ public sealed partial class Lowering
     {
         int childTemp = NewTemp();
         Emit(new IrInst.GetAdtField(childTemp, sourceTemp, child.Index, IsTaglessConstructor(constructor)));
-        int copiedChild = Prune(child.Type) is TypeRef.TList list
-            ? EmitRuntimeManagedTcoListDeepCopyByCopy(childTemp, list.Element, shareReferenceCountedSuffix: false)
-            : EmitRuntimeManagedTcoDeepCopy(childTemp, child.Type);
+        TypeRef childType = Prune(child.Type);
+        int copiedChild = childType is TypeRef.TList list
+            ? RuleSwitches.CONSTRUCTORCHILDLISTSHARE
+                // A list-typed field child is copied by representation test: a counted word takes a
+                // reference of its own (O(1)), and an arena-built chain copies its new cells and
+                // shares the counted suffix retained as the copy's own tail — linear per round,
+                // where rebuilding every cell made a loop over such results quadratic.
+                ? EmitRuntimeManagedTcoListDeepCopy(childTemp, list.Element)
+                : EmitRuntimeManagedTcoListDeepCopyByCopy(childTemp, list.Element, shareReferenceCountedSuffix: false)
+            : EmitRuntimeManagedTcoDeepCopy(childTemp, childType);
         Emit(new IrInst.SetAdtField(resultTemp, child.Index, copiedChild, IsTaglessConstructor(constructor)));
         return childTemp;
     }
@@ -6262,6 +6269,21 @@ public sealed partial class Lowering
             if (LookupOwnedValue(name) is { } closureOwner && EscapingClosureTakesClosureOwner(closureOwner))
             {
                 return true;
+            }
+
+            // A capture the call protocol hands over — a parameter, or any free name without an
+            // ownership record of its own — is taken over by the environment like an owned value
+            // when its type admits reference-counted data, so such a factory's result is placed on
+            // the counted heap too (GRC_NO_UNOWNEDCAPTUREPLACEMENT).
+            if (RuleSwitches.UNOWNEDCAPTUREPLACEMENT)
+            {
+                TypeRef? captureType = LookupOwnedValue(name)?.Type
+                    ?? (Lookup(name) is Binding { Type: { } boundType } ? boundType : null);
+                if (captureType is not null && !ContainsUnresolvedLayoutType(Prune(captureType), [])
+                    && (IsClosureDataAdmissible(Prune(captureType)) || CanRuntimeNormalizeClosureCapture(Prune(captureType))))
+                {
+                    return true;
+                }
             }
         }
 

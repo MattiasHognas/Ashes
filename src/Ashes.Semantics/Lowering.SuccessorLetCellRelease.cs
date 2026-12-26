@@ -479,7 +479,9 @@ public sealed partial class Lowering
 
         int zeroTemp = NewTemp();
         Emit(new IrInst.LoadConstInt(zeroTemp, 0));
-        foreach (int other in consumedTemps.Prepend(zeroTemp))
+        foreach (int other in consumedTemps
+                     .Where(candidate => !RuleSwitches.CONSUMEDWORDALIAS || !ConsumedTempCarriesCellWord(candidate, cellTemp))
+                     .Prepend(zeroTemp))
         {
             int differsTemp = NewTemp();
             Emit(new IrInst.CmpIntNe(differsTemp, cellTemp, other));
@@ -502,6 +504,44 @@ public sealed partial class Lowering
         }
 
         Emit(new IrInst.Label(doneLabel));
+    }
+
+    // Whether a consumed temp carries the cell's own word: a back-edge argument is handed on as a
+    // borrow of the cell slot's load, so tracing its word back through borrows lands on a load of
+    // that same slot. Such a temp is not another holder of the children — counting it in the
+    // differs guard would compare the cell against itself and release nothing (GRC_NO_CONSUMEDWORDALIAS).
+    private bool ConsumedTempCarriesCellWord(int other, int cellTemp)
+    {
+        int cellSlot = FindLastInstruction(instruction =>
+            instruction is IrInst.LoadLocal { Target: var loadTarget } && loadTarget == cellTemp) is int index
+                ? ((IrInst.LoadLocal)_inst[index]).Slot
+                : -1;
+
+        var visited = new HashSet<int>();
+        var pending = new Stack<int>();
+        pending.Push(other);
+        while (pending.Count > 0)
+        {
+            int temp = pending.Pop();
+            if (!visited.Add(temp))
+            {
+                continue;
+            }
+
+            int definition = FindLastInstruction(instruction =>
+                instruction is IrInst.Borrow { Target: var borrowTarget } && borrowTarget == temp);
+            if (definition >= 0)
+            {
+                pending.Push(((IrInst.Borrow)_inst[definition]).SourceTemp);
+                continue;
+            }
+
+            definition = FindLastInstruction(instruction =>
+                instruction is IrInst.LoadLocal { Target: var loadTarget } && loadTarget == temp);
+            return definition >= 0 && ((IrInst.LoadLocal)_inst[definition]).Slot == cellSlot;
+        }
+
+        return false;
     }
 
     private void EmitSuccessorLetNamedCellRelease(int cellTemp, TypeRef.TNamedType named, string doneLabel)

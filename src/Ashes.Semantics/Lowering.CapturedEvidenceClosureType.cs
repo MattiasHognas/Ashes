@@ -28,4 +28,27 @@ public sealed partial class Lowering
 
         return type;
     }
+
+    // The type a closure-environment copy judges a capture by. A constrained value whose definition
+    // is a tuple or list literal is lowered as a function of its evidence building the literal at
+    // every read, so the slot holds that function however the source type reads: the copy tests and
+    // copies it as a closure — a tuple-shaped copy would read the closure cell's fields as elements.
+    private TypeRef EvidenceThunkCaptureType(string name, Binding binding)
+    {
+        TypeRef type = CapturedClosureType(name, binding);
+        if (!RuleSwitches.CAPTUREDEVIDENCECLOSURETYPE
+            || !EvidenceAggregateThunkEnabled
+            || !TryGetTraitDictionaryInfo(name, binding, out TraitDictionaryFunctionInfo? info)
+            || Prune(type) is not (TypeRef.TTuple or TypeRef.TList))
+        {
+            return type;
+        }
+
+        for (int index = 0; index < info!.Dictionaries.Count; index++)
+        {
+            type = new TypeRef.TFun(NewTypeVar(), type);
+        }
+
+        return type;
+    }
 }
