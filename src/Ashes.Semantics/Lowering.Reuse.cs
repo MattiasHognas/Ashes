@@ -2658,11 +2658,30 @@ public sealed partial class Lowering
         }
     }
 
-    // Whether the raw chain's stage or argument is a borrowed read (an environment capture word, a
-    // parameter slot) whose owning scope releases it: such a temp takes no release of its own.
+    // Whether the raw chain's stage or argument is a borrowed read — an environment capture word, a
+    // parameter slot — whose owning scope releases it: such a temp takes no release of its own. A
+    // recorded fact says so when one exists; otherwise the defining instruction does — a plain
+    // binding read borrows the binding's value, it does not create one.
     private bool SpecChainTempIsBorrowed(int temp)
-        => _tempOwnershipFacts.TryGetValue(temp, out LoweredTempOwnershipFact? fact)
-            && fact.Ownership == LoweredTempOwnershipKind.Borrowed;
+    {
+        if (_tempOwnershipFacts.TryGetValue(temp, out LoweredTempOwnershipFact? fact)
+            && fact.Ownership == LoweredTempOwnershipKind.Borrowed)
+        {
+            return true;
+        }
+
+        foreach (IrInst instruction in _inst)
+        {
+            if (instruction is IrInst.LoadEnv envRead && envRead.Target == temp
+                || instruction is IrInst.LoadLocal localRead && localRead.Target == temp
+                || instruction is IrInst.Borrow borrow && borrow.Target == temp)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
 
     /// <summary>
     /// Work-conserving lowering of a saturated <c>Parallel.reduce(combine)(identity)(f)(xs)</c> call.
