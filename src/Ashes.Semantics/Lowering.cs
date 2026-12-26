@@ -4327,7 +4327,11 @@ public sealed partial class Lowering
         var ownerInfo = LookupOwnedValue(v.Name);
         bool runtimeManagedResult = ownerInfo is { RuntimeManaged: true }
             || IsStableRuntimePatternTransfer(b)
-            || b is Binding.Local runtimeLocal && IsRuntimeManagedTcoParamSlot(runtimeLocal) && !IsEarlyPlacedClosureParameter(runtimeLocal);
+            || b is Binding.Local runtimeLocal && IsRuntimeManagedTcoParamSlot(runtimeLocal) && !IsEarlyPlacedClosureParameter(runtimeLocal)
+            // An environment capture read of a value that can ride a counted cell borrows the
+            // environment's own reference even where no owned binding shadows the name in this
+            // body (a specialized helper's captures, say): the environment releases the word.
+            || b is Binding.Env or Binding.EnvScheme && IsCountableEnvReadType(result.Type);
         if (runtimeManagedResult)
         {
             MarkRuntimeManagedTemp(result.Temp, ownership: (b is Binding.Scheme && !_tempOwnershipFacts.ContainsKey(result.Temp)) || IsBorrowedCaptureRead(b)
@@ -4369,6 +4373,11 @@ public sealed partial class Lowering
     private static bool IsBorrowedCaptureRead(Binding binding)
         => binding is Binding.Env or Binding.EnvScheme
             && RuleSwitches.CAPTUREREADBORROWED;
+
+    // Whether an environment capture read can hold a counted value: everything but a pure scalar,
+    // which never rides a cell the read could double-release.
+    private bool IsCountableEnvReadType(TypeRef type)
+        => Prune(type) is not (TypeRef.TInt or TypeRef.TUInt or TypeRef.TFloat or TypeRef.TRune or TypeRef.TBool);
 
     private bool IsStableRuntimePatternTransfer(Binding binding)
     {

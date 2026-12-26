@@ -2542,11 +2542,13 @@ public sealed partial class Lowering
     }
 
     // Applies a sequence of already-lowered argument temps to a callable closure temp, returning the
-    // final result temp paired with the supplied result type. The raw chain owns every closure it
-    // builds along the way and every argument it consumes: once the arguments are applied, each
-    // settled stage is released through the shared stage releaser and each counted argument through
-    // its own release path — an arena-placed one simply goes with the call's window
-    // (GRC_NO_PARALLELSPECCHAINRELEASE).
+    // final result temp paired with the supplied result type. The raw chain owns every argument it
+    // consumes: once the arguments are applied, each counted one is released through its own release
+    // path — an arena-placed one simply goes with the call's window (GRC_NO_PARALLELSPECCHAINRELEASE).
+    // Each settled intermediate stage is released cell and environment only, without running the
+    // stage's capture dropper: a curried step's stage closure is what the next step builds on, and
+    // the continuation — or a forked worker thunk — still references the words it holds, so the
+    // dropper-free shape frees the chain's own cells and leaves the captured values to their owners.
     private (int, TypeRef) ApplyLoweredArgs(
         int closureTemp,
         IReadOnlyList<int> argTemps,
@@ -2571,6 +2573,37 @@ public sealed partial class Lowering
         return (current, resultType);
     }
 
+    // Releases each settled intermediate stage of a raw application chain: the chain's own cell and
+    // environment, sharing whatever the stage holds (a borrowed capture word stays with its owner) —
+    // a dropper run here would free captures the continuation or a worker thunk still reads. A stage
+    // another owned structure holds is left to that owner, and one read by borrowing is released by
+    // its owning scope.
+    private void ReleaseParallelSpecStages(IReadOnlyList<int> stageTemps)
+    {
+        if (!RuleSwitches.PARALLELSPECCHAINRELEASE || stageTemps.Count == 0)
+        {
+            return;
+        }
+
+        string stageReleaser = SynthesizeStageClosureReleaser(keepsDropper: false);
+        foreach (int stageTemp in stageTemps)
+        {
+            if (StageHeldByOwnedSlot(stageTemp))
+            {
+                continue;
+            }
+
+            // A stage read by borrowing — a recursive call's closure from the environment, say — is
+            // released by its owning scope, not by the chain that consumed it.
+            if (SpecChainTempIsBorrowed(stageTemp))
+            {
+                continue;
+            }
+
+            Emit(new IrInst.RcDrop(stageTemp, "Function", RuntimeManaged: true, StructuralDropperLabel: stageReleaser));
+        }
+    }
+
     // Releases the arguments a raw application chain consumed: each counted argument runs its own
     // release path — a closure through its dropper, a list or tuple through its shape — while an
     // arena-placed one is reclaimed by the call's window. A type the caller did not supply is
@@ -2585,6 +2618,14 @@ public sealed partial class Lowering
 
         for (int index = 0; index < argTemps.Count; index++)
         {
+            // An argument the chain read by borrowing — an environment capture word, a parameter
+            // slot — stays owned by the scope it came from: releasing the read would free memory
+            // that scope's own release frees again.
+            if (SpecChainTempIsBorrowed(argTemps[index]))
+            {
+                continue;
+            }
+
             TypeRef prunedArgument = argTypes is not null && index < argTypes.Count
                 ? Prune(argTypes[index])
                 : new TypeRef.TFun(NewTypeVar(), NewTypeVar());
@@ -2617,27 +2658,11 @@ public sealed partial class Lowering
         }
     }
 
-    // Releases each settled intermediate stage of a raw application chain: the representation test
-    // and the dropper shape are the stage release's, so a counted stage runs its own dropper and an
-    // arena one is simply reclaimed. A stage another owned structure holds is left to that owner.
-    private void ReleaseParallelSpecStages(IReadOnlyList<int> stageTemps)
-    {
-        if (!RuleSwitches.PARALLELSPECCHAINRELEASE || stageTemps.Count == 0)
-        {
-            return;
-        }
-
-        string stageReleaser = SynthesizeStageClosureReleaser(RuleSwitches.STAGEKEEPSDROPPER);
-        foreach (int stageTemp in stageTemps)
-        {
-            if (StageHeldByOwnedSlot(stageTemp))
-            {
-                continue;
-            }
-
-            Emit(new IrInst.RcDrop(stageTemp, "Function", RuntimeManaged: true, StructuralDropperLabel: stageReleaser));
-        }
-    }
+    // Whether the raw chain's stage or argument is a borrowed read (an environment capture word, a
+    // parameter slot) whose owning scope releases it: such a temp takes no release of its own.
+    private bool SpecChainTempIsBorrowed(int temp)
+        => _tempOwnershipFacts.TryGetValue(temp, out LoweredTempOwnershipFact? fact)
+            && fact.Ownership == LoweredTempOwnershipKind.Borrowed;
 
     /// <summary>
     /// Work-conserving lowering of a saturated <c>Parallel.reduce(combine)(identity)(f)(xs)</c> call.
