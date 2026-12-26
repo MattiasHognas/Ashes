@@ -114,6 +114,35 @@ Fixes that are correct today but pay a cost a better design would not, and the c
 open. Each entry records what was chosen, what it costs, and the design judged workable, so the
 analysis is not repeated.
 
+- **A counted copy for a captured function value.** A closure-environment copy normalizes a
+  function-typed capture through the closure's own normalizer — a fresh counted cell whose environment
+  is normalized again, released by the copy's dropper. Each composition level of a staged factory
+  therefore deep-copies the captured closure per copy (O(environment) per level). What a move protocol
+  would buy: the first consumer of a handed-over factory parameter taking the value over directly, as
+  an escaping closure takes a let-bound closure owner over (`ESCAPINGCLOSURETAKESCLOSURE`), instead of
+  copying it — one cell and one environment walk per composition saved, at the cost of teaching the
+  call protocol which side owns the parameter.
+- **A shared suffix in a constructed cell's list child.** The representation-tested copy of a
+  list-typed field child shares the counted suffix retained as the copy's own tail rather than
+  rebuilding every cell, so a loop over such results is linear per round. The cost: the copied chain
+  shares tail cells with the source chain (each share raises the count by one), and any machinery
+  downstream that assumes a normalized list owns every cell whole must tolerate the shared suffix. A
+  later design could rebuild only the new cells per round (element-specialized conses) and keep the
+  sharing out of the aggregate's field copies entirely.
+- **A word-shared capture whose type never resolved.** An unresolved capture shares its word when it
+  is not counted, so its lifetime stays with whoever built the word — a scalar or an arena-local cell
+  needs no reference of its own. If such a capture later resolves to a value that escapes on its own
+  (a counted cell stored behind an alias), the share leaves it to the original owner's release; the
+  refinement would be re-running the capture's normalization once inference resolves its type, which
+  the synthesis-once-per-label caches do not do today.
+- **A representation test that knows a scalar word.** The resource-handle capture shares its word so
+  its packed bits (a descriptor number beside a close count) are never tested as a pointer, but the
+  `IsReferenceCounted` test elsewhere still answers "counted cell or not" from the value's address
+  alone — any raw integer word that happens to fall inside the reference-counted reservation is
+  misread wherever the test runs without static type context beside it. The design judged workable:
+  make the representation test type-aware (a type known to be a scalar word never tests), or reserve
+  address ranges that scalar-tagged payloads and counted cells cannot overlap, so the range check is
+  sound for every word rather than for pointers alone.
 - **One hand-over of the owners behind an arena result.** A function returning an arena value that
   borrows counted values it owns (a list of cells of a type with a function field, a tuple or record
   holding a closure, a value of a non-regular type) hands those owners to a caller that asks, through
