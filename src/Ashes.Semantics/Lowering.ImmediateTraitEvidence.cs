@@ -94,12 +94,13 @@ public sealed partial class Lowering
             }
             if (earliest == 0 && DemandMentionsQuantifier(constraint, scheme))
             {
-                if (_lambdaDepth > 0)
+                if (_lambdaDepth > 0 || AppliedClosureLetHoldsDemands(binding))
                 {
                     held.UnionWith(DemandVariables(constraint));
                     RequireTraitConstraint(constraint);
                     continue;
                 }
+
                 _immediateEvidenceError = true;
                 ReportConstraintBoundaryDiagnostic(GetSpan(binding.Value),
                     $"Trait requirement '{FormatTraitConstraint(constraint)}' is needed while evaluating this binding. Add a type annotation to determine its instance.",
@@ -120,6 +121,12 @@ public sealed partial class Lowering
         }
         return scheme;
     }
+
+    // The synthesized applied-closure binding carries no source annotation of its own, and the body
+    // that consumes the stage resolves the type before anything reads evidence: its demands settle
+    // the way a deeper binding's do (GRC_NO_APPLIEDCLOSUREDEMANDHOLD).
+    private static bool AppliedClosureLetHoldsDemands(Expr.Let binding)
+        => RuleSwitches.APPLIEDCLOSUREDEMANDHOLD && binding.Name.StartsWith("__applied_closure_", StringComparison.Ordinal);
 
     private int EarliestDemandStage(TraitConstraint constraint, int first)
     {

@@ -53,6 +53,7 @@ internal static class RuleSwitches
     internal static readonly bool APPLIEDCALLRETURNEDSTAGE = IsOn("GRC_NO_APPLIEDCALLRETURNEDSTAGE");
     internal static readonly bool APPLIEDCLOSUREBORROW = IsOn("GRC_NO_APPLIEDCLOSUREBORROW");
     internal static readonly bool APPLIEDCLOSURECAPTUREBORROW = IsOn("GRC_NO_APPLIEDCLOSURECAPTUREBORROW");
+    internal static readonly bool APPLIEDCLOSUREDEMANDHOLD = IsOn("GRC_NO_APPLIEDCLOSUREDEMANDHOLD");
     internal static readonly bool APPLIEDCLOSURELET = IsOn("GRC_NO_APPLIEDCLOSURELET");
     internal static readonly bool APPLIEDEVIDENCEELEMENTRETAIN = IsOn("GRC_NO_APPLIEDEVIDENCEELEMENTRETAIN");
     internal static readonly bool APPLIEDLAMBDA = IsOn("GRC_NO_APPLIEDLAMBDA");
