@@ -706,7 +706,6 @@ internal static class RuleSwitches
     internal static readonly bool FIELDSTOREDUPPASTSKIP = IsOn("GRC_NO_FIELDSTOREDUPPASTSKIP");
     internal static readonly bool FILENUMBERCOUNT = IsOn("GRC_NO_FILENUMBERCOUNT");
     internal static readonly bool FINALRESULTTYPERESOLVED = IsOn("GRC_NO_FINALRESULTTYPERESOLVED");
-    internal static readonly bool FUNCCAPTURENORMALIZE = IsOn("GRC_NO_FUNCCAPTURENORMALIZE");
     internal static readonly bool FIXEDCOPYRESULT = IsOn("GRC_NO_FIXEDCOPYRESULT");
     internal static readonly bool FLATCOPYCAPTUREREACH = IsOn("GRC_NO_FLATCOPYCAPTUREREACH");
     internal static readonly bool FLOWLIVEOWNEDTEMPS = IsOn("GRC_NO_FLOWLIVEOWNEDTEMPS");
@@ -750,6 +749,7 @@ internal static class RuleSwitches
     internal static readonly bool FRESHTAILTUPLEHEAD = IsOn("GRC_NO_FRESHTAILTUPLEHEAD");
     internal static readonly bool FRESHUNIFORMJOIN = IsOn("GRC_NO_FRESHUNIFORMJOIN");
     internal static readonly bool FULLDERIVATION = IsOn("GRC_NO_FULLDERIVATION");
+    internal static readonly bool FUNCCAPTURENORMALIZE = IsOn("GRC_NO_FUNCCAPTURENORMALIZE");
     internal static readonly bool FUNCTIONCURRYSTAGEARGUMENTOWNER = IsOn("GRC_NO_FUNCTIONCURRYSTAGEARGUMENTOWNER");
     internal static readonly bool FUNCTIONKEPTCLOSURECAPTURE = IsOn("GRC_NO_FUNCTIONKEPTCLOSURECAPTURE");
     internal static readonly bool FUNCTIONKEPTTUPLEPARTS = IsOn("GRC_NO_FUNCTIONKEPTTUPLEPARTS");
