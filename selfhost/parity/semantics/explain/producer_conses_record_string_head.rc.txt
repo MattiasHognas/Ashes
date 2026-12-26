@@ -13,7 +13,7 @@ Function: __rcdrop_record_1
 
 Function: getNodeNames
   Operations
-    dup:                  5
+    dup:                  7
     drop:                 10
     uniqueness checks:    4
     allocations:          3
@@ -33,7 +33,7 @@ Function: __rcdrop_structural_3
 
 Function: allDeps
   Operations
-    dup:                  5
+    dup:                  7
     drop:                 11
     uniqueness checks:    5
     allocations:          3
@@ -73,13 +73,13 @@ Function: countNames [lambda_5$env_normalize]
 
 Function: countNames
   Operations
-    dup:                  0
-    drop:                 0
+    dup:                  1
+    drop:                 2
     uniqueness checks:    0
     allocations:          1
     reused allocations:   0
     reuse tokens:         0
-    copies:               0
+    copies:               1
 
 Function: countLists [lambda_8]
   Operations
@@ -113,30 +113,10 @@ Function: countLists [lambda_8$env_normalize]
 
 Function: countLists
   Operations
-    dup:                  0
-    drop:                 0
+    dup:                  1
+    drop:                 2
     uniqueness checks:    0
     allocations:          1
-    reused allocations:   0
-    reuse tokens:         0
-    copies:               0
-
-Function: countNames [lambda_5__scalarenv0]
-  Operations
-    dup:                  2
-    drop:                 9
-    uniqueness checks:    3
-    allocations:          0
-    reused allocations:   0
-    reuse tokens:         0
-    copies:               1
-
-Function: countLists [lambda_8__scalarenv1]
-  Operations
-    dup:                  2
-    drop:                 12
-    uniqueness checks:    6
-    allocations:          0
     reused allocations:   0
     reuse tokens:         0
     copies:               1
@@ -144,7 +124,7 @@ Function: countLists [lambda_8__scalarenv1]
 Function: _start_main
   Operations
     dup:                  2
-    drop:                 7
+    drop:                 9
     uniqueness checks:    3
     allocations:          12
     reused allocations:   0

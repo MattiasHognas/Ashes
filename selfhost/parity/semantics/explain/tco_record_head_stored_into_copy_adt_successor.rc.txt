@@ -44,7 +44,7 @@ Function: build [lambda_1]
 Function: build
   Operations
     dup:                  0
-    drop:                 0
+    drop:                 2
     uniqueness checks:    0
     allocations:          1
     reused allocations:   0
@@ -103,23 +103,23 @@ Function: heaviest [lambda_6$env_normalize]
 
 Function: heaviest
   Operations
-    dup:                  0
-    drop:                 0
+    dup:                  5
+    drop:                 2
     uniqueness checks:    0
-    allocations:          1
-    reused allocations:   0
-    reuse tokens:         0
-    copies:               0
-
-Function: run [lambda_12]
-  Operations
-    dup:                  0
-    drop:                 8
-    uniqueness checks:    4
     allocations:          2
     reused allocations:   0
     reuse tokens:         0
-    copies:               0
+    copies:               2
+
+Function: run [lambda_12]
+  Operations
+    dup:                  8
+    drop:                 18
+    uniqueness checks:    6
+    allocations:          3
+    reused allocations:   0
+    reuse tokens:         0
+    copies:               5
 
 Function: __rc_cdrop_13
   Operations
@@ -144,7 +144,7 @@ Function: run [lambda_12$env_normalize]
 Function: run
   Operations
     dup:                  0
-    drop:                 0
+    drop:                 2
     uniqueness checks:    0
     allocations:          1
     reused allocations:   0
@@ -171,30 +171,10 @@ Function: run [lambda_11$env_normalize]
     reuse tokens:         0
     copies:               0
 
-Function: build [lambda_1__scalarenv0]
-  Operations
-    dup:                  11
-    drop:                 4
-    uniqueness checks:    2
-    allocations:          6
-    reused allocations:   0
-    reuse tokens:         0
-    copies:               6
-
-Function: heaviest [lambda_6__scalarenv1]
-  Operations
-    dup:                  17
-    drop:                 20
-    uniqueness checks:    9
-    allocations:          4
-    reused allocations:   0
-    reuse tokens:         0
-    copies:               11
-
 Function: _start_main
   Operations
     dup:                  0
-    drop:                 0
+    drop:                 1
     uniqueness checks:    0
     allocations:          2
     reused allocations:   0

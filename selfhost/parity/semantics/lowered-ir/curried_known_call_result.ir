@@ -32,36 +32,97 @@ function lambda_1$env_normalize  [ClosureEnvironmentNormalizer from describe]
     Return                Source=3   (curried_known_call_result.ash:1:1)
 
 function lambda_0  [SourceFunction from describe]
-  locals=2 temps=3
-    Alloc                 Target=0 SizeBytes=8   (curried_known_call_result.ash:1:1)
+  locals=3 temps=22
+    Alloc                 Target=0 SizeBytes=8 RuntimeManaged=true   (curried_known_call_result.ash:1:1)
     LoadLocal             Target=1 Slot=1   (curried_known_call_result.ash:1:1)
     StoreMemOffset        BasePtr=0 OffsetBytes=0 Source=1   (curried_known_call_result.ash:1:1)
-    MakeClosure           Target=2 FuncLabel=lambda_1 EnvPtrTemp=0 EnvSizeBytes=8 ReturnsRuntimeManaged=true   (curried_known_call_result.ash:1:1)
-    Return                Source=2   (curried_known_call_result.ash:1:1)
+    MakeClosure           Target=2 FuncLabel=lambda_1 EnvPtrTemp=0 EnvSizeBytes=8 RuntimeManaged=true ReturnsRuntimeManaged=true   (curried_known_call_result.ash:1:1)
+    StoreLocal            Slot=2 Source=2   (curried_known_call_result.ash:1:1)
+    LoadArgumentOwnership Target=3   (curried_known_call_result.ash:1:1)
+    LoadConstInt          Target=4 Value=2   (curried_known_call_result.ash:1:1)
+    ShrInt                Target=5 Left=3 Right=4   (curried_known_call_result.ash:1:1)
+    LoadConstInt          Target=6 Value=1   (curried_known_call_result.ash:1:1)
+    AndInt                Target=7 Left=5 Right=6   (curried_known_call_result.ash:1:1)
+    JumpIfFalse           CondTemp=7 Target=fresh_closure_result_not_requested_2   (curried_known_call_result.ash:1:1)
+    CopyOutClosure        DestTemp=8 SrcTemp=2 RuntimeManaged=true Purpose=RcNormalization   (curried_known_call_result.ash:1:1)
+    LoadMemOffset         Target=9 BasePtr=8 OffsetBytes=24   (curried_known_call_result.ash:1:1)
+    LoadConstInt          Target=10 Value=0   (curried_known_call_result.ash:1:1)
+    CmpIntEq              Target=11 Left=9 Right=10   (curried_known_call_result.ash:1:1)
+    JumpIfFalse           CondTemp=11 Target=closure_copy_owns_captures_3   (curried_known_call_result.ash:1:1)
+    LoadMemOffset         Target=12 BasePtr=8 OffsetBytes=16   (curried_known_call_result.ash:1:1)
+    LoadConstInt          Target=13 Value=288230376151711743   (curried_known_call_result.ash:1:1)
+    AndInt                Target=14 Left=12 Right=13   (curried_known_call_result.ash:1:1)
+    CmpIntEq              Target=15 Left=14 Right=10   (curried_known_call_result.ash:1:1)
+    JumpIfFalse           CondTemp=15 Target=closure_copy_shares_captures_4   (curried_known_call_result.ash:1:1)
+    Jump                  Target=closure_copy_owns_captures_3   (curried_known_call_result.ash:1:1)
+  closure_copy_shares_captures_4:
+    RcDrop                SourceTemp=8 TypeName=Function RuntimeManaged=true
+    Jump                  Target=fresh_closure_result_not_requested_2   (curried_known_call_result.ash:1:1)
+  closure_copy_owns_captures_3:
+    RcDrop                SourceTemp=2 TypeName=Function RuntimeManaged=true
+    StoreLocal            Slot=2 Source=8   (curried_known_call_result.ash:1:1)
+    LoadArgumentOwnership Target=16   (curried_known_call_result.ash:1:1)
+    LoadConstInt          Target=17 Value=72057594037927928   (curried_known_call_result.ash:1:1)
+    AndInt                Target=18 Left=16 Right=17   (curried_known_call_result.ash:1:1)
+    LoadConstInt          Target=19 Value=4611686018427387904   (curried_known_call_result.ash:1:1)
+    StoreMemOffset        BasePtr=18 OffsetBytes=0 Source=19   (curried_known_call_result.ash:1:1)
+  fresh_closure_result_not_requested_2:
+    LoadLocal             Target=20 Slot=2   (curried_known_call_result.ash:1:1)
+    LoadConstInt          Target=21 Value=0   (curried_known_call_result.ash:1:1)
+    Return                Source=20   (curried_known_call_result.ash:1:1)
 
 function _start_main  [ProgramEntry]
-  locals=8 temps=11
+  locals=17 temps=24
     SaveArenaState        CursorLocalSlot=0 EndLocalSlot=1
     LoadConstInt          Target=0 Value=0   (curried_known_call_result.ash:1:1)
-    MakeClosureStack      Target=1 FuncLabel=lambda_0 EnvPtrTemp=0 EnvSizeBytes=0   (curried_known_call_result.ash:1:1)
+    MakeClosureStack      Target=1 FuncLabel=lambda_0 EnvPtrTemp=0 EnvSizeBytes=0 ReturnsRuntimeManaged=true   (curried_known_call_result.ash:1:1)
     StoreLocal            Slot=2 Source=1   (curried_known_call_result.ash:1:1)
     SaveArenaState        CursorLocalSlot=3 EndLocalSlot=4
+    SaveArenaState        CursorLocalSlot=5 EndLocalSlot=6
     LoadLocal             Target=2 Slot=2   (curried_known_call_result.ash:3:16)
     Borrow                Target=3 SourceTemp=2
     LoadConstInt          Target=4 Value=3   (curried_known_call_result.ash:3:25)
     CallClosure           Target=5 ClosureTemp=3 ArgTemp=4   (curried_known_call_result.ash:3:16)
-    LoadConstInt          Target=6 Value=4   (curried_known_call_result.ash:3:28)
-    CallClosure           Target=7 ClosureTemp=5 ArgTemp=6   (curried_known_call_result.ash:3:16)
-    RestoreArenaState     CursorLocalSlot=3 EndLocalSlot=4 PreRestoreEndSlot=5
-    ReclaimArenaChunks    SavedEndSlot=4 PreRestoreEndSlot=5
-    PrintStr              Source=7   (curried_known_call_result.ash:3:1)
-    RcDrop                SourceTemp=7 TypeName=String RuntimeManaged=true
-    AllocAdt              Target=8 Tag=0 FieldCount=0   (curried_known_call_result.ash:3:1)
-    StoreLocal            Slot=6 Source=8   (curried_known_call_result.ash:1:1)
-    LoadLocal             Target=9 Slot=2   (curried_known_call_result.ash:1:1)
-    CleanupResource       SourceTemp=9 TypeName=Function
-    RestoreArenaState     CursorLocalSlot=0 EndLocalSlot=1 PreRestoreEndSlot=7
-    AllocAdt              Target=10 Tag=0 FieldCount=0 RuntimeManaged=true   (curried_known_call_result.ash:1:1)
-    ReclaimArenaChunks    SavedEndSlot=1 PreRestoreEndSlot=7
-    Return                Source=10
+    RestoreArenaState     CursorLocalSlot=5 EndLocalSlot=6 PreRestoreEndSlot=7
+    ReclaimArenaChunks    SavedEndSlot=6 PreRestoreEndSlot=7
+    StoreLocal            Slot=8 Source=5   (curried_known_call_result.ash:3:16)
+    SaveArenaState        CursorLocalSlot=9 EndLocalSlot=10
+    LoadLocal             Target=6 Slot=8   (curried_known_call_result.ash:3:16)
+    Borrow                Target=7 SourceTemp=6
+    LoadConstInt          Target=8 Value=4   (curried_known_call_result.ash:3:28)
+    LoadMemOffset         Target=9 BasePtr=7 OffsetBytes=16   (curried_known_call_result.ash:3:16)
+    LoadConstInt          Target=10 Value=63   (curried_known_call_result.ash:3:16)
+    ShrInt                Target=11 Left=9 Right=10   (curried_known_call_result.ash:3:16)
+    LoadConstInt          Target=12 Value=1   (curried_known_call_result.ash:3:16)
+    XorInt                Target=13 Left=11 Right=12   (curried_known_call_result.ash:3:16)
+    AndInt                Target=14 Left=13 Right=12   (curried_known_call_result.ash:3:16)
+    ShlInt                Target=15 Left=14 Right=12   (curried_known_call_result.ash:3:16)
+    CallClosure           Target=16 ClosureTemp=7 ArgTemp=8 RuntimeManagedArgumentFlagTemp=15   (curried_known_call_result.ash:3:16)
+    StoreLocal            Slot=12 Source=16   (curried_known_call_result.ash:3:16)
+    RestoreArenaState     CursorLocalSlot=9 EndLocalSlot=10 PreRestoreEndSlot=11
+    JumpIfFalse           CondTemp=11 Target=call_copy_arena_result_5   (curried_known_call_result.ash:3:16)
+    Jump                  Target=call_reclaim_owned_result_6   (curried_known_call_result.ash:3:16)
+  call_copy_arena_result_5:
+    CopyOutArena          DestTemp=17 SrcTemp=16 RuntimeManaged=true Purpose=RcNormalization
+    StoreLocal            Slot=12 Source=17   (curried_known_call_result.ash:3:16)
+  call_reclaim_owned_result_6:
+    ReclaimArenaChunks    SavedEndSlot=10 PreRestoreEndSlot=11
+    LoadLocal             Target=18 Slot=12   (curried_known_call_result.ash:3:16)
+    StoreLocal            Slot=13 Source=18   (curried_known_call_result.ash:3:16)
+    LoadLocal             Target=19 Slot=8   (curried_known_call_result.ash:3:16)
+    CleanupResource       SourceTemp=19 TypeName=Function
+    RcDrop                SourceTemp=5 TypeName=Function OwnerSlot=8 RuntimeManaged=true
+    RestoreArenaState     CursorLocalSlot=3 EndLocalSlot=4 PreRestoreEndSlot=14
+    ReclaimArenaChunks    SavedEndSlot=4 PreRestoreEndSlot=14
+    LoadLocal             Target=20 Slot=13   (curried_known_call_result.ash:3:16)
+    PrintStr              Source=20   (curried_known_call_result.ash:3:1)
+    RcDrop                SourceTemp=20 TypeName=String RuntimeManaged=true
+    AllocAdt              Target=21 Tag=0 FieldCount=0   (curried_known_call_result.ash:3:1)
+    StoreLocal            Slot=15 Source=21   (curried_known_call_result.ash:1:1)
+    LoadLocal             Target=22 Slot=2   (curried_known_call_result.ash:1:1)
+    CleanupResource       SourceTemp=22 TypeName=Function
+    RestoreArenaState     CursorLocalSlot=0 EndLocalSlot=1 PreRestoreEndSlot=16
+    AllocAdt              Target=23 Tag=0 FieldCount=0 RuntimeManaged=true   (curried_known_call_result.ash:1:1)
+    ReclaimArenaChunks    SavedEndSlot=1 PreRestoreEndSlot=16
+    Return                Source=23
 

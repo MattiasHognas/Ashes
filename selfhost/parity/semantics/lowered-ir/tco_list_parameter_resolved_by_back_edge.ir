@@ -220,6 +220,16 @@ function lambda_0  [SourceFunction from collect]
     MakeClosure           Target=4 FuncLabel=lambda_1 EnvPtrTemp=0 EnvSizeBytes=8 ReturnsRuntimeManaged=true AcceptsRuntimeManagedArgument=true   (tco_list_parameter_resolved_by_back_edge.ash:6:1)
     Return                Source=4   (tco_list_parameter_resolved_by_back_edge.ash:6:1)
 
+function __rc_stage_release_3  [StructuralOwnerDropper]
+  locals=2 temps=3
+    LoadLocal             Target=0 Slot=1   (tco_list_parameter_resolved_by_back_edge.ash:11:7)
+    IsReferenceCounted    Target=1 SourceTemp=0
+    JumpIfFalse           CondTemp=1 Target=rc_stage_closure_arena_27   (tco_list_parameter_resolved_by_back_edge.ash:11:7)
+    RcDrop                SourceTemp=0 TypeName=Function RuntimeManaged=true
+  rc_stage_closure_arena_27:
+    LoadConstInt          Target=2 Value=0   (tco_list_parameter_resolved_by_back_edge.ash:11:7)
+    Return                Source=2   (tco_list_parameter_resolved_by_back_edge.ash:11:7)
+
 function _start_main  [ProgramEntry]
   locals=18 temps=46
     LoadConstInt          Target=0 Value=0   (tco_list_parameter_resolved_by_back_edge.ash:6:1)
@@ -248,10 +258,11 @@ function _start_main  [ProgramEntry]
     CallClosure           Target=15 ClosureTemp=10 ArgTemp=11   (tco_list_parameter_resolved_by_back_edge.ash:11:7)
     RestoreArenaState     CursorLocalSlot=1 EndLocalSlot=2 PreRestoreEndSlot=3
     ReclaimArenaChunks    SavedEndSlot=2 PreRestoreEndSlot=3
+    RcDrop                SourceTemp=10 TypeName=Function RuntimeManaged=true StructuralDropperLabel=__rc_stage_release_3
     SaveArenaState        CursorLocalSlot=5 EndLocalSlot=6
     LoadConstInt          Target=16 Value=0   (tco_list_parameter_resolved_by_back_edge.ash:11:1)
     CmpIntNe              Target=17 Left=15 Right=16   (tco_list_parameter_resolved_by_back_edge.ash:11:1)
-    JumpIfFalse           CondTemp=17 Target=match_arm_cleanup_30   (tco_list_parameter_resolved_by_back_edge.ash:11:1)
+    JumpIfFalse           CondTemp=17 Target=match_arm_cleanup_31   (tco_list_parameter_resolved_by_back_edge.ash:11:1)
     LoadMemOffset         Target=18 BasePtr=15 OffsetBytes=0   (tco_list_parameter_resolved_by_back_edge.ash:11:1)
     LoadMemOffset         Target=19 BasePtr=15 OffsetBytes=8   (tco_list_parameter_resolved_by_back_edge.ash:11:1)
     StoreLocal            Slot=7 Source=18   (tco_list_parameter_resolved_by_back_edge.ash:11:1)
@@ -264,37 +275,37 @@ function _start_main  [ProgramEntry]
     StoreLocal            Slot=4 Source=22   (tco_list_parameter_resolved_by_back_edge.ash:11:1)
     LoadLocal             Target=24 Slot=8   (tco_list_parameter_resolved_by_back_edge.ash:11:1)
     StoreLocal            Slot=9 Source=24   (tco_list_parameter_resolved_by_back_edge.ash:11:1)
-  rcdrop_list_31:
+  rcdrop_list_32:
     LoadLocal             Target=25 Slot=9   (tco_list_parameter_resolved_by_back_edge.ash:11:1)
     LoadConstInt          Target=26 Value=0   (tco_list_parameter_resolved_by_back_edge.ash:11:1)
     CmpIntNe              Target=27 Left=25 Right=26   (tco_list_parameter_resolved_by_back_edge.ash:11:1)
-    JumpIfFalse           CondTemp=27 Target=rcdrop_list_end_33   (tco_list_parameter_resolved_by_back_edge.ash:11:1)
+    JumpIfFalse           CondTemp=27 Target=rcdrop_list_end_34   (tco_list_parameter_resolved_by_back_edge.ash:11:1)
     RcIsUnique            Target=28 SourceTemp=25
-    JumpIfFalse           CondTemp=28 Target=rcdrop_list_shared_32   (tco_list_parameter_resolved_by_back_edge.ash:11:1)
+    JumpIfFalse           CondTemp=28 Target=rcdrop_list_shared_33   (tco_list_parameter_resolved_by_back_edge.ash:11:1)
     LoadMemOffset         Target=29 BasePtr=25 OffsetBytes=0   (tco_list_parameter_resolved_by_back_edge.ash:11:1)
     RcDrop                SourceTemp=29 TypeName=String RuntimeManaged=true
     LoadMemOffset         Target=30 BasePtr=25 OffsetBytes=8   (tco_list_parameter_resolved_by_back_edge.ash:11:1)
     RcDrop                SourceTemp=25 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=9 Source=30   (tco_list_parameter_resolved_by_back_edge.ash:11:1)
-    Jump                  Target=rcdrop_list_31   (tco_list_parameter_resolved_by_back_edge.ash:11:1)
-  rcdrop_list_shared_32:
+    Jump                  Target=rcdrop_list_32   (tco_list_parameter_resolved_by_back_edge.ash:11:1)
+  rcdrop_list_shared_33:
     RcDrop                SourceTemp=25 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_33   (tco_list_parameter_resolved_by_back_edge.ash:11:1)
-  rcdrop_list_end_33:
+    Jump                  Target=rcdrop_list_end_34   (tco_list_parameter_resolved_by_back_edge.ash:11:1)
+  rcdrop_list_end_34:
     RestoreArenaState     CursorLocalSlot=5 EndLocalSlot=6 PreRestoreEndSlot=10
     AllocAdt              Target=31 Tag=0 FieldCount=0 RuntimeManaged=true   (tco_list_parameter_resolved_by_back_edge.ash:11:1)
     ReclaimArenaChunks    SavedEndSlot=6 PreRestoreEndSlot=10
     StoreLocal            Slot=4 Source=31   (tco_list_parameter_resolved_by_back_edge.ash:11:1)
-    Jump                  Target=match_end_27   (tco_list_parameter_resolved_by_back_edge.ash:11:1)
-  match_arm_cleanup_30:
+    Jump                  Target=match_end_28   (tco_list_parameter_resolved_by_back_edge.ash:11:1)
+  match_arm_cleanup_31:
     RestoreArenaState     CursorLocalSlot=5 EndLocalSlot=6 PreRestoreEndSlot=11
     ReclaimArenaChunks    SavedEndSlot=6 PreRestoreEndSlot=11
-    Jump                  Target=match_next_29   (tco_list_parameter_resolved_by_back_edge.ash:11:1)
-  match_next_29:
+    Jump                  Target=match_next_30   (tco_list_parameter_resolved_by_back_edge.ash:11:1)
+  match_next_30:
     SaveArenaState        CursorLocalSlot=12 EndLocalSlot=13
     LoadConstInt          Target=32 Value=0   (tco_list_parameter_resolved_by_back_edge.ash:11:1)
     CmpIntEq              Target=33 Left=15 Right=32   (tco_list_parameter_resolved_by_back_edge.ash:11:1)
-    JumpIfFalse           CondTemp=33 Target=match_arm_cleanup_34   (tco_list_parameter_resolved_by_back_edge.ash:11:1)
+    JumpIfFalse           CondTemp=33 Target=match_arm_cleanup_35   (tco_list_parameter_resolved_by_back_edge.ash:11:1)
     StoreLocal            Slot=14 Source=15   (tco_list_parameter_resolved_by_back_edge.ash:11:1)
     LoadConstStr          Target=34 StrLabel=str_0   (tco_list_parameter_resolved_by_back_edge.ash:13:28)
     PrintStr              Source=34   (tco_list_parameter_resolved_by_back_edge.ash:13:13)
@@ -302,36 +313,36 @@ function _start_main  [ProgramEntry]
     StoreLocal            Slot=4 Source=35   (tco_list_parameter_resolved_by_back_edge.ash:11:1)
     LoadLocal             Target=36 Slot=14   (tco_list_parameter_resolved_by_back_edge.ash:11:1)
     StoreLocal            Slot=15 Source=36   (tco_list_parameter_resolved_by_back_edge.ash:11:1)
-  rcdrop_list_35:
+  rcdrop_list_36:
     LoadLocal             Target=37 Slot=15   (tco_list_parameter_resolved_by_back_edge.ash:11:1)
     LoadConstInt          Target=38 Value=0   (tco_list_parameter_resolved_by_back_edge.ash:11:1)
     CmpIntNe              Target=39 Left=37 Right=38   (tco_list_parameter_resolved_by_back_edge.ash:11:1)
-    JumpIfFalse           CondTemp=39 Target=rcdrop_list_end_37   (tco_list_parameter_resolved_by_back_edge.ash:11:1)
+    JumpIfFalse           CondTemp=39 Target=rcdrop_list_end_38   (tco_list_parameter_resolved_by_back_edge.ash:11:1)
     RcIsUnique            Target=40 SourceTemp=37
-    JumpIfFalse           CondTemp=40 Target=rcdrop_list_shared_36   (tco_list_parameter_resolved_by_back_edge.ash:11:1)
+    JumpIfFalse           CondTemp=40 Target=rcdrop_list_shared_37   (tco_list_parameter_resolved_by_back_edge.ash:11:1)
     LoadMemOffset         Target=41 BasePtr=37 OffsetBytes=0   (tco_list_parameter_resolved_by_back_edge.ash:11:1)
     RcDrop                SourceTemp=41 TypeName=String RuntimeManaged=true
     LoadMemOffset         Target=42 BasePtr=37 OffsetBytes=8   (tco_list_parameter_resolved_by_back_edge.ash:11:1)
     RcDrop                SourceTemp=37 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=15 Source=42   (tco_list_parameter_resolved_by_back_edge.ash:11:1)
-    Jump                  Target=rcdrop_list_35   (tco_list_parameter_resolved_by_back_edge.ash:11:1)
-  rcdrop_list_shared_36:
+    Jump                  Target=rcdrop_list_36   (tco_list_parameter_resolved_by_back_edge.ash:11:1)
+  rcdrop_list_shared_37:
     RcDrop                SourceTemp=37 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_37   (tco_list_parameter_resolved_by_back_edge.ash:11:1)
-  rcdrop_list_end_37:
+    Jump                  Target=rcdrop_list_end_38   (tco_list_parameter_resolved_by_back_edge.ash:11:1)
+  rcdrop_list_end_38:
     RestoreArenaState     CursorLocalSlot=12 EndLocalSlot=13 PreRestoreEndSlot=16
     AllocAdt              Target=43 Tag=0 FieldCount=0 RuntimeManaged=true   (tco_list_parameter_resolved_by_back_edge.ash:11:1)
     ReclaimArenaChunks    SavedEndSlot=13 PreRestoreEndSlot=16
     StoreLocal            Slot=4 Source=43   (tco_list_parameter_resolved_by_back_edge.ash:11:1)
-    Jump                  Target=match_end_27   (tco_list_parameter_resolved_by_back_edge.ash:11:1)
-  match_arm_cleanup_34:
+    Jump                  Target=match_end_28   (tco_list_parameter_resolved_by_back_edge.ash:11:1)
+  match_arm_cleanup_35:
     RestoreArenaState     CursorLocalSlot=12 EndLocalSlot=13 PreRestoreEndSlot=17
     ReclaimArenaChunks    SavedEndSlot=13 PreRestoreEndSlot=17
-    Jump                  Target=match_none_28   (tco_list_parameter_resolved_by_back_edge.ash:11:1)
-  match_none_28:
+    Jump                  Target=match_none_29   (tco_list_parameter_resolved_by_back_edge.ash:11:1)
+  match_none_29:
     LoadConstInt          Target=44 Value=0   (tco_list_parameter_resolved_by_back_edge.ash:11:1)
     StoreLocal            Slot=4 Source=44   (tco_list_parameter_resolved_by_back_edge.ash:11:1)
-  match_end_27:
+  match_end_28:
     LoadLocal             Target=45 Slot=4   (tco_list_parameter_resolved_by_back_edge.ash:11:1)
     Return                Source=45
 

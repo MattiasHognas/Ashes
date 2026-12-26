@@ -416,16 +416,34 @@ function lambda_6  [ClosureHelper from rounds]
     LoadLocal             Target=44 Slot=11   (owned_value_released_behind_optional_scalar_result.ash:25:5)
     Return                Source=44   (owned_value_released_behind_optional_scalar_result.ash:24:1)
 
+function __rc_cdrop_7  [RuntimeManagedClosureDropper]
+  locals=2 temps=3
+    LoadLocal             Target=0 Slot=1   (owned_value_released_behind_optional_scalar_result.ash:24:1)
+    LoadMemOffset         Target=1 BasePtr=0 OffsetBytes=8   (owned_value_released_behind_optional_scalar_result.ash:24:1)
+    RcDrop                SourceTemp=1 TypeName=Function RuntimeManaged=true
+    LoadConstInt          Target=2 Value=0   (owned_value_released_behind_optional_scalar_result.ash:24:1)
+    Return                Source=2   (owned_value_released_behind_optional_scalar_result.ash:24:1)
+
 function lambda_6$env_normalize  [ClosureEnvironmentNormalizer from rounds]
-  locals=2 temps=5
+  locals=3 temps=9
     LoadLocal             Target=0 Slot=0   (owned_value_released_behind_optional_scalar_result.ash:24:1)
     LoadLocal             Target=1 Slot=1   (owned_value_released_behind_optional_scalar_result.ash:24:1)
     LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (owned_value_released_behind_optional_scalar_result.ash:24:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=2   (owned_value_released_behind_optional_scalar_result.ash:24:1)
     LoadMemOffset         Target=3 BasePtr=0 OffsetBytes=8   (owned_value_released_behind_optional_scalar_result.ash:24:1)
-    StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=3   (owned_value_released_behind_optional_scalar_result.ash:24:1)
-    LoadConstInt          Target=4 Value=0   (owned_value_released_behind_optional_scalar_result.ash:24:1)
-    Return                Source=4   (owned_value_released_behind_optional_scalar_result.ash:24:1)
+    IsReferenceCounted    Target=4 SourceTemp=3
+    JumpIfFalse           CondTemp=4 Target=rc_representation_copy_50   (owned_value_released_behind_optional_scalar_result.ash:24:1)
+    RcDup                 Target=5 SourceTemp=3 RuntimeManaged=true
+    StoreLocal            Slot=2 Source=5   (owned_value_released_behind_optional_scalar_result.ash:24:1)
+    Jump                  Target=rc_representation_done_51   (owned_value_released_behind_optional_scalar_result.ash:24:1)
+  rc_representation_copy_50:
+    CopyOutClosure        DestTemp=6 SrcTemp=3 RuntimeManaged=true Purpose=RcNormalization   (owned_value_released_behind_optional_scalar_result.ash:24:1)
+    StoreLocal            Slot=2 Source=6   (owned_value_released_behind_optional_scalar_result.ash:24:1)
+  rc_representation_done_51:
+    LoadLocal             Target=7 Slot=2   (owned_value_released_behind_optional_scalar_result.ash:24:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=7   (owned_value_released_behind_optional_scalar_result.ash:24:1)
+    LoadFuncAddr          Target=8 FuncLabel=__rc_cdrop_7   (owned_value_released_behind_optional_scalar_result.ash:24:1)
+    Return                Source=8   (owned_value_released_behind_optional_scalar_result.ash:24:1)
 
 function lambda_5  [SourceFunction from rounds]
   locals=2 temps=7
@@ -437,6 +455,43 @@ function lambda_5  [SourceFunction from rounds]
     StoreMemOffset        BasePtr=0 OffsetBytes=8 Source=3   (owned_value_released_behind_optional_scalar_result.ash:24:1)
     MakeClosure           Target=6 FuncLabel=lambda_6 EnvPtrTemp=0 EnvSizeBytes=16   (owned_value_released_behind_optional_scalar_result.ash:24:1)
     Return                Source=6   (owned_value_released_behind_optional_scalar_result.ash:24:1)
+
+function __rc_cdrop_8  [RuntimeManagedClosureDropper]
+  locals=2 temps=3
+    LoadLocal             Target=0 Slot=1   (owned_value_released_behind_optional_scalar_result.ash:24:1)
+    LoadMemOffset         Target=1 BasePtr=0 OffsetBytes=0   (owned_value_released_behind_optional_scalar_result.ash:24:1)
+    RcDrop                SourceTemp=1 TypeName=Function RuntimeManaged=true
+    LoadConstInt          Target=2 Value=0   (owned_value_released_behind_optional_scalar_result.ash:24:1)
+    Return                Source=2   (owned_value_released_behind_optional_scalar_result.ash:24:1)
+
+function lambda_5$env_normalize  [ClosureEnvironmentNormalizer from rounds]
+  locals=3 temps=8
+    LoadLocal             Target=0 Slot=0   (owned_value_released_behind_optional_scalar_result.ash:24:1)
+    LoadLocal             Target=1 Slot=1   (owned_value_released_behind_optional_scalar_result.ash:24:1)
+    LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (owned_value_released_behind_optional_scalar_result.ash:24:1)
+    IsReferenceCounted    Target=3 SourceTemp=2
+    JumpIfFalse           CondTemp=3 Target=rc_representation_copy_52   (owned_value_released_behind_optional_scalar_result.ash:24:1)
+    RcDup                 Target=4 SourceTemp=2 RuntimeManaged=true
+    StoreLocal            Slot=2 Source=4   (owned_value_released_behind_optional_scalar_result.ash:24:1)
+    Jump                  Target=rc_representation_done_53   (owned_value_released_behind_optional_scalar_result.ash:24:1)
+  rc_representation_copy_52:
+    CopyOutClosure        DestTemp=5 SrcTemp=2 RuntimeManaged=true Purpose=RcNormalization   (owned_value_released_behind_optional_scalar_result.ash:24:1)
+    StoreLocal            Slot=2 Source=5   (owned_value_released_behind_optional_scalar_result.ash:24:1)
+  rc_representation_done_53:
+    LoadLocal             Target=6 Slot=2   (owned_value_released_behind_optional_scalar_result.ash:24:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=6   (owned_value_released_behind_optional_scalar_result.ash:24:1)
+    LoadFuncAddr          Target=7 FuncLabel=__rc_cdrop_8   (owned_value_released_behind_optional_scalar_result.ash:24:1)
+    Return                Source=7   (owned_value_released_behind_optional_scalar_result.ash:24:1)
+
+function __rc_stage_release_9  [StructuralOwnerDropper]
+  locals=2 temps=3
+    LoadLocal             Target=0 Slot=1   (owned_value_released_behind_optional_scalar_result.ash:32:1)
+    IsReferenceCounted    Target=1 SourceTemp=0
+    JumpIfFalse           CondTemp=1 Target=rc_stage_closure_arena_54   (owned_value_released_behind_optional_scalar_result.ash:32:1)
+    RcDrop                SourceTemp=0 TypeName=Function RuntimeManaged=true
+  rc_stage_closure_arena_54:
+    LoadConstInt          Target=2 Value=0   (owned_value_released_behind_optional_scalar_result.ash:32:1)
+    Return                Source=2   (owned_value_released_behind_optional_scalar_result.ash:32:1)
 
 function _start_main  [ProgramEntry]
   locals=14 temps=20
@@ -465,6 +520,7 @@ function _start_main  [ProgramEntry]
     CallClosure           Target=14 ClosureTemp=12 ArgTemp=13   (owned_value_released_behind_optional_scalar_result.ash:32:1)
     RestoreArenaState     CursorLocalSlot=7 EndLocalSlot=8 PreRestoreEndSlot=9
     ReclaimArenaChunks    SavedEndSlot=8 PreRestoreEndSlot=9
+    RcDrop                SourceTemp=12 TypeName=Function RuntimeManaged=true StructuralDropperLabel=__rc_stage_release_9
     PrintInt              Source=14   (owned_value_released_behind_optional_scalar_result.ash:32:1)
     AllocAdt              Target=15 Tag=0 FieldCount=0   (owned_value_released_behind_optional_scalar_result.ash:32:1)
     StoreLocal            Slot=10 Source=15   (owned_value_released_behind_optional_scalar_result.ash:16:1)

@@ -71,9 +71,19 @@ Function: prefixed
     reuse tokens:         0
     copies:               2
 
+Function: __rc_cdrop_5
+  Operations
+    dup:                  0
+    drop:                 2
+    uniqueness checks:    0
+    allocations:          0
+    reused allocations:   0
+    reuse tokens:         0
+    copies:               0
+
 Function: prefixed [lambda_4$env_normalize]
   Operations
-    dup:                  1
+    dup:                  2
     drop:                 0
     uniqueness checks:    0
     allocations:          0

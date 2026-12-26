@@ -158,6 +158,16 @@ function lambda_0  [SourceFunction from walk]
     MakeClosure           Target=4 FuncLabel=lambda_1 EnvPtrTemp=0 EnvSizeBytes=8   (tco_list_walk.ash:1:1)
     Return                Source=4   (tco_list_walk.ash:1:1)
 
+function __rc_stage_release_4  [StructuralOwnerDropper]
+  locals=2 temps=3
+    LoadLocal             Target=0 Slot=1   (tco_list_walk.ash:6:35)
+    IsReferenceCounted    Target=1 SourceTemp=0
+    JumpIfFalse           CondTemp=1 Target=rc_stage_closure_arena_12   (tco_list_walk.ash:6:35)
+    RcDrop                SourceTemp=0 TypeName=Function RuntimeManaged=true
+  rc_stage_closure_arena_12:
+    LoadConstInt          Target=2 Value=0   (tco_list_walk.ash:6:35)
+    Return                Source=2   (tco_list_walk.ash:6:35)
+
 function _start_main  [ProgramEntry]
   locals=4 temps=17
     LoadConstInt          Target=0 Value=0   (tco_list_walk.ash:1:1)
@@ -185,6 +195,8 @@ function _start_main  [ProgramEntry]
     CallClosure           Target=14 ClosureTemp=12 ArgTemp=13   (tco_list_walk.ash:6:35)
     RestoreArenaState     CursorLocalSlot=1 EndLocalSlot=2 PreRestoreEndSlot=3
     ReclaimArenaChunks    SavedEndSlot=2 PreRestoreEndSlot=3
+    RcDrop                SourceTemp=10 TypeName=Function RuntimeManaged=true StructuralDropperLabel=__rc_stage_release_4
+    RcDrop                SourceTemp=12 TypeName=Function RuntimeManaged=true StructuralDropperLabel=__rc_stage_release_4
     TextFromInt           Target=15 ValueTemp=14   (tco_list_walk.ash:6:16)
     PrintStr              Source=15   (tco_list_walk.ash:6:1)
     AllocAdt              Target=16 Tag=0 FieldCount=0   (tco_list_walk.ash:6:1)

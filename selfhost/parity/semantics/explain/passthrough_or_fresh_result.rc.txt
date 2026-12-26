@@ -74,7 +74,7 @@ Function: bumpIf [lambda_5$env_normalize]
 Function: bumpIf
   Operations
     dup:                  0
-    drop:                 0
+    drop:                 2
     uniqueness checks:    0
     allocations:          1
     reused allocations:   0
@@ -121,17 +121,7 @@ Function: keepOrBump [lambda_8$env_normalize]
     reuse tokens:         0
     copies:               0
 
-Function: bumpTimes [lambda_10]
-  Operations
-    dup:                  3
-    drop:                 2
-    uniqueness checks:    1
-    allocations:          2
-    reused allocations:   0
-    reuse tokens:         0
-    copies:               3
-
-Function: __rc_cdrop_11
+Function: __rc_stage_release_11
   Operations
     dup:                  0
     drop:                 1
@@ -141,9 +131,39 @@ Function: __rc_cdrop_11
     reuse tokens:         0
     copies:               0
 
+Function: bumpTimes [lambda_10]
+  Operations
+    dup:                  3
+    drop:                 3
+    uniqueness checks:    1
+    allocations:          2
+    reused allocations:   0
+    reuse tokens:         0
+    copies:               3
+
+Function: __rc_cdrop_12
+  Operations
+    dup:                  0
+    drop:                 1
+    uniqueness checks:    0
+    allocations:          0
+    reused allocations:   0
+    reuse tokens:         0
+    copies:               0
+
+Function: __rc_cdrop_13
+  Operations
+    dup:                  0
+    drop:                 2
+    uniqueness checks:    0
+    allocations:          0
+    reused allocations:   0
+    reuse tokens:         0
+    copies:               0
+
 Function: bumpTimes [lambda_10$env_normalize]
   Operations
-    dup:                  1
+    dup:                  2
     drop:                 0
     uniqueness checks:    0
     allocations:          0
@@ -153,8 +173,8 @@ Function: bumpTimes [lambda_10$env_normalize]
 
 Function: bumpTimes
   Operations
-    dup:                  0
-    drop:                 0
+    dup:                  1
+    drop:                 2
     uniqueness checks:    0
     allocations:          1
     reused allocations:   0
@@ -171,7 +191,7 @@ Function: bumpTimes [lambda_9$env_normalize]
     reuse tokens:         0
     copies:               0
 
-Function: count [lambda_13]
+Function: count [lambda_15]
   Operations
     dup:                  4
     drop:                 6
@@ -181,7 +201,7 @@ Function: count [lambda_13]
     reuse tokens:         0
     copies:               3
 
-Function: __rc_cdrop_14
+Function: __rc_cdrop_16
   Operations
     dup:                  0
     drop:                 2
@@ -191,7 +211,7 @@ Function: __rc_cdrop_14
     reuse tokens:         0
     copies:               0
 
-Function: count [lambda_13$env_normalize]
+Function: count [lambda_15$env_normalize]
   Operations
     dup:                  5
     drop:                 0
@@ -203,41 +223,31 @@ Function: count [lambda_13$env_normalize]
 
 Function: count
   Operations
-    dup:                  0
-    drop:                 0
+    dup:                  5
+    drop:                 2
     uniqueness checks:    0
-    allocations:          1
-    reused allocations:   0
-    reuse tokens:         0
-    copies:               0
-
-Function: bumpIf
-  Operations
-    dup:                  0
-    drop:                 0
-    uniqueness checks:    0
-    allocations:          1
-    reused allocations:   0
-    reuse tokens:         0
-    copies:               0
-
-Function: count [lambda_13__scalarenv1]
-  Operations
-    dup:                  4
-    drop:                 6
-    uniqueness checks:    3
-    allocations:          1
+    allocations:          2
     reused allocations:   0
     reuse tokens:         0
     copies:               3
 
-Function: _start_main
+Function: bumpIf
   Operations
-    dup:                  1
-    drop:                 6
-    uniqueness checks:    3
-    allocations:          7
+    dup:                  0
+    drop:                 2
+    uniqueness checks:    0
+    allocations:          1
     reused allocations:   0
     reuse tokens:         0
     copies:               0
+
+Function: _start_main
+  Operations
+    dup:                  9
+    drop:                 15
+    uniqueness checks:    5
+    allocations:          11
+    reused allocations:   0
+    reuse tokens:         0
+    copies:               6
 

@@ -103,20 +103,10 @@ Function: count [lambda_8$env_normalize]
 
 Function: count
   Operations
-    dup:                  0
-    drop:                 0
+    dup:                  7
+    drop:                 2
     uniqueness checks:    0
-    allocations:          1
-    reused allocations:   0
-    reuse tokens:         0
-    copies:               0
-
-Function: count [lambda_8__scalarenv0]
-  Operations
-    dup:                  6
-    drop:                 6
-    uniqueness checks:    3
-    allocations:          1
+    allocations:          2
     reused allocations:   0
     reuse tokens:         0
     copies:               5
@@ -124,7 +114,7 @@ Function: count [lambda_8__scalarenv0]
 Function: _start_main
   Operations
     dup:                  0
-    drop:                 2
+    drop:                 3
     uniqueness checks:    1
     allocations:          4
     reused allocations:   0

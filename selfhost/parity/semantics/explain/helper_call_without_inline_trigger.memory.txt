@@ -5,10 +5,15 @@ Function: count
   ownership
     xs: consumed, move-safe yes
     result fresh: yes
+  perceus [lambda_1]
+    dup:                  0
+    drop:                 1
+    uniqueness checks:    0
   representation [lambda_1]
-    conservative unknown: 3
+    conservative unknown: 2
     region:               1
-    copy value:           2
+    runtime rc:           3
+    copy value:           3
 
 Function: double
   ownership
@@ -30,12 +35,13 @@ Function: go
     result fresh: no
   perceus [lambda_2]
     dup:                  0
-    drop:                 0
+    drop:                 2
     uniqueness checks:    0
   representation [lambda_3]
     conservative unknown: 3
     copy value:           6
   representation [lambda_2]
-    region:               3
+    region:               1
+    runtime rc:           7
     copy value:           1
 

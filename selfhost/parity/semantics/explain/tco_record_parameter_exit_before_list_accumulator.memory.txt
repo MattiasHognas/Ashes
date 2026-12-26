@@ -16,12 +16,12 @@ Function: collect
     drop:                 0
     uniqueness checks:    0
   perceus [lambda_1]
-    dup:                  0
-    drop:                 0
+    dup:                  2
+    drop:                 2
     uniqueness checks:    0
   perceus [lambda_0]
     dup:                  0
-    drop:                 0
+    drop:                 2
     uniqueness checks:    0
   representation [lambda_2]
     conservative unknown: 6
@@ -30,11 +30,11 @@ Function: collect
     copy value:           10
   representation [lambda_1]
     conservative unknown: 2
-    region:               2
-    runtime rc:           6
+    runtime rc:           19
     copy value:           1
   representation [lambda_0]
-    region:               3
+    region:               1
+    runtime rc:           7
     copy value:           1
 
 Function: labelBytes
@@ -51,19 +51,15 @@ Function: labelBytes
     drop:                 0
     uniqueness checks:    0
   perceus [lambda_7]
-    dup:                  0
-    drop:                 0
+    dup:                  5
+    drop:                 2
     uniqueness checks:    0
-  perceus [lambda_8__scalarenv0]
-    dup:                  4
-    drop:                 6
-    uniqueness checks:    3
   representation [lambda_8]
     conservative unknown: 2
     runtime rc:           14
     copy value:           6
   representation [lambda_7]
     conservative unknown: 2
-    region:               3
-    runtime rc:           13
+    region:               1
+    runtime rc:           33
 

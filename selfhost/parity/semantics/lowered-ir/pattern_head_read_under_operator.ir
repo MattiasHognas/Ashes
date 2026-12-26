@@ -249,7 +249,7 @@ function lambda_1  [SourceFunction from count]
 function _start_main  [ProgramEntry]
   locals=14 temps=33
     LoadConstInt          Target=0 Value=0   (pattern_head_read_under_operator.ash:5:1)
-    MakeClosure           Target=1 FuncLabel=lambda_0 EnvPtrTemp=0 EnvSizeBytes=0 ReturnsRuntimeManaged=true AcceptsRuntimeManagedArgument=true   (pattern_head_read_under_operator.ash:5:1)
+    MakeClosure           Target=1 FuncLabel=lambda_0 EnvPtrTemp=0 EnvSizeBytes=0 ReturnsRuntimeManaged=true AcceptsRuntimeManagedArgument=true ReturnsGeneralRcOwned=true   (pattern_head_read_under_operator.ash:5:1)
     StoreLocal            Slot=0 Source=1   (pattern_head_read_under_operator.ash:5:1)
     SaveArenaState        CursorLocalSlot=1 EndLocalSlot=2
     LoadConstInt          Target=2 Value=0   (pattern_head_read_under_operator.ash:10:1)

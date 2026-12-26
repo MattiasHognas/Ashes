@@ -7,7 +7,7 @@ Function: extend
     state: consumed, move-safe yes
     result fresh: no
   perceus [lambda_1]
-    dup:                  3
+    dup:                  5
     drop:                 0
     uniqueness checks:    0
   perceus [lambda_1$env_normalize]
@@ -15,52 +15,43 @@ Function: extend
     drop:                 0
     uniqueness checks:    0
   perceus [lambda_0]
-    dup:                  0
-    drop:                 0
-    uniqueness checks:    0
-  perceus [lambda_1__scalarenv1]
-    dup:                  3
-    drop:                 0
+    dup:                  1
+    drop:                 2
     uniqueness checks:    0
   representation [lambda_1]
     conservative unknown: 17
     region:               10
-    runtime rc:           11
+    runtime rc:           14
     copy value:           2
   representation [lambda_0]
     conservative unknown: 1
-    region:               2
-    runtime rc:           3
+    runtime rc:           10
 
 Function: joinAll
   ownership
     items: consumed, move-safe yes
     acc: consumed, move-safe yes
     result fresh: no
-  perceus [lambda_10]
-    dup:                  3
+  perceus [lambda_11]
+    dup:                  4
     drop:                 11
     uniqueness checks:    3
-  perceus [lambda_10$env_normalize]
+  perceus [lambda_11$env_normalize]
     dup:                  1
     drop:                 0
     uniqueness checks:    0
-  perceus [lambda_9]
-    dup:                  0
-    drop:                 0
+  perceus [lambda_10]
+    dup:                  1
+    drop:                 2
     uniqueness checks:    0
-  perceus [lambda_10__scalarenv0]
-    dup:                  3
-    drop:                 11
-    uniqueness checks:    3
-  representation [lambda_10]
+  representation [lambda_11]
     conservative unknown: 3
     region:               1
-    runtime rc:           17
-  representation [lambda_9]
+    runtime rc:           20
+  representation [lambda_10]
     conservative unknown: 1
-    region:               3
-    runtime rc:           3
+    region:               1
+    runtime rc:           13
 
 Function: scan
   ownership
@@ -68,28 +59,28 @@ Function: scan
     state: consumed, move-safe yes
     result fresh: no
   perceus [lambda_6]
-    dup:                  24
-    drop:                 45
-    uniqueness checks:    12
+    dup:                  36
+    drop:                 50
+    uniqueness checks:    13
   perceus [lambda_6$env_normalize]
     dup:                  2
     drop:                 0
     uniqueness checks:    0
   perceus [lambda_5]
-    dup:                  0
-    drop:                 0
+    dup:                  1
+    drop:                 2
     uniqueness checks:    0
   perceus [lambda_5$env_normalize]
     dup:                  1
     drop:                 0
     uniqueness checks:    0
   representation [lambda_6]
-    conservative unknown: 11
-    region:               3
-    runtime rc:           50
+    conservative unknown: 9
+    region:               4
+    runtime rc:           69
     copy value:           4
   representation [lambda_5]
     conservative unknown: 2
-    region:               3
-    runtime rc:           6
+    region:               1
+    runtime rc:           16
 

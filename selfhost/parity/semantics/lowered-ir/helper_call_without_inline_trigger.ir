@@ -58,21 +58,21 @@ function lambda_3  [ClosureHelper from go]
     SaveArenaState        CursorLocalSlot=12 EndLocalSlot=13
     LoadConstInt          Target=3 Value=0   (helper_call_without_inline_trigger.ash:5:9)
     CmpIntEq              Target=4 Left=2 Right=3   (helper_call_without_inline_trigger.ash:5:9)
-    JumpIfFalse           CondTemp=4 Target=match_arm_cleanup_8   (helper_call_without_inline_trigger.ash:5:9)
+    JumpIfFalse           CondTemp=4 Target=match_arm_cleanup_10   (helper_call_without_inline_trigger.ash:5:9)
     LoadLocal             Target=5 Slot=2   (helper_call_without_inline_trigger.ash:6:21)
     StoreLocal            Slot=11 Source=5   (helper_call_without_inline_trigger.ash:5:9)
     RestoreArenaState     CursorLocalSlot=12 EndLocalSlot=13 PreRestoreEndSlot=14
     ReclaimArenaChunks    SavedEndSlot=13 PreRestoreEndSlot=14
-    Jump                  Target=match_end_5   (helper_call_without_inline_trigger.ash:5:9)
-  match_arm_cleanup_8:
+    Jump                  Target=match_end_7   (helper_call_without_inline_trigger.ash:5:9)
+  match_arm_cleanup_10:
     RestoreArenaState     CursorLocalSlot=12 EndLocalSlot=13 PreRestoreEndSlot=15
     ReclaimArenaChunks    SavedEndSlot=13 PreRestoreEndSlot=15
-    Jump                  Target=match_next_7   (helper_call_without_inline_trigger.ash:5:9)
-  match_next_7:
+    Jump                  Target=match_next_9   (helper_call_without_inline_trigger.ash:5:9)
+  match_next_9:
     SaveArenaState        CursorLocalSlot=16 EndLocalSlot=17
     LoadConstInt          Target=6 Value=0   (helper_call_without_inline_trigger.ash:5:9)
     CmpIntNe              Target=7 Left=2 Right=6   (helper_call_without_inline_trigger.ash:5:9)
-    JumpIfFalse           CondTemp=7 Target=match_arm_cleanup_9   (helper_call_without_inline_trigger.ash:5:9)
+    JumpIfFalse           CondTemp=7 Target=match_arm_cleanup_11   (helper_call_without_inline_trigger.ash:5:9)
     LoadMemOffset         Target=8 BasePtr=2 OffsetBytes=0   (helper_call_without_inline_trigger.ash:5:9)
     LoadMemOffset         Target=9 BasePtr=2 OffsetBytes=8   (helper_call_without_inline_trigger.ash:5:9)
     StoreLocal            Slot=18 Source=9   (helper_call_without_inline_trigger.ash:5:9)
@@ -92,15 +92,15 @@ function lambda_3  [ClosureHelper from go]
     StoreLocal            Slot=11 Source=17   (helper_call_without_inline_trigger.ash:5:9)
     RestoreArenaState     CursorLocalSlot=16 EndLocalSlot=17 PreRestoreEndSlot=19
     ReclaimArenaChunks    SavedEndSlot=17 PreRestoreEndSlot=19
-    Jump                  Target=match_end_5   (helper_call_without_inline_trigger.ash:5:9)
-  match_arm_cleanup_9:
+    Jump                  Target=match_end_7   (helper_call_without_inline_trigger.ash:5:9)
+  match_arm_cleanup_11:
     RestoreArenaState     CursorLocalSlot=16 EndLocalSlot=17 PreRestoreEndSlot=20
     ReclaimArenaChunks    SavedEndSlot=17 PreRestoreEndSlot=20
-    Jump                  Target=match_none_6   (helper_call_without_inline_trigger.ash:5:9)
-  match_none_6:
+    Jump                  Target=match_none_8   (helper_call_without_inline_trigger.ash:5:9)
+  match_none_8:
     LoadConstInt          Target=19 Value=0   (helper_call_without_inline_trigger.ash:5:9)
     StoreLocal            Slot=11 Source=19   (helper_call_without_inline_trigger.ash:5:9)
-  match_end_5:
+  match_end_7:
     LoadLocal             Target=20 Slot=11   (helper_call_without_inline_trigger.ash:5:9)
     Return                Source=20   (helper_call_without_inline_trigger.ash:4:6)
 
@@ -114,27 +114,73 @@ function lambda_3$env_normalize  [ClosureEnvironmentNormalizer from go]
     Return                Source=3   (helper_call_without_inline_trigger.ash:4:6)
 
 function lambda_2  [SourceFunction from go]
-  locals=2 temps=5
-    Alloc                 Target=0 SizeBytes=8   (helper_call_without_inline_trigger.ash:4:6)
+  locals=4 temps=28
+    Alloc                 Target=0 SizeBytes=8 RuntimeManaged=true   (helper_call_without_inline_trigger.ash:4:6)
     LoadLocal             Target=1 Slot=1   (helper_call_without_inline_trigger.ash:4:6)
     StoreMemOffset        BasePtr=0 OffsetBytes=0 Source=1   (helper_call_without_inline_trigger.ash:4:6)
-    MakeClosure           Target=4 FuncLabel=lambda_3 EnvPtrTemp=0 EnvSizeBytes=8   (helper_call_without_inline_trigger.ash:4:6)
-    Return                Source=4   (helper_call_without_inline_trigger.ash:4:6)
+    MakeClosure           Target=8 FuncLabel=lambda_3 EnvPtrTemp=0 EnvSizeBytes=8 RuntimeManaged=true   (helper_call_without_inline_trigger.ash:4:6)
+    StoreLocal            Slot=3 Source=8   (helper_call_without_inline_trigger.ash:4:6)
+    LoadArgumentOwnership Target=9   (helper_call_without_inline_trigger.ash:4:6)
+    LoadConstInt          Target=10 Value=2   (helper_call_without_inline_trigger.ash:4:6)
+    ShrInt                Target=11 Left=9 Right=10   (helper_call_without_inline_trigger.ash:4:6)
+    LoadConstInt          Target=12 Value=1   (helper_call_without_inline_trigger.ash:4:6)
+    AndInt                Target=13 Left=11 Right=12   (helper_call_without_inline_trigger.ash:4:6)
+    JumpIfFalse           CondTemp=13 Target=fresh_closure_result_not_requested_12   (helper_call_without_inline_trigger.ash:4:6)
+    CopyOutClosure        DestTemp=14 SrcTemp=8 RuntimeManaged=true Purpose=RcNormalization   (helper_call_without_inline_trigger.ash:4:6)
+    LoadMemOffset         Target=15 BasePtr=14 OffsetBytes=24   (helper_call_without_inline_trigger.ash:4:6)
+    LoadConstInt          Target=16 Value=0   (helper_call_without_inline_trigger.ash:4:6)
+    CmpIntEq              Target=17 Left=15 Right=16   (helper_call_without_inline_trigger.ash:4:6)
+    JumpIfFalse           CondTemp=17 Target=closure_copy_owns_captures_13   (helper_call_without_inline_trigger.ash:4:6)
+    LoadMemOffset         Target=18 BasePtr=14 OffsetBytes=16   (helper_call_without_inline_trigger.ash:4:6)
+    LoadConstInt          Target=19 Value=288230376151711743   (helper_call_without_inline_trigger.ash:4:6)
+    AndInt                Target=20 Left=18 Right=19   (helper_call_without_inline_trigger.ash:4:6)
+    CmpIntEq              Target=21 Left=20 Right=16   (helper_call_without_inline_trigger.ash:4:6)
+    JumpIfFalse           CondTemp=21 Target=closure_copy_shares_captures_14   (helper_call_without_inline_trigger.ash:4:6)
+    Jump                  Target=closure_copy_owns_captures_13   (helper_call_without_inline_trigger.ash:4:6)
+  closure_copy_shares_captures_14:
+    RcDrop                SourceTemp=14 TypeName=Function RuntimeManaged=true
+    Jump                  Target=fresh_closure_result_not_requested_12   (helper_call_without_inline_trigger.ash:4:6)
+  closure_copy_owns_captures_13:
+    RcDrop                SourceTemp=8 TypeName=Function RuntimeManaged=true
+    StoreLocal            Slot=3 Source=14   (helper_call_without_inline_trigger.ash:4:6)
+    LoadArgumentOwnership Target=22   (helper_call_without_inline_trigger.ash:4:6)
+    LoadConstInt          Target=23 Value=72057594037927928   (helper_call_without_inline_trigger.ash:4:6)
+    AndInt                Target=24 Left=22 Right=23   (helper_call_without_inline_trigger.ash:4:6)
+    LoadConstInt          Target=25 Value=4611686018427387904   (helper_call_without_inline_trigger.ash:4:6)
+    StoreMemOffset        BasePtr=24 OffsetBytes=0 Source=25   (helper_call_without_inline_trigger.ash:4:6)
+  fresh_closure_result_not_requested_12:
+    LoadLocal             Target=26 Slot=3   (helper_call_without_inline_trigger.ash:4:6)
+    LoadConstInt          Target=27 Value=0   (helper_call_without_inline_trigger.ash:4:6)
+    Return                Source=26   (helper_call_without_inline_trigger.ash:4:6)
 
 function lambda_1  [SourceFunction from count]
-  locals=6 temps=7
+  locals=14 temps=11
     LoadConstInt          Target=0 Value=0   (helper_call_without_inline_trigger.ash:4:6)
-    MakeClosure           Target=1 FuncLabel=lambda_2 EnvPtrTemp=0 EnvSizeBytes=0   (helper_call_without_inline_trigger.ash:4:6)
+    MakeClosure           Target=1 FuncLabel=lambda_2 EnvPtrTemp=0 EnvSizeBytes=0 ReturnsRuntimeManaged=true   (helper_call_without_inline_trigger.ash:4:6)
     StoreLocal            Slot=2 Source=1   (helper_call_without_inline_trigger.ash:4:6)
     SaveArenaState        CursorLocalSlot=3 EndLocalSlot=4
+    SaveArenaState        CursorLocalSlot=5 EndLocalSlot=6
     LoadLocal             Target=2 Slot=2   (helper_call_without_inline_trigger.ash:8:8)
     LoadConstInt          Target=3 Value=0   (helper_call_without_inline_trigger.ash:8:11)
     CallClosure           Target=4 ClosureTemp=2 ArgTemp=3   (helper_call_without_inline_trigger.ash:8:8)
-    LoadLocal             Target=5 Slot=1   (helper_call_without_inline_trigger.ash:8:14)
-    CallClosure           Target=6 ClosureTemp=4 ArgTemp=5   (helper_call_without_inline_trigger.ash:8:8)
-    RestoreArenaState     CursorLocalSlot=3 EndLocalSlot=4 PreRestoreEndSlot=5
-    ReclaimArenaChunks    SavedEndSlot=4 PreRestoreEndSlot=5
-    Return                Source=6   (helper_call_without_inline_trigger.ash:3:1)
+    RestoreArenaState     CursorLocalSlot=5 EndLocalSlot=6 PreRestoreEndSlot=7
+    ReclaimArenaChunks    SavedEndSlot=6 PreRestoreEndSlot=7
+    StoreLocal            Slot=8 Source=4   (helper_call_without_inline_trigger.ash:8:8)
+    SaveArenaState        CursorLocalSlot=9 EndLocalSlot=10
+    LoadLocal             Target=5 Slot=8   (helper_call_without_inline_trigger.ash:8:8)
+    Borrow                Target=6 SourceTemp=5
+    LoadLocal             Target=7 Slot=1   (helper_call_without_inline_trigger.ash:8:14)
+    CallClosure           Target=8 ClosureTemp=6 ArgTemp=7   (helper_call_without_inline_trigger.ash:8:8)
+    RestoreArenaState     CursorLocalSlot=9 EndLocalSlot=10 PreRestoreEndSlot=11
+    ReclaimArenaChunks    SavedEndSlot=10 PreRestoreEndSlot=11
+    StoreLocal            Slot=12 Source=8   (helper_call_without_inline_trigger.ash:8:8)
+    LoadLocal             Target=9 Slot=8   (helper_call_without_inline_trigger.ash:8:8)
+    CleanupResource       SourceTemp=9 TypeName=Function
+    RcDrop                SourceTemp=4 TypeName=Function OwnerSlot=8 RuntimeManaged=true
+    RestoreArenaState     CursorLocalSlot=3 EndLocalSlot=4 PreRestoreEndSlot=13
+    ReclaimArenaChunks    SavedEndSlot=4 PreRestoreEndSlot=13
+    LoadLocal             Target=10 Slot=12   (helper_call_without_inline_trigger.ash:8:8)
+    Return                Source=10   (helper_call_without_inline_trigger.ash:3:1)
 
 function _start_main  [ProgramEntry]
   locals=22 temps=30
@@ -163,30 +209,30 @@ function _start_main  [ProgramEntry]
     LoadConstInt          Target=13 Value=1   (helper_call_without_inline_trigger.ash:10:13)
     AndInt                Target=14 Left=12 Right=13   (helper_call_without_inline_trigger.ash:10:13)
     StoreLocal            Slot=13 Source=9   (helper_call_without_inline_trigger.ash:10:13)
-    JumpIfFalse           CondTemp=14 Target=rc_call_argument_not_retained_10   (helper_call_without_inline_trigger.ash:10:13)
+    JumpIfFalse           CondTemp=14 Target=rc_call_argument_not_retained_15   (helper_call_without_inline_trigger.ash:10:13)
     RcDup                 Target=15 SourceTemp=9 RuntimeManaged=true MayBeEmpty=true
     StoreLocal            Slot=13 Source=15   (helper_call_without_inline_trigger.ash:10:13)
-  rc_call_argument_not_retained_10:
+  rc_call_argument_not_retained_15:
     LoadLocal             Target=16 Slot=13   (helper_call_without_inline_trigger.ash:10:13)
     CallClosure           Target=17 ClosureTemp=5 ArgTemp=16 RuntimeManagedArgumentFlagTemp=14   (helper_call_without_inline_trigger.ash:10:13)
     RestoreArenaState     CursorLocalSlot=8 EndLocalSlot=9 PreRestoreEndSlot=14
     ReclaimArenaChunks    SavedEndSlot=9 PreRestoreEndSlot=14
     StoreLocal            Slot=15 Source=9   (helper_call_without_inline_trigger.ash:10:13)
-  rcdrop_list_11:
+  rcdrop_list_16:
     LoadLocal             Target=18 Slot=15   (helper_call_without_inline_trigger.ash:10:13)
     LoadConstInt          Target=19 Value=0   (helper_call_without_inline_trigger.ash:10:13)
     CmpIntNe              Target=20 Left=18 Right=19   (helper_call_without_inline_trigger.ash:10:13)
-    JumpIfFalse           CondTemp=20 Target=rcdrop_list_end_13   (helper_call_without_inline_trigger.ash:10:13)
+    JumpIfFalse           CondTemp=20 Target=rcdrop_list_end_18   (helper_call_without_inline_trigger.ash:10:13)
     RcIsUnique            Target=21 SourceTemp=18
-    JumpIfFalse           CondTemp=21 Target=rcdrop_list_shared_12   (helper_call_without_inline_trigger.ash:10:13)
+    JumpIfFalse           CondTemp=21 Target=rcdrop_list_shared_17   (helper_call_without_inline_trigger.ash:10:13)
     LoadMemOffset         Target=22 BasePtr=18 OffsetBytes=8   (helper_call_without_inline_trigger.ash:10:13)
     RcDrop                SourceTemp=18 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=15 Source=22   (helper_call_without_inline_trigger.ash:10:13)
-    Jump                  Target=rcdrop_list_11   (helper_call_without_inline_trigger.ash:10:13)
-  rcdrop_list_shared_12:
+    Jump                  Target=rcdrop_list_16   (helper_call_without_inline_trigger.ash:10:13)
+  rcdrop_list_shared_17:
     RcDrop                SourceTemp=18 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_13   (helper_call_without_inline_trigger.ash:10:13)
-  rcdrop_list_end_13:
+    Jump                  Target=rcdrop_list_end_18   (helper_call_without_inline_trigger.ash:10:13)
+  rcdrop_list_end_18:
     StoreLocal            Slot=16 Source=17   (helper_call_without_inline_trigger.ash:10:1)
     LoadLocal             Target=23 Slot=16   (helper_call_without_inline_trigger.ash:12:35)
     TextFromInt           Target=24 ValueTemp=23   (helper_call_without_inline_trigger.ash:12:16)

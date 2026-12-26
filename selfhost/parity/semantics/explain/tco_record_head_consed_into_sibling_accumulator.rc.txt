@@ -53,18 +53,18 @@ Function: collect [lambda_2$env_normalize]
 
 Function: collect [lambda_1]
   Operations
-    dup:                  0
-    drop:                 0
+    dup:                  2
+    drop:                 2
     uniqueness checks:    0
     allocations:          1
     reused allocations:   0
     reuse tokens:         0
-    copies:               0
+    copies:               2
 
 Function: collect
   Operations
     dup:                  0
-    drop:                 0
+    drop:                 2
     uniqueness checks:    0
     allocations:          1
     reused allocations:   0
@@ -73,10 +73,10 @@ Function: collect
 
 Function: total [lambda_9]
   Operations
-    dup:                  5
+    dup:                  6
     drop:                 8
     uniqueness checks:    3
-    allocations:          3
+    allocations:          4
     reused allocations:   0
     reuse tokens:         0
     copies:               2
@@ -103,13 +103,13 @@ Function: total [lambda_9$env_normalize]
 
 Function: total [lambda_8]
   Operations
-    dup:                  0
-    drop:                 0
+    dup:                  5
+    drop:                 2
     uniqueness checks:    0
-    allocations:          1
+    allocations:          2
     reused allocations:   0
     reuse tokens:         0
-    copies:               0
+    copies:               2
 
 Function: total [lambda_8$env_normalize]
   Operations
@@ -123,10 +123,20 @@ Function: total [lambda_8$env_normalize]
 
 Function: total
   Operations
-    dup:                  0
-    drop:                 0
+    dup:                  5
+    drop:                 2
     uniqueness checks:    0
-    allocations:          1
+    allocations:          2
+    reused allocations:   0
+    reuse tokens:         0
+    copies:               2
+
+Function: __rc_stage_release_13
+  Operations
+    dup:                  0
+    drop:                 1
+    uniqueness checks:    0
+    allocations:          0
     reused allocations:   0
     reuse tokens:         0
     copies:               0
@@ -134,14 +144,24 @@ Function: total
 Function: firstLabels [lambda_12]
   Operations
     dup:                  0
-    drop:                 2
+    drop:                 3
     uniqueness checks:    0
     allocations:          0
     reused allocations:   0
     reuse tokens:         0
     copies:               4
 
-Function: __rc_cdrop_13
+Function: __rc_cdrop_14
+  Operations
+    dup:                  0
+    drop:                 3
+    uniqueness checks:    1
+    allocations:          0
+    reused allocations:   0
+    reuse tokens:         0
+    copies:               0
+
+Function: __rc_cdrop_15
   Operations
     dup:                  0
     drop:                 1
@@ -163,15 +183,15 @@ Function: firstLabels [lambda_12$env_normalize]
 
 Function: firstLabels
   Operations
-    dup:                  0
-    drop:                 0
+    dup:                  6
+    drop:                 2
     uniqueness checks:    0
-    allocations:          1
+    allocations:          2
     reused allocations:   0
     reuse tokens:         0
-    copies:               0
+    copies:               2
 
-Function: reversed [lambda_15]
+Function: reversed [lambda_17]
   Operations
     dup:                  17
     drop:                 14
@@ -181,7 +201,7 @@ Function: reversed [lambda_15]
     reuse tokens:         0
     copies:               10
 
-Function: reversed [lambda_15$env_normalize]
+Function: reversed [lambda_17$env_normalize]
   Operations
     dup:                  5
     drop:                 0
@@ -193,41 +213,21 @@ Function: reversed [lambda_15$env_normalize]
 
 Function: reversed
   Operations
-    dup:                  0
-    drop:                 0
-    uniqueness checks:    0
-    allocations:          1
-    reused allocations:   0
-    reuse tokens:         0
-    copies:               0
-
-Function: total [lambda_9__scalarenv0]
-  Operations
     dup:                  5
-    drop:                 8
-    uniqueness checks:    3
-    allocations:          3
+    drop:                 2
+    uniqueness checks:    0
+    allocations:          2
     reused allocations:   0
     reuse tokens:         0
     copies:               2
 
-Function: reversed [lambda_15__scalarenv1]
-  Operations
-    dup:                  17
-    drop:                 14
-    uniqueness checks:    6
-    allocations:          6
-    reused allocations:   0
-    reuse tokens:         0
-    copies:               10
-
 Function: _start_main
   Operations
-    dup:                  0
-    drop:                 7
+    dup:                  11
+    drop:                 13
     uniqueness checks:    2
-    allocations:          3
+    allocations:          7
     reused allocations:   0
     reuse tokens:         0
-    copies:               0
+    copies:               6
 

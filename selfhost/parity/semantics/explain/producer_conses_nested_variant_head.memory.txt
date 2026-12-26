@@ -6,13 +6,13 @@ Function: bump
     insts: consumed, move-safe yes
     result fresh: no
   perceus [lambda_0]
-    dup:                  28
+    dup:                  32
     drop:                 27
     uniqueness checks:    10
   representation [lambda_0]
     conservative unknown: 11
     region:               19
-    runtime rc:           123
+    runtime rc:           129
     copy value:           15
 
 Function: count
@@ -21,27 +21,23 @@ Function: count
     acc: consumed, move-safe yes
     result fresh: no
   perceus [lambda_12]
-    dup:                  8
+    dup:                  10
     drop:                 6
     uniqueness checks:    3
   perceus [lambda_12$env_normalize]
-    dup:                  9
+    dup:                  11
     drop:                 0
     uniqueness checks:    0
   perceus [lambda_11]
-    dup:                  0
-    drop:                 0
+    dup:                  11
+    drop:                 2
     uniqueness checks:    0
-  perceus [lambda_12__scalarenv0]
-    dup:                  8
-    drop:                 6
-    uniqueness checks:    3
   representation [lambda_12]
     conservative unknown: 1
-    runtime rc:           34
+    runtime rc:           37
     copy value:           6
   representation [lambda_11]
     conservative unknown: 2
-    region:               3
-    runtime rc:           33
+    region:               1
+    runtime rc:           79
 

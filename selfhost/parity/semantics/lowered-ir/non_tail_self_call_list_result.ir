@@ -319,7 +319,7 @@ function _start_main  [ProgramEntry]
     LoadLocal             Target=3 Slot=2   (non_tail_self_call_list_result.ash:3:1)
     Borrow                Target=4 SourceTemp=3
     StoreMemOffset        BasePtr=2 OffsetBytes=0 Source=4   (non_tail_self_call_list_result.ash:3:1)
-    MakeClosure           Target=5 FuncLabel=lambda_1 EnvPtrTemp=2 EnvSizeBytes=8 ReturnsRuntimeManaged=true AcceptsRuntimeManagedArgument=true   (non_tail_self_call_list_result.ash:3:1)
+    MakeClosure           Target=5 FuncLabel=lambda_1 EnvPtrTemp=2 EnvSizeBytes=8 ReturnsRuntimeManaged=true AcceptsRuntimeManagedArgument=true ReturnsGeneralRcOwned=true   (non_tail_self_call_list_result.ash:3:1)
     StoreLocal            Slot=3 Source=5   (non_tail_self_call_list_result.ash:3:1)
     SaveArenaState        CursorLocalSlot=4 EndLocalSlot=5
     LoadConstInt          Target=6 Value=0   (non_tail_self_call_list_result.ash:8:1)

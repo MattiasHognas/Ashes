@@ -91,30 +91,20 @@ Function: countTexts
     reuse tokens:         0
     copies:               0
 
-Function: buildTexts [lambda_1__scalarenv0]
+Function: __rc_stage_release_8
   Operations
-    dup:                  1
-    drop:                 6
-    uniqueness checks:    2
-    allocations:          1
-    reused allocations:   0
-    reuse tokens:         0
-    copies:               3
-
-Function: sumTextLengths [lambda_3__scalarenv2]
-  Operations
-    dup:                  2
-    drop:                 9
-    uniqueness checks:    3
+    dup:                  0
+    drop:                 1
+    uniqueness checks:    0
     allocations:          0
     reused allocations:   0
     reuse tokens:         0
-    copies:               1
+    copies:               0
 
 Function: _start_main
   Operations
     dup:                  3
-    drop:                 6
+    drop:                 11
     uniqueness checks:    2
     allocations:          2
     reused allocations:   0

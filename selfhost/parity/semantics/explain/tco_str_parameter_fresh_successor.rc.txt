@@ -3,13 +3,13 @@ RC report
 
 Function: collect [lambda_2]
   Operations
-    dup:                  2
+    dup:                  3
     drop:                 3
     uniqueness checks:    0
     allocations:          0
     reused allocations:   0
     reuse tokens:         0
-    copies:               3
+    copies:               4
 
 Function: __rc_cdrop_3
   Operations
@@ -33,20 +33,30 @@ Function: collect [lambda_2$env_normalize]
 
 Function: collect [lambda_1]
   Operations
+    dup:                  1
+    drop:                 2
+    uniqueness checks:    0
+    allocations:          1
+    reused allocations:   0
+    reuse tokens:         0
+    copies:               1
+
+Function: collect
+  Operations
     dup:                  0
-    drop:                 0
+    drop:                 2
     uniqueness checks:    0
     allocations:          1
     reused allocations:   0
     reuse tokens:         0
     copies:               0
 
-Function: collect
+Function: __rc_stage_release_4
   Operations
     dup:                  0
-    drop:                 0
+    drop:                 1
     uniqueness checks:    0
-    allocations:          1
+    allocations:          0
     reused allocations:   0
     reuse tokens:         0
     copies:               0
@@ -54,10 +64,10 @@ Function: collect
 Function: _start_main
   Operations
     dup:                  0
-    drop:                 1
+    drop:                 3
     uniqueness checks:    0
-    allocations:          2
+    allocations:          3
     reused allocations:   0
     reuse tokens:         0
-    copies:               0
+    copies:               1
 

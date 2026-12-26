@@ -12,19 +12,16 @@ Function: build
     uniqueness checks:    2
   perceus [lambda_0]
     dup:                  0
-    drop:                 0
+    drop:                 2
     uniqueness checks:    0
-  perceus [lambda_1__scalarenv0]
-    dup:                  11
-    drop:                 4
-    uniqueness checks:    2
   representation [lambda_1]
     conservative unknown: 4
     region:               7
     runtime rc:           39
     copy value:           9
   representation [lambda_0]
-    region:               3
+    region:               1
+    runtime rc:           7
     copy value:           1
 
 Function: findHeavy
@@ -41,13 +38,9 @@ Function: findHeavy
     drop:                 0
     uniqueness checks:    0
   perceus [lambda_5]
-    dup:                  0
-    drop:                 0
+    dup:                  5
+    drop:                 2
     uniqueness checks:    0
-  perceus [lambda_6__scalarenv1]
-    dup:                  10
-    drop:                 10
-    uniqueness checks:    4
   representation [lambda_6]
     conservative unknown: 6
     region:               3
@@ -55,8 +48,8 @@ Function: findHeavy
     copy value:           4
   representation [lambda_5]
     conservative unknown: 2
-    region:               3
-    runtime rc:           13
+    region:               1
+    runtime rc:           33
 
 Function: run
   ownership
@@ -64,26 +57,28 @@ Function: run
     best: consumed, move-safe yes
     result fresh: no
   perceus [lambda_10]
-    dup:                  0
-    drop:                 8
-    uniqueness checks:    4
+    dup:                  7
+    drop:                 18
+    uniqueness checks:    6
   perceus [lambda_10$env_normalize]
     dup:                  2
     drop:                 0
     uniqueness checks:    0
   perceus [lambda_9]
     dup:                  0
-    drop:                 0
+    drop:                 2
     uniqueness checks:    0
   perceus [lambda_9$env_normalize]
     dup:                  2
     drop:                 0
     uniqueness checks:    0
   representation [lambda_10]
-    conservative unknown: 15
+    conservative unknown: 14
+    region:               2
+    runtime rc:           25
     copy value:           22
   representation [lambda_9]
-    region:               3
-    runtime rc:           6
+    region:               1
+    runtime rc:           13
     copy value:           1
 

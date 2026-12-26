@@ -34,30 +34,20 @@ Function: step [lambda_1]
 Function: step
   Operations
     dup:                  0
-    drop:                 0
+    drop:                 2
     uniqueness checks:    0
     allocations:          1
     reused allocations:   0
     reuse tokens:         0
     copies:               0
 
-Function: step [lambda_1__scalarenv0]
-  Operations
-    dup:                  7
-    drop:                 1
-    uniqueness checks:    0
-    allocations:          2
-    reused allocations:   0
-    reuse tokens:         0
-    copies:               6
-
 Function: _start_main
   Operations
-    dup:                  0
-    drop:                 0
+    dup:                  2
+    drop:                 1
     uniqueness checks:    0
     allocations:          3
     reused allocations:   0
     reuse tokens:         0
-    copies:               0
+    copies:               2
 

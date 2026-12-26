@@ -7,14 +7,14 @@ function lambda_1  [ClosureHelper from reverseAll]
     StoreLocal            Slot=2 Source=0   (tco_worklist_front_walked_or_refilled.ash:4:1)
     LoadLocal             Target=36 Slot=2   (tco_worklist_front_walked_or_refilled.ash:4:1)
     IsReferenceCounted    Target=37 SourceTemp=36
-    JumpIfFalse           CondTemp=37 Target=rc_representation_copy_7   (tco_worklist_front_walked_or_refilled.ash:4:1)
+    JumpIfFalse           CondTemp=37 Target=rc_representation_copy_11   (tco_worklist_front_walked_or_refilled.ash:4:1)
     RcDup                 Target=38 SourceTemp=36 RuntimeManaged=true
     StoreLocal            Slot=23 Source=38   (tco_worklist_front_walked_or_refilled.ash:4:1)
-    Jump                  Target=rc_representation_done_8   (tco_worklist_front_walked_or_refilled.ash:4:1)
-  rc_representation_copy_7:
+    Jump                  Target=rc_representation_done_12   (tco_worklist_front_walked_or_refilled.ash:4:1)
+  rc_representation_copy_11:
     CopyOutList           DestTemp=39 SrcTemp=36 HeadCopy=String RuntimeManaged=true Purpose=RcNormalization   (tco_worklist_front_walked_or_refilled.ash:4:1)
     StoreLocal            Slot=23 Source=39   (tco_worklist_front_walked_or_refilled.ash:4:1)
-  rc_representation_done_8:
+  rc_representation_done_12:
     LoadLocal             Target=40 Slot=23   (tco_worklist_front_walked_or_refilled.ash:4:1)
     StoreLocal            Slot=2 Source=40   (tco_worklist_front_walked_or_refilled.ash:4:1)
     LoadConstInt          Target=41 Value=1   (tco_worklist_front_walked_or_refilled.ash:4:1)
@@ -23,22 +23,22 @@ function lambda_1  [ClosureHelper from reverseAll]
     LoadArgumentOwnership Target=43   (tco_worklist_front_walked_or_refilled.ash:4:1)
     LoadConstInt          Target=44 Value=1   (tco_worklist_front_walked_or_refilled.ash:4:1)
     AndInt                Target=45 Left=43 Right=44   (tco_worklist_front_walked_or_refilled.ash:4:1)
-    JumpIfFalse           CondTemp=45 Target=rc_arg_normalize_copy_9   (tco_worklist_front_walked_or_refilled.ash:4:1)
+    JumpIfFalse           CondTemp=45 Target=rc_arg_normalize_copy_13   (tco_worklist_front_walked_or_refilled.ash:4:1)
     StoreLocal            Slot=24 Source=42   (tco_worklist_front_walked_or_refilled.ash:4:1)
-    Jump                  Target=rc_arg_normalize_done_10   (tco_worklist_front_walked_or_refilled.ash:4:1)
-  rc_arg_normalize_copy_9:
+    Jump                  Target=rc_arg_normalize_done_14   (tco_worklist_front_walked_or_refilled.ash:4:1)
+  rc_arg_normalize_copy_13:
     IsReferenceCounted    Target=46 SourceTemp=42
-    JumpIfFalse           CondTemp=46 Target=rc_representation_copy_11   (tco_worklist_front_walked_or_refilled.ash:4:1)
+    JumpIfFalse           CondTemp=46 Target=rc_representation_copy_15   (tco_worklist_front_walked_or_refilled.ash:4:1)
     RcDup                 Target=47 SourceTemp=42 RuntimeManaged=true
     StoreLocal            Slot=25 Source=47   (tco_worklist_front_walked_or_refilled.ash:4:1)
-    Jump                  Target=rc_representation_done_12   (tco_worklist_front_walked_or_refilled.ash:4:1)
-  rc_representation_copy_11:
+    Jump                  Target=rc_representation_done_16   (tco_worklist_front_walked_or_refilled.ash:4:1)
+  rc_representation_copy_15:
     CopyOutList           DestTemp=48 SrcTemp=42 HeadCopy=String RuntimeManaged=true Purpose=RcNormalization   (tco_worklist_front_walked_or_refilled.ash:4:1)
     StoreLocal            Slot=25 Source=48   (tco_worklist_front_walked_or_refilled.ash:4:1)
-  rc_representation_done_12:
+  rc_representation_done_16:
     LoadLocal             Target=49 Slot=25   (tco_worklist_front_walked_or_refilled.ash:4:1)
     StoreLocal            Slot=24 Source=49   (tco_worklist_front_walked_or_refilled.ash:4:1)
-  rc_arg_normalize_done_10:
+  rc_arg_normalize_done_14:
     LoadLocal             Target=50 Slot=24   (tco_worklist_front_walked_or_refilled.ash:4:1)
     StoreLocal            Slot=1 Source=50   (tco_worklist_front_walked_or_refilled.ash:4:1)
     LoadConstInt          Target=51 Value=1   (tco_worklist_front_walked_or_refilled.ash:4:1)
@@ -53,21 +53,21 @@ function lambda_1  [ClosureHelper from reverseAll]
     SaveArenaState        CursorLocalSlot=12 EndLocalSlot=13
     LoadConstInt          Target=3 Value=0   (tco_worklist_front_walked_or_refilled.ash:5:5)
     CmpIntEq              Target=4 Left=2 Right=3   (tco_worklist_front_walked_or_refilled.ash:5:5)
-    JumpIfFalse           CondTemp=4 Target=match_arm_cleanup_3   (tco_worklist_front_walked_or_refilled.ash:5:5)
+    JumpIfFalse           CondTemp=4 Target=match_arm_cleanup_7   (tco_worklist_front_walked_or_refilled.ash:5:5)
     LoadLocal             Target=5 Slot=1   (tco_worklist_front_walked_or_refilled.ash:6:17)
     StoreLocal            Slot=11 Source=5   (tco_worklist_front_walked_or_refilled.ash:5:5)
     RestoreArenaState     CursorLocalSlot=12 EndLocalSlot=13 PreRestoreEndSlot=14
     ReclaimArenaChunks    SavedEndSlot=13 PreRestoreEndSlot=14
-    Jump                  Target=match_end_0   (tco_worklist_front_walked_or_refilled.ash:5:5)
-  match_arm_cleanup_3:
+    Jump                  Target=match_end_4   (tco_worklist_front_walked_or_refilled.ash:5:5)
+  match_arm_cleanup_7:
     RestoreArenaState     CursorLocalSlot=12 EndLocalSlot=13 PreRestoreEndSlot=15
     ReclaimArenaChunks    SavedEndSlot=13 PreRestoreEndSlot=15
-    Jump                  Target=match_next_2   (tco_worklist_front_walked_or_refilled.ash:5:5)
-  match_next_2:
+    Jump                  Target=match_next_6   (tco_worklist_front_walked_or_refilled.ash:5:5)
+  match_next_6:
     SaveArenaState        CursorLocalSlot=16 EndLocalSlot=17
     LoadConstInt          Target=6 Value=0   (tco_worklist_front_walked_or_refilled.ash:5:5)
     CmpIntNe              Target=7 Left=2 Right=6   (tco_worklist_front_walked_or_refilled.ash:5:5)
-    JumpIfFalse           CondTemp=7 Target=match_arm_cleanup_4   (tco_worklist_front_walked_or_refilled.ash:5:5)
+    JumpIfFalse           CondTemp=7 Target=match_arm_cleanup_8   (tco_worklist_front_walked_or_refilled.ash:5:5)
     LoadMemOffset         Target=8 BasePtr=2 OffsetBytes=0   (tco_worklist_front_walked_or_refilled.ash:5:5)
     LoadMemOffset         Target=9 BasePtr=2 OffsetBytes=8   (tco_worklist_front_walked_or_refilled.ash:5:5)
     StoreLocal            Slot=18 Source=8   (tco_worklist_front_walked_or_refilled.ash:5:5)
@@ -88,12 +88,12 @@ function lambda_1  [ClosureHelper from reverseAll]
     LoadConstInt          Target=18 Value=0   (tco_worklist_front_walked_or_refilled.ash:7:45)
     CmpIntEq              Target=19 Left=15 Right=18   (tco_worklist_front_walked_or_refilled.ash:7:45)
     OrInt                 Target=20 Left=17 Right=19   (tco_worklist_front_walked_or_refilled.ash:7:45)
-    JumpIfFalse           CondTemp=20 Target=rc_tail_copy_6   (tco_worklist_front_walked_or_refilled.ash:7:45)
-    Jump                  Target=rc_tail_done_5   (tco_worklist_front_walked_or_refilled.ash:7:45)
-  rc_tail_copy_6:
+    JumpIfFalse           CondTemp=20 Target=rc_tail_copy_10   (tco_worklist_front_walked_or_refilled.ash:7:45)
+    Jump                  Target=rc_tail_done_9   (tco_worklist_front_walked_or_refilled.ash:7:45)
+  rc_tail_copy_10:
     CopyOutList           DestTemp=21 SrcTemp=15 HeadCopy=String RuntimeManaged=true Purpose=RcNormalization   (tco_worklist_front_walked_or_refilled.ash:7:45)
     StoreLocal            Slot=20 Source=21   (tco_worklist_front_walked_or_refilled.ash:7:45)
-  rc_tail_done_5:
+  rc_tail_done_9:
     LoadLocal             Target=22 Slot=20   (tco_worklist_front_walked_or_refilled.ash:7:45)
     Alloc                 Target=23 SizeBytes=16 RuntimeManaged=true   (tco_worklist_front_walked_or_refilled.ash:7:45)
     StoreMemOffset        BasePtr=23 OffsetBytes=0 Source=16   (tco_worklist_front_walked_or_refilled.ash:7:45)
@@ -108,44 +108,44 @@ function lambda_1  [ClosureHelper from reverseAll]
     StoreLocal            Slot=2 Source=24   (tco_worklist_front_walked_or_refilled.ash:7:28)
     StoreLocal            Slot=1 Source=23   (tco_worklist_front_walked_or_refilled.ash:7:28)
     LoadLocal             Target=95 Slot=6
-    JumpIfFalse           CondTemp=95 Target=rc_tco_drop_inactive_87
+    JumpIfFalse           CondTemp=95 Target=rc_tco_drop_inactive_145
     StoreLocal            Slot=32 Source=27
-  rcdrop_list_88:
+  rcdrop_list_146:
     LoadLocal             Target=96 Slot=32
     LoadConstInt          Target=97 Value=0
     CmpIntNe              Target=98 Left=96 Right=97
-    JumpIfFalse           CondTemp=98 Target=rcdrop_list_end_90
+    JumpIfFalse           CondTemp=98 Target=rcdrop_list_end_148
     RcIsUnique            Target=99 SourceTemp=96
-    JumpIfFalse           CondTemp=99 Target=rcdrop_list_shared_89
+    JumpIfFalse           CondTemp=99 Target=rcdrop_list_shared_147
     LoadMemOffset         Target=100 BasePtr=96 OffsetBytes=0
     RcDrop                SourceTemp=100 TypeName=String RuntimeManaged=true
     LoadMemOffset         Target=101 BasePtr=96 OffsetBytes=8
     RcDrop                SourceTemp=96 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=32 Source=101
-    Jump                  Target=rcdrop_list_88
-  rcdrop_list_shared_89:
+    Jump                  Target=rcdrop_list_146
+  rcdrop_list_shared_147:
     RcDrop                SourceTemp=96 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_90
-  rcdrop_list_end_90:
-  rc_tco_drop_inactive_87:
+    Jump                  Target=rcdrop_list_end_148
+  rcdrop_list_end_148:
+  rc_tco_drop_inactive_145:
     StoreLocal            Slot=33 Source=25
-  rcdrop_list_91:
+  rcdrop_list_149:
     LoadLocal             Target=102 Slot=33
     LoadConstInt          Target=103 Value=0
     CmpIntNe              Target=104 Left=102 Right=103
-    JumpIfFalse           CondTemp=104 Target=rcdrop_list_end_93
+    JumpIfFalse           CondTemp=104 Target=rcdrop_list_end_151
     RcIsUnique            Target=105 SourceTemp=102
-    JumpIfFalse           CondTemp=105 Target=rcdrop_list_shared_92
+    JumpIfFalse           CondTemp=105 Target=rcdrop_list_shared_150
     LoadMemOffset         Target=106 BasePtr=102 OffsetBytes=0
     RcDrop                SourceTemp=106 TypeName=String RuntimeManaged=true
     LoadMemOffset         Target=107 BasePtr=102 OffsetBytes=8
     RcDrop                SourceTemp=102 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=33 Source=107
-    Jump                  Target=rcdrop_list_91
-  rcdrop_list_shared_92:
+    Jump                  Target=rcdrop_list_149
+  rcdrop_list_shared_150:
     RcDrop                SourceTemp=102 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_93
-  rcdrop_list_end_93:
+    Jump                  Target=rcdrop_list_end_151
+  rcdrop_list_end_151:
     RestoreArenaState     CursorLocalSlot=3 EndLocalSlot=4 PreRestoreEndSlot=31
     StoreLocal            Slot=2 Source=24
     LoadConstInt          Target=108 Value=1
@@ -160,15 +160,15 @@ function lambda_1  [ClosureHelper from reverseAll]
     StoreLocal            Slot=11 Source=29   (tco_worklist_front_walked_or_refilled.ash:5:5)
     RestoreArenaState     CursorLocalSlot=16 EndLocalSlot=17 PreRestoreEndSlot=21
     ReclaimArenaChunks    SavedEndSlot=17 PreRestoreEndSlot=21
-    Jump                  Target=match_end_0   (tco_worklist_front_walked_or_refilled.ash:5:5)
-  match_arm_cleanup_4:
+    Jump                  Target=match_end_4   (tco_worklist_front_walked_or_refilled.ash:5:5)
+  match_arm_cleanup_8:
     RestoreArenaState     CursorLocalSlot=16 EndLocalSlot=17 PreRestoreEndSlot=22
     ReclaimArenaChunks    SavedEndSlot=17 PreRestoreEndSlot=22
-    Jump                  Target=match_none_1   (tco_worklist_front_walked_or_refilled.ash:5:5)
-  match_none_1:
+    Jump                  Target=match_none_5   (tco_worklist_front_walked_or_refilled.ash:5:5)
+  match_none_5:
     LoadConstInt          Target=32 Value=0   (tco_worklist_front_walked_or_refilled.ash:5:5)
     StoreLocal            Slot=11 Source=32   (tco_worklist_front_walked_or_refilled.ash:5:5)
-  match_end_0:
+  match_end_4:
     LoadLocal             Target=33 Slot=11   (tco_worklist_front_walked_or_refilled.ash:5:5)
     LoadConstInt          Target=52 Value=0   (tco_worklist_front_walked_or_refilled.ash:4:1)
     StoreLocal            Slot=26 Source=52   (tco_worklist_front_walked_or_refilled.ash:4:1)
@@ -179,33 +179,33 @@ function lambda_1  [ClosureHelper from reverseAll]
     CmpIntEq              Target=57 Left=56 Right=52   (tco_worklist_front_walked_or_refilled.ash:4:1)
     AndInt                Target=58 Left=54 Right=55   (tco_worklist_front_walked_or_refilled.ash:4:1)
     AndInt                Target=59 Left=58 Right=57   (tco_worklist_front_walked_or_refilled.ash:4:1)
-    JumpIfFalse           CondTemp=59 Target=rc_tco_exit_transfer_not_selected_13   (tco_worklist_front_walked_or_refilled.ash:4:1)
+    JumpIfFalse           CondTemp=59 Target=rc_tco_exit_transfer_not_selected_17   (tco_worklist_front_walked_or_refilled.ash:4:1)
     LoadConstInt          Target=60 Value=1   (tco_worklist_front_walked_or_refilled.ash:4:1)
     StoreLocal            Slot=26 Source=60   (tco_worklist_front_walked_or_refilled.ash:4:1)
-    Jump                  Target=rc_tco_exit_transfer_done_14   (tco_worklist_front_walked_or_refilled.ash:4:1)
-  rc_tco_exit_transfer_not_selected_13:
+    Jump                  Target=rc_tco_exit_transfer_done_18   (tco_worklist_front_walked_or_refilled.ash:4:1)
+  rc_tco_exit_transfer_not_selected_17:
     LoadLocal             Target=61 Slot=6   (tco_worklist_front_walked_or_refilled.ash:4:1)
-    JumpIfFalse           CondTemp=61 Target=rc_tco_exit_drop_inactive_15   (tco_worklist_front_walked_or_refilled.ash:4:1)
+    JumpIfFalse           CondTemp=61 Target=rc_tco_exit_drop_inactive_19   (tco_worklist_front_walked_or_refilled.ash:4:1)
     StoreLocal            Slot=27 Source=53   (tco_worklist_front_walked_or_refilled.ash:4:1)
-  rcdrop_list_16:
+  rcdrop_list_20:
     LoadLocal             Target=62 Slot=27   (tco_worklist_front_walked_or_refilled.ash:4:1)
     LoadConstInt          Target=63 Value=0   (tco_worklist_front_walked_or_refilled.ash:4:1)
     CmpIntNe              Target=64 Left=62 Right=63   (tco_worklist_front_walked_or_refilled.ash:4:1)
-    JumpIfFalse           CondTemp=64 Target=rcdrop_list_end_18   (tco_worklist_front_walked_or_refilled.ash:4:1)
+    JumpIfFalse           CondTemp=64 Target=rcdrop_list_end_22   (tco_worklist_front_walked_or_refilled.ash:4:1)
     RcIsUnique            Target=65 SourceTemp=62
-    JumpIfFalse           CondTemp=65 Target=rcdrop_list_shared_17   (tco_worklist_front_walked_or_refilled.ash:4:1)
+    JumpIfFalse           CondTemp=65 Target=rcdrop_list_shared_21   (tco_worklist_front_walked_or_refilled.ash:4:1)
     LoadMemOffset         Target=66 BasePtr=62 OffsetBytes=0   (tco_worklist_front_walked_or_refilled.ash:4:1)
     RcDrop                SourceTemp=66 TypeName=String RuntimeManaged=true
     LoadMemOffset         Target=67 BasePtr=62 OffsetBytes=8   (tco_worklist_front_walked_or_refilled.ash:4:1)
     RcDrop                SourceTemp=62 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=27 Source=67   (tco_worklist_front_walked_or_refilled.ash:4:1)
-    Jump                  Target=rcdrop_list_16   (tco_worklist_front_walked_or_refilled.ash:4:1)
-  rcdrop_list_shared_17:
+    Jump                  Target=rcdrop_list_20   (tco_worklist_front_walked_or_refilled.ash:4:1)
+  rcdrop_list_shared_21:
     RcDrop                SourceTemp=62 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_18   (tco_worklist_front_walked_or_refilled.ash:4:1)
-  rcdrop_list_end_18:
-  rc_tco_exit_drop_inactive_15:
-  rc_tco_exit_transfer_done_14:
+    Jump                  Target=rcdrop_list_end_22   (tco_worklist_front_walked_or_refilled.ash:4:1)
+  rcdrop_list_end_22:
+  rc_tco_exit_drop_inactive_19:
+  rc_tco_exit_transfer_done_18:
     LoadLocal             Target=68 Slot=1   (tco_worklist_front_walked_or_refilled.ash:4:1)
     LoadLocal             Target=69 Slot=7   (tco_worklist_front_walked_or_refilled.ash:4:1)
     CmpIntEq              Target=70 Left=68 Right=33   (tco_worklist_front_walked_or_refilled.ash:4:1)
@@ -213,62 +213,62 @@ function lambda_1  [ClosureHelper from reverseAll]
     CmpIntEq              Target=72 Left=71 Right=52   (tco_worklist_front_walked_or_refilled.ash:4:1)
     AndInt                Target=73 Left=69 Right=70   (tco_worklist_front_walked_or_refilled.ash:4:1)
     AndInt                Target=74 Left=73 Right=72   (tco_worklist_front_walked_or_refilled.ash:4:1)
-    JumpIfFalse           CondTemp=74 Target=rc_tco_exit_transfer_not_selected_19   (tco_worklist_front_walked_or_refilled.ash:4:1)
+    JumpIfFalse           CondTemp=74 Target=rc_tco_exit_transfer_not_selected_23   (tco_worklist_front_walked_or_refilled.ash:4:1)
     LoadConstInt          Target=75 Value=1   (tco_worklist_front_walked_or_refilled.ash:4:1)
     StoreLocal            Slot=26 Source=75   (tco_worklist_front_walked_or_refilled.ash:4:1)
-    Jump                  Target=rc_tco_exit_transfer_done_20   (tco_worklist_front_walked_or_refilled.ash:4:1)
-  rc_tco_exit_transfer_not_selected_19:
+    Jump                  Target=rc_tco_exit_transfer_done_24   (tco_worklist_front_walked_or_refilled.ash:4:1)
+  rc_tco_exit_transfer_not_selected_23:
     LoadLocal             Target=76 Slot=7   (tco_worklist_front_walked_or_refilled.ash:4:1)
-    JumpIfFalse           CondTemp=76 Target=rc_tco_exit_drop_inactive_21   (tco_worklist_front_walked_or_refilled.ash:4:1)
+    JumpIfFalse           CondTemp=76 Target=rc_tco_exit_drop_inactive_25   (tco_worklist_front_walked_or_refilled.ash:4:1)
     StoreLocal            Slot=28 Source=68   (tco_worklist_front_walked_or_refilled.ash:4:1)
-  rcdrop_list_22:
+  rcdrop_list_26:
     LoadLocal             Target=77 Slot=28   (tco_worklist_front_walked_or_refilled.ash:4:1)
     LoadConstInt          Target=78 Value=0   (tco_worklist_front_walked_or_refilled.ash:4:1)
     CmpIntNe              Target=79 Left=77 Right=78   (tco_worklist_front_walked_or_refilled.ash:4:1)
-    JumpIfFalse           CondTemp=79 Target=rcdrop_list_end_24   (tco_worklist_front_walked_or_refilled.ash:4:1)
+    JumpIfFalse           CondTemp=79 Target=rcdrop_list_end_28   (tco_worklist_front_walked_or_refilled.ash:4:1)
     RcIsUnique            Target=80 SourceTemp=77
-    JumpIfFalse           CondTemp=80 Target=rcdrop_list_shared_23   (tco_worklist_front_walked_or_refilled.ash:4:1)
+    JumpIfFalse           CondTemp=80 Target=rcdrop_list_shared_27   (tco_worklist_front_walked_or_refilled.ash:4:1)
     LoadMemOffset         Target=81 BasePtr=77 OffsetBytes=0   (tco_worklist_front_walked_or_refilled.ash:4:1)
     RcDrop                SourceTemp=81 TypeName=String RuntimeManaged=true
     LoadMemOffset         Target=82 BasePtr=77 OffsetBytes=8   (tco_worklist_front_walked_or_refilled.ash:4:1)
     RcDrop                SourceTemp=77 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=28 Source=82   (tco_worklist_front_walked_or_refilled.ash:4:1)
-    Jump                  Target=rcdrop_list_22   (tco_worklist_front_walked_or_refilled.ash:4:1)
-  rcdrop_list_shared_23:
+    Jump                  Target=rcdrop_list_26   (tco_worklist_front_walked_or_refilled.ash:4:1)
+  rcdrop_list_shared_27:
     RcDrop                SourceTemp=77 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_24   (tco_worklist_front_walked_or_refilled.ash:4:1)
-  rcdrop_list_end_24:
-  rc_tco_exit_drop_inactive_21:
-  rc_tco_exit_transfer_done_20:
+    Jump                  Target=rcdrop_list_end_28   (tco_worklist_front_walked_or_refilled.ash:4:1)
+  rcdrop_list_end_28:
+  rc_tco_exit_drop_inactive_25:
+  rc_tco_exit_transfer_done_24:
     LoadArgumentOwnership Target=83   (tco_worklist_front_walked_or_refilled.ash:4:1)
     LoadConstInt          Target=84 Value=1   (tco_worklist_front_walked_or_refilled.ash:4:1)
     ShrInt                Target=85 Left=83 Right=84   (tco_worklist_front_walked_or_refilled.ash:4:1)
     AndInt                Target=86 Left=85 Right=84   (tco_worklist_front_walked_or_refilled.ash:4:1)
-    JumpIfFalse           CondTemp=86 Target=rc_result_owned_25   (tco_worklist_front_walked_or_refilled.ash:4:1)
+    JumpIfFalse           CondTemp=86 Target=rc_result_owned_29   (tco_worklist_front_walked_or_refilled.ash:4:1)
     CopyOutList           DestTemp=87 SrcTemp=33 HeadCopy=String Purpose=ArenaResultBoundary   (tco_worklist_front_walked_or_refilled.ash:4:1)
     StoreLocal            Slot=30 Source=33   (tco_worklist_front_walked_or_refilled.ash:4:1)
-  rcdrop_list_27:
+  rcdrop_list_31:
     LoadLocal             Target=88 Slot=30   (tco_worklist_front_walked_or_refilled.ash:4:1)
     LoadConstInt          Target=89 Value=0   (tco_worklist_front_walked_or_refilled.ash:4:1)
     CmpIntNe              Target=90 Left=88 Right=89   (tco_worklist_front_walked_or_refilled.ash:4:1)
-    JumpIfFalse           CondTemp=90 Target=rcdrop_list_end_29   (tco_worklist_front_walked_or_refilled.ash:4:1)
+    JumpIfFalse           CondTemp=90 Target=rcdrop_list_end_33   (tco_worklist_front_walked_or_refilled.ash:4:1)
     RcIsUnique            Target=91 SourceTemp=88
-    JumpIfFalse           CondTemp=91 Target=rcdrop_list_shared_28   (tco_worklist_front_walked_or_refilled.ash:4:1)
+    JumpIfFalse           CondTemp=91 Target=rcdrop_list_shared_32   (tco_worklist_front_walked_or_refilled.ash:4:1)
     LoadMemOffset         Target=92 BasePtr=88 OffsetBytes=0   (tco_worklist_front_walked_or_refilled.ash:4:1)
     RcDrop                SourceTemp=92 TypeName=String RuntimeManaged=true
     LoadMemOffset         Target=93 BasePtr=88 OffsetBytes=8   (tco_worklist_front_walked_or_refilled.ash:4:1)
     RcDrop                SourceTemp=88 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=30 Source=93   (tco_worklist_front_walked_or_refilled.ash:4:1)
-    Jump                  Target=rcdrop_list_27   (tco_worklist_front_walked_or_refilled.ash:4:1)
-  rcdrop_list_shared_28:
+    Jump                  Target=rcdrop_list_31   (tco_worklist_front_walked_or_refilled.ash:4:1)
+  rcdrop_list_shared_32:
     RcDrop                SourceTemp=88 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_29   (tco_worklist_front_walked_or_refilled.ash:4:1)
-  rcdrop_list_end_29:
+    Jump                  Target=rcdrop_list_end_33   (tco_worklist_front_walked_or_refilled.ash:4:1)
+  rcdrop_list_end_33:
     StoreLocal            Slot=29 Source=87   (tco_worklist_front_walked_or_refilled.ash:4:1)
-    Jump                  Target=rc_result_done_26   (tco_worklist_front_walked_or_refilled.ash:4:1)
-  rc_result_owned_25:
+    Jump                  Target=rc_result_done_30   (tco_worklist_front_walked_or_refilled.ash:4:1)
+  rc_result_owned_29:
     StoreLocal            Slot=29 Source=33   (tco_worklist_front_walked_or_refilled.ash:4:1)
-  rc_result_done_26:
+  rc_result_done_30:
     LoadLocal             Target=94 Slot=29   (tco_worklist_front_walked_or_refilled.ash:4:1)
     Return                Source=94   (tco_worklist_front_walked_or_refilled.ash:4:1)
 
@@ -277,23 +277,23 @@ function __rc_cdrop_2  [RuntimeManagedClosureDropper]
     LoadLocal             Target=0 Slot=1   (tco_worklist_front_walked_or_refilled.ash:4:1)
     LoadMemOffset         Target=1 BasePtr=0 OffsetBytes=0   (tco_worklist_front_walked_or_refilled.ash:4:1)
     StoreLocal            Slot=2 Source=1   (tco_worklist_front_walked_or_refilled.ash:4:1)
-  rcdrop_list_30:
+  rcdrop_list_34:
     LoadLocal             Target=2 Slot=2   (tco_worklist_front_walked_or_refilled.ash:4:1)
     LoadConstInt          Target=3 Value=0   (tco_worklist_front_walked_or_refilled.ash:4:1)
     CmpIntNe              Target=4 Left=2 Right=3   (tco_worklist_front_walked_or_refilled.ash:4:1)
-    JumpIfFalse           CondTemp=4 Target=rcdrop_list_end_32   (tco_worklist_front_walked_or_refilled.ash:4:1)
+    JumpIfFalse           CondTemp=4 Target=rcdrop_list_end_36   (tco_worklist_front_walked_or_refilled.ash:4:1)
     RcIsUnique            Target=5 SourceTemp=2
-    JumpIfFalse           CondTemp=5 Target=rcdrop_list_shared_31   (tco_worklist_front_walked_or_refilled.ash:4:1)
+    JumpIfFalse           CondTemp=5 Target=rcdrop_list_shared_35   (tco_worklist_front_walked_or_refilled.ash:4:1)
     LoadMemOffset         Target=6 BasePtr=2 OffsetBytes=0   (tco_worklist_front_walked_or_refilled.ash:4:1)
     RcDrop                SourceTemp=6 TypeName=String RuntimeManaged=true
     LoadMemOffset         Target=7 BasePtr=2 OffsetBytes=8   (tco_worklist_front_walked_or_refilled.ash:4:1)
     RcDrop                SourceTemp=2 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=2 Source=7   (tco_worklist_front_walked_or_refilled.ash:4:1)
-    Jump                  Target=rcdrop_list_30   (tco_worklist_front_walked_or_refilled.ash:4:1)
-  rcdrop_list_shared_31:
+    Jump                  Target=rcdrop_list_34   (tco_worklist_front_walked_or_refilled.ash:4:1)
+  rcdrop_list_shared_35:
     RcDrop                SourceTemp=2 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_32   (tco_worklist_front_walked_or_refilled.ash:4:1)
-  rcdrop_list_end_32:
+    Jump                  Target=rcdrop_list_end_36   (tco_worklist_front_walked_or_refilled.ash:4:1)
+  rcdrop_list_end_36:
     LoadConstInt          Target=8 Value=0   (tco_worklist_front_walked_or_refilled.ash:4:1)
     Return                Source=8   (tco_worklist_front_walked_or_refilled.ash:4:1)
 
@@ -303,61 +303,105 @@ function lambda_1$env_normalize  [ClosureEnvironmentNormalizer from reverseAll]
     LoadLocal             Target=1 Slot=1   (tco_worklist_front_walked_or_refilled.ash:4:1)
     LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (tco_worklist_front_walked_or_refilled.ash:4:1)
     IsReferenceCounted    Target=3 SourceTemp=2
-    JumpIfFalse           CondTemp=3 Target=rc_representation_copy_33   (tco_worklist_front_walked_or_refilled.ash:4:1)
+    JumpIfFalse           CondTemp=3 Target=rc_representation_copy_37   (tco_worklist_front_walked_or_refilled.ash:4:1)
     RcDup                 Target=4 SourceTemp=2 RuntimeManaged=true
     StoreLocal            Slot=2 Source=4   (tco_worklist_front_walked_or_refilled.ash:4:1)
-    Jump                  Target=rc_representation_done_34   (tco_worklist_front_walked_or_refilled.ash:4:1)
-  rc_representation_copy_33:
+    Jump                  Target=rc_representation_done_38   (tco_worklist_front_walked_or_refilled.ash:4:1)
+  rc_representation_copy_37:
     CopyOutList           DestTemp=6 SrcTemp=2 HeadCopy=String RuntimeManaged=true Purpose=RcNormalization   (tco_worklist_front_walked_or_refilled.ash:4:1)
     StoreLocal            Slot=2 Source=6   (tco_worklist_front_walked_or_refilled.ash:4:1)
-  rc_representation_done_34:
+  rc_representation_done_38:
     LoadLocal             Target=7 Slot=2   (tco_worklist_front_walked_or_refilled.ash:4:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=7   (tco_worklist_front_walked_or_refilled.ash:4:1)
     LoadFuncAddr          Target=8 FuncLabel=__rc_cdrop_2   (tco_worklist_front_walked_or_refilled.ash:4:1)
     Return                Source=8   (tco_worklist_front_walked_or_refilled.ash:4:1)
 
 function lambda_0  [SourceFunction from reverseAll]
-  locals=2 temps=5
-    Alloc                 Target=0 SizeBytes=8   (tco_worklist_front_walked_or_refilled.ash:4:1)
+  locals=5 temps=34
+    Alloc                 Target=0 SizeBytes=8 RuntimeManaged=true   (tco_worklist_front_walked_or_refilled.ash:4:1)
     LoadLocal             Target=1 Slot=1   (tco_worklist_front_walked_or_refilled.ash:4:1)
-    StoreMemOffset        BasePtr=0 OffsetBytes=0 Source=1   (tco_worklist_front_walked_or_refilled.ash:4:1)
-    MakeClosure           Target=4 FuncLabel=lambda_1 EnvPtrTemp=0 EnvSizeBytes=8 ReturnsRuntimeManaged=true AcceptsRuntimeManagedArgument=true   (tco_worklist_front_walked_or_refilled.ash:4:1)
-    Return                Source=4   (tco_worklist_front_walked_or_refilled.ash:4:1)
+    IsReferenceCounted    Target=2 SourceTemp=1
+    JumpIfFalse           CondTemp=2 Target=rc_representation_copy_0   (tco_worklist_front_walked_or_refilled.ash:4:1)
+    RcDup                 Target=3 SourceTemp=1 RuntimeManaged=true
+    StoreLocal            Slot=2 Source=3   (tco_worklist_front_walked_or_refilled.ash:4:1)
+    Jump                  Target=rc_representation_done_1   (tco_worklist_front_walked_or_refilled.ash:4:1)
+  rc_representation_copy_0:
+    CopyOutList           DestTemp=5 SrcTemp=1 HeadCopy=String RuntimeManaged=true Purpose=RcNormalization   (tco_worklist_front_walked_or_refilled.ash:4:1)
+    StoreLocal            Slot=2 Source=5   (tco_worklist_front_walked_or_refilled.ash:4:1)
+  rc_representation_done_1:
+    LoadLocal             Target=6 Slot=2   (tco_worklist_front_walked_or_refilled.ash:4:1)
+    StoreMemOffset        BasePtr=0 OffsetBytes=0 Source=6   (tco_worklist_front_walked_or_refilled.ash:4:1)
+    MakeClosure           Target=13 FuncLabel=lambda_1 EnvPtrTemp=0 EnvSizeBytes=8 RuntimeManaged=true ReturnsRuntimeManaged=true AcceptsRuntimeManagedArgument=true   (tco_worklist_front_walked_or_refilled.ash:4:1)
+    LoadFuncAddr          Target=14 FuncLabel=__rc_cdrop_2   (tco_worklist_front_walked_or_refilled.ash:4:1)
+    StoreMemOffset        BasePtr=13 OffsetBytes=24 Source=14   (tco_worklist_front_walked_or_refilled.ash:4:1)
+    StoreLocal            Slot=4 Source=13   (tco_worklist_front_walked_or_refilled.ash:4:1)
+    LoadArgumentOwnership Target=15   (tco_worklist_front_walked_or_refilled.ash:4:1)
+    LoadConstInt          Target=16 Value=2   (tco_worklist_front_walked_or_refilled.ash:4:1)
+    ShrInt                Target=17 Left=15 Right=16   (tco_worklist_front_walked_or_refilled.ash:4:1)
+    LoadConstInt          Target=18 Value=1   (tco_worklist_front_walked_or_refilled.ash:4:1)
+    AndInt                Target=19 Left=17 Right=18   (tco_worklist_front_walked_or_refilled.ash:4:1)
+    JumpIfFalse           CondTemp=19 Target=fresh_closure_result_not_requested_39   (tco_worklist_front_walked_or_refilled.ash:4:1)
+    CopyOutClosure        DestTemp=20 SrcTemp=13 RuntimeManaged=true Purpose=RcNormalization   (tco_worklist_front_walked_or_refilled.ash:4:1)
+    LoadMemOffset         Target=21 BasePtr=20 OffsetBytes=24   (tco_worklist_front_walked_or_refilled.ash:4:1)
+    LoadConstInt          Target=22 Value=0   (tco_worklist_front_walked_or_refilled.ash:4:1)
+    CmpIntEq              Target=23 Left=21 Right=22   (tco_worklist_front_walked_or_refilled.ash:4:1)
+    JumpIfFalse           CondTemp=23 Target=closure_copy_owns_captures_40   (tco_worklist_front_walked_or_refilled.ash:4:1)
+    LoadMemOffset         Target=24 BasePtr=20 OffsetBytes=16   (tco_worklist_front_walked_or_refilled.ash:4:1)
+    LoadConstInt          Target=25 Value=288230376151711743   (tco_worklist_front_walked_or_refilled.ash:4:1)
+    AndInt                Target=26 Left=24 Right=25   (tco_worklist_front_walked_or_refilled.ash:4:1)
+    CmpIntEq              Target=27 Left=26 Right=22   (tco_worklist_front_walked_or_refilled.ash:4:1)
+    JumpIfFalse           CondTemp=27 Target=closure_copy_shares_captures_41   (tco_worklist_front_walked_or_refilled.ash:4:1)
+    Jump                  Target=closure_copy_owns_captures_40   (tco_worklist_front_walked_or_refilled.ash:4:1)
+  closure_copy_shares_captures_41:
+    RcDrop                SourceTemp=20 TypeName=Function RuntimeManaged=true
+    Jump                  Target=fresh_closure_result_not_requested_39   (tco_worklist_front_walked_or_refilled.ash:4:1)
+  closure_copy_owns_captures_40:
+    RcDrop                SourceTemp=13 TypeName=Function RuntimeManaged=true
+    StoreLocal            Slot=4 Source=20   (tco_worklist_front_walked_or_refilled.ash:4:1)
+    LoadArgumentOwnership Target=28   (tco_worklist_front_walked_or_refilled.ash:4:1)
+    LoadConstInt          Target=29 Value=72057594037927928   (tco_worklist_front_walked_or_refilled.ash:4:1)
+    AndInt                Target=30 Left=28 Right=29   (tco_worklist_front_walked_or_refilled.ash:4:1)
+    LoadConstInt          Target=31 Value=4611686018427387904   (tco_worklist_front_walked_or_refilled.ash:4:1)
+    StoreMemOffset        BasePtr=30 OffsetBytes=0 Source=31   (tco_worklist_front_walked_or_refilled.ash:4:1)
+  fresh_closure_result_not_requested_39:
+    LoadLocal             Target=32 Slot=4   (tco_worklist_front_walked_or_refilled.ash:4:1)
+    LoadConstInt          Target=33 Value=0   (tco_worklist_front_walked_or_refilled.ash:4:1)
+    Return                Source=32   (tco_worklist_front_walked_or_refilled.ash:4:1)
 
 function lambda_5  [ClosureHelper from solve]
-  locals=50 temps=150
+  locals=74 temps=244
     LoadEnv               Target=0 Index=0   (tco_worklist_front_walked_or_refilled.ash:9:1)
     StoreLocal            Slot=2 Source=0   (tco_worklist_front_walked_or_refilled.ash:9:1)
     LoadEnv               Target=1 Index=1   (tco_worklist_front_walked_or_refilled.ash:9:1)
     StoreLocal            Slot=3 Source=1   (tco_worklist_front_walked_or_refilled.ash:9:1)
-    LoadLocal             Target=74 Slot=2   (tco_worklist_front_walked_or_refilled.ash:9:1)
-    IsReferenceCounted    Target=75 SourceTemp=74
-    JumpIfFalse           CondTemp=75 Target=rc_representation_copy_52   (tco_worklist_front_walked_or_refilled.ash:9:1)
-    RcDup                 Target=76 SourceTemp=74 RuntimeManaged=true
-    StoreLocal            Slot=37 Source=76   (tco_worklist_front_walked_or_refilled.ash:9:1)
-    Jump                  Target=rc_representation_done_53   (tco_worklist_front_walked_or_refilled.ash:9:1)
-  rc_representation_copy_52:
-    CopyOutList           DestTemp=77 SrcTemp=74 HeadCopy=String RuntimeManaged=true Purpose=RcNormalization   (tco_worklist_front_walked_or_refilled.ash:9:1)
-    StoreLocal            Slot=37 Source=77   (tco_worklist_front_walked_or_refilled.ash:9:1)
-  rc_representation_done_53:
-    LoadLocal             Target=78 Slot=37   (tco_worklist_front_walked_or_refilled.ash:9:1)
-    StoreLocal            Slot=2 Source=78   (tco_worklist_front_walked_or_refilled.ash:9:1)
-    LoadConstInt          Target=79 Value=1   (tco_worklist_front_walked_or_refilled.ash:9:1)
-    StoreLocal            Slot=7 Source=79   (tco_worklist_front_walked_or_refilled.ash:9:1)
-    LoadLocal             Target=80 Slot=3   (tco_worklist_front_walked_or_refilled.ash:9:1)
-    IsReferenceCounted    Target=81 SourceTemp=80
-    JumpIfFalse           CondTemp=81 Target=rc_representation_copy_54   (tco_worklist_front_walked_or_refilled.ash:9:1)
-    RcDup                 Target=82 SourceTemp=80 RuntimeManaged=true
-    StoreLocal            Slot=38 Source=82   (tco_worklist_front_walked_or_refilled.ash:9:1)
-    Jump                  Target=rc_representation_done_55   (tco_worklist_front_walked_or_refilled.ash:9:1)
-  rc_representation_copy_54:
-    CopyOutList           DestTemp=83 SrcTemp=80 HeadCopy=String RuntimeManaged=true Purpose=RcNormalization   (tco_worklist_front_walked_or_refilled.ash:9:1)
-    StoreLocal            Slot=38 Source=83   (tco_worklist_front_walked_or_refilled.ash:9:1)
-  rc_representation_done_55:
-    LoadLocal             Target=84 Slot=38   (tco_worklist_front_walked_or_refilled.ash:9:1)
-    StoreLocal            Slot=3 Source=84   (tco_worklist_front_walked_or_refilled.ash:9:1)
-    LoadConstInt          Target=85 Value=1   (tco_worklist_front_walked_or_refilled.ash:9:1)
-    StoreLocal            Slot=8 Source=85   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    LoadLocal             Target=78 Slot=2   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    IsReferenceCounted    Target=79 SourceTemp=78
+    JumpIfFalse           CondTemp=79 Target=rc_representation_copy_68   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    RcDup                 Target=80 SourceTemp=78 RuntimeManaged=true
+    StoreLocal            Slot=49 Source=80   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    Jump                  Target=rc_representation_done_69   (tco_worklist_front_walked_or_refilled.ash:9:1)
+  rc_representation_copy_68:
+    CopyOutList           DestTemp=81 SrcTemp=78 HeadCopy=String RuntimeManaged=true Purpose=RcNormalization   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    StoreLocal            Slot=49 Source=81   (tco_worklist_front_walked_or_refilled.ash:9:1)
+  rc_representation_done_69:
+    LoadLocal             Target=82 Slot=49   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    StoreLocal            Slot=2 Source=82   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    LoadConstInt          Target=83 Value=1   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    StoreLocal            Slot=7 Source=83   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    LoadLocal             Target=84 Slot=3   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    IsReferenceCounted    Target=85 SourceTemp=84
+    JumpIfFalse           CondTemp=85 Target=rc_representation_copy_70   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    RcDup                 Target=86 SourceTemp=84 RuntimeManaged=true
+    StoreLocal            Slot=50 Source=86   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    Jump                  Target=rc_representation_done_71   (tco_worklist_front_walked_or_refilled.ash:9:1)
+  rc_representation_copy_70:
+    CopyOutList           DestTemp=87 SrcTemp=84 HeadCopy=String RuntimeManaged=true Purpose=RcNormalization   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    StoreLocal            Slot=50 Source=87   (tco_worklist_front_walked_or_refilled.ash:9:1)
+  rc_representation_done_71:
+    LoadLocal             Target=88 Slot=50   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    StoreLocal            Slot=3 Source=88   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    LoadConstInt          Target=89 Value=1   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    StoreLocal            Slot=8 Source=89   (tco_worklist_front_walked_or_refilled.ash:9:1)
     SaveArenaState        CursorLocalSlot=4 EndLocalSlot=5
     LoadConstInt          Target=2 Value=0   (tco_worklist_front_walked_or_refilled.ash:9:1)
     StoreLocal            Slot=6 Source=2   (tco_worklist_front_walked_or_refilled.ash:9:1)
@@ -368,24 +412,25 @@ function lambda_5  [ClosureHelper from solve]
     SaveArenaState        CursorLocalSlot=13 EndLocalSlot=14
     LoadConstInt          Target=4 Value=0   (tco_worklist_front_walked_or_refilled.ash:10:5)
     CmpIntEq              Target=5 Left=3 Right=4   (tco_worklist_front_walked_or_refilled.ash:10:5)
-    JumpIfFalse           CondTemp=5 Target=match_arm_cleanup_38   (tco_worklist_front_walked_or_refilled.ash:10:5)
+    JumpIfFalse           CondTemp=5 Target=match_arm_cleanup_55   (tco_worklist_front_walked_or_refilled.ash:10:5)
     LoadLocal             Target=6 Slot=3   (tco_worklist_front_walked_or_refilled.ash:12:19)
     SaveArenaState        CursorLocalSlot=16 EndLocalSlot=17
     LoadConstInt          Target=7 Value=0   (tco_worklist_front_walked_or_refilled.ash:12:13)
     CmpIntEq              Target=8 Left=6 Right=7   (tco_worklist_front_walked_or_refilled.ash:12:13)
-    JumpIfFalse           CondTemp=8 Target=match_arm_cleanup_42   (tco_worklist_front_walked_or_refilled.ash:12:13)
+    JumpIfFalse           CondTemp=8 Target=match_arm_cleanup_59   (tco_worklist_front_walked_or_refilled.ash:12:13)
     LoadLocal             Target=9 Slot=1   (tco_worklist_front_walked_or_refilled.ash:13:25)
     StoreLocal            Slot=15 Source=9   (tco_worklist_front_walked_or_refilled.ash:12:13)
     RestoreArenaState     CursorLocalSlot=16 EndLocalSlot=17 PreRestoreEndSlot=18
     ReclaimArenaChunks    SavedEndSlot=17 PreRestoreEndSlot=18
-    Jump                  Target=match_end_39   (tco_worklist_front_walked_or_refilled.ash:12:13)
-  match_arm_cleanup_42:
+    Jump                  Target=match_end_56   (tco_worklist_front_walked_or_refilled.ash:12:13)
+  match_arm_cleanup_59:
     RestoreArenaState     CursorLocalSlot=16 EndLocalSlot=17 PreRestoreEndSlot=19
     ReclaimArenaChunks    SavedEndSlot=17 PreRestoreEndSlot=19
-    Jump                  Target=match_next_41   (tco_worklist_front_walked_or_refilled.ash:12:13)
-  match_next_41:
+    Jump                  Target=match_next_58   (tco_worklist_front_walked_or_refilled.ash:12:13)
+  match_next_58:
     SaveArenaState        CursorLocalSlot=20 EndLocalSlot=21
     SaveArenaState        CursorLocalSlot=22 EndLocalSlot=23
+    SaveArenaState        CursorLocalSlot=24 EndLocalSlot=25
     LoadEnv               Target=10 Index=2   (tco_worklist_front_walked_or_refilled.ash:14:30)
     LoadLocal             Target=11 Slot=3   (tco_worklist_front_walked_or_refilled.ash:14:41)
     LoadMemOffset         Target=12 BasePtr=10 OffsetBytes=16   (tco_worklist_front_walked_or_refilled.ash:14:30)
@@ -395,358 +440,646 @@ function lambda_5  [ClosureHelper from solve]
     AndInt                Target=16 Left=14 Right=15   (tco_worklist_front_walked_or_refilled.ash:14:30)
     RcDup                 Target=17 SourceTemp=11 RuntimeManaged=true MayBeEmpty=true
     CallClosure           Target=18 ClosureTemp=10 ArgTemp=17 RuntimeManagedArgumentFlagTemp=16   (tco_worklist_front_walked_or_refilled.ash:14:30)
-    LoadConstInt          Target=19 Value=0   (tco_worklist_front_walked_or_refilled.ash:14:47)
-    LoadMemOffset         Target=20 BasePtr=18 OffsetBytes=16   (tco_worklist_front_walked_or_refilled.ash:14:30)
-    LoadConstInt          Target=21 Value=63   (tco_worklist_front_walked_or_refilled.ash:14:30)
-    ShrInt                Target=22 Left=20 Right=21   (tco_worklist_front_walked_or_refilled.ash:14:30)
-    CallClosure           Target=23 ClosureTemp=18 ArgTemp=19   (tco_worklist_front_walked_or_refilled.ash:14:30)
-    LoadMemOffset         Target=24 BasePtr=18 OffsetBytes=16   (tco_worklist_front_walked_or_refilled.ash:14:30)
-    LoadConstInt          Target=25 Value=60   (tco_worklist_front_walked_or_refilled.ash:14:30)
-    ShrInt                Target=26 Left=24 Right=25   (tco_worklist_front_walked_or_refilled.ash:14:30)
+    RestoreArenaState     CursorLocalSlot=24 EndLocalSlot=25 PreRestoreEndSlot=26
+    ReclaimArenaChunks    SavedEndSlot=25 PreRestoreEndSlot=26
+    LoadLocal             Target=19 Slot=28   (tco_worklist_front_walked_or_refilled.ash:14:30)
+    LoadConstInt          Target=20 Value=0   (tco_worklist_front_walked_or_refilled.ash:14:30)
+    CmpIntNe              Target=21 Left=19 Right=20   (tco_worklist_front_walked_or_refilled.ash:14:30)
+    JumpIfFalse           CondTemp=21 Target=owner_behind_arena_value_none_61   (tco_worklist_front_walked_or_refilled.ash:14:30)
+    IsReferenceCounted    Target=22 SourceTemp=19
+    JumpIfFalse           CondTemp=22 Target=owner_behind_arena_value_none_61   (tco_worklist_front_walked_or_refilled.ash:14:30)
+    LoadLocal             Target=23 Slot=29   (tco_worklist_front_walked_or_refilled.ash:14:30)
+    Alloc                 Target=24 SizeBytes=16 RuntimeManaged=true   (tco_worklist_front_walked_or_refilled.ash:14:30)
+    StoreMemOffset        BasePtr=24 OffsetBytes=0 Source=19   (tco_worklist_front_walked_or_refilled.ash:14:30)
+    StoreMemOffset        BasePtr=24 OffsetBytes=8 Source=23   (tco_worklist_front_walked_or_refilled.ash:14:30)
+    StoreLocal            Slot=29 Source=24   (tco_worklist_front_walked_or_refilled.ash:14:30)
+  owner_behind_arena_value_none_61:
+    LoadLocal             Target=25 Slot=27   (tco_worklist_front_walked_or_refilled.ash:14:30)
+    StoreLocal            Slot=28 Source=25   (tco_worklist_front_walked_or_refilled.ash:14:30)
+    StoreLocal            Slot=27 Source=17   (tco_worklist_front_walked_or_refilled.ash:14:30)
+    JumpIfFalse           CondTemp=16 Target=rc_curry_stage_kept_62   (tco_worklist_front_walked_or_refilled.ash:14:30)
+    LoadConstInt          Target=26 Value=0   (tco_worklist_front_walked_or_refilled.ash:14:30)
+    StoreLocal            Slot=27 Source=26   (tco_worklist_front_walked_or_refilled.ash:14:30)
+  rc_curry_stage_kept_62:
     LoadConstInt          Target=27 Value=1   (tco_worklist_front_walked_or_refilled.ash:14:30)
-    AndInt                Target=28 Left=26 Right=27   (tco_worklist_front_walked_or_refilled.ash:14:30)
-    RestoreArenaState     CursorLocalSlot=22 EndLocalSlot=23 PreRestoreEndSlot=24
-    ReclaimArenaChunks    SavedEndSlot=23 PreRestoreEndSlot=24
-    JumpIfFalse           CondTemp=16 Target=rc_handed_over_not_adopted_44   (tco_worklist_front_walked_or_refilled.ash:14:30)
-    Jump                  Target=rc_handed_over_done_45   (tco_worklist_front_walked_or_refilled.ash:14:30)
-  rc_handed_over_not_adopted_44:
-    StoreLocal            Slot=25 Source=17   (tco_worklist_front_walked_or_refilled.ash:14:30)
-  rcdrop_list_46:
-    LoadLocal             Target=29 Slot=25   (tco_worklist_front_walked_or_refilled.ash:14:30)
-    LoadConstInt          Target=30 Value=0   (tco_worklist_front_walked_or_refilled.ash:14:30)
-    CmpIntNe              Target=31 Left=29 Right=30   (tco_worklist_front_walked_or_refilled.ash:14:30)
-    JumpIfFalse           CondTemp=31 Target=rcdrop_list_end_48   (tco_worklist_front_walked_or_refilled.ash:14:30)
-    RcIsUnique            Target=32 SourceTemp=29
-    JumpIfFalse           CondTemp=32 Target=rcdrop_list_shared_47   (tco_worklist_front_walked_or_refilled.ash:14:30)
-    LoadMemOffset         Target=33 BasePtr=29 OffsetBytes=0   (tco_worklist_front_walked_or_refilled.ash:14:30)
-    RcDrop                SourceTemp=33 TypeName=String RuntimeManaged=true
-    LoadMemOffset         Target=34 BasePtr=29 OffsetBytes=8   (tco_worklist_front_walked_or_refilled.ash:14:30)
-    RcDrop                SourceTemp=29 TypeName=List RuntimeManaged=true
-    StoreLocal            Slot=25 Source=34   (tco_worklist_front_walked_or_refilled.ash:14:30)
-    Jump                  Target=rcdrop_list_46   (tco_worklist_front_walked_or_refilled.ash:14:30)
-  rcdrop_list_shared_47:
-    RcDrop                SourceTemp=29 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_48   (tco_worklist_front_walked_or_refilled.ash:14:30)
-  rcdrop_list_end_48:
-  rc_handed_over_done_45:
-    LoadConstInt          Target=35 Value=0   (tco_worklist_front_walked_or_refilled.ash:14:52)
-    LoadLocal             Target=36 Slot=1   (tco_worklist_front_walked_or_refilled.ash:14:56)
-    LoadLocal             Target=37 Slot=2   (tco_worklist_front_walked_or_refilled.ash:14:24)
-    LoadLocal             Target=38 Slot=3   (tco_worklist_front_walked_or_refilled.ash:14:24)
-    LoadLocal             Target=39 Slot=1   (tco_worklist_front_walked_or_refilled.ash:14:24)
-    StoreLocal            Slot=2 Source=23   (tco_worklist_front_walked_or_refilled.ash:14:24)
-    StoreLocal            Slot=3 Source=35   (tco_worklist_front_walked_or_refilled.ash:14:24)
-    StoreLocal            Slot=1 Source=36   (tco_worklist_front_walked_or_refilled.ash:14:24)
-    IsReferenceCounted    Target=102 SourceTemp=35
-    JumpIfFalse           CondTemp=102 Target=rc_representation_copy_94
-    RcDup                 Target=103 SourceTemp=35 RuntimeManaged=true
-    StoreLocal            Slot=42 Source=103
-    Jump                  Target=rc_representation_done_95
-  rc_representation_copy_94:
-    CopyOutList           DestTemp=105 SrcTemp=35 HeadCopy=String RuntimeManaged=true Purpose=RcNormalization
-    StoreLocal            Slot=42 Source=105
-  rc_representation_done_95:
-    LoadLocal             Target=106 Slot=42
-    LoadLocal             Target=107 Slot=7
-    JumpIfFalse           CondTemp=107 Target=rc_tco_drop_inactive_96
-    StoreLocal            Slot=43 Source=37
-  rcdrop_list_97:
-    LoadLocal             Target=108 Slot=43
-    LoadConstInt          Target=109 Value=0
-    CmpIntNe              Target=110 Left=108 Right=109
-    JumpIfFalse           CondTemp=110 Target=rcdrop_list_end_99
-    RcIsUnique            Target=111 SourceTemp=108
-    JumpIfFalse           CondTemp=111 Target=rcdrop_list_shared_98
-    LoadMemOffset         Target=112 BasePtr=108 OffsetBytes=0
-    RcDrop                SourceTemp=112 TypeName=String RuntimeManaged=true
-    LoadMemOffset         Target=113 BasePtr=108 OffsetBytes=8
-    RcDrop                SourceTemp=108 TypeName=List RuntimeManaged=true
-    StoreLocal            Slot=43 Source=113
-    Jump                  Target=rcdrop_list_97
-  rcdrop_list_shared_98:
-    RcDrop                SourceTemp=108 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_99
-  rcdrop_list_end_99:
-  rc_tco_drop_inactive_96:
-    LoadLocal             Target=114 Slot=8
-    JumpIfFalse           CondTemp=114 Target=rc_tco_drop_inactive_100
-    StoreLocal            Slot=44 Source=38
-  rcdrop_list_101:
-    LoadLocal             Target=115 Slot=44
-    LoadConstInt          Target=116 Value=0
-    CmpIntNe              Target=117 Left=115 Right=116
-    JumpIfFalse           CondTemp=117 Target=rcdrop_list_end_103
-    RcIsUnique            Target=118 SourceTemp=115
-    JumpIfFalse           CondTemp=118 Target=rcdrop_list_shared_102
-    LoadMemOffset         Target=119 BasePtr=115 OffsetBytes=0
-    RcDrop                SourceTemp=119 TypeName=String RuntimeManaged=true
-    LoadMemOffset         Target=120 BasePtr=115 OffsetBytes=8
-    RcDrop                SourceTemp=115 TypeName=List RuntimeManaged=true
-    StoreLocal            Slot=44 Source=120
-    Jump                  Target=rcdrop_list_101
-  rcdrop_list_shared_102:
-    RcDrop                SourceTemp=115 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_103
-  rcdrop_list_end_103:
-  rc_tco_drop_inactive_100:
-    RestoreArenaState     CursorLocalSlot=4 EndLocalSlot=5 PreRestoreEndSlot=41
-    StoreLocal            Slot=2 Source=23
-    LoadConstInt          Target=121 Value=1
-    StoreLocal            Slot=7 Source=121
-    StoreLocal            Slot=3 Source=106
-    LoadConstInt          Target=122 Value=1
-    StoreLocal            Slot=8 Source=122
-    ReclaimArenaChunks    SavedEndSlot=5 PreRestoreEndSlot=41
-    RestoreStackPointer   Slot=11   (tco_worklist_front_walked_or_refilled.ash:14:24)
-    Jump                  Target=lambda_5_body   (tco_worklist_front_walked_or_refilled.ash:14:24)
-    LoadConstInt          Target=40 Value=0   (tco_worklist_front_walked_or_refilled.ash:14:24)
-    StoreLocal            Slot=15 Source=40   (tco_worklist_front_walked_or_refilled.ash:12:13)
-    RestoreArenaState     CursorLocalSlot=20 EndLocalSlot=21 PreRestoreEndSlot=26
-    ReclaimArenaChunks    SavedEndSlot=21 PreRestoreEndSlot=26
-    Jump                  Target=match_end_39   (tco_worklist_front_walked_or_refilled.ash:12:13)
-  match_arm_cleanup_43:
-    RestoreArenaState     CursorLocalSlot=20 EndLocalSlot=21 PreRestoreEndSlot=27
-    ReclaimArenaChunks    SavedEndSlot=21 PreRestoreEndSlot=27
-    Jump                  Target=match_none_40   (tco_worklist_front_walked_or_refilled.ash:12:13)
-  match_none_40:
-    LoadConstInt          Target=41 Value=0   (tco_worklist_front_walked_or_refilled.ash:12:13)
-    StoreLocal            Slot=15 Source=41   (tco_worklist_front_walked_or_refilled.ash:12:13)
-  match_end_39:
-    LoadLocal             Target=42 Slot=15   (tco_worklist_front_walked_or_refilled.ash:12:13)
-    StoreLocal            Slot=12 Source=42   (tco_worklist_front_walked_or_refilled.ash:10:5)
-    RestoreArenaState     CursorLocalSlot=13 EndLocalSlot=14 PreRestoreEndSlot=28
-    ReclaimArenaChunks    SavedEndSlot=14 PreRestoreEndSlot=28
-    Jump                  Target=match_end_35   (tco_worklist_front_walked_or_refilled.ash:10:5)
-  match_arm_cleanup_38:
-    RestoreArenaState     CursorLocalSlot=13 EndLocalSlot=14 PreRestoreEndSlot=29
-    ReclaimArenaChunks    SavedEndSlot=14 PreRestoreEndSlot=29
-    Jump                  Target=match_next_37   (tco_worklist_front_walked_or_refilled.ash:10:5)
-  match_next_37:
-    SaveArenaState        CursorLocalSlot=30 EndLocalSlot=31
-    LoadConstInt          Target=43 Value=0   (tco_worklist_front_walked_or_refilled.ash:10:5)
-    CmpIntNe              Target=44 Left=3 Right=43   (tco_worklist_front_walked_or_refilled.ash:10:5)
-    JumpIfFalse           CondTemp=44 Target=match_arm_cleanup_49   (tco_worklist_front_walked_or_refilled.ash:10:5)
-    LoadMemOffset         Target=45 BasePtr=3 OffsetBytes=0   (tco_worklist_front_walked_or_refilled.ash:10:5)
-    LoadMemOffset         Target=46 BasePtr=3 OffsetBytes=8   (tco_worklist_front_walked_or_refilled.ash:10:5)
-    StoreLocal            Slot=32 Source=45   (tco_worklist_front_walked_or_refilled.ash:10:5)
-    StoreLocal            Slot=33 Source=46   (tco_worklist_front_walked_or_refilled.ash:10:5)
-    LoadLocal             Target=47 Slot=1   (tco_worklist_front_walked_or_refilled.ash:16:16)
-    LoadConstInt          Target=48 Value=0   (tco_worklist_front_walked_or_refilled.ash:16:24)
-    CmpIntLe              Target=49 Left=47 Right=48   (tco_worklist_front_walked_or_refilled.ash:16:16)
-    JumpIfFalse           CondTemp=49 Target=else_50   (tco_worklist_front_walked_or_refilled.ash:16:13)
-    RcDrop                SourceTemp=46 TypeName=List OwnerSlot=33
-    RcDrop                SourceTemp=45 TypeName=String OwnerSlot=32
-    LoadConstInt          Target=50 Value=0   (tco_worklist_front_walked_or_refilled.ash:17:18)
-    StoreLocal            Slot=34 Source=50   (tco_worklist_front_walked_or_refilled.ash:16:13)
-    Jump                  Target=endif_51   (tco_worklist_front_walked_or_refilled.ash:16:13)
-  else_50:
-    LoadLocal             Target=51 Slot=33   (tco_worklist_front_walked_or_refilled.ash:18:24)
-    Borrow                Target=52 SourceTemp=51
-    LoadLocal             Target=53 Slot=32   (tco_worklist_front_walked_or_refilled.ash:18:30)
-    Borrow                Target=54 SourceTemp=53
-    LoadConstStr          Target=55 StrLabel=str_0   (tco_worklist_front_walked_or_refilled.ash:18:36)
-    ConcatStr             Target=56 Left=54 Right=55   (tco_worklist_front_walked_or_refilled.ash:18:30)
-    RcDrop                SourceTemp=45 TypeName=String OwnerSlot=32
-    LoadLocal             Target=57 Slot=3   (tco_worklist_front_walked_or_refilled.ash:18:43)
-    Alloc                 Target=58 SizeBytes=16   (tco_worklist_front_walked_or_refilled.ash:18:30)
-    StoreMemOffset        BasePtr=58 OffsetBytes=0 Source=56   (tco_worklist_front_walked_or_refilled.ash:18:30)
-    StoreMemOffset        BasePtr=58 OffsetBytes=8 Source=57   (tco_worklist_front_walked_or_refilled.ash:18:30)
-    LoadLocal             Target=59 Slot=1   (tco_worklist_front_walked_or_refilled.ash:18:49)
-    LoadConstInt          Target=60 Value=1   (tco_worklist_front_walked_or_refilled.ash:18:56)
-    SubInt                Target=61 Left=59 Right=60   (tco_worklist_front_walked_or_refilled.ash:18:49)
-    RcDup                 Target=62 SourceTemp=52 RuntimeManaged=true MayBeEmpty=true
-    RcDrop                SourceTemp=46 TypeName=List OwnerSlot=33
-    LoadLocal             Target=63 Slot=2   (tco_worklist_front_walked_or_refilled.ash:18:18)
-    LoadConstInt          Target=64 Value=0   (tco_worklist_front_walked_or_refilled.ash:18:18)
-    StoreLocal            Slot=7 Source=64   (tco_worklist_front_walked_or_refilled.ash:18:18)
-    LoadLocal             Target=65 Slot=2   (tco_worklist_front_walked_or_refilled.ash:18:18)
-    LoadLocal             Target=66 Slot=3   (tco_worklist_front_walked_or_refilled.ash:18:18)
-    LoadLocal             Target=67 Slot=1   (tco_worklist_front_walked_or_refilled.ash:18:18)
-    StoreLocal            Slot=2 Source=62   (tco_worklist_front_walked_or_refilled.ash:18:18)
-    StoreLocal            Slot=3 Source=58   (tco_worklist_front_walked_or_refilled.ash:18:18)
-    StoreLocal            Slot=1 Source=61   (tco_worklist_front_walked_or_refilled.ash:18:18)
-    IsReferenceCounted    Target=123 SourceTemp=58
-    JumpIfFalse           CondTemp=123 Target=rc_representation_copy_104
-    RcDup                 Target=124 SourceTemp=58 RuntimeManaged=true
-    StoreLocal            Slot=46 Source=124
-    Jump                  Target=rc_representation_done_105
-  rc_representation_copy_104:
-    CopyOutList           DestTemp=126 SrcTemp=58 HeadCopy=String RuntimeManaged=true Purpose=RcNormalization
-    StoreLocal            Slot=46 Source=126
-  rc_representation_done_105:
-    LoadLocal             Target=127 Slot=46
-    LoadLocal             Target=128 Slot=7
-    JumpIfFalse           CondTemp=128 Target=rc_tco_drop_inactive_106
-    StoreLocal            Slot=47 Source=65
-  rcdrop_list_107:
-    LoadLocal             Target=129 Slot=47
-    LoadConstInt          Target=130 Value=0
-    CmpIntNe              Target=131 Left=129 Right=130
-    JumpIfFalse           CondTemp=131 Target=rcdrop_list_end_109
-    RcIsUnique            Target=132 SourceTemp=129
-    JumpIfFalse           CondTemp=132 Target=rcdrop_list_shared_108
-    LoadMemOffset         Target=133 BasePtr=129 OffsetBytes=0
-    RcDrop                SourceTemp=133 TypeName=String RuntimeManaged=true
-    LoadMemOffset         Target=134 BasePtr=129 OffsetBytes=8
-    RcDrop                SourceTemp=129 TypeName=List RuntimeManaged=true
-    StoreLocal            Slot=47 Source=134
-    Jump                  Target=rcdrop_list_107
-  rcdrop_list_shared_108:
-    RcDrop                SourceTemp=129 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_109
-  rcdrop_list_end_109:
-  rc_tco_drop_inactive_106:
-    LoadLocal             Target=135 Slot=8
-    JumpIfFalse           CondTemp=135 Target=rc_tco_drop_inactive_110
-    StoreLocal            Slot=48 Source=66
-  rcdrop_list_111:
-    LoadLocal             Target=136 Slot=48
-    LoadConstInt          Target=137 Value=0
-    CmpIntNe              Target=138 Left=136 Right=137
-    JumpIfFalse           CondTemp=138 Target=rcdrop_list_end_113
-    RcIsUnique            Target=139 SourceTemp=136
-    JumpIfFalse           CondTemp=139 Target=rcdrop_list_shared_112
-    LoadMemOffset         Target=140 BasePtr=136 OffsetBytes=0
-    RcDrop                SourceTemp=140 TypeName=String RuntimeManaged=true
-    LoadMemOffset         Target=141 BasePtr=136 OffsetBytes=8
-    RcDrop                SourceTemp=136 TypeName=List RuntimeManaged=true
-    StoreLocal            Slot=48 Source=141
-    Jump                  Target=rcdrop_list_111
-  rcdrop_list_shared_112:
-    RcDrop                SourceTemp=136 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_113
-  rcdrop_list_end_113:
-  rc_tco_drop_inactive_110:
-    StoreLocal            Slot=49 Source=63
-  rcdrop_list_114:
-    LoadLocal             Target=142 Slot=49
+    StoreLocal            Slot=30 Source=27   (tco_worklist_front_walked_or_refilled.ash:14:30)
+    StoreLocal            Slot=31 Source=18   (tco_worklist_front_walked_or_refilled.ash:14:30)
+    SaveArenaState        CursorLocalSlot=32 EndLocalSlot=33
+    LoadLocal             Target=28 Slot=31   (tco_worklist_front_walked_or_refilled.ash:14:30)
+    Borrow                Target=29 SourceTemp=28
+    LoadConstInt          Target=30 Value=0   (tco_worklist_front_walked_or_refilled.ash:14:47)
+    LoadMemOffset         Target=31 BasePtr=29 OffsetBytes=16   (tco_worklist_front_walked_or_refilled.ash:14:30)
+    LoadConstInt          Target=32 Value=63   (tco_worklist_front_walked_or_refilled.ash:14:30)
+    ShrInt                Target=33 Left=31 Right=32   (tco_worklist_front_walked_or_refilled.ash:14:30)
+    CallClosure           Target=34 ClosureTemp=29 ArgTemp=30   (tco_worklist_front_walked_or_refilled.ash:14:30)
+    StoreLocal            Slot=35 Source=34   (tco_worklist_front_walked_or_refilled.ash:14:30)
+    RestoreArenaState     CursorLocalSlot=32 EndLocalSlot=33 PreRestoreEndSlot=34
+    JumpIfFalse           CondTemp=33 Target=call_copy_arena_result_63   (tco_worklist_front_walked_or_refilled.ash:14:30)
+    Jump                  Target=call_reclaim_owned_result_64   (tco_worklist_front_walked_or_refilled.ash:14:30)
+  call_copy_arena_result_63:
+    CopyOutList           DestTemp=35 SrcTemp=34 HeadCopy=String RuntimeManaged=true Purpose=RcNormalization   (tco_worklist_front_walked_or_refilled.ash:14:30)
+    StoreLocal            Slot=35 Source=35   (tco_worklist_front_walked_or_refilled.ash:14:30)
+  call_reclaim_owned_result_64:
+    ReclaimArenaChunks    SavedEndSlot=33 PreRestoreEndSlot=34
+    LoadLocal             Target=36 Slot=35   (tco_worklist_front_walked_or_refilled.ash:14:30)
+    StoreLocal            Slot=36 Source=36   (tco_worklist_front_walked_or_refilled.ash:14:30)
+    LoadLocal             Target=37 Slot=31   (tco_worklist_front_walked_or_refilled.ash:14:30)
+    CleanupResource       SourceTemp=37 TypeName=Function
+    RestoreArenaState     CursorLocalSlot=22 EndLocalSlot=23 PreRestoreEndSlot=37
+    ReclaimArenaChunks    SavedEndSlot=23 PreRestoreEndSlot=37
+    LoadLocal             Target=38 Slot=36   (tco_worklist_front_walked_or_refilled.ash:14:30)
+    LoadConstInt          Target=39 Value=0   (tco_worklist_front_walked_or_refilled.ash:14:52)
+    LoadLocal             Target=40 Slot=1   (tco_worklist_front_walked_or_refilled.ash:14:56)
+    LoadLocal             Target=41 Slot=2   (tco_worklist_front_walked_or_refilled.ash:14:24)
+    LoadLocal             Target=42 Slot=3   (tco_worklist_front_walked_or_refilled.ash:14:24)
+    LoadLocal             Target=43 Slot=1   (tco_worklist_front_walked_or_refilled.ash:14:24)
+    StoreLocal            Slot=2 Source=38   (tco_worklist_front_walked_or_refilled.ash:14:24)
+    RcDrop                SourceTemp=18 TypeName=Function OwnerSlot=31 RuntimeManaged=true
+    StoreLocal            Slot=3 Source=39   (tco_worklist_front_walked_or_refilled.ash:14:24)
+    StoreLocal            Slot=1 Source=40   (tco_worklist_front_walked_or_refilled.ash:14:24)
+    LoadLocal             Target=142 Slot=57
     LoadConstInt          Target=143 Value=0
     CmpIntNe              Target=144 Left=142 Right=143
-    JumpIfFalse           CondTemp=144 Target=rcdrop_list_end_116
-    RcIsUnique            Target=145 SourceTemp=142
-    JumpIfFalse           CondTemp=145 Target=rcdrop_list_shared_115
-    LoadMemOffset         Target=146 BasePtr=142 OffsetBytes=0
-    RcDrop                SourceTemp=146 TypeName=String RuntimeManaged=true
-    LoadMemOffset         Target=147 BasePtr=142 OffsetBytes=8
-    RcDrop                SourceTemp=142 TypeName=List RuntimeManaged=true
-    StoreLocal            Slot=49 Source=147
-    Jump                  Target=rcdrop_list_114
-  rcdrop_list_shared_115:
-    RcDrop                SourceTemp=142 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_116
-  rcdrop_list_end_116:
-    StoreLocal            Slot=2 Source=62
-    LoadConstInt          Target=148 Value=1
-    StoreLocal            Slot=7 Source=148
-    StoreLocal            Slot=3 Source=127
-    LoadConstInt          Target=149 Value=1
-    StoreLocal            Slot=8 Source=149
+    JumpIfFalse           CondTemp=144 Target=parked_beyond_reach_none_152
+    LoadMemOffset         Target=145 BasePtr=142 OffsetBytes=8
+    LoadConstInt          Target=146 Value=0
+    StoreMemOffset        BasePtr=142 OffsetBytes=8 Source=146
+    StoreLocal            Slot=58 Source=145
+    LoadLocal             Target=147 Slot=58
+    LoadConstInt          Target=148 Value=0
+    CmpIntNe              Target=149 Left=147 Right=148
+    JumpIfFalse           CondTemp=149 Target=general_rc_owned_absent_153
+    IsReferenceCounted    Target=150 SourceTemp=147
+    JumpIfFalse           CondTemp=150 Target=general_rc_owned_absent_153
+    StoreLocal            Slot=59 Source=147
+  rcdrop_list_154:
+    LoadLocal             Target=151 Slot=59
+    LoadConstInt          Target=152 Value=0
+    CmpIntNe              Target=153 Left=151 Right=152
+    JumpIfFalse           CondTemp=153 Target=rcdrop_list_end_156
+    RcIsUnique            Target=154 SourceTemp=151
+    JumpIfFalse           CondTemp=154 Target=rcdrop_list_shared_155
+    LoadMemOffset         Target=155 BasePtr=151 OffsetBytes=0
+    StoreLocal            Slot=60 Source=155
+  rcdrop_list_157:
+    LoadLocal             Target=156 Slot=60
+    LoadConstInt          Target=157 Value=0
+    CmpIntNe              Target=158 Left=156 Right=157
+    JumpIfFalse           CondTemp=158 Target=rcdrop_list_end_159
+    RcIsUnique            Target=159 SourceTemp=156
+    JumpIfFalse           CondTemp=159 Target=rcdrop_list_shared_158
+    LoadMemOffset         Target=160 BasePtr=156 OffsetBytes=0
+    RcDrop                SourceTemp=160 TypeName=String RuntimeManaged=true
+    LoadMemOffset         Target=161 BasePtr=156 OffsetBytes=8
+    RcDrop                SourceTemp=156 TypeName=List RuntimeManaged=true
+    StoreLocal            Slot=60 Source=161
+    Jump                  Target=rcdrop_list_157
+  rcdrop_list_shared_158:
+    RcDrop                SourceTemp=156 TypeName=List RuntimeManaged=true
+    Jump                  Target=rcdrop_list_end_159
+  rcdrop_list_end_159:
+    LoadMemOffset         Target=162 BasePtr=151 OffsetBytes=8
+    RcDrop                SourceTemp=151 TypeName=List RuntimeManaged=true
+    StoreLocal            Slot=59 Source=162
+    Jump                  Target=rcdrop_list_154
+  rcdrop_list_shared_155:
+    RcDrop                SourceTemp=151 TypeName=List RuntimeManaged=true
+    Jump                  Target=rcdrop_list_end_156
+  rcdrop_list_end_156:
+    StoreLocal            Slot=58 Source=148
+  general_rc_owned_absent_153:
+  parked_beyond_reach_none_152:
+    LoadLocal             Target=163 Slot=29
+    StoreLocal            Slot=57 Source=163
+    IsReferenceCounted    Target=164 SourceTemp=39
+    JumpIfFalse           CondTemp=164 Target=rc_representation_copy_160
+    RcDup                 Target=165 SourceTemp=39 RuntimeManaged=true
+    StoreLocal            Slot=62 Source=165
+    Jump                  Target=rc_representation_done_161
+  rc_representation_copy_160:
+    CopyOutList           DestTemp=167 SrcTemp=39 HeadCopy=String RuntimeManaged=true Purpose=RcNormalization
+    StoreLocal            Slot=62 Source=167
+  rc_representation_done_161:
+    LoadLocal             Target=168 Slot=62
+    LoadLocal             Target=169 Slot=7
+    JumpIfFalse           CondTemp=169 Target=rc_tco_drop_inactive_162
+    StoreLocal            Slot=63 Source=41
+  rcdrop_list_163:
+    LoadLocal             Target=170 Slot=63
+    LoadConstInt          Target=171 Value=0
+    CmpIntNe              Target=172 Left=170 Right=171
+    JumpIfFalse           CondTemp=172 Target=rcdrop_list_end_165
+    RcIsUnique            Target=173 SourceTemp=170
+    JumpIfFalse           CondTemp=173 Target=rcdrop_list_shared_164
+    LoadMemOffset         Target=174 BasePtr=170 OffsetBytes=0
+    RcDrop                SourceTemp=174 TypeName=String RuntimeManaged=true
+    LoadMemOffset         Target=175 BasePtr=170 OffsetBytes=8
+    RcDrop                SourceTemp=170 TypeName=List RuntimeManaged=true
+    StoreLocal            Slot=63 Source=175
+    Jump                  Target=rcdrop_list_163
+  rcdrop_list_shared_164:
+    RcDrop                SourceTemp=170 TypeName=List RuntimeManaged=true
+    Jump                  Target=rcdrop_list_end_165
+  rcdrop_list_end_165:
+  rc_tco_drop_inactive_162:
+    LoadLocal             Target=176 Slot=8
+    JumpIfFalse           CondTemp=176 Target=rc_tco_drop_inactive_166
+    StoreLocal            Slot=64 Source=42
+  rcdrop_list_167:
+    LoadLocal             Target=177 Slot=64
+    LoadConstInt          Target=178 Value=0
+    CmpIntNe              Target=179 Left=177 Right=178
+    JumpIfFalse           CondTemp=179 Target=rcdrop_list_end_169
+    RcIsUnique            Target=180 SourceTemp=177
+    JumpIfFalse           CondTemp=180 Target=rcdrop_list_shared_168
+    LoadMemOffset         Target=181 BasePtr=177 OffsetBytes=0
+    RcDrop                SourceTemp=181 TypeName=String RuntimeManaged=true
+    LoadMemOffset         Target=182 BasePtr=177 OffsetBytes=8
+    RcDrop                SourceTemp=177 TypeName=List RuntimeManaged=true
+    StoreLocal            Slot=64 Source=182
+    Jump                  Target=rcdrop_list_167
+  rcdrop_list_shared_168:
+    RcDrop                SourceTemp=177 TypeName=List RuntimeManaged=true
+    Jump                  Target=rcdrop_list_end_169
+  rcdrop_list_end_169:
+  rc_tco_drop_inactive_166:
+    LoadLocal             Target=183 Slot=27
+    LoadConstInt          Target=184 Value=0
+    CmpIntNe              Target=185 Left=183 Right=184
+    JumpIfFalse           CondTemp=185 Target=general_rc_owned_absent_170
+    IsReferenceCounted    Target=186 SourceTemp=183
+    JumpIfFalse           CondTemp=186 Target=general_rc_owned_absent_170
+    StoreLocal            Slot=65 Source=183
+  rcdrop_list_171:
+    LoadLocal             Target=187 Slot=65
+    LoadConstInt          Target=188 Value=0
+    CmpIntNe              Target=189 Left=187 Right=188
+    JumpIfFalse           CondTemp=189 Target=rcdrop_list_end_173
+    RcIsUnique            Target=190 SourceTemp=187
+    JumpIfFalse           CondTemp=190 Target=rcdrop_list_shared_172
+    LoadMemOffset         Target=191 BasePtr=187 OffsetBytes=0
+    RcDrop                SourceTemp=191 TypeName=String RuntimeManaged=true
+    LoadMemOffset         Target=192 BasePtr=187 OffsetBytes=8
+    RcDrop                SourceTemp=187 TypeName=List RuntimeManaged=true
+    StoreLocal            Slot=65 Source=192
+    Jump                  Target=rcdrop_list_171
+  rcdrop_list_shared_172:
+    RcDrop                SourceTemp=187 TypeName=List RuntimeManaged=true
+    Jump                  Target=rcdrop_list_end_173
+  rcdrop_list_end_173:
+    StoreLocal            Slot=27 Source=184
+  general_rc_owned_absent_170:
+    RestoreArenaState     CursorLocalSlot=4 EndLocalSlot=5 PreRestoreEndSlot=61
+    StoreLocal            Slot=2 Source=38
+    LoadConstInt          Target=193 Value=1
+    StoreLocal            Slot=7 Source=193
+    StoreLocal            Slot=3 Source=168
+    LoadConstInt          Target=194 Value=1
+    StoreLocal            Slot=8 Source=194
+    ReclaimArenaChunks    SavedEndSlot=5 PreRestoreEndSlot=61
+    RestoreStackPointer   Slot=11   (tco_worklist_front_walked_or_refilled.ash:14:24)
+    Jump                  Target=lambda_5_body   (tco_worklist_front_walked_or_refilled.ash:14:24)
+    LoadConstInt          Target=44 Value=0   (tco_worklist_front_walked_or_refilled.ash:14:24)
+    StoreLocal            Slot=15 Source=44   (tco_worklist_front_walked_or_refilled.ash:12:13)
+    RestoreArenaState     CursorLocalSlot=20 EndLocalSlot=21 PreRestoreEndSlot=38
+    ReclaimArenaChunks    SavedEndSlot=21 PreRestoreEndSlot=38
+    Jump                  Target=match_end_56   (tco_worklist_front_walked_or_refilled.ash:12:13)
+  match_arm_cleanup_60:
+    RestoreArenaState     CursorLocalSlot=20 EndLocalSlot=21 PreRestoreEndSlot=39
+    ReclaimArenaChunks    SavedEndSlot=21 PreRestoreEndSlot=39
+    Jump                  Target=match_none_57   (tco_worklist_front_walked_or_refilled.ash:12:13)
+  match_none_57:
+    LoadConstInt          Target=45 Value=0   (tco_worklist_front_walked_or_refilled.ash:12:13)
+    StoreLocal            Slot=15 Source=45   (tco_worklist_front_walked_or_refilled.ash:12:13)
+  match_end_56:
+    LoadLocal             Target=46 Slot=15   (tco_worklist_front_walked_or_refilled.ash:12:13)
+    StoreLocal            Slot=12 Source=46   (tco_worklist_front_walked_or_refilled.ash:10:5)
+    RestoreArenaState     CursorLocalSlot=13 EndLocalSlot=14 PreRestoreEndSlot=40
+    ReclaimArenaChunks    SavedEndSlot=14 PreRestoreEndSlot=40
+    Jump                  Target=match_end_52   (tco_worklist_front_walked_or_refilled.ash:10:5)
+  match_arm_cleanup_55:
+    RestoreArenaState     CursorLocalSlot=13 EndLocalSlot=14 PreRestoreEndSlot=41
+    ReclaimArenaChunks    SavedEndSlot=14 PreRestoreEndSlot=41
+    Jump                  Target=match_next_54   (tco_worklist_front_walked_or_refilled.ash:10:5)
+  match_next_54:
+    SaveArenaState        CursorLocalSlot=42 EndLocalSlot=43
+    LoadConstInt          Target=47 Value=0   (tco_worklist_front_walked_or_refilled.ash:10:5)
+    CmpIntNe              Target=48 Left=3 Right=47   (tco_worklist_front_walked_or_refilled.ash:10:5)
+    JumpIfFalse           CondTemp=48 Target=match_arm_cleanup_65   (tco_worklist_front_walked_or_refilled.ash:10:5)
+    LoadMemOffset         Target=49 BasePtr=3 OffsetBytes=0   (tco_worklist_front_walked_or_refilled.ash:10:5)
+    LoadMemOffset         Target=50 BasePtr=3 OffsetBytes=8   (tco_worklist_front_walked_or_refilled.ash:10:5)
+    StoreLocal            Slot=44 Source=49   (tco_worklist_front_walked_or_refilled.ash:10:5)
+    StoreLocal            Slot=45 Source=50   (tco_worklist_front_walked_or_refilled.ash:10:5)
+    LoadLocal             Target=51 Slot=1   (tco_worklist_front_walked_or_refilled.ash:16:16)
+    LoadConstInt          Target=52 Value=0   (tco_worklist_front_walked_or_refilled.ash:16:24)
+    CmpIntLe              Target=53 Left=51 Right=52   (tco_worklist_front_walked_or_refilled.ash:16:16)
+    JumpIfFalse           CondTemp=53 Target=else_66   (tco_worklist_front_walked_or_refilled.ash:16:13)
+    RcDrop                SourceTemp=50 TypeName=List OwnerSlot=45
+    RcDrop                SourceTemp=49 TypeName=String OwnerSlot=44
+    LoadConstInt          Target=54 Value=0   (tco_worklist_front_walked_or_refilled.ash:17:18)
+    StoreLocal            Slot=46 Source=54   (tco_worklist_front_walked_or_refilled.ash:16:13)
+    Jump                  Target=endif_67   (tco_worklist_front_walked_or_refilled.ash:16:13)
+  else_66:
+    LoadLocal             Target=55 Slot=45   (tco_worklist_front_walked_or_refilled.ash:18:24)
+    Borrow                Target=56 SourceTemp=55
+    LoadLocal             Target=57 Slot=44   (tco_worklist_front_walked_or_refilled.ash:18:30)
+    Borrow                Target=58 SourceTemp=57
+    LoadConstStr          Target=59 StrLabel=str_0   (tco_worklist_front_walked_or_refilled.ash:18:36)
+    ConcatStr             Target=60 Left=58 Right=59   (tco_worklist_front_walked_or_refilled.ash:18:30)
+    RcDrop                SourceTemp=49 TypeName=String OwnerSlot=44
+    LoadLocal             Target=61 Slot=3   (tco_worklist_front_walked_or_refilled.ash:18:43)
+    Alloc                 Target=62 SizeBytes=16   (tco_worklist_front_walked_or_refilled.ash:18:30)
+    StoreMemOffset        BasePtr=62 OffsetBytes=0 Source=60   (tco_worklist_front_walked_or_refilled.ash:18:30)
+    StoreMemOffset        BasePtr=62 OffsetBytes=8 Source=61   (tco_worklist_front_walked_or_refilled.ash:18:30)
+    LoadLocal             Target=63 Slot=1   (tco_worklist_front_walked_or_refilled.ash:18:49)
+    LoadConstInt          Target=64 Value=1   (tco_worklist_front_walked_or_refilled.ash:18:56)
+    SubInt                Target=65 Left=63 Right=64   (tco_worklist_front_walked_or_refilled.ash:18:49)
+    RcDup                 Target=66 SourceTemp=56 RuntimeManaged=true MayBeEmpty=true
+    RcDrop                SourceTemp=50 TypeName=List OwnerSlot=45
+    LoadLocal             Target=67 Slot=2   (tco_worklist_front_walked_or_refilled.ash:18:18)
+    LoadConstInt          Target=68 Value=0   (tco_worklist_front_walked_or_refilled.ash:18:18)
+    StoreLocal            Slot=7 Source=68   (tco_worklist_front_walked_or_refilled.ash:18:18)
+    LoadLocal             Target=69 Slot=2   (tco_worklist_front_walked_or_refilled.ash:18:18)
+    LoadLocal             Target=70 Slot=3   (tco_worklist_front_walked_or_refilled.ash:18:18)
+    LoadLocal             Target=71 Slot=1   (tco_worklist_front_walked_or_refilled.ash:18:18)
+    StoreLocal            Slot=2 Source=66   (tco_worklist_front_walked_or_refilled.ash:18:18)
+    StoreLocal            Slot=3 Source=62   (tco_worklist_front_walked_or_refilled.ash:18:18)
+    StoreLocal            Slot=1 Source=65   (tco_worklist_front_walked_or_refilled.ash:18:18)
+    LoadLocal             Target=195 Slot=57
+    LoadConstInt          Target=196 Value=0
+    CmpIntNe              Target=197 Left=195 Right=196
+    JumpIfFalse           CondTemp=197 Target=parked_beyond_reach_none_174
+    LoadMemOffset         Target=198 BasePtr=195 OffsetBytes=8
+    LoadConstInt          Target=199 Value=0
+    StoreMemOffset        BasePtr=195 OffsetBytes=8 Source=199
+    StoreLocal            Slot=66 Source=198
+    LoadLocal             Target=200 Slot=66
+    LoadConstInt          Target=201 Value=0
+    CmpIntNe              Target=202 Left=200 Right=201
+    JumpIfFalse           CondTemp=202 Target=general_rc_owned_absent_175
+    IsReferenceCounted    Target=203 SourceTemp=200
+    JumpIfFalse           CondTemp=203 Target=general_rc_owned_absent_175
+    StoreLocal            Slot=67 Source=200
+  rcdrop_list_176:
+    LoadLocal             Target=204 Slot=67
+    LoadConstInt          Target=205 Value=0
+    CmpIntNe              Target=206 Left=204 Right=205
+    JumpIfFalse           CondTemp=206 Target=rcdrop_list_end_178
+    RcIsUnique            Target=207 SourceTemp=204
+    JumpIfFalse           CondTemp=207 Target=rcdrop_list_shared_177
+    LoadMemOffset         Target=208 BasePtr=204 OffsetBytes=0
+    StoreLocal            Slot=68 Source=208
+  rcdrop_list_179:
+    LoadLocal             Target=209 Slot=68
+    LoadConstInt          Target=210 Value=0
+    CmpIntNe              Target=211 Left=209 Right=210
+    JumpIfFalse           CondTemp=211 Target=rcdrop_list_end_181
+    RcIsUnique            Target=212 SourceTemp=209
+    JumpIfFalse           CondTemp=212 Target=rcdrop_list_shared_180
+    LoadMemOffset         Target=213 BasePtr=209 OffsetBytes=0
+    RcDrop                SourceTemp=213 TypeName=String RuntimeManaged=true
+    LoadMemOffset         Target=214 BasePtr=209 OffsetBytes=8
+    RcDrop                SourceTemp=209 TypeName=List RuntimeManaged=true
+    StoreLocal            Slot=68 Source=214
+    Jump                  Target=rcdrop_list_179
+  rcdrop_list_shared_180:
+    RcDrop                SourceTemp=209 TypeName=List RuntimeManaged=true
+    Jump                  Target=rcdrop_list_end_181
+  rcdrop_list_end_181:
+    LoadMemOffset         Target=215 BasePtr=204 OffsetBytes=8
+    RcDrop                SourceTemp=204 TypeName=List RuntimeManaged=true
+    StoreLocal            Slot=67 Source=215
+    Jump                  Target=rcdrop_list_176
+  rcdrop_list_shared_177:
+    RcDrop                SourceTemp=204 TypeName=List RuntimeManaged=true
+    Jump                  Target=rcdrop_list_end_178
+  rcdrop_list_end_178:
+    StoreLocal            Slot=66 Source=201
+  general_rc_owned_absent_175:
+  parked_beyond_reach_none_174:
+    LoadLocal             Target=216 Slot=29
+    StoreLocal            Slot=57 Source=216
+    IsReferenceCounted    Target=217 SourceTemp=62
+    JumpIfFalse           CondTemp=217 Target=rc_representation_copy_182
+    RcDup                 Target=218 SourceTemp=62 RuntimeManaged=true
+    StoreLocal            Slot=70 Source=218
+    Jump                  Target=rc_representation_done_183
+  rc_representation_copy_182:
+    CopyOutList           DestTemp=220 SrcTemp=62 HeadCopy=String RuntimeManaged=true Purpose=RcNormalization
+    StoreLocal            Slot=70 Source=220
+  rc_representation_done_183:
+    LoadLocal             Target=221 Slot=70
+    LoadLocal             Target=222 Slot=7
+    JumpIfFalse           CondTemp=222 Target=rc_tco_drop_inactive_184
+    StoreLocal            Slot=71 Source=69
+  rcdrop_list_185:
+    LoadLocal             Target=223 Slot=71
+    LoadConstInt          Target=224 Value=0
+    CmpIntNe              Target=225 Left=223 Right=224
+    JumpIfFalse           CondTemp=225 Target=rcdrop_list_end_187
+    RcIsUnique            Target=226 SourceTemp=223
+    JumpIfFalse           CondTemp=226 Target=rcdrop_list_shared_186
+    LoadMemOffset         Target=227 BasePtr=223 OffsetBytes=0
+    RcDrop                SourceTemp=227 TypeName=String RuntimeManaged=true
+    LoadMemOffset         Target=228 BasePtr=223 OffsetBytes=8
+    RcDrop                SourceTemp=223 TypeName=List RuntimeManaged=true
+    StoreLocal            Slot=71 Source=228
+    Jump                  Target=rcdrop_list_185
+  rcdrop_list_shared_186:
+    RcDrop                SourceTemp=223 TypeName=List RuntimeManaged=true
+    Jump                  Target=rcdrop_list_end_187
+  rcdrop_list_end_187:
+  rc_tco_drop_inactive_184:
+    LoadLocal             Target=229 Slot=8
+    JumpIfFalse           CondTemp=229 Target=rc_tco_drop_inactive_188
+    StoreLocal            Slot=72 Source=70
+  rcdrop_list_189:
+    LoadLocal             Target=230 Slot=72
+    LoadConstInt          Target=231 Value=0
+    CmpIntNe              Target=232 Left=230 Right=231
+    JumpIfFalse           CondTemp=232 Target=rcdrop_list_end_191
+    RcIsUnique            Target=233 SourceTemp=230
+    JumpIfFalse           CondTemp=233 Target=rcdrop_list_shared_190
+    LoadMemOffset         Target=234 BasePtr=230 OffsetBytes=0
+    RcDrop                SourceTemp=234 TypeName=String RuntimeManaged=true
+    LoadMemOffset         Target=235 BasePtr=230 OffsetBytes=8
+    RcDrop                SourceTemp=230 TypeName=List RuntimeManaged=true
+    StoreLocal            Slot=72 Source=235
+    Jump                  Target=rcdrop_list_189
+  rcdrop_list_shared_190:
+    RcDrop                SourceTemp=230 TypeName=List RuntimeManaged=true
+    Jump                  Target=rcdrop_list_end_191
+  rcdrop_list_end_191:
+  rc_tco_drop_inactive_188:
+    StoreLocal            Slot=73 Source=67
+  rcdrop_list_192:
+    LoadLocal             Target=236 Slot=73
+    LoadConstInt          Target=237 Value=0
+    CmpIntNe              Target=238 Left=236 Right=237
+    JumpIfFalse           CondTemp=238 Target=rcdrop_list_end_194
+    RcIsUnique            Target=239 SourceTemp=236
+    JumpIfFalse           CondTemp=239 Target=rcdrop_list_shared_193
+    LoadMemOffset         Target=240 BasePtr=236 OffsetBytes=0
+    RcDrop                SourceTemp=240 TypeName=String RuntimeManaged=true
+    LoadMemOffset         Target=241 BasePtr=236 OffsetBytes=8
+    RcDrop                SourceTemp=236 TypeName=List RuntimeManaged=true
+    StoreLocal            Slot=73 Source=241
+    Jump                  Target=rcdrop_list_192
+  rcdrop_list_shared_193:
+    RcDrop                SourceTemp=236 TypeName=List RuntimeManaged=true
+    Jump                  Target=rcdrop_list_end_194
+  rcdrop_list_end_194:
+    StoreLocal            Slot=2 Source=66
+    LoadConstInt          Target=242 Value=1
+    StoreLocal            Slot=7 Source=242
+    StoreLocal            Slot=3 Source=221
+    LoadConstInt          Target=243 Value=1
+    StoreLocal            Slot=8 Source=243
     RestoreStackPointer   Slot=11   (tco_worklist_front_walked_or_refilled.ash:18:18)
     Jump                  Target=lambda_5_body   (tco_worklist_front_walked_or_refilled.ash:18:18)
-    LoadConstInt          Target=68 Value=0   (tco_worklist_front_walked_or_refilled.ash:18:18)
-    StoreLocal            Slot=34 Source=68   (tco_worklist_front_walked_or_refilled.ash:16:13)
-  endif_51:
-    LoadLocal             Target=69 Slot=34   (tco_worklist_front_walked_or_refilled.ash:16:13)
-    StoreLocal            Slot=12 Source=69   (tco_worklist_front_walked_or_refilled.ash:10:5)
-    RestoreArenaState     CursorLocalSlot=30 EndLocalSlot=31 PreRestoreEndSlot=35
-    ReclaimArenaChunks    SavedEndSlot=31 PreRestoreEndSlot=35
-    Jump                  Target=match_end_35   (tco_worklist_front_walked_or_refilled.ash:10:5)
-  match_arm_cleanup_49:
-    RestoreArenaState     CursorLocalSlot=30 EndLocalSlot=31 PreRestoreEndSlot=36
-    ReclaimArenaChunks    SavedEndSlot=31 PreRestoreEndSlot=36
-    Jump                  Target=match_none_36   (tco_worklist_front_walked_or_refilled.ash:10:5)
-  match_none_36:
-    LoadConstInt          Target=72 Value=0   (tco_worklist_front_walked_or_refilled.ash:10:5)
-    StoreLocal            Slot=12 Source=72   (tco_worklist_front_walked_or_refilled.ash:10:5)
-  match_end_35:
-    LoadLocal             Target=73 Slot=12   (tco_worklist_front_walked_or_refilled.ash:10:5)
-    LoadLocal             Target=86 Slot=2   (tco_worklist_front_walked_or_refilled.ash:9:1)
-    LoadLocal             Target=87 Slot=7   (tco_worklist_front_walked_or_refilled.ash:9:1)
-    JumpIfFalse           CondTemp=87 Target=rc_tco_exit_drop_inactive_56   (tco_worklist_front_walked_or_refilled.ash:9:1)
-    StoreLocal            Slot=39 Source=86   (tco_worklist_front_walked_or_refilled.ash:9:1)
-  rcdrop_list_57:
-    LoadLocal             Target=88 Slot=39   (tco_worklist_front_walked_or_refilled.ash:9:1)
-    LoadConstInt          Target=89 Value=0   (tco_worklist_front_walked_or_refilled.ash:9:1)
-    CmpIntNe              Target=90 Left=88 Right=89   (tco_worklist_front_walked_or_refilled.ash:9:1)
-    JumpIfFalse           CondTemp=90 Target=rcdrop_list_end_59   (tco_worklist_front_walked_or_refilled.ash:9:1)
-    RcIsUnique            Target=91 SourceTemp=88
-    JumpIfFalse           CondTemp=91 Target=rcdrop_list_shared_58   (tco_worklist_front_walked_or_refilled.ash:9:1)
-    LoadMemOffset         Target=92 BasePtr=88 OffsetBytes=0   (tco_worklist_front_walked_or_refilled.ash:9:1)
-    RcDrop                SourceTemp=92 TypeName=String RuntimeManaged=true
-    LoadMemOffset         Target=93 BasePtr=88 OffsetBytes=8   (tco_worklist_front_walked_or_refilled.ash:9:1)
-    RcDrop                SourceTemp=88 TypeName=List RuntimeManaged=true
-    StoreLocal            Slot=39 Source=93   (tco_worklist_front_walked_or_refilled.ash:9:1)
-    Jump                  Target=rcdrop_list_57   (tco_worklist_front_walked_or_refilled.ash:9:1)
-  rcdrop_list_shared_58:
-    RcDrop                SourceTemp=88 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_59   (tco_worklist_front_walked_or_refilled.ash:9:1)
-  rcdrop_list_end_59:
-  rc_tco_exit_drop_inactive_56:
-    LoadLocal             Target=94 Slot=3   (tco_worklist_front_walked_or_refilled.ash:9:1)
-    LoadLocal             Target=95 Slot=8   (tco_worklist_front_walked_or_refilled.ash:9:1)
-    JumpIfFalse           CondTemp=95 Target=rc_tco_exit_drop_inactive_60   (tco_worklist_front_walked_or_refilled.ash:9:1)
-    StoreLocal            Slot=40 Source=94   (tco_worklist_front_walked_or_refilled.ash:9:1)
-  rcdrop_list_61:
-    LoadLocal             Target=96 Slot=40   (tco_worklist_front_walked_or_refilled.ash:9:1)
-    LoadConstInt          Target=97 Value=0   (tco_worklist_front_walked_or_refilled.ash:9:1)
-    CmpIntNe              Target=98 Left=96 Right=97   (tco_worklist_front_walked_or_refilled.ash:9:1)
-    JumpIfFalse           CondTemp=98 Target=rcdrop_list_end_63   (tco_worklist_front_walked_or_refilled.ash:9:1)
-    RcIsUnique            Target=99 SourceTemp=96
-    JumpIfFalse           CondTemp=99 Target=rcdrop_list_shared_62   (tco_worklist_front_walked_or_refilled.ash:9:1)
-    LoadMemOffset         Target=100 BasePtr=96 OffsetBytes=0   (tco_worklist_front_walked_or_refilled.ash:9:1)
-    RcDrop                SourceTemp=100 TypeName=String RuntimeManaged=true
-    LoadMemOffset         Target=101 BasePtr=96 OffsetBytes=8   (tco_worklist_front_walked_or_refilled.ash:9:1)
-    RcDrop                SourceTemp=96 TypeName=List RuntimeManaged=true
-    StoreLocal            Slot=40 Source=101   (tco_worklist_front_walked_or_refilled.ash:9:1)
-    Jump                  Target=rcdrop_list_61   (tco_worklist_front_walked_or_refilled.ash:9:1)
-  rcdrop_list_shared_62:
-    RcDrop                SourceTemp=96 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_63   (tco_worklist_front_walked_or_refilled.ash:9:1)
-  rcdrop_list_end_63:
-  rc_tco_exit_drop_inactive_60:
-    Return                Source=73   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    LoadConstInt          Target=72 Value=0   (tco_worklist_front_walked_or_refilled.ash:18:18)
+    StoreLocal            Slot=46 Source=72   (tco_worklist_front_walked_or_refilled.ash:16:13)
+  endif_67:
+    LoadLocal             Target=73 Slot=46   (tco_worklist_front_walked_or_refilled.ash:16:13)
+    StoreLocal            Slot=12 Source=73   (tco_worklist_front_walked_or_refilled.ash:10:5)
+    RestoreArenaState     CursorLocalSlot=42 EndLocalSlot=43 PreRestoreEndSlot=47
+    ReclaimArenaChunks    SavedEndSlot=43 PreRestoreEndSlot=47
+    Jump                  Target=match_end_52   (tco_worklist_front_walked_or_refilled.ash:10:5)
+  match_arm_cleanup_65:
+    RestoreArenaState     CursorLocalSlot=42 EndLocalSlot=43 PreRestoreEndSlot=48
+    ReclaimArenaChunks    SavedEndSlot=43 PreRestoreEndSlot=48
+    Jump                  Target=match_none_53   (tco_worklist_front_walked_or_refilled.ash:10:5)
+  match_none_53:
+    LoadConstInt          Target=76 Value=0   (tco_worklist_front_walked_or_refilled.ash:10:5)
+    StoreLocal            Slot=12 Source=76   (tco_worklist_front_walked_or_refilled.ash:10:5)
+  match_end_52:
+    LoadLocal             Target=77 Slot=12   (tco_worklist_front_walked_or_refilled.ash:10:5)
+    LoadLocal             Target=90 Slot=29   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    LoadConstInt          Target=91 Value=0   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    CmpIntNe              Target=92 Left=90 Right=91   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    JumpIfFalse           CondTemp=92 Target=general_rc_owned_absent_72   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    IsReferenceCounted    Target=93 SourceTemp=90
+    JumpIfFalse           CondTemp=93 Target=general_rc_owned_absent_72   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    StoreLocal            Slot=51 Source=90   (tco_worklist_front_walked_or_refilled.ash:9:1)
+  rcdrop_list_73:
+    LoadLocal             Target=94 Slot=51   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    LoadConstInt          Target=95 Value=0   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    CmpIntNe              Target=96 Left=94 Right=95   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    JumpIfFalse           CondTemp=96 Target=rcdrop_list_end_75   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    RcIsUnique            Target=97 SourceTemp=94
+    JumpIfFalse           CondTemp=97 Target=rcdrop_list_shared_74   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    LoadMemOffset         Target=98 BasePtr=94 OffsetBytes=0   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    StoreLocal            Slot=52 Source=98   (tco_worklist_front_walked_or_refilled.ash:9:1)
+  rcdrop_list_76:
+    LoadLocal             Target=99 Slot=52   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    LoadConstInt          Target=100 Value=0   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    CmpIntNe              Target=101 Left=99 Right=100   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    JumpIfFalse           CondTemp=101 Target=rcdrop_list_end_78   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    RcIsUnique            Target=102 SourceTemp=99
+    JumpIfFalse           CondTemp=102 Target=rcdrop_list_shared_77   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    LoadMemOffset         Target=103 BasePtr=99 OffsetBytes=0   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    RcDrop                SourceTemp=103 TypeName=String RuntimeManaged=true
+    LoadMemOffset         Target=104 BasePtr=99 OffsetBytes=8   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    RcDrop                SourceTemp=99 TypeName=List RuntimeManaged=true
+    StoreLocal            Slot=52 Source=104   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    Jump                  Target=rcdrop_list_76   (tco_worklist_front_walked_or_refilled.ash:9:1)
+  rcdrop_list_shared_77:
+    RcDrop                SourceTemp=99 TypeName=List RuntimeManaged=true
+    Jump                  Target=rcdrop_list_end_78   (tco_worklist_front_walked_or_refilled.ash:9:1)
+  rcdrop_list_end_78:
+    LoadMemOffset         Target=105 BasePtr=94 OffsetBytes=8   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    RcDrop                SourceTemp=94 TypeName=List RuntimeManaged=true
+    StoreLocal            Slot=51 Source=105   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    Jump                  Target=rcdrop_list_73   (tco_worklist_front_walked_or_refilled.ash:9:1)
+  rcdrop_list_shared_74:
+    RcDrop                SourceTemp=94 TypeName=List RuntimeManaged=true
+    Jump                  Target=rcdrop_list_end_75   (tco_worklist_front_walked_or_refilled.ash:9:1)
+  rcdrop_list_end_75:
+    StoreLocal            Slot=29 Source=91   (tco_worklist_front_walked_or_refilled.ash:9:1)
+  general_rc_owned_absent_72:
+    LoadLocal             Target=106 Slot=27   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    LoadConstInt          Target=107 Value=0   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    CmpIntNe              Target=108 Left=106 Right=107   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    JumpIfFalse           CondTemp=108 Target=general_rc_owned_absent_79   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    IsReferenceCounted    Target=109 SourceTemp=106
+    JumpIfFalse           CondTemp=109 Target=general_rc_owned_absent_79   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    StoreLocal            Slot=53 Source=106   (tco_worklist_front_walked_or_refilled.ash:9:1)
+  rcdrop_list_80:
+    LoadLocal             Target=110 Slot=53   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    LoadConstInt          Target=111 Value=0   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    CmpIntNe              Target=112 Left=110 Right=111   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    JumpIfFalse           CondTemp=112 Target=rcdrop_list_end_82   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    RcIsUnique            Target=113 SourceTemp=110
+    JumpIfFalse           CondTemp=113 Target=rcdrop_list_shared_81   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    LoadMemOffset         Target=114 BasePtr=110 OffsetBytes=0   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    RcDrop                SourceTemp=114 TypeName=String RuntimeManaged=true
+    LoadMemOffset         Target=115 BasePtr=110 OffsetBytes=8   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    RcDrop                SourceTemp=110 TypeName=List RuntimeManaged=true
+    StoreLocal            Slot=53 Source=115   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    Jump                  Target=rcdrop_list_80   (tco_worklist_front_walked_or_refilled.ash:9:1)
+  rcdrop_list_shared_81:
+    RcDrop                SourceTemp=110 TypeName=List RuntimeManaged=true
+    Jump                  Target=rcdrop_list_end_82   (tco_worklist_front_walked_or_refilled.ash:9:1)
+  rcdrop_list_end_82:
+    StoreLocal            Slot=27 Source=107   (tco_worklist_front_walked_or_refilled.ash:9:1)
+  general_rc_owned_absent_79:
+    LoadLocal             Target=116 Slot=28   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    LoadConstInt          Target=117 Value=0   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    CmpIntNe              Target=118 Left=116 Right=117   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    JumpIfFalse           CondTemp=118 Target=general_rc_owned_absent_83   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    IsReferenceCounted    Target=119 SourceTemp=116
+    JumpIfFalse           CondTemp=119 Target=general_rc_owned_absent_83   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    StoreLocal            Slot=54 Source=116   (tco_worklist_front_walked_or_refilled.ash:9:1)
+  rcdrop_list_84:
+    LoadLocal             Target=120 Slot=54   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    LoadConstInt          Target=121 Value=0   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    CmpIntNe              Target=122 Left=120 Right=121   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    JumpIfFalse           CondTemp=122 Target=rcdrop_list_end_86   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    RcIsUnique            Target=123 SourceTemp=120
+    JumpIfFalse           CondTemp=123 Target=rcdrop_list_shared_85   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    LoadMemOffset         Target=124 BasePtr=120 OffsetBytes=0   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    RcDrop                SourceTemp=124 TypeName=String RuntimeManaged=true
+    LoadMemOffset         Target=125 BasePtr=120 OffsetBytes=8   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    RcDrop                SourceTemp=120 TypeName=List RuntimeManaged=true
+    StoreLocal            Slot=54 Source=125   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    Jump                  Target=rcdrop_list_84   (tco_worklist_front_walked_or_refilled.ash:9:1)
+  rcdrop_list_shared_85:
+    RcDrop                SourceTemp=120 TypeName=List RuntimeManaged=true
+    Jump                  Target=rcdrop_list_end_86   (tco_worklist_front_walked_or_refilled.ash:9:1)
+  rcdrop_list_end_86:
+    StoreLocal            Slot=28 Source=117   (tco_worklist_front_walked_or_refilled.ash:9:1)
+  general_rc_owned_absent_83:
+    LoadLocal             Target=126 Slot=2   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    LoadLocal             Target=127 Slot=7   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    JumpIfFalse           CondTemp=127 Target=rc_tco_exit_drop_inactive_87   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    StoreLocal            Slot=55 Source=126   (tco_worklist_front_walked_or_refilled.ash:9:1)
+  rcdrop_list_88:
+    LoadLocal             Target=128 Slot=55   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    LoadConstInt          Target=129 Value=0   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    CmpIntNe              Target=130 Left=128 Right=129   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    JumpIfFalse           CondTemp=130 Target=rcdrop_list_end_90   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    RcIsUnique            Target=131 SourceTemp=128
+    JumpIfFalse           CondTemp=131 Target=rcdrop_list_shared_89   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    LoadMemOffset         Target=132 BasePtr=128 OffsetBytes=0   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    RcDrop                SourceTemp=132 TypeName=String RuntimeManaged=true
+    LoadMemOffset         Target=133 BasePtr=128 OffsetBytes=8   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    RcDrop                SourceTemp=128 TypeName=List RuntimeManaged=true
+    StoreLocal            Slot=55 Source=133   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    Jump                  Target=rcdrop_list_88   (tco_worklist_front_walked_or_refilled.ash:9:1)
+  rcdrop_list_shared_89:
+    RcDrop                SourceTemp=128 TypeName=List RuntimeManaged=true
+    Jump                  Target=rcdrop_list_end_90   (tco_worklist_front_walked_or_refilled.ash:9:1)
+  rcdrop_list_end_90:
+  rc_tco_exit_drop_inactive_87:
+    LoadLocal             Target=134 Slot=3   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    LoadLocal             Target=135 Slot=8   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    JumpIfFalse           CondTemp=135 Target=rc_tco_exit_drop_inactive_91   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    StoreLocal            Slot=56 Source=134   (tco_worklist_front_walked_or_refilled.ash:9:1)
+  rcdrop_list_92:
+    LoadLocal             Target=136 Slot=56   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    LoadConstInt          Target=137 Value=0   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    CmpIntNe              Target=138 Left=136 Right=137   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    JumpIfFalse           CondTemp=138 Target=rcdrop_list_end_94   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    RcIsUnique            Target=139 SourceTemp=136
+    JumpIfFalse           CondTemp=139 Target=rcdrop_list_shared_93   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    LoadMemOffset         Target=140 BasePtr=136 OffsetBytes=0   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    RcDrop                SourceTemp=140 TypeName=String RuntimeManaged=true
+    LoadMemOffset         Target=141 BasePtr=136 OffsetBytes=8   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    RcDrop                SourceTemp=136 TypeName=List RuntimeManaged=true
+    StoreLocal            Slot=56 Source=141   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    Jump                  Target=rcdrop_list_92   (tco_worklist_front_walked_or_refilled.ash:9:1)
+  rcdrop_list_shared_93:
+    RcDrop                SourceTemp=136 TypeName=List RuntimeManaged=true
+    Jump                  Target=rcdrop_list_end_94   (tco_worklist_front_walked_or_refilled.ash:9:1)
+  rcdrop_list_end_94:
+  rc_tco_exit_drop_inactive_91:
+    Return                Source=77   (tco_worklist_front_walked_or_refilled.ash:9:1)
 
 function __rc_cdrop_6  [RuntimeManagedClosureDropper]
-  locals=4 temps=17
+  locals=4 temps=16
     LoadLocal             Target=0 Slot=1   (tco_worklist_front_walked_or_refilled.ash:9:1)
     LoadMemOffset         Target=1 BasePtr=0 OffsetBytes=0   (tco_worklist_front_walked_or_refilled.ash:9:1)
     StoreLocal            Slot=2 Source=1   (tco_worklist_front_walked_or_refilled.ash:9:1)
-  rcdrop_list_64:
+  rcdrop_list_95:
     LoadLocal             Target=2 Slot=2   (tco_worklist_front_walked_or_refilled.ash:9:1)
     LoadConstInt          Target=3 Value=0   (tco_worklist_front_walked_or_refilled.ash:9:1)
     CmpIntNe              Target=4 Left=2 Right=3   (tco_worklist_front_walked_or_refilled.ash:9:1)
-    JumpIfFalse           CondTemp=4 Target=rcdrop_list_end_66   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    JumpIfFalse           CondTemp=4 Target=rcdrop_list_end_97   (tco_worklist_front_walked_or_refilled.ash:9:1)
     RcIsUnique            Target=5 SourceTemp=2
-    JumpIfFalse           CondTemp=5 Target=rcdrop_list_shared_65   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    JumpIfFalse           CondTemp=5 Target=rcdrop_list_shared_96   (tco_worklist_front_walked_or_refilled.ash:9:1)
     LoadMemOffset         Target=6 BasePtr=2 OffsetBytes=0   (tco_worklist_front_walked_or_refilled.ash:9:1)
     RcDrop                SourceTemp=6 TypeName=String RuntimeManaged=true
     LoadMemOffset         Target=7 BasePtr=2 OffsetBytes=8   (tco_worklist_front_walked_or_refilled.ash:9:1)
     RcDrop                SourceTemp=2 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=2 Source=7   (tco_worklist_front_walked_or_refilled.ash:9:1)
-    Jump                  Target=rcdrop_list_64   (tco_worklist_front_walked_or_refilled.ash:9:1)
-  rcdrop_list_shared_65:
+    Jump                  Target=rcdrop_list_95   (tco_worklist_front_walked_or_refilled.ash:9:1)
+  rcdrop_list_shared_96:
     RcDrop                SourceTemp=2 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_66   (tco_worklist_front_walked_or_refilled.ash:9:1)
-  rcdrop_list_end_66:
+    Jump                  Target=rcdrop_list_end_97   (tco_worklist_front_walked_or_refilled.ash:9:1)
+  rcdrop_list_end_97:
     LoadMemOffset         Target=8 BasePtr=0 OffsetBytes=8   (tco_worklist_front_walked_or_refilled.ash:9:1)
     StoreLocal            Slot=3 Source=8   (tco_worklist_front_walked_or_refilled.ash:9:1)
-  rcdrop_list_67:
+  rcdrop_list_98:
     LoadLocal             Target=9 Slot=3   (tco_worklist_front_walked_or_refilled.ash:9:1)
     LoadConstInt          Target=10 Value=0   (tco_worklist_front_walked_or_refilled.ash:9:1)
     CmpIntNe              Target=11 Left=9 Right=10   (tco_worklist_front_walked_or_refilled.ash:9:1)
-    JumpIfFalse           CondTemp=11 Target=rcdrop_list_end_69   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    JumpIfFalse           CondTemp=11 Target=rcdrop_list_end_100   (tco_worklist_front_walked_or_refilled.ash:9:1)
     RcIsUnique            Target=12 SourceTemp=9
-    JumpIfFalse           CondTemp=12 Target=rcdrop_list_shared_68   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    JumpIfFalse           CondTemp=12 Target=rcdrop_list_shared_99   (tco_worklist_front_walked_or_refilled.ash:9:1)
     LoadMemOffset         Target=13 BasePtr=9 OffsetBytes=0   (tco_worklist_front_walked_or_refilled.ash:9:1)
     RcDrop                SourceTemp=13 TypeName=String RuntimeManaged=true
     LoadMemOffset         Target=14 BasePtr=9 OffsetBytes=8   (tco_worklist_front_walked_or_refilled.ash:9:1)
     RcDrop                SourceTemp=9 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=3 Source=14   (tco_worklist_front_walked_or_refilled.ash:9:1)
-    Jump                  Target=rcdrop_list_67   (tco_worklist_front_walked_or_refilled.ash:9:1)
-  rcdrop_list_shared_68:
+    Jump                  Target=rcdrop_list_98   (tco_worklist_front_walked_or_refilled.ash:9:1)
+  rcdrop_list_shared_99:
     RcDrop                SourceTemp=9 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_69   (tco_worklist_front_walked_or_refilled.ash:9:1)
-  rcdrop_list_end_69:
+    Jump                  Target=rcdrop_list_end_100   (tco_worklist_front_walked_or_refilled.ash:9:1)
+  rcdrop_list_end_100:
+    LoadConstInt          Target=15 Value=0   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    Return                Source=15   (tco_worklist_front_walked_or_refilled.ash:9:1)
+
+function __rc_cdrop_7  [RuntimeManagedClosureDropper]
+  locals=4 temps=17
+    LoadLocal             Target=0 Slot=1   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    LoadMemOffset         Target=1 BasePtr=0 OffsetBytes=0   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    StoreLocal            Slot=2 Source=1   (tco_worklist_front_walked_or_refilled.ash:9:1)
+  rcdrop_list_101:
+    LoadLocal             Target=2 Slot=2   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    LoadConstInt          Target=3 Value=0   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    CmpIntNe              Target=4 Left=2 Right=3   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    JumpIfFalse           CondTemp=4 Target=rcdrop_list_end_103   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    RcIsUnique            Target=5 SourceTemp=2
+    JumpIfFalse           CondTemp=5 Target=rcdrop_list_shared_102   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    LoadMemOffset         Target=6 BasePtr=2 OffsetBytes=0   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    RcDrop                SourceTemp=6 TypeName=String RuntimeManaged=true
+    LoadMemOffset         Target=7 BasePtr=2 OffsetBytes=8   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    RcDrop                SourceTemp=2 TypeName=List RuntimeManaged=true
+    StoreLocal            Slot=2 Source=7   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    Jump                  Target=rcdrop_list_101   (tco_worklist_front_walked_or_refilled.ash:9:1)
+  rcdrop_list_shared_102:
+    RcDrop                SourceTemp=2 TypeName=List RuntimeManaged=true
+    Jump                  Target=rcdrop_list_end_103   (tco_worklist_front_walked_or_refilled.ash:9:1)
+  rcdrop_list_end_103:
+    LoadMemOffset         Target=8 BasePtr=0 OffsetBytes=8   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    StoreLocal            Slot=3 Source=8   (tco_worklist_front_walked_or_refilled.ash:9:1)
+  rcdrop_list_104:
+    LoadLocal             Target=9 Slot=3   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    LoadConstInt          Target=10 Value=0   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    CmpIntNe              Target=11 Left=9 Right=10   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    JumpIfFalse           CondTemp=11 Target=rcdrop_list_end_106   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    RcIsUnique            Target=12 SourceTemp=9
+    JumpIfFalse           CondTemp=12 Target=rcdrop_list_shared_105   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    LoadMemOffset         Target=13 BasePtr=9 OffsetBytes=0   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    RcDrop                SourceTemp=13 TypeName=String RuntimeManaged=true
+    LoadMemOffset         Target=14 BasePtr=9 OffsetBytes=8   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    RcDrop                SourceTemp=9 TypeName=List RuntimeManaged=true
+    StoreLocal            Slot=3 Source=14   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    Jump                  Target=rcdrop_list_104   (tco_worklist_front_walked_or_refilled.ash:9:1)
+  rcdrop_list_shared_105:
+    RcDrop                SourceTemp=9 TypeName=List RuntimeManaged=true
+    Jump                  Target=rcdrop_list_end_106   (tco_worklist_front_walked_or_refilled.ash:9:1)
+  rcdrop_list_end_106:
     LoadMemOffset         Target=15 BasePtr=0 OffsetBytes=16   (tco_worklist_front_walked_or_refilled.ash:9:1)
     RcDrop                SourceTemp=15 TypeName=Function RuntimeManaged=true
     LoadConstInt          Target=16 Value=0   (tco_worklist_front_walked_or_refilled.ash:9:1)
@@ -758,77 +1091,131 @@ function lambda_5$env_normalize  [ClosureEnvironmentNormalizer from solve]
     LoadLocal             Target=1 Slot=1   (tco_worklist_front_walked_or_refilled.ash:9:1)
     LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (tco_worklist_front_walked_or_refilled.ash:9:1)
     IsReferenceCounted    Target=3 SourceTemp=2
-    JumpIfFalse           CondTemp=3 Target=rc_representation_copy_70   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    JumpIfFalse           CondTemp=3 Target=rc_representation_copy_107   (tco_worklist_front_walked_or_refilled.ash:9:1)
     RcDup                 Target=4 SourceTemp=2 RuntimeManaged=true
     StoreLocal            Slot=2 Source=4   (tco_worklist_front_walked_or_refilled.ash:9:1)
-    Jump                  Target=rc_representation_done_71   (tco_worklist_front_walked_or_refilled.ash:9:1)
-  rc_representation_copy_70:
+    Jump                  Target=rc_representation_done_108   (tco_worklist_front_walked_or_refilled.ash:9:1)
+  rc_representation_copy_107:
     CopyOutList           DestTemp=6 SrcTemp=2 HeadCopy=String RuntimeManaged=true Purpose=RcNormalization   (tco_worklist_front_walked_or_refilled.ash:9:1)
     StoreLocal            Slot=2 Source=6   (tco_worklist_front_walked_or_refilled.ash:9:1)
-  rc_representation_done_71:
+  rc_representation_done_108:
     LoadLocal             Target=7 Slot=2   (tco_worklist_front_walked_or_refilled.ash:9:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=7   (tco_worklist_front_walked_or_refilled.ash:9:1)
     LoadMemOffset         Target=8 BasePtr=0 OffsetBytes=8   (tco_worklist_front_walked_or_refilled.ash:9:1)
     IsReferenceCounted    Target=9 SourceTemp=8
-    JumpIfFalse           CondTemp=9 Target=rc_representation_copy_72   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    JumpIfFalse           CondTemp=9 Target=rc_representation_copy_109   (tco_worklist_front_walked_or_refilled.ash:9:1)
     RcDup                 Target=10 SourceTemp=8 RuntimeManaged=true
     StoreLocal            Slot=3 Source=10   (tco_worklist_front_walked_or_refilled.ash:9:1)
-    Jump                  Target=rc_representation_done_73   (tco_worklist_front_walked_or_refilled.ash:9:1)
-  rc_representation_copy_72:
+    Jump                  Target=rc_representation_done_110   (tco_worklist_front_walked_or_refilled.ash:9:1)
+  rc_representation_copy_109:
     CopyOutList           DestTemp=12 SrcTemp=8 HeadCopy=String RuntimeManaged=true Purpose=RcNormalization   (tco_worklist_front_walked_or_refilled.ash:9:1)
     StoreLocal            Slot=3 Source=12   (tco_worklist_front_walked_or_refilled.ash:9:1)
-  rc_representation_done_73:
+  rc_representation_done_110:
     LoadLocal             Target=13 Slot=3   (tco_worklist_front_walked_or_refilled.ash:9:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=13   (tco_worklist_front_walked_or_refilled.ash:9:1)
     LoadMemOffset         Target=14 BasePtr=0 OffsetBytes=16   (tco_worklist_front_walked_or_refilled.ash:9:1)
     IsReferenceCounted    Target=15 SourceTemp=14
-    JumpIfFalse           CondTemp=15 Target=rc_representation_copy_74   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    JumpIfFalse           CondTemp=15 Target=rc_representation_copy_111   (tco_worklist_front_walked_or_refilled.ash:9:1)
     RcDup                 Target=16 SourceTemp=14 RuntimeManaged=true
     StoreLocal            Slot=4 Source=16   (tco_worklist_front_walked_or_refilled.ash:9:1)
-    Jump                  Target=rc_representation_done_75   (tco_worklist_front_walked_or_refilled.ash:9:1)
-  rc_representation_copy_74:
+    Jump                  Target=rc_representation_done_112   (tco_worklist_front_walked_or_refilled.ash:9:1)
+  rc_representation_copy_111:
     CopyOutClosure        DestTemp=17 SrcTemp=14 RuntimeManaged=true Purpose=RcNormalization   (tco_worklist_front_walked_or_refilled.ash:9:1)
     StoreLocal            Slot=4 Source=17   (tco_worklist_front_walked_or_refilled.ash:9:1)
-  rc_representation_done_75:
+  rc_representation_done_112:
     LoadLocal             Target=18 Slot=4   (tco_worklist_front_walked_or_refilled.ash:9:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=16 Source=18   (tco_worklist_front_walked_or_refilled.ash:9:1)
-    LoadFuncAddr          Target=19 FuncLabel=__rc_cdrop_6   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    LoadFuncAddr          Target=19 FuncLabel=__rc_cdrop_7   (tco_worklist_front_walked_or_refilled.ash:9:1)
     Return                Source=19   (tco_worklist_front_walked_or_refilled.ash:9:1)
 
 function lambda_4  [ClosureHelper from solve]
-  locals=2 temps=6
-    Alloc                 Target=0 SizeBytes=24   (tco_worklist_front_walked_or_refilled.ash:9:1)
+  locals=6 temps=40
+    Alloc                 Target=0 SizeBytes=24 RuntimeManaged=true   (tco_worklist_front_walked_or_refilled.ash:9:1)
     LoadEnv               Target=1 Index=0   (tco_worklist_front_walked_or_refilled.ash:9:1)
-    StoreMemOffset        BasePtr=0 OffsetBytes=0 Source=1   (tco_worklist_front_walked_or_refilled.ash:9:1)
-    LoadLocal             Target=2 Slot=1   (tco_worklist_front_walked_or_refilled.ash:9:1)
-    StoreMemOffset        BasePtr=0 OffsetBytes=8 Source=2   (tco_worklist_front_walked_or_refilled.ash:9:1)
-    LoadEnv               Target=4 Index=1   (tco_worklist_front_walked_or_refilled.ash:9:1)
-    StoreMemOffset        BasePtr=0 OffsetBytes=16 Source=4   (tco_worklist_front_walked_or_refilled.ash:9:1)
-    MakeClosure           Target=5 FuncLabel=lambda_5 EnvPtrTemp=0 EnvSizeBytes=24   (tco_worklist_front_walked_or_refilled.ash:9:1)
-    Return                Source=5   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    IsReferenceCounted    Target=2 SourceTemp=1
+    JumpIfFalse           CondTemp=2 Target=rc_representation_copy_46   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    RcDup                 Target=3 SourceTemp=1 RuntimeManaged=true
+    StoreLocal            Slot=2 Source=3   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    Jump                  Target=rc_representation_done_47   (tco_worklist_front_walked_or_refilled.ash:9:1)
+  rc_representation_copy_46:
+    CopyOutList           DestTemp=5 SrcTemp=1 HeadCopy=String RuntimeManaged=true Purpose=RcNormalization   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    StoreLocal            Slot=2 Source=5   (tco_worklist_front_walked_or_refilled.ash:9:1)
+  rc_representation_done_47:
+    LoadLocal             Target=6 Slot=2   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    StoreMemOffset        BasePtr=0 OffsetBytes=0 Source=6   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    LoadLocal             Target=7 Slot=1   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    IsReferenceCounted    Target=8 SourceTemp=7
+    JumpIfFalse           CondTemp=8 Target=rc_representation_copy_48   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    RcDup                 Target=9 SourceTemp=7 RuntimeManaged=true
+    StoreLocal            Slot=3 Source=9   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    Jump                  Target=rc_representation_done_49   (tco_worklist_front_walked_or_refilled.ash:9:1)
+  rc_representation_copy_48:
+    CopyOutList           DestTemp=11 SrcTemp=7 HeadCopy=String RuntimeManaged=true Purpose=RcNormalization   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    StoreLocal            Slot=3 Source=11   (tco_worklist_front_walked_or_refilled.ash:9:1)
+  rc_representation_done_49:
+    LoadLocal             Target=12 Slot=3   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    StoreMemOffset        BasePtr=0 OffsetBytes=8 Source=12   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    LoadEnv               Target=18 Index=1   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    StoreMemOffset        BasePtr=0 OffsetBytes=16 Source=18   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    MakeClosure           Target=19 FuncLabel=lambda_5 EnvPtrTemp=0 EnvSizeBytes=24 RuntimeManaged=true   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    LoadFuncAddr          Target=20 FuncLabel=__rc_cdrop_6   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    StoreMemOffset        BasePtr=19 OffsetBytes=24 Source=20   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    StoreLocal            Slot=5 Source=19   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    LoadArgumentOwnership Target=21   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    LoadConstInt          Target=22 Value=2   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    ShrInt                Target=23 Left=21 Right=22   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    LoadConstInt          Target=24 Value=1   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    AndInt                Target=25 Left=23 Right=24   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    JumpIfFalse           CondTemp=25 Target=fresh_closure_result_not_requested_113   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    CopyOutClosure        DestTemp=26 SrcTemp=19 RuntimeManaged=true Purpose=RcNormalization   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    LoadMemOffset         Target=27 BasePtr=26 OffsetBytes=24   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    LoadConstInt          Target=28 Value=0   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    CmpIntEq              Target=29 Left=27 Right=28   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    JumpIfFalse           CondTemp=29 Target=closure_copy_owns_captures_114   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    LoadMemOffset         Target=30 BasePtr=26 OffsetBytes=16   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    LoadConstInt          Target=31 Value=288230376151711743   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    AndInt                Target=32 Left=30 Right=31   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    CmpIntEq              Target=33 Left=32 Right=28   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    JumpIfFalse           CondTemp=33 Target=closure_copy_shares_captures_115   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    Jump                  Target=closure_copy_owns_captures_114   (tco_worklist_front_walked_or_refilled.ash:9:1)
+  closure_copy_shares_captures_115:
+    RcDrop                SourceTemp=26 TypeName=Function RuntimeManaged=true
+    Jump                  Target=fresh_closure_result_not_requested_113   (tco_worklist_front_walked_or_refilled.ash:9:1)
+  closure_copy_owns_captures_114:
+    RcDrop                SourceTemp=19 TypeName=Function RuntimeManaged=true
+    StoreLocal            Slot=5 Source=26   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    LoadArgumentOwnership Target=34   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    LoadConstInt          Target=35 Value=72057594037927928   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    AndInt                Target=36 Left=34 Right=35   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    LoadConstInt          Target=37 Value=4611686018427387904   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    StoreMemOffset        BasePtr=36 OffsetBytes=0 Source=37   (tco_worklist_front_walked_or_refilled.ash:9:1)
+  fresh_closure_result_not_requested_113:
+    LoadLocal             Target=38 Slot=5   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    LoadConstInt          Target=39 Value=0   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    Return                Source=38   (tco_worklist_front_walked_or_refilled.ash:9:1)
 
-function __rc_cdrop_7  [RuntimeManagedClosureDropper]
+function __rc_cdrop_8  [RuntimeManagedClosureDropper]
   locals=3 temps=10
     LoadLocal             Target=0 Slot=1   (tco_worklist_front_walked_or_refilled.ash:9:1)
     LoadMemOffset         Target=1 BasePtr=0 OffsetBytes=0   (tco_worklist_front_walked_or_refilled.ash:9:1)
     StoreLocal            Slot=2 Source=1   (tco_worklist_front_walked_or_refilled.ash:9:1)
-  rcdrop_list_76:
+  rcdrop_list_116:
     LoadLocal             Target=2 Slot=2   (tco_worklist_front_walked_or_refilled.ash:9:1)
     LoadConstInt          Target=3 Value=0   (tco_worklist_front_walked_or_refilled.ash:9:1)
     CmpIntNe              Target=4 Left=2 Right=3   (tco_worklist_front_walked_or_refilled.ash:9:1)
-    JumpIfFalse           CondTemp=4 Target=rcdrop_list_end_78   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    JumpIfFalse           CondTemp=4 Target=rcdrop_list_end_118   (tco_worklist_front_walked_or_refilled.ash:9:1)
     RcIsUnique            Target=5 SourceTemp=2
-    JumpIfFalse           CondTemp=5 Target=rcdrop_list_shared_77   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    JumpIfFalse           CondTemp=5 Target=rcdrop_list_shared_117   (tco_worklist_front_walked_or_refilled.ash:9:1)
     LoadMemOffset         Target=6 BasePtr=2 OffsetBytes=0   (tco_worklist_front_walked_or_refilled.ash:9:1)
     RcDrop                SourceTemp=6 TypeName=String RuntimeManaged=true
     LoadMemOffset         Target=7 BasePtr=2 OffsetBytes=8   (tco_worklist_front_walked_or_refilled.ash:9:1)
     RcDrop                SourceTemp=2 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=2 Source=7   (tco_worklist_front_walked_or_refilled.ash:9:1)
-    Jump                  Target=rcdrop_list_76   (tco_worklist_front_walked_or_refilled.ash:9:1)
-  rcdrop_list_shared_77:
+    Jump                  Target=rcdrop_list_116   (tco_worklist_front_walked_or_refilled.ash:9:1)
+  rcdrop_list_shared_117:
     RcDrop                SourceTemp=2 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_78   (tco_worklist_front_walked_or_refilled.ash:9:1)
-  rcdrop_list_end_78:
+    Jump                  Target=rcdrop_list_end_118   (tco_worklist_front_walked_or_refilled.ash:9:1)
+  rcdrop_list_end_118:
     LoadMemOffset         Target=8 BasePtr=0 OffsetBytes=8   (tco_worklist_front_walked_or_refilled.ash:9:1)
     RcDrop                SourceTemp=8 TypeName=Function RuntimeManaged=true
     LoadConstInt          Target=9 Value=0   (tco_worklist_front_walked_or_refilled.ash:9:1)
@@ -840,42 +1227,86 @@ function lambda_4$env_normalize  [ClosureEnvironmentNormalizer from solve]
     LoadLocal             Target=1 Slot=1   (tco_worklist_front_walked_or_refilled.ash:9:1)
     LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (tco_worklist_front_walked_or_refilled.ash:9:1)
     IsReferenceCounted    Target=3 SourceTemp=2
-    JumpIfFalse           CondTemp=3 Target=rc_representation_copy_79   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    JumpIfFalse           CondTemp=3 Target=rc_representation_copy_119   (tco_worklist_front_walked_or_refilled.ash:9:1)
     RcDup                 Target=4 SourceTemp=2 RuntimeManaged=true
     StoreLocal            Slot=2 Source=4   (tco_worklist_front_walked_or_refilled.ash:9:1)
-    Jump                  Target=rc_representation_done_80   (tco_worklist_front_walked_or_refilled.ash:9:1)
-  rc_representation_copy_79:
+    Jump                  Target=rc_representation_done_120   (tco_worklist_front_walked_or_refilled.ash:9:1)
+  rc_representation_copy_119:
     CopyOutList           DestTemp=6 SrcTemp=2 HeadCopy=String RuntimeManaged=true Purpose=RcNormalization   (tco_worklist_front_walked_or_refilled.ash:9:1)
     StoreLocal            Slot=2 Source=6   (tco_worklist_front_walked_or_refilled.ash:9:1)
-  rc_representation_done_80:
+  rc_representation_done_120:
     LoadLocal             Target=7 Slot=2   (tco_worklist_front_walked_or_refilled.ash:9:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=7   (tco_worklist_front_walked_or_refilled.ash:9:1)
     LoadMemOffset         Target=8 BasePtr=0 OffsetBytes=8   (tco_worklist_front_walked_or_refilled.ash:9:1)
     IsReferenceCounted    Target=9 SourceTemp=8
-    JumpIfFalse           CondTemp=9 Target=rc_representation_copy_81   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    JumpIfFalse           CondTemp=9 Target=rc_representation_copy_121   (tco_worklist_front_walked_or_refilled.ash:9:1)
     RcDup                 Target=10 SourceTemp=8 RuntimeManaged=true
     StoreLocal            Slot=3 Source=10   (tco_worklist_front_walked_or_refilled.ash:9:1)
-    Jump                  Target=rc_representation_done_82   (tco_worklist_front_walked_or_refilled.ash:9:1)
-  rc_representation_copy_81:
+    Jump                  Target=rc_representation_done_122   (tco_worklist_front_walked_or_refilled.ash:9:1)
+  rc_representation_copy_121:
     CopyOutClosure        DestTemp=11 SrcTemp=8 RuntimeManaged=true Purpose=RcNormalization   (tco_worklist_front_walked_or_refilled.ash:9:1)
     StoreLocal            Slot=3 Source=11   (tco_worklist_front_walked_or_refilled.ash:9:1)
-  rc_representation_done_82:
+  rc_representation_done_122:
     LoadLocal             Target=12 Slot=3   (tco_worklist_front_walked_or_refilled.ash:9:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=12   (tco_worklist_front_walked_or_refilled.ash:9:1)
-    LoadFuncAddr          Target=13 FuncLabel=__rc_cdrop_7   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    LoadFuncAddr          Target=13 FuncLabel=__rc_cdrop_8   (tco_worklist_front_walked_or_refilled.ash:9:1)
     Return                Source=13   (tco_worklist_front_walked_or_refilled.ash:9:1)
 
 function lambda_3  [SourceFunction from solve]
-  locals=2 temps=6
-    Alloc                 Target=0 SizeBytes=16   (tco_worklist_front_walked_or_refilled.ash:9:1)
+  locals=5 temps=35
+    Alloc                 Target=0 SizeBytes=16 RuntimeManaged=true   (tco_worklist_front_walked_or_refilled.ash:9:1)
     LoadLocal             Target=1 Slot=1   (tco_worklist_front_walked_or_refilled.ash:9:1)
-    StoreMemOffset        BasePtr=0 OffsetBytes=0 Source=1   (tco_worklist_front_walked_or_refilled.ash:9:1)
-    LoadEnv               Target=4 Index=0   (tco_worklist_front_walked_or_refilled.ash:9:1)
-    StoreMemOffset        BasePtr=0 OffsetBytes=8 Source=4   (tco_worklist_front_walked_or_refilled.ash:9:1)
-    MakeClosure           Target=5 FuncLabel=lambda_4 EnvPtrTemp=0 EnvSizeBytes=16   (tco_worklist_front_walked_or_refilled.ash:9:1)
-    Return                Source=5   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    IsReferenceCounted    Target=2 SourceTemp=1
+    JumpIfFalse           CondTemp=2 Target=rc_representation_copy_42   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    RcDup                 Target=3 SourceTemp=1 RuntimeManaged=true
+    StoreLocal            Slot=2 Source=3   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    Jump                  Target=rc_representation_done_43   (tco_worklist_front_walked_or_refilled.ash:9:1)
+  rc_representation_copy_42:
+    CopyOutList           DestTemp=5 SrcTemp=1 HeadCopy=String RuntimeManaged=true Purpose=RcNormalization   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    StoreLocal            Slot=2 Source=5   (tco_worklist_front_walked_or_refilled.ash:9:1)
+  rc_representation_done_43:
+    LoadLocal             Target=6 Slot=2   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    StoreMemOffset        BasePtr=0 OffsetBytes=0 Source=6   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    LoadEnv               Target=13 Index=0   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    StoreMemOffset        BasePtr=0 OffsetBytes=8 Source=13   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    MakeClosure           Target=14 FuncLabel=lambda_4 EnvPtrTemp=0 EnvSizeBytes=16 RuntimeManaged=true ReturnsRuntimeManaged=true   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    LoadFuncAddr          Target=15 FuncLabel=__rc_cdrop_2   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    StoreMemOffset        BasePtr=14 OffsetBytes=24 Source=15   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    StoreLocal            Slot=4 Source=14   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    LoadArgumentOwnership Target=16   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    LoadConstInt          Target=17 Value=2   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    ShrInt                Target=18 Left=16 Right=17   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    LoadConstInt          Target=19 Value=1   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    AndInt                Target=20 Left=18 Right=19   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    JumpIfFalse           CondTemp=20 Target=fresh_closure_result_not_requested_123   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    CopyOutClosure        DestTemp=21 SrcTemp=14 RuntimeManaged=true Purpose=RcNormalization   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    LoadMemOffset         Target=22 BasePtr=21 OffsetBytes=24   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    LoadConstInt          Target=23 Value=0   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    CmpIntEq              Target=24 Left=22 Right=23   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    JumpIfFalse           CondTemp=24 Target=closure_copy_owns_captures_124   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    LoadMemOffset         Target=25 BasePtr=21 OffsetBytes=16   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    LoadConstInt          Target=26 Value=288230376151711743   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    AndInt                Target=27 Left=25 Right=26   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    CmpIntEq              Target=28 Left=27 Right=23   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    JumpIfFalse           CondTemp=28 Target=closure_copy_shares_captures_125   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    Jump                  Target=closure_copy_owns_captures_124   (tco_worklist_front_walked_or_refilled.ash:9:1)
+  closure_copy_shares_captures_125:
+    RcDrop                SourceTemp=21 TypeName=Function RuntimeManaged=true
+    Jump                  Target=fresh_closure_result_not_requested_123   (tco_worklist_front_walked_or_refilled.ash:9:1)
+  closure_copy_owns_captures_124:
+    RcDrop                SourceTemp=14 TypeName=Function RuntimeManaged=true
+    StoreLocal            Slot=4 Source=21   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    LoadArgumentOwnership Target=29   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    LoadConstInt          Target=30 Value=72057594037927928   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    AndInt                Target=31 Left=29 Right=30   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    LoadConstInt          Target=32 Value=4611686018427387904   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    StoreMemOffset        BasePtr=31 OffsetBytes=0 Source=32   (tco_worklist_front_walked_or_refilled.ash:9:1)
+  fresh_closure_result_not_requested_123:
+    LoadLocal             Target=33 Slot=4   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    LoadConstInt          Target=34 Value=0   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    Return                Source=33   (tco_worklist_front_walked_or_refilled.ash:9:1)
 
-function __rc_cdrop_8  [RuntimeManagedClosureDropper]
+function __rc_cdrop_9  [RuntimeManagedClosureDropper]
   locals=2 temps=3
     LoadLocal             Target=0 Slot=1   (tco_worklist_front_walked_or_refilled.ash:9:1)
     LoadMemOffset         Target=1 BasePtr=0 OffsetBytes=0   (tco_worklist_front_walked_or_refilled.ash:9:1)
@@ -889,21 +1320,31 @@ function lambda_3$env_normalize  [ClosureEnvironmentNormalizer from solve]
     LoadLocal             Target=1 Slot=1   (tco_worklist_front_walked_or_refilled.ash:9:1)
     LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (tco_worklist_front_walked_or_refilled.ash:9:1)
     IsReferenceCounted    Target=3 SourceTemp=2
-    JumpIfFalse           CondTemp=3 Target=rc_representation_copy_83   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    JumpIfFalse           CondTemp=3 Target=rc_representation_copy_126   (tco_worklist_front_walked_or_refilled.ash:9:1)
     RcDup                 Target=4 SourceTemp=2 RuntimeManaged=true
     StoreLocal            Slot=2 Source=4   (tco_worklist_front_walked_or_refilled.ash:9:1)
-    Jump                  Target=rc_representation_done_84   (tco_worklist_front_walked_or_refilled.ash:9:1)
-  rc_representation_copy_83:
+    Jump                  Target=rc_representation_done_127   (tco_worklist_front_walked_or_refilled.ash:9:1)
+  rc_representation_copy_126:
     CopyOutClosure        DestTemp=5 SrcTemp=2 RuntimeManaged=true Purpose=RcNormalization   (tco_worklist_front_walked_or_refilled.ash:9:1)
     StoreLocal            Slot=2 Source=5   (tco_worklist_front_walked_or_refilled.ash:9:1)
-  rc_representation_done_84:
+  rc_representation_done_127:
     LoadLocal             Target=6 Slot=2   (tco_worklist_front_walked_or_refilled.ash:9:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=6   (tco_worklist_front_walked_or_refilled.ash:9:1)
-    LoadFuncAddr          Target=7 FuncLabel=__rc_cdrop_8   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    LoadFuncAddr          Target=7 FuncLabel=__rc_cdrop_9   (tco_worklist_front_walked_or_refilled.ash:9:1)
     Return                Source=7   (tco_worklist_front_walked_or_refilled.ash:9:1)
 
-function lambda_10  [ClosureHelper from rounds]
-  locals=16 temps=28
+function __rc_stage_release_12  [StructuralOwnerDropper]
+  locals=2 temps=3
+    LoadLocal             Target=0 Slot=1   (tco_worklist_front_walked_or_refilled.ash:23:32)
+    IsReferenceCounted    Target=1 SourceTemp=0
+    JumpIfFalse           CondTemp=1 Target=rc_stage_closure_arena_135   (tco_worklist_front_walked_or_refilled.ash:23:32)
+    RcDrop                SourceTemp=0 TypeName=Function RuntimeManaged=true
+  rc_stage_closure_arena_135:
+    LoadConstInt          Target=2 Value=0   (tco_worklist_front_walked_or_refilled.ash:23:32)
+    Return                Source=2   (tco_worklist_front_walked_or_refilled.ash:23:32)
+
+function lambda_11  [ClosureHelper from rounds]
+  locals=28 temps=80
     LoadEnv               Target=0 Index=0   (tco_worklist_front_walked_or_refilled.ash:20:1)
     StoreLocal            Slot=2 Source=0   (tco_worklist_front_walked_or_refilled.ash:20:1)
     SaveArenaState        CursorLocalSlot=3 EndLocalSlot=4
@@ -911,22 +1352,23 @@ function lambda_10  [ClosureHelper from rounds]
     StoreLocal            Slot=5 Source=1   (tco_worklist_front_walked_or_refilled.ash:20:1)
     StoreLocal            Slot=6 Source=1   (tco_worklist_front_walked_or_refilled.ash:20:1)
     StoreLocal            Slot=7 Source=1   (tco_worklist_front_walked_or_refilled.ash:20:1)
-  lambda_10_body:
+  lambda_11_body:
     SaveArenaState        CursorLocalSlot=8 EndLocalSlot=9
     SaveStackPointer      Slot=10   (tco_worklist_front_walked_or_refilled.ash:20:1)
     LoadLocal             Target=2 Slot=2   (tco_worklist_front_walked_or_refilled.ash:21:8)
     LoadConstInt          Target=3 Value=0   (tco_worklist_front_walked_or_refilled.ash:21:13)
     CmpIntEq              Target=4 Left=2 Right=3   (tco_worklist_front_walked_or_refilled.ash:21:8)
-    JumpIfFalse           CondTemp=4 Target=else_85   (tco_worklist_front_walked_or_refilled.ash:21:5)
+    JumpIfFalse           CondTemp=4 Target=else_130   (tco_worklist_front_walked_or_refilled.ash:21:5)
     LoadLocal             Target=5 Slot=1   (tco_worklist_front_walked_or_refilled.ash:22:10)
     StoreLocal            Slot=11 Source=5   (tco_worklist_front_walked_or_refilled.ash:21:5)
-    Jump                  Target=endif_86   (tco_worklist_front_walked_or_refilled.ash:21:5)
-  else_85:
+    Jump                  Target=endif_131   (tco_worklist_front_walked_or_refilled.ash:21:5)
+  else_130:
     LoadLocal             Target=6 Slot=2   (tco_worklist_front_walked_or_refilled.ash:23:17)
     LoadConstInt          Target=7 Value=1   (tco_worklist_front_walked_or_refilled.ash:23:21)
     SubInt                Target=8 Left=6 Right=7   (tco_worklist_front_walked_or_refilled.ash:23:17)
     LoadLocal             Target=9 Slot=1   (tco_worklist_front_walked_or_refilled.ash:23:24)
     SaveArenaState        CursorLocalSlot=12 EndLocalSlot=13
+    SaveArenaState        CursorLocalSlot=14 EndLocalSlot=15
     LoadEnv               Target=10 Index=1   (tco_worklist_front_walked_or_refilled.ash:23:32)
     LoadConstInt          Target=11 Value=0   (tco_worklist_front_walked_or_refilled.ash:23:38)
     LoadConstStr          Target=12 StrLabel=str_1   (tco_worklist_front_walked_or_refilled.ash:23:49)
@@ -942,72 +1384,245 @@ function lambda_10  [ClosureHelper from rounds]
     StoreMemOffset        BasePtr=17 OffsetBytes=0 Source=16   (tco_worklist_front_walked_or_refilled.ash:23:38)
     StoreMemOffset        BasePtr=17 OffsetBytes=8 Source=15   (tco_worklist_front_walked_or_refilled.ash:23:38)
     CallClosure           Target=18 ClosureTemp=10 ArgTemp=17   (tco_worklist_front_walked_or_refilled.ash:23:32)
-    LoadConstInt          Target=19 Value=0   (tco_worklist_front_walked_or_refilled.ash:23:55)
-    CallClosure           Target=20 ClosureTemp=18 ArgTemp=19   (tco_worklist_front_walked_or_refilled.ash:23:32)
-    LoadConstInt          Target=21 Value=20   (tco_worklist_front_walked_or_refilled.ash:23:59)
-    CallClosure           Target=22 ClosureTemp=20 ArgTemp=21   (tco_worklist_front_walked_or_refilled.ash:23:32)
-    RestoreArenaState     CursorLocalSlot=12 EndLocalSlot=13 PreRestoreEndSlot=14
-    ReclaimArenaChunks    SavedEndSlot=13 PreRestoreEndSlot=14
-    AddInt                Target=23 Left=9 Right=22   (tco_worklist_front_walked_or_refilled.ash:23:24)
-    LoadLocal             Target=24 Slot=2   (tco_worklist_front_walked_or_refilled.ash:23:10)
-    LoadLocal             Target=25 Slot=1   (tco_worklist_front_walked_or_refilled.ash:23:10)
+    RestoreArenaState     CursorLocalSlot=14 EndLocalSlot=15 PreRestoreEndSlot=16
+    ReclaimArenaChunks    SavedEndSlot=15 PreRestoreEndSlot=16
+    StoreLocal            Slot=17 Source=18   (tco_worklist_front_walked_or_refilled.ash:23:32)
+    SaveArenaState        CursorLocalSlot=18 EndLocalSlot=19
+    LoadLocal             Target=19 Slot=17   (tco_worklist_front_walked_or_refilled.ash:23:32)
+    Borrow                Target=20 SourceTemp=19
+    LoadConstInt          Target=21 Value=0   (tco_worklist_front_walked_or_refilled.ash:23:55)
+    Alloc                 Target=23 SizeBytes=8   (tco_worklist_front_walked_or_refilled.ash:23:32)
+    LoadConstInt          Target=24 Value=0   (tco_worklist_front_walked_or_refilled.ash:23:32)
+    StoreMemOffset        BasePtr=23 OffsetBytes=0 Source=24   (tco_worklist_front_walked_or_refilled.ash:23:32)
+    LoadConstInt          Target=25 Value=4   (tco_worklist_front_walked_or_refilled.ash:23:32)
+    OrInt                 Target=26 Left=25 Right=23   (tco_worklist_front_walked_or_refilled.ash:23:32)
+    CallClosure           Target=22 ClosureTemp=20 ArgTemp=21 RuntimeManagedArgumentFlagTemp=26   (tco_worklist_front_walked_or_refilled.ash:23:32)
+    LoadMemOffset         Target=27 BasePtr=23 OffsetBytes=0   (tco_worklist_front_walked_or_refilled.ash:23:32)
+    LoadConstInt          Target=28 Value=0   (tco_worklist_front_walked_or_refilled.ash:23:32)
+    LoadConstInt          Target=50 Value=0
+    LoadConstInt          Target=51 Value=0
+    LoadConstInt          Target=52 Value=0
+    LoadConstInt          Target=53 Value=0
+    LoadConstInt          Target=54 Value=0
+    LoadConstInt          Target=55 Value=0
+    LoadConstInt          Target=56 Value=0
+    LoadConstInt          Target=57 Value=0
+    LoadConstInt          Target=58 Value=0
+    LoadConstInt          Target=59 Value=0
+    LoadConstInt          Target=60 Value=0
+    LoadConstInt          Target=61 Value=0
+    LoadConstInt          Target=62 Value=0
+    LoadConstInt          Target=63 Value=0
+    LoadLocal             Target=35 Slot=20   (tco_worklist_front_walked_or_refilled.ash:23:32)
+    StoreLocal            Slot=21 Source=35   (tco_worklist_front_walked_or_refilled.ash:23:32)
+    LoadConstInt          Target=36 Value=0   (tco_worklist_front_walked_or_refilled.ash:23:32)
+    StoreLocal            Slot=20 Source=36   (tco_worklist_front_walked_or_refilled.ash:23:32)
+    LoadConstInt          Target=37 Value=4611686018427387904   (tco_worklist_front_walked_or_refilled.ash:23:32)
+    AndInt                Target=38 Left=27 Right=37   (tco_worklist_front_walked_or_refilled.ash:23:32)
+    CmpIntNe              Target=39 Left=38 Right=36   (tco_worklist_front_walked_or_refilled.ash:23:32)
+    JumpIfFalse           CondTemp=39 Target=closure_result_not_handed_over_134   (tco_worklist_front_walked_or_refilled.ash:23:32)
+    StoreLocal            Slot=20 Source=22   (tco_worklist_front_walked_or_refilled.ash:23:32)
+  closure_result_not_handed_over_134:
+    LoadConstInt          Target=40 Value=1   (tco_worklist_front_walked_or_refilled.ash:23:32)
+    StoreLocal            Slot=23 Source=40   (tco_worklist_front_walked_or_refilled.ash:23:32)
+    LoadConstInt          Target=41 Value=20   (tco_worklist_front_walked_or_refilled.ash:23:59)
+    CallClosure           Target=42 ClosureTemp=22 ArgTemp=41   (tco_worklist_front_walked_or_refilled.ash:23:32)
+    RestoreArenaState     CursorLocalSlot=18 EndLocalSlot=19 PreRestoreEndSlot=24
+    ReclaimArenaChunks    SavedEndSlot=19 PreRestoreEndSlot=24
+    StoreLocal            Slot=25 Source=42   (tco_worklist_front_walked_or_refilled.ash:23:32)
+    LoadLocal             Target=43 Slot=17   (tco_worklist_front_walked_or_refilled.ash:23:32)
+    CleanupResource       SourceTemp=43 TypeName=Function
+    RestoreArenaState     CursorLocalSlot=12 EndLocalSlot=13 PreRestoreEndSlot=26
+    ReclaimArenaChunks    SavedEndSlot=13 PreRestoreEndSlot=26
+    LoadLocal             Target=44 Slot=25   (tco_worklist_front_walked_or_refilled.ash:23:32)
+    AddInt                Target=45 Left=9 Right=44   (tco_worklist_front_walked_or_refilled.ash:23:24)
+    LoadLocal             Target=46 Slot=2   (tco_worklist_front_walked_or_refilled.ash:23:10)
+    LoadLocal             Target=47 Slot=1   (tco_worklist_front_walked_or_refilled.ash:23:10)
     StoreLocal            Slot=2 Source=8   (tco_worklist_front_walked_or_refilled.ash:23:10)
-    StoreLocal            Slot=1 Source=23   (tco_worklist_front_walked_or_refilled.ash:23:10)
-    RestoreArenaState     CursorLocalSlot=8 EndLocalSlot=9 PreRestoreEndSlot=15
-    ReclaimArenaChunks    SavedEndSlot=9 PreRestoreEndSlot=15
+    StoreLocal            Slot=1 Source=45   (tco_worklist_front_walked_or_refilled.ash:23:10)
+    LoadLocal             Target=72 Slot=21
+    LoadConstInt          Target=73 Value=0
+    CmpIntNe              Target=74 Left=72 Right=73
+    RcDrop                SourceTemp=18 TypeName=Function OwnerSlot=17 RuntimeManaged=true
+    JumpIfFalse           CondTemp=74 Target=general_rc_owned_absent_195
+    IsReferenceCounted    Target=75 SourceTemp=72
+    JumpIfFalse           CondTemp=75 Target=general_rc_owned_absent_195
+    RcDrop                SourceTemp=72 TypeName=Function RuntimeManaged=true
+    StoreLocal            Slot=21 Source=73
+  general_rc_owned_absent_195:
+    LoadLocal             Target=76 Slot=20
+    LoadConstInt          Target=77 Value=0
+    CmpIntNe              Target=78 Left=76 Right=77
+    JumpIfFalse           CondTemp=78 Target=general_rc_owned_absent_196
+    IsReferenceCounted    Target=79 SourceTemp=76
+    JumpIfFalse           CondTemp=79 Target=general_rc_owned_absent_196
+    RcDrop                SourceTemp=76 TypeName=Function RuntimeManaged=true
+    StoreLocal            Slot=20 Source=77
+  general_rc_owned_absent_196:
+    RestoreArenaState     CursorLocalSlot=8 EndLocalSlot=9 PreRestoreEndSlot=27
+    ReclaimArenaChunks    SavedEndSlot=9 PreRestoreEndSlot=27
     RestoreStackPointer   Slot=10   (tco_worklist_front_walked_or_refilled.ash:23:10)
-    Jump                  Target=lambda_10_body   (tco_worklist_front_walked_or_refilled.ash:23:10)
-    LoadConstInt          Target=26 Value=0   (tco_worklist_front_walked_or_refilled.ash:23:10)
-    StoreLocal            Slot=11 Source=26   (tco_worklist_front_walked_or_refilled.ash:21:5)
-  endif_86:
-    LoadLocal             Target=27 Slot=11   (tco_worklist_front_walked_or_refilled.ash:21:5)
-    Return                Source=27   (tco_worklist_front_walked_or_refilled.ash:20:1)
+    Jump                  Target=lambda_11_body   (tco_worklist_front_walked_or_refilled.ash:23:10)
+    LoadConstInt          Target=48 Value=0   (tco_worklist_front_walked_or_refilled.ash:23:10)
+    StoreLocal            Slot=11 Source=48   (tco_worklist_front_walked_or_refilled.ash:21:5)
+  endif_131:
+    LoadLocal             Target=49 Slot=11   (tco_worklist_front_walked_or_refilled.ash:21:5)
+    LoadLocal             Target=64 Slot=20   (tco_worklist_front_walked_or_refilled.ash:20:1)
+    LoadConstInt          Target=65 Value=0   (tco_worklist_front_walked_or_refilled.ash:20:1)
+    CmpIntNe              Target=66 Left=64 Right=65   (tco_worklist_front_walked_or_refilled.ash:20:1)
+    JumpIfFalse           CondTemp=66 Target=general_rc_owned_absent_136   (tco_worklist_front_walked_or_refilled.ash:20:1)
+    IsReferenceCounted    Target=67 SourceTemp=64
+    JumpIfFalse           CondTemp=67 Target=general_rc_owned_absent_136   (tco_worklist_front_walked_or_refilled.ash:20:1)
+    RcDrop                SourceTemp=64 TypeName=Function RuntimeManaged=true
+    StoreLocal            Slot=20 Source=65   (tco_worklist_front_walked_or_refilled.ash:20:1)
+  general_rc_owned_absent_136:
+    LoadLocal             Target=68 Slot=21   (tco_worklist_front_walked_or_refilled.ash:20:1)
+    LoadConstInt          Target=69 Value=0   (tco_worklist_front_walked_or_refilled.ash:20:1)
+    CmpIntNe              Target=70 Left=68 Right=69   (tco_worklist_front_walked_or_refilled.ash:20:1)
+    JumpIfFalse           CondTemp=70 Target=general_rc_owned_absent_137   (tco_worklist_front_walked_or_refilled.ash:20:1)
+    IsReferenceCounted    Target=71 SourceTemp=68
+    JumpIfFalse           CondTemp=71 Target=general_rc_owned_absent_137   (tco_worklist_front_walked_or_refilled.ash:20:1)
+    RcDrop                SourceTemp=68 TypeName=Function RuntimeManaged=true
+    StoreLocal            Slot=21 Source=69   (tco_worklist_front_walked_or_refilled.ash:20:1)
+  general_rc_owned_absent_137:
+    Return                Source=49   (tco_worklist_front_walked_or_refilled.ash:20:1)
 
-function lambda_10$env_normalize  [ClosureEnvironmentNormalizer from rounds]
-  locals=2 temps=5
+function __rc_cdrop_13  [RuntimeManagedClosureDropper]
+  locals=2 temps=3
+    LoadLocal             Target=0 Slot=1   (tco_worklist_front_walked_or_refilled.ash:20:1)
+    LoadMemOffset         Target=1 BasePtr=0 OffsetBytes=8   (tco_worklist_front_walked_or_refilled.ash:20:1)
+    RcDrop                SourceTemp=1 TypeName=Function RuntimeManaged=true
+    LoadConstInt          Target=2 Value=0   (tco_worklist_front_walked_or_refilled.ash:20:1)
+    Return                Source=2   (tco_worklist_front_walked_or_refilled.ash:20:1)
+
+function lambda_11$env_normalize  [ClosureEnvironmentNormalizer from rounds]
+  locals=3 temps=9
     LoadLocal             Target=0 Slot=0   (tco_worklist_front_walked_or_refilled.ash:20:1)
     LoadLocal             Target=1 Slot=1   (tco_worklist_front_walked_or_refilled.ash:20:1)
     LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (tco_worklist_front_walked_or_refilled.ash:20:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=2   (tco_worklist_front_walked_or_refilled.ash:20:1)
     LoadMemOffset         Target=3 BasePtr=0 OffsetBytes=8   (tco_worklist_front_walked_or_refilled.ash:20:1)
-    StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=3   (tco_worklist_front_walked_or_refilled.ash:20:1)
-    LoadConstInt          Target=4 Value=0   (tco_worklist_front_walked_or_refilled.ash:20:1)
-    Return                Source=4   (tco_worklist_front_walked_or_refilled.ash:20:1)
+    IsReferenceCounted    Target=4 SourceTemp=3
+    JumpIfFalse           CondTemp=4 Target=rc_representation_copy_138   (tco_worklist_front_walked_or_refilled.ash:20:1)
+    RcDup                 Target=5 SourceTemp=3 RuntimeManaged=true
+    StoreLocal            Slot=2 Source=5   (tco_worklist_front_walked_or_refilled.ash:20:1)
+    Jump                  Target=rc_representation_done_139   (tco_worklist_front_walked_or_refilled.ash:20:1)
+  rc_representation_copy_138:
+    CopyOutClosure        DestTemp=6 SrcTemp=3 RuntimeManaged=true Purpose=RcNormalization   (tco_worklist_front_walked_or_refilled.ash:20:1)
+    StoreLocal            Slot=2 Source=6   (tco_worklist_front_walked_or_refilled.ash:20:1)
+  rc_representation_done_139:
+    LoadLocal             Target=7 Slot=2   (tco_worklist_front_walked_or_refilled.ash:20:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=7   (tco_worklist_front_walked_or_refilled.ash:20:1)
+    LoadFuncAddr          Target=8 FuncLabel=__rc_cdrop_13   (tco_worklist_front_walked_or_refilled.ash:20:1)
+    Return                Source=8   (tco_worklist_front_walked_or_refilled.ash:20:1)
 
-function lambda_9  [SourceFunction from rounds]
-  locals=2 temps=6
-    Alloc                 Target=0 SizeBytes=16   (tco_worklist_front_walked_or_refilled.ash:20:1)
+function lambda_10  [SourceFunction from rounds]
+  locals=4 temps=29
+    Alloc                 Target=0 SizeBytes=16 RuntimeManaged=true   (tco_worklist_front_walked_or_refilled.ash:20:1)
     LoadLocal             Target=1 Slot=1   (tco_worklist_front_walked_or_refilled.ash:20:1)
     StoreMemOffset        BasePtr=0 OffsetBytes=0 Source=1   (tco_worklist_front_walked_or_refilled.ash:20:1)
-    LoadEnv               Target=4 Index=0   (tco_worklist_front_walked_or_refilled.ash:20:1)
-    StoreMemOffset        BasePtr=0 OffsetBytes=8 Source=4   (tco_worklist_front_walked_or_refilled.ash:20:1)
-    MakeClosure           Target=5 FuncLabel=lambda_10 EnvPtrTemp=0 EnvSizeBytes=16   (tco_worklist_front_walked_or_refilled.ash:20:1)
-    Return                Source=5   (tco_worklist_front_walked_or_refilled.ash:20:1)
+    LoadEnv               Target=8 Index=0   (tco_worklist_front_walked_or_refilled.ash:20:1)
+    StoreMemOffset        BasePtr=0 OffsetBytes=8 Source=8   (tco_worklist_front_walked_or_refilled.ash:20:1)
+    MakeClosure           Target=9 FuncLabel=lambda_11 EnvPtrTemp=0 EnvSizeBytes=16 RuntimeManaged=true   (tco_worklist_front_walked_or_refilled.ash:20:1)
+    StoreLocal            Slot=3 Source=9   (tco_worklist_front_walked_or_refilled.ash:20:1)
+    LoadArgumentOwnership Target=10   (tco_worklist_front_walked_or_refilled.ash:20:1)
+    LoadConstInt          Target=11 Value=2   (tco_worklist_front_walked_or_refilled.ash:20:1)
+    ShrInt                Target=12 Left=10 Right=11   (tco_worklist_front_walked_or_refilled.ash:20:1)
+    LoadConstInt          Target=13 Value=1   (tco_worklist_front_walked_or_refilled.ash:20:1)
+    AndInt                Target=14 Left=12 Right=13   (tco_worklist_front_walked_or_refilled.ash:20:1)
+    JumpIfFalse           CondTemp=14 Target=fresh_closure_result_not_requested_140   (tco_worklist_front_walked_or_refilled.ash:20:1)
+    CopyOutClosure        DestTemp=15 SrcTemp=9 RuntimeManaged=true Purpose=RcNormalization   (tco_worklist_front_walked_or_refilled.ash:20:1)
+    LoadMemOffset         Target=16 BasePtr=15 OffsetBytes=24   (tco_worklist_front_walked_or_refilled.ash:20:1)
+    LoadConstInt          Target=17 Value=0   (tco_worklist_front_walked_or_refilled.ash:20:1)
+    CmpIntEq              Target=18 Left=16 Right=17   (tco_worklist_front_walked_or_refilled.ash:20:1)
+    JumpIfFalse           CondTemp=18 Target=closure_copy_owns_captures_141   (tco_worklist_front_walked_or_refilled.ash:20:1)
+    LoadMemOffset         Target=19 BasePtr=15 OffsetBytes=16   (tco_worklist_front_walked_or_refilled.ash:20:1)
+    LoadConstInt          Target=20 Value=288230376151711743   (tco_worklist_front_walked_or_refilled.ash:20:1)
+    AndInt                Target=21 Left=19 Right=20   (tco_worklist_front_walked_or_refilled.ash:20:1)
+    CmpIntEq              Target=22 Left=21 Right=17   (tco_worklist_front_walked_or_refilled.ash:20:1)
+    JumpIfFalse           CondTemp=22 Target=closure_copy_shares_captures_142   (tco_worklist_front_walked_or_refilled.ash:20:1)
+    Jump                  Target=closure_copy_owns_captures_141   (tco_worklist_front_walked_or_refilled.ash:20:1)
+  closure_copy_shares_captures_142:
+    RcDrop                SourceTemp=15 TypeName=Function RuntimeManaged=true
+    Jump                  Target=fresh_closure_result_not_requested_140   (tco_worklist_front_walked_or_refilled.ash:20:1)
+  closure_copy_owns_captures_141:
+    RcDrop                SourceTemp=9 TypeName=Function RuntimeManaged=true
+    StoreLocal            Slot=3 Source=15   (tco_worklist_front_walked_or_refilled.ash:20:1)
+    LoadArgumentOwnership Target=23   (tco_worklist_front_walked_or_refilled.ash:20:1)
+    LoadConstInt          Target=24 Value=72057594037927928   (tco_worklist_front_walked_or_refilled.ash:20:1)
+    AndInt                Target=25 Left=23 Right=24   (tco_worklist_front_walked_or_refilled.ash:20:1)
+    LoadConstInt          Target=26 Value=4611686018427387904   (tco_worklist_front_walked_or_refilled.ash:20:1)
+    StoreMemOffset        BasePtr=25 OffsetBytes=0 Source=26   (tco_worklist_front_walked_or_refilled.ash:20:1)
+  fresh_closure_result_not_requested_140:
+    LoadLocal             Target=27 Slot=3   (tco_worklist_front_walked_or_refilled.ash:20:1)
+    LoadConstInt          Target=28 Value=0   (tco_worklist_front_walked_or_refilled.ash:20:1)
+    Return                Source=27   (tco_worklist_front_walked_or_refilled.ash:20:1)
+
+function __rc_cdrop_14  [RuntimeManagedClosureDropper]
+  locals=2 temps=3
+    LoadLocal             Target=0 Slot=1   (tco_worklist_front_walked_or_refilled.ash:20:1)
+    LoadMemOffset         Target=1 BasePtr=0 OffsetBytes=0   (tco_worklist_front_walked_or_refilled.ash:20:1)
+    RcDrop                SourceTemp=1 TypeName=Function RuntimeManaged=true
+    LoadConstInt          Target=2 Value=0   (tco_worklist_front_walked_or_refilled.ash:20:1)
+    Return                Source=2   (tco_worklist_front_walked_or_refilled.ash:20:1)
+
+function lambda_10$env_normalize  [ClosureEnvironmentNormalizer from rounds]
+  locals=3 temps=8
+    LoadLocal             Target=0 Slot=0   (tco_worklist_front_walked_or_refilled.ash:20:1)
+    LoadLocal             Target=1 Slot=1   (tco_worklist_front_walked_or_refilled.ash:20:1)
+    LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (tco_worklist_front_walked_or_refilled.ash:20:1)
+    IsReferenceCounted    Target=3 SourceTemp=2
+    JumpIfFalse           CondTemp=3 Target=rc_representation_copy_143   (tco_worklist_front_walked_or_refilled.ash:20:1)
+    RcDup                 Target=4 SourceTemp=2 RuntimeManaged=true
+    StoreLocal            Slot=2 Source=4   (tco_worklist_front_walked_or_refilled.ash:20:1)
+    Jump                  Target=rc_representation_done_144   (tco_worklist_front_walked_or_refilled.ash:20:1)
+  rc_representation_copy_143:
+    CopyOutClosure        DestTemp=5 SrcTemp=2 RuntimeManaged=true Purpose=RcNormalization   (tco_worklist_front_walked_or_refilled.ash:20:1)
+    StoreLocal            Slot=2 Source=5   (tco_worklist_front_walked_or_refilled.ash:20:1)
+  rc_representation_done_144:
+    LoadLocal             Target=6 Slot=2   (tco_worklist_front_walked_or_refilled.ash:20:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=6   (tco_worklist_front_walked_or_refilled.ash:20:1)
+    LoadFuncAddr          Target=7 FuncLabel=__rc_cdrop_14   (tco_worklist_front_walked_or_refilled.ash:20:1)
+    Return                Source=7   (tco_worklist_front_walked_or_refilled.ash:20:1)
 
 function _start_main  [ProgramEntry]
-  locals=6 temps=14
+  locals=14 temps=18
     LoadConstInt          Target=0 Value=0   (tco_worklist_front_walked_or_refilled.ash:4:1)
-    MakeClosure           Target=1 FuncLabel=lambda_0 EnvPtrTemp=0 EnvSizeBytes=0   (tco_worklist_front_walked_or_refilled.ash:4:1)
+    MakeClosure           Target=1 FuncLabel=lambda_0 EnvPtrTemp=0 EnvSizeBytes=0 ReturnsRuntimeManaged=true   (tco_worklist_front_walked_or_refilled.ash:4:1)
     StoreLocal            Slot=0 Source=1   (tco_worklist_front_walked_or_refilled.ash:4:1)
     Alloc                 Target=2 SizeBytes=8   (tco_worklist_front_walked_or_refilled.ash:9:1)
     LoadLocal             Target=3 Slot=0   (tco_worklist_front_walked_or_refilled.ash:9:1)
     StoreMemOffset        BasePtr=2 OffsetBytes=0 Source=3   (tco_worklist_front_walked_or_refilled.ash:9:1)
-    MakeClosure           Target=4 FuncLabel=lambda_3 EnvPtrTemp=2 EnvSizeBytes=8   (tco_worklist_front_walked_or_refilled.ash:9:1)
+    MakeClosure           Target=4 FuncLabel=lambda_3 EnvPtrTemp=2 EnvSizeBytes=8 ReturnsRuntimeManaged=true   (tco_worklist_front_walked_or_refilled.ash:9:1)
     StoreLocal            Slot=1 Source=4   (tco_worklist_front_walked_or_refilled.ash:9:1)
     Alloc                 Target=5 SizeBytes=8   (tco_worklist_front_walked_or_refilled.ash:20:1)
     LoadLocal             Target=6 Slot=1   (tco_worklist_front_walked_or_refilled.ash:20:1)
     StoreMemOffset        BasePtr=5 OffsetBytes=0 Source=6   (tco_worklist_front_walked_or_refilled.ash:20:1)
-    MakeClosure           Target=7 FuncLabel=lambda_9 EnvPtrTemp=5 EnvSizeBytes=8   (tco_worklist_front_walked_or_refilled.ash:20:1)
+    MakeClosure           Target=7 FuncLabel=lambda_10 EnvPtrTemp=5 EnvSizeBytes=8 ReturnsRuntimeManaged=true   (tco_worklist_front_walked_or_refilled.ash:20:1)
     StoreLocal            Slot=2 Source=7   (tco_worklist_front_walked_or_refilled.ash:20:1)
     SaveArenaState        CursorLocalSlot=3 EndLocalSlot=4
+    SaveArenaState        CursorLocalSlot=5 EndLocalSlot=6
     LoadLocal             Target=8 Slot=2   (tco_worklist_front_walked_or_refilled.ash:26:4)
     LoadConstInt          Target=9 Value=10   (tco_worklist_front_walked_or_refilled.ash:26:11)
     CallClosure           Target=10 ClosureTemp=8 ArgTemp=9   (tco_worklist_front_walked_or_refilled.ash:25:1)
-    LoadConstInt          Target=11 Value=0   (tco_worklist_front_walked_or_refilled.ash:25:1)
-    CallClosure           Target=12 ClosureTemp=10 ArgTemp=11   (tco_worklist_front_walked_or_refilled.ash:25:1)
-    RestoreArenaState     CursorLocalSlot=3 EndLocalSlot=4 PreRestoreEndSlot=5
-    ReclaimArenaChunks    SavedEndSlot=4 PreRestoreEndSlot=5
-    PrintInt              Source=12   (tco_worklist_front_walked_or_refilled.ash:25:1)
-    AllocAdt              Target=13 Tag=0 FieldCount=0   (tco_worklist_front_walked_or_refilled.ash:25:1)
-    Return                Source=13
+    RestoreArenaState     CursorLocalSlot=5 EndLocalSlot=6 PreRestoreEndSlot=7
+    ReclaimArenaChunks    SavedEndSlot=6 PreRestoreEndSlot=7
+    StoreLocal            Slot=8 Source=10   (tco_worklist_front_walked_or_refilled.ash:25:1)
+    SaveArenaState        CursorLocalSlot=9 EndLocalSlot=10
+    LoadLocal             Target=11 Slot=8   (tco_worklist_front_walked_or_refilled.ash:25:1)
+    Borrow                Target=12 SourceTemp=11
+    LoadConstInt          Target=13 Value=0   (tco_worklist_front_walked_or_refilled.ash:25:1)
+    CallClosure           Target=14 ClosureTemp=12 ArgTemp=13   (tco_worklist_front_walked_or_refilled.ash:25:1)
+    RestoreArenaState     CursorLocalSlot=9 EndLocalSlot=10 PreRestoreEndSlot=11
+    ReclaimArenaChunks    SavedEndSlot=10 PreRestoreEndSlot=11
+    StoreLocal            Slot=12 Source=14   (tco_worklist_front_walked_or_refilled.ash:25:1)
+    LoadLocal             Target=15 Slot=8   (tco_worklist_front_walked_or_refilled.ash:25:1)
+    CleanupResource       SourceTemp=15 TypeName=Function
+    RcDrop                SourceTemp=10 TypeName=Function OwnerSlot=8 RuntimeManaged=true
+    RestoreArenaState     CursorLocalSlot=3 EndLocalSlot=4 PreRestoreEndSlot=13
+    ReclaimArenaChunks    SavedEndSlot=4 PreRestoreEndSlot=13
+    LoadLocal             Target=16 Slot=12   (tco_worklist_front_walked_or_refilled.ash:25:1)
+    PrintInt              Source=16   (tco_worklist_front_walked_or_refilled.ash:25:1)
+    AllocAdt              Target=17 Tag=0 FieldCount=0   (tco_worklist_front_walked_or_refilled.ash:25:1)
+    Return                Source=17
 

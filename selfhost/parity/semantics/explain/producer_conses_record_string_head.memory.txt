@@ -6,13 +6,13 @@ Function: allDeps
     nodes: consumed, move-safe yes
     result fresh: no
   perceus [lambda_2]
-    dup:                  5
+    dup:                  7
     drop:                 11
     uniqueness checks:    5
   representation [lambda_2]
     conservative unknown: 2
     region:               1
-    runtime rc:           26
+    runtime rc:           29
 
 Function: countLists
   ownership
@@ -28,20 +28,16 @@ Function: countLists
     drop:                 0
     uniqueness checks:    0
   perceus [lambda_7]
-    dup:                  0
-    drop:                 0
+    dup:                  1
+    drop:                 2
     uniqueness checks:    0
-  perceus [lambda_8__scalarenv1]
-    dup:                  2
-    drop:                 12
-    uniqueness checks:    6
   representation [lambda_8]
     runtime rc:           7
     copy value:           6
   representation [lambda_7]
     conservative unknown: 1
-    region:               3
-    runtime rc:           3
+    region:               1
+    runtime rc:           13
 
 Function: countNames
   ownership
@@ -57,31 +53,27 @@ Function: countNames
     drop:                 0
     uniqueness checks:    0
   perceus [lambda_4]
-    dup:                  0
-    drop:                 0
+    dup:                  1
+    drop:                 2
     uniqueness checks:    0
-  perceus [lambda_5__scalarenv0]
-    dup:                  2
-    drop:                 9
-    uniqueness checks:    3
   representation [lambda_5]
     runtime rc:           7
     copy value:           6
   representation [lambda_4]
     conservative unknown: 1
-    region:               3
-    runtime rc:           3
+    region:               1
+    runtime rc:           13
 
 Function: getNodeNames
   ownership
     nodes: consumed, move-safe yes
     result fresh: no
   perceus [lambda_0]
-    dup:                  5
+    dup:                  7
     drop:                 10
     uniqueness checks:    4
   representation [lambda_0]
     conservative unknown: 2
     region:               1
-    runtime rc:           26
+    runtime rc:           29
 

@@ -30,7 +30,7 @@ Function: bumpIf
     uniqueness checks:    0
   perceus [lambda_4]
     dup:                  0
-    drop:                 0
+    drop:                 2
     uniqueness checks:    0
   perceus [lambda_4$env_normalize]
     dup:                  1
@@ -38,7 +38,7 @@ Function: bumpIf
     uniqueness checks:    0
   perceus [lambda_4__scalarenv0]
     dup:                  0
-    drop:                 0
+    drop:                 2
     uniqueness checks:    0
   reuse: specialization candidate qualification rejected
   representation [lambda_5]
@@ -47,8 +47,7 @@ Function: bumpIf
     runtime rc:           14
     copy value:           3
   representation [lambda_4]
-    region:               2
-    runtime rc:           3
+    runtime rc:           7
     copy value:           1
 
 Function: bumpTimes
@@ -58,15 +57,15 @@ Function: bumpTimes
     result fresh: no
   perceus [lambda_10]
     dup:                  3
-    drop:                 2
+    drop:                 3
     uniqueness checks:    1
   perceus [lambda_10$env_normalize]
-    dup:                  1
+    dup:                  2
     drop:                 0
     uniqueness checks:    0
   perceus [lambda_9]
-    dup:                  0
-    drop:                 0
+    dup:                  1
+    drop:                 2
     uniqueness checks:    0
   perceus [lambda_9$env_normalize]
     dup:                  1
@@ -79,8 +78,8 @@ Function: bumpTimes
     runtime rc:           15
     copy value:           6
   representation [lambda_9]
-    region:               3
-    runtime rc:           3
+    region:               1
+    runtime rc:           13
     copy value:           1
 
 Function: count
@@ -88,30 +87,26 @@ Function: count
     insts: consumed, move-safe yes
     acc: consumed, move-safe yes
     result fresh: no
-  perceus [lambda_13]
+  perceus [lambda_15]
     dup:                  4
     drop:                 6
     uniqueness checks:    3
-  perceus [lambda_13$env_normalize]
+  perceus [lambda_15$env_normalize]
     dup:                  5
     drop:                 0
     uniqueness checks:    0
-  perceus [lambda_12]
-    dup:                  0
-    drop:                 0
+  perceus [lambda_14]
+    dup:                  5
+    drop:                 2
     uniqueness checks:    0
-  perceus [lambda_13__scalarenv1]
-    dup:                  4
-    drop:                 6
-    uniqueness checks:    3
-  representation [lambda_13]
+  representation [lambda_15]
     conservative unknown: 1
     runtime rc:           16
     copy value:           6
-  representation [lambda_12]
+  representation [lambda_14]
     conservative unknown: 2
-    region:               3
-    runtime rc:           15
+    region:               1
+    runtime rc:           37
 
 Function: keepOrBump
   ownership

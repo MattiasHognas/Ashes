@@ -326,15 +326,17 @@ function lambda_4  [SourceFunction from first]
     Return                Source=58   (match_fresh_scrutinee_head_returned.ash:10:1)
 
 function __rc_cdrop_6  [RuntimeManagedClosureDropper]
-  locals=2 temps=3
+  locals=2 temps=4
     LoadLocal             Target=0 Slot=1   (match_fresh_scrutinee_head_returned.ash:10:1)
     LoadMemOffset         Target=1 BasePtr=0 OffsetBytes=0   (match_fresh_scrutinee_head_returned.ash:10:1)
     RcDrop                SourceTemp=1 TypeName=Function RuntimeManaged=true
-    LoadConstInt          Target=2 Value=0   (match_fresh_scrutinee_head_returned.ash:10:1)
-    Return                Source=2   (match_fresh_scrutinee_head_returned.ash:10:1)
+    LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=8   (match_fresh_scrutinee_head_returned.ash:10:1)
+    RcDrop                SourceTemp=2 TypeName=Function RuntimeManaged=true
+    LoadConstInt          Target=3 Value=0   (match_fresh_scrutinee_head_returned.ash:10:1)
+    Return                Source=3   (match_fresh_scrutinee_head_returned.ash:10:1)
 
 function lambda_4$env_normalize  [ClosureEnvironmentNormalizer from first]
-  locals=3 temps=9
+  locals=4 temps=13
     LoadLocal             Target=0 Slot=0   (match_fresh_scrutinee_head_returned.ash:10:1)
     LoadLocal             Target=1 Slot=1   (match_fresh_scrutinee_head_returned.ash:10:1)
     LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (match_fresh_scrutinee_head_returned.ash:10:1)
@@ -350,9 +352,19 @@ function lambda_4$env_normalize  [ClosureEnvironmentNormalizer from first]
     LoadLocal             Target=6 Slot=2   (match_fresh_scrutinee_head_returned.ash:10:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=6   (match_fresh_scrutinee_head_returned.ash:10:1)
     LoadMemOffset         Target=7 BasePtr=0 OffsetBytes=8   (match_fresh_scrutinee_head_returned.ash:10:1)
-    StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=7   (match_fresh_scrutinee_head_returned.ash:10:1)
-    LoadFuncAddr          Target=8 FuncLabel=__rc_cdrop_6   (match_fresh_scrutinee_head_returned.ash:10:1)
-    Return                Source=8   (match_fresh_scrutinee_head_returned.ash:10:1)
+    IsReferenceCounted    Target=8 SourceTemp=7
+    JumpIfFalse           CondTemp=8 Target=rc_representation_copy_40   (match_fresh_scrutinee_head_returned.ash:10:1)
+    RcDup                 Target=9 SourceTemp=7 RuntimeManaged=true
+    StoreLocal            Slot=3 Source=9   (match_fresh_scrutinee_head_returned.ash:10:1)
+    Jump                  Target=rc_representation_done_41   (match_fresh_scrutinee_head_returned.ash:10:1)
+  rc_representation_copy_40:
+    CopyOutClosure        DestTemp=10 SrcTemp=7 RuntimeManaged=true Purpose=RcNormalization   (match_fresh_scrutinee_head_returned.ash:10:1)
+    StoreLocal            Slot=3 Source=10   (match_fresh_scrutinee_head_returned.ash:10:1)
+  rc_representation_done_41:
+    LoadLocal             Target=11 Slot=3   (match_fresh_scrutinee_head_returned.ash:10:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=11   (match_fresh_scrutinee_head_returned.ash:10:1)
+    LoadFuncAddr          Target=12 FuncLabel=__rc_cdrop_6   (match_fresh_scrutinee_head_returned.ash:10:1)
+    Return                Source=12   (match_fresh_scrutinee_head_returned.ash:10:1)
 
 function _start_main  [ProgramEntry]
   locals=23 temps=30

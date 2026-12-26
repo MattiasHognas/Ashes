@@ -8,7 +8,7 @@ Function: total
     labels: consumed, move-safe yes
     result fresh: no
   perceus [lambda_2]
-    dup:                  5
+    dup:                  6
     drop:                 8
     uniqueness checks:    3
   perceus [lambda_2$env_normalize]
@@ -16,33 +16,28 @@ Function: total
     drop:                 0
     uniqueness checks:    0
   perceus [lambda_1]
-    dup:                  0
-    drop:                 0
+    dup:                  5
+    drop:                 2
     uniqueness checks:    0
   perceus [lambda_1$env_normalize]
     dup:                  5
     drop:                 0
     uniqueness checks:    0
   perceus [lambda_0]
-    dup:                  0
-    drop:                 0
-    uniqueness checks:    0
-  perceus [lambda_2__scalarenv0]
     dup:                  5
-    drop:                 8
-    uniqueness checks:    3
+    drop:                 2
+    uniqueness checks:    0
   representation [lambda_2]
     conservative unknown: 1
     region:               1
-    runtime rc:           21
+    runtime rc:           24
     copy value:           10
   representation [lambda_1]
     conservative unknown: 1
-    region:               2
-    runtime rc:           13
+    runtime rc:           33
     copy value:           1
   representation [lambda_0]
     conservative unknown: 1
-    region:               3
-    runtime rc:           13
+    region:               1
+    runtime rc:           33
 

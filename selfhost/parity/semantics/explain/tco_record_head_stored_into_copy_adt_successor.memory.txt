@@ -12,19 +12,16 @@ Function: build
     uniqueness checks:    2
   perceus [lambda_0]
     dup:                  0
-    drop:                 0
+    drop:                 2
     uniqueness checks:    0
-  perceus [lambda_1__scalarenv0]
-    dup:                  11
-    drop:                 4
-    uniqueness checks:    2
   representation [lambda_1]
     conservative unknown: 4
     region:               7
     runtime rc:           39
     copy value:           9
   representation [lambda_0]
-    region:               3
+    region:               1
+    runtime rc:           7
     copy value:           1
 
 Function: heaviest
@@ -41,13 +38,9 @@ Function: heaviest
     drop:                 0
     uniqueness checks:    0
   perceus [lambda_5]
-    dup:                  0
-    drop:                 0
+    dup:                  5
+    drop:                 2
     uniqueness checks:    0
-  perceus [lambda_6__scalarenv1]
-    dup:                  17
-    drop:                 20
-    uniqueness checks:    9
   representation [lambda_6]
     conservative unknown: 10
     region:               6
@@ -55,8 +48,8 @@ Function: heaviest
     copy value:           2
   representation [lambda_5]
     conservative unknown: 2
-    region:               3
-    runtime rc:           13
+    region:               1
+    runtime rc:           33
 
 Function: run
   ownership
@@ -64,27 +57,28 @@ Function: run
     total: consumed, move-safe yes
     result fresh: no
   perceus [lambda_12]
-    dup:                  0
-    drop:                 8
-    uniqueness checks:    4
+    dup:                  8
+    drop:                 18
+    uniqueness checks:    6
   perceus [lambda_12$env_normalize]
     dup:                  2
     drop:                 0
     uniqueness checks:    0
   perceus [lambda_11]
     dup:                  0
-    drop:                 0
+    drop:                 2
     uniqueness checks:    0
   perceus [lambda_11$env_normalize]
     dup:                  2
     drop:                 0
     uniqueness checks:    0
   representation [lambda_12]
-    conservative unknown: 16
-    region:               2
+    conservative unknown: 15
+    region:               4
+    runtime rc:           28
     copy value:           19
   representation [lambda_11]
-    region:               3
-    runtime rc:           6
+    region:               1
+    runtime rc:           13
     copy value:           1
 

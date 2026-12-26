@@ -16,12 +16,12 @@ Function: carry
     drop:                 0
     uniqueness checks:    0
   perceus [lambda_7]
-    dup:                  0
-    drop:                 0
+    dup:                  2
+    drop:                 2
     uniqueness checks:    0
   perceus [lambda_6]
     dup:                  0
-    drop:                 0
+    drop:                 2
     uniqueness checks:    0
   representation [lambda_8]
     conservative unknown: 6
@@ -30,11 +30,11 @@ Function: carry
     copy value:           10
   representation [lambda_7]
     conservative unknown: 2
-    region:               2
-    runtime rc:           6
+    runtime rc:           19
     copy value:           1
   representation [lambda_6]
-    region:               3
+    region:               1
+    runtime rc:           7
     copy value:           1
 
 Function: walk
@@ -48,11 +48,7 @@ Function: walk
     uniqueness checks:    0
   perceus [lambda_0]
     dup:                  0
-    drop:                 0
-    uniqueness checks:    0
-  perceus [lambda_1__scalarenv0]
-    dup:                  17
-    drop:                 0
+    drop:                 2
     uniqueness checks:    0
   representation [lambda_1]
     conservative unknown: 8
@@ -60,6 +56,7 @@ Function: walk
     runtime rc:           35
     copy value:           9
   representation [lambda_0]
-    region:               3
+    region:               1
+    runtime rc:           7
     copy value:           1
 

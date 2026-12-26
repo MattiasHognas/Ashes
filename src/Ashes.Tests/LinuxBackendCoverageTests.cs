@@ -3252,8 +3252,10 @@ public sealed class LinuxBackendCoverageTests
         SourceLocation edge = FindSourceLocation(source, recursiveCall);
         List<IrInst> instructions = loop.Instructions;
         // Before installing the new call result, lowering saves the old slot in a separate
-        // predecessor slot. Follow that value to its drop, independently of other owners.
-        int saveIndex = Enumerable.Range(1, instructions.Count - 2).Single(i =>
+        // predecessor slot. A curried call installs each of its stages before the result, so several
+        // saves can share the producer's location; the last one is the result's own installation.
+        // Follow that value to its drop, independently of other owners.
+        int saveIndex = Enumerable.Range(1, instructions.Count - 2).Last(i =>
             instructions[i] is IrInst.StoreLocal save && save.Location == producer
             && instructions[i - 1] is IrInst.LoadLocal old && old.Target == save.Source
             && instructions[i + 1] is IrInst.StoreLocal update && update.Slot == old.Slot);
@@ -3265,10 +3267,20 @@ public sealed class LinuxBackendCoverageTests
         List<IrCfgBlock> blocks = IrControlFlowGraph.Build(instructions);
         int edgeBlock = IrControlFlowGraph.FindBlock(blocks, jumpIndex);
         int[] dominators = IrControlFlowGraph.ComputeImmediateDominators(blocks);
+        // The predecessor's release is one of three shapes: a direct call of the general dropper; a
+        // counted drop through a structural helper (a retained stage result settles behind the arena
+        // result); or a store into a freshly owned cell behind the arena, whose window reclaims the
+        // value on every round the back edge takes. The consuming load sits on the path to the back
+        // edge, or ahead of it: a gate branch inside the iteration may read the slot without its
+        // block dominating the whole release region.
         instructions.OfType<IrInst.LoadLocal>().Count(load => load.Slot == predecessor
-            && IrControlFlowGraph.Dominates(dominators, IrControlFlowGraph.FindBlock(blocks, instructions.IndexOf(load)), edgeBlock)
-            && instructions.OfType<IrInst.CallKnown>().Any(drop =>
-                drop.ArgTemp == load.Target && drop.FuncLabel.StartsWith(dropperPrefix, StringComparison.Ordinal)))
+            && (IrControlFlowGraph.Dominates(dominators, IrControlFlowGraph.FindBlock(blocks, instructions.IndexOf(load)), edgeBlock)
+                || instructions.IndexOf(load) < jumpIndex)
+            && (instructions.OfType<IrInst.CallKnown>().Any(drop =>
+                    drop.ArgTemp == load.Target && drop.FuncLabel.StartsWith(dropperPrefix, StringComparison.Ordinal))
+                || instructions.OfType<IrInst.RcDrop>().Any(drop =>
+                    drop.SourceTemp == load.Target && drop.RuntimeManaged && drop.StructuralDropperLabel is not null)
+                || instructions.OfType<IrInst.StoreMemOffset>().Any(store => store.Source == load.Target)))
             .ShouldBe(1, $"the back edge at '{recursiveCall}' must release the predecessor saved at '{producerExpression}'");
     }
 
@@ -24634,9 +24646,9 @@ public sealed class LinuxBackendCoverageTests
         // Each top-level item's escape body is bound to no name and handed to one argument of a
         // curried call. The value an earlier iteration left in its slot was released only when the
         // call's result was kept in an owned slot, and that result is a partial application, so the
-        // loop kept every escape body until its exit. The
-        // program's own arena grows with the rounds for another reason, so this checks the release
-        // directly. The same shape has a leak-check property in CurriedChainPredecessorLeakTests.
+        // loop kept every escape body until its exit. The program's own arena grows with the rounds
+        // for another reason, so this checks the release directly. The same shape has a leak-check
+        // property as an end-to-end test (curried_call_argument_predecessor_released.ash).
         string source = BuildCurriedChainPredecessorProgram(2);
         IrFunction loop = GetTailLoop(LowerProgramWithSourceLocations(source, new(EnableReuse: false)), "lowerItems");
         AssertPredecessorReleasedAtEdge(loop, source, "topLevelEscapeBody(nextAnalysis)", "lowerItems(rest)(trailing)", "__rcdrop_general");

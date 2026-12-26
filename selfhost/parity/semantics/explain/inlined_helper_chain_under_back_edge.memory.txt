@@ -5,10 +5,15 @@ Function: count
   ownership
     xs: consumed, move-safe yes
     result fresh: yes
+  perceus [lambda_1]
+    dup:                  0
+    drop:                 1
+    uniqueness checks:    0
   representation [lambda_1]
-    conservative unknown: 3
+    conservative unknown: 2
     region:               1
-    copy value:           2
+    runtime rc:           3
+    copy value:           3
 
 Function: double
   ownership
@@ -30,23 +35,25 @@ Function: go
     result fresh: no
   perceus [lambda_2]
     dup:                  0
-    drop:                 0
+    drop:                 2
     uniqueness checks:    0
   perceus [lambda_6]
     dup:                  0
-    drop:                 0
+    drop:                 2
     uniqueness checks:    0
   representation [lambda_3]
     conservative unknown: 3
     copy value:           6
   representation [lambda_2]
-    region:               3
+    region:               1
+    runtime rc:           7
     copy value:           1
   representation [lambda_7]
     conservative unknown: 3
     copy value:           6
   representation [lambda_6]
-    region:               3
+    region:               1
+    runtime rc:           7
     copy value:           1
 
 Function: loop
@@ -56,7 +63,7 @@ Function: loop
     result fresh: no
   perceus [lambda_5]
     dup:                  0
-    drop:                 2
+    drop:                 3
     uniqueness checks:    1
   perceus [lambda_5$env_normalize]
     dup:                  1
@@ -64,24 +71,20 @@ Function: loop
     uniqueness checks:    0
   perceus [lambda_4]
     dup:                  0
-    drop:                 0
+    drop:                 2
     uniqueness checks:    0
   perceus [lambda_4$env_normalize]
     dup:                  2
     drop:                 0
     uniqueness checks:    0
-  perceus [lambda_5__scalarenv0]
-    dup:                  0
-    drop:                 2
-    uniqueness checks:    1
   representation [lambda_5]
-    conservative unknown: 4
+    conservative unknown: 3
     region:               1
-    runtime rc:           1
-    copy value:           14
+    runtime rc:           4
+    copy value:           15
   representation [lambda_4]
     conservative unknown: 2
-    region:               3
-    runtime rc:           3
+    region:               1
+    runtime rc:           10
     copy value:           1
 

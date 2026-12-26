@@ -83,7 +83,7 @@ Function: __deepcopy_list_7
 
 Function: bump
   Operations
-    dup:                  28
+    dup:                  32
     drop:                 27
     uniqueness checks:    10
     allocations:          13
@@ -93,7 +93,7 @@ Function: bump
 
 Function: count [lambda_12]
   Operations
-    dup:                  8
+    dup:                  10
     drop:                 6
     uniqueness checks:    3
     allocations:          2
@@ -113,7 +113,7 @@ Function: __rc_cdrop_13
 
 Function: count [lambda_12$env_normalize]
   Operations
-    dup:                  9
+    dup:                  11
     drop:                 0
     uniqueness checks:    0
     allocations:          2
@@ -123,20 +123,10 @@ Function: count [lambda_12$env_normalize]
 
 Function: count
   Operations
-    dup:                  0
-    drop:                 0
+    dup:                  11
+    drop:                 2
     uniqueness checks:    0
-    allocations:          1
-    reused allocations:   0
-    reuse tokens:         0
-    copies:               0
-
-Function: count [lambda_12__scalarenv0]
-  Operations
-    dup:                  8
-    drop:                 6
-    uniqueness checks:    3
-    allocations:          2
+    allocations:          3
     reused allocations:   0
     reuse tokens:         0
     copies:               10
@@ -144,7 +134,7 @@ Function: count [lambda_12__scalarenv0]
 Function: _start_main
   Operations
     dup:                  0
-    drop:                 4
+    drop:                 5
     uniqueness checks:    2
     allocations:          12
     reused allocations:   0

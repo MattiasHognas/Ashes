@@ -16,13 +16,9 @@ Function: fill
     uniqueness checks:    0
   perceus [lambda_1]
     dup:                  0
-    drop:                 0
+    drop:                 2
     uniqueness checks:    0
   perceus [lambda_1$env_normalize]
-    dup:                  1
-    drop:                 0
-    uniqueness checks:    0
-  perceus [lambda_2__scalarenv0]
     dup:                  1
     drop:                 0
     uniqueness checks:    0
@@ -33,8 +29,8 @@ Function: fill
     runtime rc:           3
     copy value:           6
   representation [lambda_1]
-    region:               3
-    runtime rc:           3
+    region:               1
+    runtime rc:           10
     copy value:           1
 
 Function: insertLeft

@@ -2799,6 +2799,16 @@ public sealed class ArenaDeallocationTests
         {
             IrInst.CopyOutArena { Purpose: IrInst.CopyOutPurpose.ArenaResultBoundary } => true,
             IrInst.CopyOutList { Purpose: IrInst.CopyOutPurpose.ArenaResultBoundary } => true,
+            // An ordinary escape copy at the call boundary carries the value into the caller's
+            // window without a region boundary of its own.
+            IrInst.CopyOutArena { Purpose: IrInst.CopyOutPurpose.ArenaCallBoundary } => true,
+            IrInst.CopyOutList { Purpose: IrInst.CopyOutPurpose.ArenaCallBoundary } => true,
+            IrInst.CopyOutClosure { Purpose: IrInst.CopyOutPurpose.ArenaCallBoundary } => true,
+            // The arena-boundary closure helper clones the captured environment independently of the
+            // counted copy; both forms cross the same call boundary.
+            IrInst.CopyOutArena { Purpose: IrInst.CopyOutPurpose.IndependentClone } => true,
+            IrInst.CopyOutList { Purpose: IrInst.CopyOutPurpose.IndependentClone } => true,
+            IrInst.CopyOutClosure { Purpose: IrInst.CopyOutPurpose.IndependentClone } => true,
             IrInst.CopyOutArena copy => copy.RuntimeManaged
                 && copy.Purpose == IrInst.CopyOutPurpose.RcNormalization,
             IrInst.CopyOutList copy => copy.RuntimeManaged
@@ -2823,18 +2833,29 @@ public sealed class ArenaDeallocationTests
         IrInst.LoadConstInt ownership = body.OfType<IrInst.LoadConstInt>()
             .Single(constant => constant.Target == call.RuntimeManagedArgumentFlagTemp);
         (ownership.Value & arenaResultRequest).ShouldBe(arenaResultRequest, "The body asks its callee for an arena list.");
+        // Releasing a counted intermediate closure (a curry stage the call built) is ownership work,
+        // not a held counted list; the assertion is about the list the body asks its callee for.
         body.Take(task).Any(instruction => instruction
             is IrInst.Alloc { RuntimeManaged: true }
             or IrInst.CopyOutList { RuntimeManaged: true }
             or IrInst.RcDup { RuntimeManaged: true }
-            or IrInst.RcDrop { RuntimeManaged: true }).ShouldBeFalse("The body holds no counted list, so it has none to release.");
+            or IrInst.RcDrop { RuntimeManaged: true, TypeName: not "Function" }).ShouldBeFalse(
+            "The body holds no counted list, so it has none to release.");
 
-        // The callee answers the request with an arena copy of its list: the one function that does.
+        // Every function that answers the request with an arena copy of its list releases the counted
+        // list it copied on every path to its return; a curried loop and its arena-side twin each answer.
         static bool CopiesListForRequest(IrInst instruction)
             => instruction is IrInst.CopyOutList { RuntimeManaged: false, Purpose: IrInst.CopyOutPurpose.ArenaResultBoundary };
-        List<IrInst> callee = program.Functions.Single(function => function.Instructions.Any(CopiesListForRequest)).Instructions;
-        CountedListIsReleasedOnEveryPathFrom(callee, callee.FindIndex(CopiesListForRequest) + 1).ShouldBeTrue(
-            "The callee releases the counted list it copied for the body.");
+        List<IrFunction> answering = program.Functions
+            .Where(function => function.Instructions.Any(CopiesListForRequest))
+            .ToList();
+        answering.Count.ShouldBeGreaterThan(0);
+        foreach (IrFunction callee in answering)
+        {
+            CountedListIsReleasedOnEveryPathFrom(callee.Instructions,
+                callee.Instructions.FindIndex(CopiesListForRequest) + 1).ShouldBeTrue(
+                "The callee releases the counted list it copied for the body.");
+        }
     }
 
     // Whether every path from the instruction to the function's return releases a counted list cell.

@@ -15,21 +15,17 @@ Function: count
     drop:                 0
     uniqueness checks:    0
   perceus [lambda_7]
-    dup:                  0
-    drop:                 0
+    dup:                  7
+    drop:                 2
     uniqueness checks:    0
-  perceus [lambda_8__scalarenv0]
-    dup:                  6
-    drop:                 6
-    uniqueness checks:    3
   representation [lambda_8]
     conservative unknown: 1
     runtime rc:           22
     copy value:           6
   representation [lambda_7]
     conservative unknown: 2
-    region:               3
-    runtime rc:           21
+    region:               1
+    runtime rc:           49
 
 Function: makeFunction
   ownership
