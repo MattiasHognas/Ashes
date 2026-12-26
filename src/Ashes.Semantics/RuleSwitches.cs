@@ -243,6 +243,7 @@ internal static class RuleSwitches
     internal static readonly bool BRANCHEDTUPLEHEAD = IsOn("GRC_NO_BRANCHEDTUPLEHEAD");
     internal static readonly bool BRANCHINGSUCCESSORLET = IsOn("GRC_NO_BRANCHINGSUCCESSORLET");
     internal static readonly bool BRANCHOWNERDUPSLOT = IsOn("GRC_NO_BRANCHOWNERDUPSLOT");
+    internal static readonly bool BRANCHRESULTSLOTEXITRELEASE = IsOn("GRC_NO_BRANCHRESULTSLOTEXITRELEASE");
     internal static readonly bool BRANCHRETAINBEHINDCLOSURELIST = IsOn("GRC_NO_BRANCHRETAINBEHINDCLOSURELIST");
     internal static readonly bool BRANCHUSEDROP = IsOn("GRC_NO_BRANCHUSEDROP");
     internal static readonly bool BROUGHTCLOSUREINCOUNTEDSLOT = IsOn("GRC_NO_BROUGHTCLOSUREINCOUNTEDSLOT");
