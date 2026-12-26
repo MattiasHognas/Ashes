@@ -1447,13 +1447,13 @@ public sealed partial class Lowering
         bool contractResult = DropPartDuplicateSlotsWhenTheResultCopiesAnyway(bodyTemp, ActivateProvisionalWrappedRequests(pruned), IsGeneralRcValueType(pruned));
         bool handsStringTuple = LeavesStringTupleToItsReturn(pruned);
         // A loop function's counted result holds a reference of its own whatever the temp facts say:
-        // the back edge releases this iteration's owned values it may have been read out of.
+        // the back edge releases this iteration's owned values it may have been read out of; a plain
+        // list result keeps the reaching-copy path, whose fresh cells are arena-owned per round.
         bool normalizesOwnedResult = !contractResult && !handsStringTuple && NormalizesResultBesideOwnedSlots(bodyTemp, pruned, loopTco);
-        bool loopResultNormalized = RuleSwitches.RETAINEDRESULTBESIDEARGUMENT && loopTco is not null && !handsStringTuple && IsRuntimeManagedResultTemp(bodyTemp);
+        bool loopResultNormalized = RuleSwitches.RETAINEDRESULTBESIDEARGUMENT && loopTco is not null && !handsStringTuple
+            && IsRuntimeManagedResultTemp(bodyTemp) && Prune(pruned) is not TypeRef.TList;
         int resultTemp = bodyTemp;
-        // Any other result is copied into the arena, where the caller takes it like any fresh
-        // result: a copy on the reference-counted heap would be owned by a caller that does not
-        // know it (a join with an arm's static value hides it), and leak there.
+        // Any other result is copied into the arena, where the caller takes it like any fresh result.
         int arenaCopyTemp = contractResult || !normalizesOwnedResult || IsRuntimeManagedResultTemp(bodyTemp)
             ? -1
             : EmitGeneralRcArenaResultCopy(bodyTemp, pruned);
@@ -1476,10 +1476,7 @@ public sealed partial class Lowering
             resultTemp = ownedCopyTemp;
             _generalRcIndependentResultTemp = resultTemp;
         }
-        if (_generalRcIndependentResultTemp < 0)
-        {
-            DemoteOwnedValuesOfReturnedResult(bodyTemp, pruned, loopTco is not null);
-        }
+        if (_generalRcIndependentResultTemp < 0) { DemoteOwnedValuesOfReturnedResult(bodyTemp, pruned, loopTco is not null); }
 
         KeepCapturedCellRetainsBehindIndependentResult(loopTco, resultTemp, pruned);
         AnchorLetSettlesBehindResultCopy(label, (bodyTemp, _generalRcIndependentResultTemp), pruned, loopTco is not null);

@@ -16325,11 +16325,11 @@ public sealed partial class Lowering
             return;
         }
 
-        // The first stage a dictionary entry returns is the closure the entry built over its own
-        // environment, so its dropper releases the captures; the later stages copied them, unless
-        // their environment retained what it read of an enclosing function's owners.
-        string releaser = SynthesizeStageClosureReleaser(keepsDropper: false);
-        List<string>? stageLabels = StageClosureLabels(rootExpr, stageTemps.Count, dictionaryEntry);
+        // The released stage closure runs its own dropper — the environment took over captured
+        // references of a reference-counting type (GRC_NO_UNOWNEDCAPTUREPLACEMENT), which only the
+        // dropper releases; GRC_NO_STAGEKEEPSDROPPER falls back to the dropper-free shape, which
+        // zeroes the slot first and shares whatever the stage holds.
+        string stageReleaser = SynthesizeStageClosureReleaser(RuleSwitches.STAGEKEEPSDROPPER);
         for (int i = 0; i < stageTemps.Count; i++)
         {
             if (StageHeldByOwnedSlot(stageTemps[i]))
@@ -16337,17 +16337,15 @@ public sealed partial class Lowering
                 continue;
             }
 
-            bool keepsDropper = (i == 0 && dictionaryEntry)
-                || (stageLabels is not null && StageOwnsRetainedOuterCaptures(stageLabels[i]));
-            string stageReleaser = keepsDropper ? SynthesizeStageClosureReleaser(keepsDropper: true) : releaser;
             Emit(new IrInst.RcDrop(stageTemps[i], "Function", RuntimeManaged: true, StructuralDropperLabel: stageReleaser));
         }
     }
 
     // The test and the release live in one helper per program, so a call site adds a single
     // instruction: stage 1 has tens of thousands of curried calls, and the inline form grew stage 0
-    // past its build cap. The captures belong to the first stage, whose release runs the dropper; a
-    // later stage copied them without references, so only its own cells are freed.
+    // past its build cap. A released stage runs its dropper when its environment took captures over
+    // as references of its own; a stage sharing them is freed cell and environment only — the
+    // dropper-free shape zeroes the slot so the shared word's owner releases it.
     private string SynthesizeStageClosureReleaser(bool keepsDropper)
     {
         string? cached = keepsDropper ? _owningStageClosureReleaserLabel : _stageClosureReleaserLabel;
@@ -16467,8 +16465,18 @@ public sealed partial class Lowering
     // reference-counted captures: the chain of returned closure labels is followed from its entry.
     private bool CalleeBuildsRuntimeManagedStages(Expr rootExpr, int stageCount, bool dictionaryEntry = false)
     {
-        if (!TryResolveStageEntryLabel(rootExpr, out string label)
-            || (dictionaryEntry && OverAppliedEvidenceCalleeHandsClosureOver(label, stageCount)))
+        bool trace = Environment.GetEnvironmentVariable("ASHES_TCO_ARGS_TRACE") is not null;
+        if (!TryResolveStageEntryLabel(rootExpr, out string label))
+        {
+            if (trace)
+            {
+                Console.Error.WriteLine($"[stage-chain] {rootExpr.GetType().Name} resolves no entry label");
+            }
+
+            return false;
+        }
+
+        if (dictionaryEntry && OverAppliedEvidenceCalleeHandsClosureOver(label, stageCount))
         {
             return false;
         }
@@ -16477,11 +16485,35 @@ public sealed partial class Lowering
         {
             if (!TryGetStageReturnedClosureLabel(label, out string returned))
             {
+                if (trace)
+                {
+                    Console.Error.WriteLine($"[stage-chain] {label} records no returned closure at stage {stage}");
+                }
+
                 return stage == 0 && dictionaryEntry && DictionaryEntryBuildsRuntimeManagedStage(label);
+            }
+
+            // A chain the callee records resolves the stages it builds: a curried call owns its
+            // intermediate closures and releases them once the final result is settled, whatever the
+            // captures classify as — the release helper tests the value's representation at run time
+            // (GRC_NO_COUNTEDSTAGERELEASE falls back to requiring a counted capture on the stage).
+            if (RuleSwitches.COUNTEDSTAGERELEASE)
+            {
+                if (trace)
+                {
+                    Console.Error.WriteLine($"[stage-chain] {label} -> {returned} resolves; stages released");
+                }
+
+                return true;
             }
 
             if (_runtimeManagedCaptureLambdaLabels.Contains(returned))
             {
+                if (trace)
+                {
+                    Console.Error.WriteLine($"[stage-chain] {label} -> {returned} is RC-capture");
+                }
+
                 return true;
             }
 
@@ -17158,10 +17190,24 @@ public sealed partial class Lowering
 
     private bool TryResolveKnownFunctionLabel(Expr expression, out string label)
     {
-        if (expression is Expr.QualifiedVar qualified
-            && TryGetExportedQualifiedBindingName(qualified, out string exportedBindingName))
+        if (expression is Expr.QualifiedVar qualified)
         {
-            return TryResolveKnownFunctionLabel(exportedBindingName, out label);
+            // A project module's export resolves through its stitched binding; a member the compiler
+            // does not provide itself is a library function written in Ashes and resolves through the
+            // same name, so a curried call to `M.f` settles its stages like a call to `f` in M
+            // (GRC_NO_QUALIFIEDSTAGERELEASE).
+            if (TryGetExportedQualifiedBindingName(qualified, out string exportedBindingName))
+            {
+                return TryResolveKnownFunctionLabel(exportedBindingName, out label);
+            }
+
+            if (RuleSwitches.QUALIFIEDSTAGERELEASE && TryGetLibraryBindingName(qualified, out string libraryBindingName))
+            {
+                return TryResolveKnownFunctionLabel(libraryBindingName, out label);
+            }
+
+            label = "";
+            return false;
         }
 
         if (expression is not Expr.Var variable)

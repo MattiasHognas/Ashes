@@ -528,6 +528,7 @@ internal static class RuleSwitches
     internal static readonly bool COUNTEDRESULTOFOPENTYPE = IsOn("GRC_NO_COUNTEDRESULTOFOPENTYPE");
     internal static readonly bool COUNTEDREUSESPECIALIZATION = IsOn("GRC_NO_COUNTEDREUSESPECIALIZATION");
     internal static readonly bool COUNTEDSPECRESULT = IsOn("GRC_NO_COUNTEDSPECRESULT");
+    internal static readonly bool COUNTEDSTAGERELEASE = IsOn("GRC_NO_COUNTEDSTAGERELEASE");
     internal static readonly bool COUNTEDTEXTLETVIEW = IsOn("GRC_NO_COUNTEDTEXTLETVIEW");
     internal static readonly bool COUNTEDTUPLEARGUMENTARENACOPY = IsOn("GRC_NO_COUNTEDTUPLEARGUMENTARENACOPY");
     internal static readonly bool COUNTEDTUPLEBESIDEARENATUPLE = IsOn("GRC_NO_COUNTEDTUPLEBESIDEARENATUPLE");
@@ -1363,6 +1364,7 @@ internal static class RuleSwitches
     internal static readonly bool PROVIDERARENARESULT = IsOn("GRC_NO_PROVIDERARENARESULT");
     internal static readonly bool PROVISIONALWRAPPEDREQUEST = IsOn("GRC_NO_PROVISIONALWRAPPEDREQUEST");
     internal static readonly bool QUALIFIEDCALLEELABEL = IsOn("GRC_NO_QUALIFIEDCALLEELABEL");
+    internal static readonly bool QUALIFIEDSTAGERELEASE = IsOn("GRC_NO_QUALIFIEDSTAGERELEASE");
     internal static readonly bool QUEUEDREDUCELISTRELEASE = IsOn("GRC_NO_QUEUEDREDUCELISTRELEASE");
     internal static readonly bool RCTCORESETGUARD = IsOn("GRC_NO_RCTCORESETGUARD");
     internal static readonly bool RCTUPLE = IsOn("GRC_NO_RCTUPLE");
@@ -1595,6 +1597,7 @@ internal static class RuleSwitches
     internal static readonly bool STAGECOPIEDLETSUCCESSOR = IsOn("GRC_NO_STAGECOPIEDLETSUCCESSOR");
     internal static readonly bool STAGECOPYSUCCESSORBRINGSREFERENCE = IsOn("GRC_NO_STAGECOPYSUCCESSORBRINGSREFERENCE");
     internal static readonly bool STAGEHELDSELFCAPTURE = IsOn("GRC_NO_STAGEHELDSELFCAPTURE");
+    internal static readonly bool STAGEKEEPSDROPPER = IsOn("GRC_NO_STAGEKEEPSDROPPER");
     internal static readonly bool STAGERELEASECLOSURERESULT = IsOn("GRC_NO_STAGERELEASECLOSURERESULT");
     internal static readonly bool STAGERESULTBORROWGUARD = IsOn("GRC_NO_STAGERESULTBORROWGUARD");
     internal static readonly bool STAGESBEHINDCLOSURERESULT = IsOn("GRC_NO_STAGESBEHINDCLOSURERESULT");

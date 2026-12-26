@@ -153,6 +153,17 @@ analysis is not repeated.
   intermediate (the answer tuple of a round the next round replaces) at the back edge once the exit
   has settled it beside the result, so only the owned answer leaves the loop and the per-round cell
   goes with the round's arena reset.
+- **A per-round release for every counted placement shape.** The counted placements of this batch put
+  values on the reference-counted heap in more loop shapes than the back-edge release machinery
+  balances: the plateau/memory-efficiency tests grow a few hundred bytes to about a kilobyte per round
+  on loop-heavy programs, because a value placed in one round is not matched by a release when the
+  next round replaces it — the shapes accumulate until the function exits (correct output, exit-time
+  release only). G7 balanced three of those shapes (curry-stage closures, retained results beside
+  arguments, escape bodies behind owned slots). What is left to do is the rest of the family: for each
+  placement shape the counted placements produce, give it a matching back-edge release — the value a
+  round supersedes goes where the round's arena reset reclaims it — keeping per-round growth only
+  where a value genuinely outlives its round. Each shape needs its own proof that nothing past the
+  edge still names the superseded value, as the stage-chain rule does for curried calls.
 - **One hand-over of the owners behind an arena result.** A function returning an arena value that
   borrows counted values it owns (a list of cells of a type with a function field, a tuple or record
   holding a closure, a value of a non-regular type) hands those owners to a caller that asks, through
