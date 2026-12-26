@@ -1827,6 +1827,7 @@ public sealed partial class Lowering
 
     private int[] TcoBackEdgeNormalizeAndReleaseRuntimeManagedArgs(PendingTcoReset info)
     {
+        _tupleSuccessorElementsReleasedByCopy.Clear();
         int[] normalizedTemps = Enumerable.Repeat(-1, info.ArgTypes.Length).ToArray();
         var dropPredecessor = new bool[info.ArgTypes.Length];
         for (int i = 0; i < info.ArgTypes.Length; i++)

@@ -117,5 +117,40 @@ public sealed partial class Lowering
         Emit(new IrInst.Label(arenaLabel));
         EmitArenaTupleElementsRelease(sourceTemp, tuple);
         Emit(new IrInst.Label(doneLabel));
+        if (TraceTempToDefiningSlot(sourceTemp) is int cellSlot)
+        {
+            _tupleSuccessorElementsReleasedByCopy.Add(cellSlot);
+        }
+    }
+
+    // The slot a back-edge source temp reads, traced through the borrows that hand the value on as
+    // the loop argument. Null when the source is not a slot read.
+    private int? TraceTempToDefiningSlot(int temp)
+    {
+        var visited = new HashSet<int>();
+        var pending = new Stack<int>();
+        pending.Push(temp);
+        while (pending.Count > 0)
+        {
+            int current = pending.Pop();
+            if (!visited.Add(current))
+            {
+                continue;
+            }
+
+            int borrow = FindLastInstruction(instruction =>
+                instruction is IrInst.Borrow { Target: var target } && target == current);
+            if (borrow >= 0)
+            {
+                pending.Push(((IrInst.Borrow)_inst[borrow]).SourceTemp);
+                continue;
+            }
+
+            int load = FindLastInstruction(instruction =>
+                instruction is IrInst.LoadLocal { Target: var target } && target == current);
+            return load >= 0 ? ((IrInst.LoadLocal)_inst[load]).Slot : null;
+        }
+
+        return null;
     }
 }

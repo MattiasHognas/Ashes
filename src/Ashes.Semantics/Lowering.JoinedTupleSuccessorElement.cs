@@ -120,6 +120,10 @@ public sealed partial class Lowering
     // The `let`s whose cells the back edge being emitted releases itself.
     private SuccessorLetCell[] _letCellsOfBackEdge = [];
 
+    // The successor cells whose dying tuple elements the back edge's copy already released, so the
+    // let-cell release of the same back edge does not release them a second time.
+    private readonly HashSet<int> _tupleSuccessorElementsReleasedByCopy = new();
+
     private bool OtherEdgesLetCell(SuccessorLetCell cell)
         => !_letCellsOfBackEdge.Contains(cell);
 

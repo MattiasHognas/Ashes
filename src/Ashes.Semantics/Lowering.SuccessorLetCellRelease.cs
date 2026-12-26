@@ -457,6 +457,13 @@ public sealed partial class Lowering
                 continue;
             }
 
+            // The copy of this cell's successor already released the dying tuple's elements; the
+            // release here would take the same references a second time.
+            if (_tupleSuccessorElementsReleasedByCopy.Contains(cell.Slot))
+            {
+                continue;
+            }
+
             int cellTemp = NewTemp();
             Emit(new IrInst.LoadLocal(cellTemp, cell.Slot));
             foreach (TypeRef type in TuplePartsApart(cell.Type))
