@@ -2223,11 +2223,15 @@ public sealed partial class Lowering
     private int TcoBackEdgeNormalizeSuccessor(PendingTcoReset info, int index, TypeRef argType)
     {
         NoteSuccessorCopyLoop(BackEdgeLoopParameters(info));
+        bool settlesRetainsPostCopy = _postCopySettlesRetains;
         List<(int Temp, TypeRef Type)> heldPastCopy = [];
         if (BackEdgeCopyBorrowsSuccessorChildren(info, index, argType))
         {
             WithdrawLoopParameterRetainsOfCopiedCells(info.ArgTemps[index], BackEdgeLoopParameters(info));
             heldPastCopy = RetainsHeldPastTheCopy(info.ArgTemps[index], (TypeRef.TNamedType)argType, BackEdgeLoopParameters(info));
+            // The collected retains are dropped right after the copy, so a realized-retain child
+            // passes the site's own release behind it.
+            _postCopySettlesRetains = true;
         }
         else if (BackEdgeCopyBorrowsLiteralElements(info, index, argType))
         {
@@ -2261,6 +2265,7 @@ public sealed partial class Lowering
             info.ArgTemps[index], argType, info.RuntimeManagedArgResults[index],
             info.RuntimeManagedPredecessorAliases[index], info.ConsumedListTail[index], info.ArgExpressions[index], coroutineReleases);
         _earlierSuccessorSources = null;
+        _postCopySettlesRetains = settlesRetainsPostCopy;
         foreach ((int temp, TypeRef type) in heldPastCopy)
         {
             EmitRuntimeManagedChildDrop(temp, type);
@@ -2463,6 +2468,11 @@ public sealed partial class Lowering
     // the construction made a real retain of it, since a pattern owner stored in a literal of a
     // copied successor is only borrowed by the cell.
     private bool _sourceChildReleaseNeedsRetain;
+
+    // Set while emitting a normalization whose caller discharges the construction's realized
+    // retains right after the copy (the collected-retain drop passes), so the site's own release
+    // of a retained child would settle the same reference twice.
+    private bool _postCopySettlesRetains;
 
     // True when temp is a runtime retain the construction made.
     private bool IsDefinedByRealizedRetain(int temp)
@@ -2776,6 +2786,14 @@ public sealed partial class Lowering
                 // type, so a self-referential aggregate terminates instead of recursing forever.
                 return EmitRuntimeManagedAdtNormalizerCall(sourceTemp, valueType, releaseSourceChildren: false);
             case TypeRef.TNamedType named when CanCopyOutAdt(named, out int sizeBytes):
+                // A record whose fields include aggregate or container cells is copied field by
+                // field so each child normalizes recursively — a static shallow copy would share
+                // the round's arena words with the successor. A flat record keeps the shallow copy.
+                if (ConstructedFieldChildRetainEnabled && HasAggregateFieldChild(named))
+                {
+                    return EmitRuntimeManagedTcoAdtDeepCopy(sourceTemp, named, releaseSourceChildren: releaseAdtSourceChildren || ConstructedFieldChildRetainEnabled, sourceExpression);
+                }
+
                 EmitAdtRcNormalizationCopy(resultTemp, sourceTemp, sizeBytes, named);
                 break;
             case TypeRef.TNamedType named when CanRuntimeManageTcoAdt(named) && (releaseAdtSourceChildren || !IsInlineCopiedContractRecord(named)):
@@ -2851,6 +2869,24 @@ public sealed partial class Lowering
             || CanRuntimeManageOwnedChildAdt(named)
             || CanRuntimeManageTcoOwnedChildAdt(named)
             || CanRuntimeManagePositionalAdt(named);
+
+    // True when one of the record's constructors holds a list-, tuple-, aggregate- or closure-typed
+    // child directly: such a record is copied field by field, each child normalized recursively.
+    private bool HasAggregateFieldChild(TypeRef.TNamedType named)
+    {
+        foreach (ConstructorSymbol constructor in named.Symbol.Constructors)
+        {
+            foreach (OrdinaryHeapLayoutChild child in GetOwnedOrdinaryHeapChildren(named, constructor))
+            {
+                if (Prune(child.Type) is TypeRef.TList or TypeRef.TTuple or TypeRef.TNamedType or TypeRef.TFun)
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
 
     // A call result's deep copy, made where the callee says nothing about where it put its result.
     // It stops at the first reference-counted cell and links it, retained, as the tail: a counted
@@ -3014,13 +3050,9 @@ public sealed partial class Lowering
         _adtDeepCopyVisiting.Add(named.Symbol.Name);
         try
         {
-            // A reference-counted source is retained whole; an arena one is copied cell by cell, a
-            // copy that releases carrying references of its own (GRC_NO_CONSTRUCTEDFIELDCHILDRETAIN).
-            int copiedTemp = ConstructedFieldChildRetainEnabled && CanTestRepresentation
-                ? EmitReferenceOrCopy(
-                    sourceTemp,
-                    () => EmitRuntimeManagedTcoAdtDeepCopyOfEachConstructor(sourceTemp, named, releaseSourceChildren, sourceExpression))
-                : EmitRuntimeManagedTcoAdtDeepCopyOfEachConstructor(sourceTemp, named, releaseSourceChildren, sourceExpression);
+            // Every source is copied constructor by constructor; the per-field copies' own
+            // representation tests settle each child (GRC_NO_CONSTRUCTEDFIELDCHILDRETAIN).
+            int copiedTemp = EmitRuntimeManagedTcoAdtDeepCopyOfEachConstructor(sourceTemp, named, releaseSourceChildren, sourceExpression);
             if (releaseSourceChildren)
             {
                 NoteBorrowedLetSuccessorCopy(sourceTemp, named, sourceExpression);
@@ -3101,22 +3133,14 @@ public sealed partial class Lowering
         var originalChildren = new List<(int Temp, TypeRef Type, int Index)>(children.Count);
         foreach (OrdinaryHeapLayoutChild child in children)
         {
-            int childTemp = NewTemp();
-            Emit(new IrInst.GetAdtField(childTemp, sourceTemp, child.Index, IsTaglessConstructor(constructor)));
-            int copiedChild = EmitRuntimeManagedTcoDeepCopy(childTemp, child.Type);
-            Emit(new IrInst.SetAdtField(resultTemp, child.Index, copiedChild, IsTaglessConstructor(constructor)));
+            int childTemp = EmitRuntimeManagedTcoConstructorChild(resultTemp, sourceTemp, child, constructor);
             originalChildren.Add((childTemp, child.Type, child.Index));
         }
 
         // A dying arena source (the back-edge successor the arena reset reclaims right after this
-        // copy) owns the references its construction dup-transferred into it; release them now
-        // that the copy carries its own, or every iteration's copy survives one count too high.
-        // Only the top level releases — a nested child's own references are handled by this
-        // release's cascading walk, not by the nested copy. A child the construction built as a
-        // fresh aggregate literal is an arena cell rather than a reference: its own retained
-        // children are released through the literal instead (see
-        // EmitRuntimeManagedTcoSourceChildRelease). A child the construction only borrowed is
-        // not released.
+        // copy) owns the references its construction stored; under the move protocol each counted
+        // child's retain moved into the copy and each arena child was materialized for it, so what
+        // is left to settle is only the bookkeeping the surrounding machinery keys on.
         if (releaseSourceChildren)
         {
             IReadOnlyList<Expr>? fieldExpressions = ConstructorFieldExpressions(sourceExpression, constructor);
@@ -3130,8 +3154,12 @@ public sealed partial class Lowering
                     continue;
                 }
 
-                if (!TryEmitArenaTupleChildRelease(sourceTemp, constructor, index, childTemp, childType, fieldExpressions is null)
-                    && !TryEmitArenaListChildRelease(sourceTemp, constructor, index, childTemp, childType, fieldExpressions is null))
+                // Under the releasing rule an aggregate child is settled by its own copy machinery,
+                // so the arena tuple/list release paths yield to the field-child decision.
+                bool arenaHandled = !ConstructedFieldChildRetainEnabled
+                    && (TryEmitArenaTupleChildRelease(sourceTemp, constructor, index, childTemp, childType, fieldExpressions is null)
+                        || TryEmitArenaListChildRelease(sourceTemp, constructor, index, childTemp, childType, fieldExpressions is null));
+                if (!arenaHandled)
                 {
                     EmitSuccessorChildRelease(sourceTemp, index, () =>
                         EmitRuntimeManagedTcoSourceChildRelease(childTemp, childType, fieldExpressions?[index], ConstructionFieldSource(sourceTemp, index)));
@@ -3143,6 +3171,26 @@ public sealed partial class Lowering
 
         MarkRuntimeManagedTemp(resultTemp);
         return resultTemp;
+    }
+
+    // One field child of the constructor deep copy: read from the source cell and copied into it.
+    // A list-typed child takes a per-cell rebuild that owns every cell it copies — the source is a
+    // round-scoped arena value the reset reclaims, so a shared tail would leave the copy pointing
+    // at cells nothing owns once the round ends. Returns the temp holding the source-side field
+    // read.
+    private int EmitRuntimeManagedTcoConstructorChild(
+        int resultTemp,
+        int sourceTemp,
+        OrdinaryHeapLayoutChild child,
+        ConstructorSymbol constructor)
+    {
+        int childTemp = NewTemp();
+        Emit(new IrInst.GetAdtField(childTemp, sourceTemp, child.Index, IsTaglessConstructor(constructor)));
+        int copiedChild = Prune(child.Type) is TypeRef.TList list
+            ? EmitRuntimeManagedTcoListDeepCopyByCopy(childTemp, list.Element, shareReferenceCountedSuffix: false)
+            : EmitRuntimeManagedTcoDeepCopy(childTemp, child.Type);
+        Emit(new IrInst.SetAdtField(resultTemp, child.Index, copiedChild, IsTaglessConstructor(constructor)));
+        return childTemp;
     }
 
     /// <summary>
@@ -3285,11 +3333,29 @@ public sealed partial class Lowering
 
     private void EmitRuntimeManagedTcoSourceChildRelease(int childTemp, TypeRef childType, Expr? sourceExpression = null, int? storedTemp = null)
     {
+        if (G2ChildReleaseDecision(childTemp, childType, sourceExpression, storedTemp).Length == 0)
+        {
+            EmitSourceChildDropUnlessArenaHeld(childTemp, childType, storedTemp);
+        }
+    }
+
+    // The guard chain: the first shape a field child passes, with the side-effecting literal and
+    // record-update releases inside it.
+    private string G2ChildReleaseDecision(int childTemp, TypeRef childType, Expr? sourceExpression, int? storedTemp)
+    {
+        // A named aggregate or container child is settled by its own copy machinery, so it passes
+        // the release behind the copy; only scalar children join it.
+        if (ConstructedFieldChildRetainEnabled
+            && Prune(childType) is TypeRef.TNamedType or TypeRef.TList or TypeRef.TTuple)
+        {
+            return "g2:aggregate-child-settled";
+        }
+
         if ((sourceExpression is not null && _ownedSlotConstructorArguments.Contains(sourceExpression))
             || IsBorrowedBindingChild(sourceExpression, storedTemp)
             || (storedTemp is int captured && IsCapturedChild(captured)))
         {
-            return;
+            return "owned-slot/borrowed-binding/captured";
         }
 
         if (sourceExpression is not null
@@ -3297,53 +3363,130 @@ public sealed partial class Lowering
             && (TryReleaseCountedLiteralCell(childTemp, Prune(childType), storedTemp)
                 || TryEmitRuntimeManagedTcoLiteralChildrenRelease(childTemp, childType, sourceExpression, storedTemp)))
         {
-            return;
+            return "fresh-literal";
         }
 
         if (sourceExpression is Expr.RecordUpdate update
             && TryEmitRuntimeManagedTcoRecordUpdateChildrenRelease(childTemp, childType, update, storedTemp))
         {
-            return;
+            return "record-update";
         }
 
         if (_sourceChildReleaseNeedsRetain && !(storedTemp is int retained && IsDefinedByRealizedRetain(retained)))
         {
-            return;
+            return "needs-retain-unrealized";
         }
 
-        // A child whose retain finalization left without effect is only borrowed by the cell.
+        // An unrealized retain or a bare field read: the cell only borrows.
         if (storedTemp is int stored
             && RuleSwitches.BORROWEDCHILDKEEP
             && IsUnrealizedConstructionRetain(stored))
         {
-            return;
+            return "unrealized-retain";
         }
 
-        // A child the construction stored as a bare read of another value's field (a binder matched
-        // out of a call's arena result, `Known(label) -> group(tail)(Some(label))`) is only borrowed
-        // by the cell: the construction took no reference, so the copy's own retain is the only one
-        // the cell's child gained.
         if (storedTemp is int read
             && RuleSwitches.BORROWEDFIELDCHILDKEEP
             && IsBareFieldRead(read))
         {
-            return;
+            return "bare-field-read";
         }
 
-        // A child the construction stored as a bare read of a binding, behind a retain of its own
-        // (which that retain's release settles), a call's result (the call contract settles it), or
-        // whose construction this site cannot see, owes the copy nothing: the copy's retain is the
-        // field's only reference (GRC_NO_CONSTRUCTEDFIELDCHILDRETAIN). A freshly built or
-        // materialized child moved into the cell is released here once the copy carries its own.
-        if (ConstructedFieldChildRetainEnabled
-            && (storedTemp is null || IsBareBindingRead(storedTemp.Value)
-                || IsDefinedBy<IrInst.RcDup>(storedTemp.Value) || IsCallResultStore(storedTemp.Value)))
+        // Otherwise the scalar shapes pass or drop: unseen construction, a bare binding read, an
+        // RcDup-stored duplicate, or a call's result each pass, settled by their own machinery.
+        if (ConstructedFieldChildRetainEnabled)
         {
-            return;
+            string reason = G2ConstructionSkipReason(storedTemp);
+            return reason.Length == 0 ? "" : "g2:" + reason;
         }
 
-        EmitSourceChildDropUnlessArenaHeld(childTemp, childType, storedTemp);
+        return "";
     }
+
+    // The construction shape that lets a field child pass the release behind its copy: an unseen
+    // construction (the site cannot ask), a value something else also reads — a second field, a
+    // cons, an argument — whose other owners keep their references, any value the placement
+    // already settles, or a realized retain the caller discharges right after the copy when it
+    // collects them (the arena shell releases nothing itself). A freshly built or materialized
+    // child that only this construction stores is owned by the cell and released once the copy
+    // carries its own.
+    private string G2ConstructionSkipReason(int? storedTemp)
+        => storedTemp is null
+            ? "unseen-construction"
+            : !IsMovedInChild(storedTemp.Value)
+                ? "shared-value"
+                : IsDefinedByRealizedRetain(storedTemp.Value) && _postCopySettlesRetains
+                    ? "retain-released-after-copy"
+                    : IsFreshOwnedStore(storedTemp.Value)
+                        ? ""
+                        : "settled-elsewhere";
+
+    // True when the stored value reaches the field as a fresh-owned child: a direct allocation or
+    // materialization, a retain made for the cell, or a binding read whose single store placed a
+    // fresh producer for it (a machinery-placed slot's owner keeps its own reference).
+    private bool IsFreshOwnedStore(int storedTemp)
+        => DefinitionOf(storedTemp) is IrInst.LoadLocal or IrInst.Borrow
+            ? !IsBareBindingRead(storedTemp)
+            : DefinitionOf(storedTemp) is IrInst.Alloc or IrInst.AllocAdt
+                or IrInst.CopyOutArena or IrInst.CopyOutList or IrInst.CopyOutClosure
+                or IrInst.RcDup;
+
+    // True when the value feeds exactly one instruction — the construction store that moved it
+    // into the cell — so nothing else keeps a reference of its own.
+    private bool IsMovedInChild(int storedTemp)
+    {
+        int uses = 0;
+        foreach (IrInst inst in _inst)
+        {
+            if (CountsAsValueUse(inst, storedTemp) && ++uses > 1)
+            {
+                return false;
+            }
+        }
+
+        return uses == 1;
+    }
+
+    // True when the instruction reads the temp as a value or through it (a definition target does
+    // not count: that instruction produces the temp, it does not consume it). Every form that can
+    // consume a heap-typed field child is listed, so a value with a second reader never passes as
+    // moved in.
+    private static bool CountsAsValueUse(IrInst inst, int temp)
+        => inst switch
+        {
+            IrInst.SetAdtField f => f.Source == temp,
+            IrInst.StoreMemOffset s => s.Source == temp || s.BasePtr == temp,
+            IrInst.StoreLocal s => s.Source == temp,
+            IrInst.LoadMemOffset l => l.BasePtr == temp,
+            IrInst.GetAdtField g => g.Ptr == temp,
+            IrInst.GetAdtTag g => g.Ptr == temp,
+            IrInst.IsReferenceCounted i => i.SourceTemp == temp,
+            IrInst.Borrow b => b.SourceTemp == temp,
+            IrInst.RcDrop d => d.SourceTemp == temp,
+            IrInst.RcDup d => d.SourceTemp == temp,
+            IrInst.RcIsUnique u => u.SourceTemp == temp,
+            IrInst.DropReuse r => r.SourceTemp == temp,
+            IrInst.AndInt a => a.Left == temp || a.Right == temp,
+            IrInst.OrInt o => o.Left == temp || o.Right == temp,
+            IrInst.CmpIntNe c => c.Left == temp || c.Right == temp,
+            IrInst.CmpStrEq c => c.Left == temp || c.Right == temp,
+            IrInst.CmpStrNe c => c.Left == temp || c.Right == temp,
+            IrInst.ConcatStr c => c.Left == temp || c.Right == temp,
+            IrInst.TextUncons u => u.TextTemp == temp,
+            IrInst.JumpIfFalse j => j.CondTemp == temp,
+            IrInst.CallKnown k => k.ArgTemp == temp || k.EnvTemp == temp,
+            IrInst.CallClosure k => k.ArgTemp == temp || k.ClosureTemp == temp,
+            IrInst.CallLibm l => l.Args.Contains(temp),
+            IrInst.CallExternal e => e.ArgTemps.Contains(temp),
+            IrInst.CopyOutArena c => c.SrcTemp == temp,
+            IrInst.CopyOutArenaToSpace c => c.SrcTemp == temp,
+            IrInst.CopyOutList c => c.SrcTemp == temp,
+            IrInst.CopyOutClosure c => c.SrcTemp == temp,
+            IrInst.MakeClosure m => m.EnvPtrTemp == temp,
+            IrInst.MakeClosureStack m => m.EnvPtrTemp == temp,
+            IrInst.AsyncSleep s => s.MillisecondsTemp == temp,
+            _ => false,
+        };
 
     // A successor that is not written as a literal where it is copied (a name bound out of a
     // tuple, a join) may still hold an arena cell built this iteration: it has no reference
@@ -21759,7 +21902,10 @@ public sealed partial class Lowering
             CollectRetainsHeldByCell(head.Temp, named, retains, []);
         }
 
+        bool settlesPostCopy = _postCopySettlesRetains;
+        _postCopySettlesRetains = true;
         int ownedTemp = EmitRuntimeManagedTcoDeepCopy(head.Temp, Prune(head.Type));
+        _postCopySettlesRetains = settlesPostCopy;
         foreach ((int temp, TypeRef type) in retains)
         {
             EmitRuntimeManagedChildDrop(temp, type);

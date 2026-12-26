@@ -73,9 +73,16 @@ public sealed partial class Lowering
 
         foreach (IrInst instruction in _inst.ToList())
         {
-            if (instruction is not IrInst.SetAdtField { Ptr: var ptr, Source: var source }
+            if (instruction is not IrInst.SetAdtField { Ptr: var ptr, Source: var source, FieldIndex: var fieldIndex }
                 || ptr != constructorTemp
                 || (exceptKept && IsKeptOutsideCell(source)))
+            {
+                continue;
+            }
+
+            // The successor-copy release behind the copy already settled this field's child, so a
+            // noted duplicate here would release the same reference twice.
+            if (IsFieldReleasedBySuccessorCopy(constructorTemp, fieldIndex))
             {
                 continue;
             }
@@ -105,4 +112,10 @@ public sealed partial class Lowering
             _lateCopiedCellHeadPartRetainsInProgress?.RemoveAll(retain => retain.Temp == source);
         }
     }
+
+    // True when the release behind a successor's copy already emitted a drop for this cell's field.
+    private bool IsFieldReleasedBySuccessorCopy(int cellTemp, int fieldIndex)
+        => _childrenReleasedBySuccessorCopy.Any(child => ReferenceEquals(child.Function, TempNoteScopeKey)
+            && child.Successor == cellTemp
+            && child.Field == fieldIndex);
 }
