@@ -362,6 +362,17 @@ function lambda_7  [ClosureHelper from loop]
     LoadLocal             Target=35 Slot=11   (inlined_helper_sibling_spliced.ash:13:5)
     Return                Source=35   (inlined_helper_sibling_spliced.ash:12:1)
 
+function lambda_7$env_normalize  [ClosureEnvironmentNormalizer from loop]
+  locals=2 temps=5
+    LoadLocal             Target=0 Slot=0   (inlined_helper_sibling_spliced.ash:12:1)
+    LoadLocal             Target=1 Slot=1   (inlined_helper_sibling_spliced.ash:12:1)
+    LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (inlined_helper_sibling_spliced.ash:12:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=2   (inlined_helper_sibling_spliced.ash:12:1)
+    LoadMemOffset         Target=3 BasePtr=0 OffsetBytes=8   (inlined_helper_sibling_spliced.ash:12:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=3   (inlined_helper_sibling_spliced.ash:12:1)
+    LoadConstInt          Target=4 Value=0   (inlined_helper_sibling_spliced.ash:12:1)
+    Return                Source=4   (inlined_helper_sibling_spliced.ash:12:1)
+
 function lambda_6  [SourceFunction from loop]
   locals=2 temps=9
     Alloc                 Target=0 SizeBytes=16   (inlined_helper_sibling_spliced.ash:12:1)
@@ -371,6 +382,35 @@ function lambda_6  [SourceFunction from loop]
     Borrow                Target=7 SourceTemp=6
     StoreMemOffset        BasePtr=0 OffsetBytes=8 Source=7   (inlined_helper_sibling_spliced.ash:12:1)
     MakeClosure           Target=8 FuncLabel=lambda_7 EnvPtrTemp=0 EnvSizeBytes=16   (inlined_helper_sibling_spliced.ash:12:1)
+    Return                Source=8   (inlined_helper_sibling_spliced.ash:12:1)
+
+function __rc_cdrop_10  [RuntimeManagedClosureDropper]
+  locals=2 temps=3
+    LoadLocal             Target=0 Slot=1   (inlined_helper_sibling_spliced.ash:12:1)
+    LoadMemOffset         Target=1 BasePtr=0 OffsetBytes=0   (inlined_helper_sibling_spliced.ash:12:1)
+    RcDrop                SourceTemp=1 TypeName=Function RuntimeManaged=true
+    LoadConstInt          Target=2 Value=0   (inlined_helper_sibling_spliced.ash:12:1)
+    Return                Source=2   (inlined_helper_sibling_spliced.ash:12:1)
+
+function lambda_6$env_normalize  [ClosureEnvironmentNormalizer from loop]
+  locals=3 temps=9
+    LoadLocal             Target=0 Slot=0   (inlined_helper_sibling_spliced.ash:12:1)
+    LoadLocal             Target=1 Slot=1   (inlined_helper_sibling_spliced.ash:12:1)
+    LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (inlined_helper_sibling_spliced.ash:12:1)
+    IsReferenceCounted    Target=3 SourceTemp=2
+    JumpIfFalse           CondTemp=3 Target=rc_representation_copy_27   (inlined_helper_sibling_spliced.ash:12:1)
+    RcDup                 Target=4 SourceTemp=2 RuntimeManaged=true
+    StoreLocal            Slot=2 Source=4   (inlined_helper_sibling_spliced.ash:12:1)
+    Jump                  Target=rc_representation_done_28   (inlined_helper_sibling_spliced.ash:12:1)
+  rc_representation_copy_27:
+    CopyOutClosure        DestTemp=5 SrcTemp=2 RuntimeManaged=true Purpose=RcNormalization   (inlined_helper_sibling_spliced.ash:12:1)
+    StoreLocal            Slot=2 Source=5   (inlined_helper_sibling_spliced.ash:12:1)
+  rc_representation_done_28:
+    LoadLocal             Target=6 Slot=2   (inlined_helper_sibling_spliced.ash:12:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=6   (inlined_helper_sibling_spliced.ash:12:1)
+    LoadMemOffset         Target=7 BasePtr=0 OffsetBytes=8   (inlined_helper_sibling_spliced.ash:12:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=7   (inlined_helper_sibling_spliced.ash:12:1)
+    LoadFuncAddr          Target=8 FuncLabel=__rc_cdrop_10   (inlined_helper_sibling_spliced.ash:12:1)
     Return                Source=8   (inlined_helper_sibling_spliced.ash:12:1)
 
 function _start_main  [ProgramEntry]

@@ -7,7 +7,7 @@ Function: step
     s: consumed, move-safe yes
     result fresh: no
   perceus [lambda_1]
-    dup:                  5
+    dup:                  7
     drop:                 1
     uniqueness checks:    0
   perceus [lambda_0]
@@ -15,7 +15,7 @@ Function: step
     drop:                 0
     uniqueness checks:    0
   perceus [lambda_1__scalarenv0]
-    dup:                  5
+    dup:                  7
     drop:                 1
     uniqueness checks:    0
   representation [lambda_1]

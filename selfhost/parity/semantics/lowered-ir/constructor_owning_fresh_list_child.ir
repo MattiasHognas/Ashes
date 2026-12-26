@@ -5,41 +5,41 @@ function __rcdrop_2  [RuntimeManagedAdtDropper]
   locals=3 temps=12
     LoadLocal             Target=0 Slot=1   (constructor_owning_fresh_list_child.ash:8:1)
     RcIsUnique            Target=1 SourceTemp=0
-    JumpIfFalse           CondTemp=1 Target=rcdrop_shared_24   (constructor_owning_fresh_list_child.ash:8:1)
+    JumpIfFalse           CondTemp=1 Target=rcdrop_shared_28   (constructor_owning_fresh_list_child.ash:8:1)
     GetAdtTag             Target=2 Ptr=0   (constructor_owning_fresh_list_child.ash:8:1)
-    SwitchTag             TagTemp=2 Cases=[2] DefaultLabel=rcdrop_shared_24   (constructor_owning_fresh_list_child.ash:8:1)
-  rcdrop_ctor_25:
+    SwitchTag             TagTemp=2 Cases=[2] DefaultLabel=rcdrop_shared_28   (constructor_owning_fresh_list_child.ash:8:1)
+  rcdrop_ctor_29:
     GetAdtField           Target=3 Ptr=0 FieldIndex=1   (constructor_owning_fresh_list_child.ash:8:1)
     StoreLocal            Slot=2 Source=3   (constructor_owning_fresh_list_child.ash:8:1)
-  rcdrop_list_27:
+  rcdrop_list_31:
     LoadLocal             Target=4 Slot=2   (constructor_owning_fresh_list_child.ash:8:1)
     LoadConstInt          Target=5 Value=0   (constructor_owning_fresh_list_child.ash:8:1)
     CmpIntNe              Target=6 Left=4 Right=5   (constructor_owning_fresh_list_child.ash:8:1)
-    JumpIfFalse           CondTemp=6 Target=rcdrop_list_end_29   (constructor_owning_fresh_list_child.ash:8:1)
+    JumpIfFalse           CondTemp=6 Target=rcdrop_list_end_33   (constructor_owning_fresh_list_child.ash:8:1)
     RcIsUnique            Target=7 SourceTemp=4
-    JumpIfFalse           CondTemp=7 Target=rcdrop_list_shared_28   (constructor_owning_fresh_list_child.ash:8:1)
+    JumpIfFalse           CondTemp=7 Target=rcdrop_list_shared_32   (constructor_owning_fresh_list_child.ash:8:1)
     LoadMemOffset         Target=8 BasePtr=4 OffsetBytes=0   (constructor_owning_fresh_list_child.ash:8:1)
     RcDrop                SourceTemp=8 TypeName=String RuntimeManaged=true
     LoadMemOffset         Target=9 BasePtr=4 OffsetBytes=8   (constructor_owning_fresh_list_child.ash:8:1)
     RcDrop                SourceTemp=4 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=2 Source=9   (constructor_owning_fresh_list_child.ash:8:1)
-    Jump                  Target=rcdrop_list_27   (constructor_owning_fresh_list_child.ash:8:1)
-  rcdrop_list_shared_28:
+    Jump                  Target=rcdrop_list_31   (constructor_owning_fresh_list_child.ash:8:1)
+  rcdrop_list_shared_32:
     RcDrop                SourceTemp=4 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_29   (constructor_owning_fresh_list_child.ash:8:1)
-  rcdrop_list_end_29:
+    Jump                  Target=rcdrop_list_end_33   (constructor_owning_fresh_list_child.ash:8:1)
+  rcdrop_list_end_33:
     GetAdtField           Target=10 Ptr=0 FieldIndex=2   (constructor_owning_fresh_list_child.ash:8:1)
     RcDrop                SourceTemp=10 TypeName=String RuntimeManaged=true
-    Jump                  Target=rcdrop_shared_24   (constructor_owning_fresh_list_child.ash:8:1)
-  rcdrop_ctor_26:
-    Jump                  Target=rcdrop_shared_24   (constructor_owning_fresh_list_child.ash:8:1)
-  rcdrop_shared_24:
+    Jump                  Target=rcdrop_shared_28   (constructor_owning_fresh_list_child.ash:8:1)
+  rcdrop_ctor_30:
+    Jump                  Target=rcdrop_shared_28   (constructor_owning_fresh_list_child.ash:8:1)
+  rcdrop_shared_28:
     RcDrop                SourceTemp=0 TypeName=Kind RuntimeManaged=true
     LoadConstInt          Target=11 Value=0   (constructor_owning_fresh_list_child.ash:8:1)
     Return                Source=11   (constructor_owning_fresh_list_child.ash:8:1)
 
 function lambda_1  [ClosureHelper from count]
-  locals=34 temps=87
+  locals=37 temps=97
     LoadEnv               Target=0 Index=0   (constructor_owning_fresh_list_child.ash:8:1)
     StoreLocal            Slot=2 Source=0   (constructor_owning_fresh_list_child.ash:8:1)
     LoadLocal             Target=24 Slot=2   (constructor_owning_fresh_list_child.ash:8:1)
@@ -70,63 +70,90 @@ function lambda_1  [ClosureHelper from count]
   rc_normalize_adt_11:
     CopyOutArena          DestTemp=37 SrcTemp=31 StaticSizeBytes=32 RuntimeManaged=true Purpose=RcNormalization
     GetAdtField           Target=38 Ptr=31 FieldIndex=1   (constructor_owning_fresh_list_child.ash:8:1)
-    IsReferenceCounted    Target=39 SourceTemp=38
-    JumpIfFalse           CondTemp=39 Target=rc_representation_copy_14   (constructor_owning_fresh_list_child.ash:8:1)
-    RcDup                 Target=40 SourceTemp=38 RuntimeManaged=true
-    StoreLocal            Slot=28 Source=40   (constructor_owning_fresh_list_child.ash:8:1)
-    Jump                  Target=rc_representation_done_15   (constructor_owning_fresh_list_child.ash:8:1)
-  rc_representation_copy_14:
-    CopyOutList           DestTemp=41 SrcTemp=38 HeadCopy=String RuntimeManaged=true Purpose=RcNormalization   (constructor_owning_fresh_list_child.ash:8:1)
-    StoreLocal            Slot=28 Source=41   (constructor_owning_fresh_list_child.ash:8:1)
-  rc_representation_done_15:
-    LoadLocal             Target=42 Slot=28   (constructor_owning_fresh_list_child.ash:8:1)
-    SetAdtField           Ptr=37 FieldIndex=1 Source=42   (constructor_owning_fresh_list_child.ash:8:1)
-    GetAdtField           Target=43 Ptr=31 FieldIndex=2   (constructor_owning_fresh_list_child.ash:8:1)
-    IsReferenceCounted    Target=44 SourceTemp=43
+    LoadConstInt          Target=39 Value=0   (constructor_owning_fresh_list_child.ash:8:1)
+    StoreLocal            Slot=28 Source=38   (constructor_owning_fresh_list_child.ash:8:1)
+    StoreLocal            Slot=29 Source=39   (constructor_owning_fresh_list_child.ash:8:1)
+    StoreLocal            Slot=30 Source=39   (constructor_owning_fresh_list_child.ash:8:1)
+  rc_normalize_list_14:
+    LoadLocal             Target=40 Slot=28   (constructor_owning_fresh_list_child.ash:8:1)
+    CmpIntNe              Target=41 Left=40 Right=39   (constructor_owning_fresh_list_child.ash:8:1)
+    JumpIfFalse           CondTemp=41 Target=rc_normalize_list_end_15   (constructor_owning_fresh_list_child.ash:8:1)
+    LoadMemOffset         Target=42 BasePtr=40 OffsetBytes=0   (constructor_owning_fresh_list_child.ash:8:1)
+    LoadMemOffset         Target=43 BasePtr=40 OffsetBytes=8   (constructor_owning_fresh_list_child.ash:8:1)
+    IsReferenceCounted    Target=44 SourceTemp=42
     JumpIfFalse           CondTemp=44 Target=rc_representation_copy_16   (constructor_owning_fresh_list_child.ash:8:1)
-    RcDup                 Target=45 SourceTemp=43 RuntimeManaged=true
-    StoreLocal            Slot=29 Source=45   (constructor_owning_fresh_list_child.ash:8:1)
+    RcDup                 Target=45 SourceTemp=42 RuntimeManaged=true
+    StoreLocal            Slot=31 Source=45   (constructor_owning_fresh_list_child.ash:8:1)
     Jump                  Target=rc_representation_done_17   (constructor_owning_fresh_list_child.ash:8:1)
   rc_representation_copy_16:
-    CopyOutArena          DestTemp=46 SrcTemp=43 RuntimeManaged=true Purpose=RcNormalization
-    StoreLocal            Slot=29 Source=46   (constructor_owning_fresh_list_child.ash:8:1)
+    CopyOutArena          DestTemp=46 SrcTemp=42 RuntimeManaged=true Purpose=RcNormalization
+    StoreLocal            Slot=31 Source=46   (constructor_owning_fresh_list_child.ash:8:1)
   rc_representation_done_17:
-    LoadLocal             Target=47 Slot=29   (constructor_owning_fresh_list_child.ash:8:1)
-    SetAdtField           Ptr=37 FieldIndex=2 Source=47   (constructor_owning_fresh_list_child.ash:8:1)
+    LoadLocal             Target=47 Slot=31   (constructor_owning_fresh_list_child.ash:8:1)
+    Alloc                 Target=48 SizeBytes=16 RuntimeManaged=true   (constructor_owning_fresh_list_child.ash:8:1)
+    StoreMemOffset        BasePtr=48 OffsetBytes=0 Source=47   (constructor_owning_fresh_list_child.ash:8:1)
+    StoreMemOffset        BasePtr=48 OffsetBytes=8 Source=39   (constructor_owning_fresh_list_child.ash:8:1)
+    LoadLocal             Target=49 Slot=29   (constructor_owning_fresh_list_child.ash:8:1)
+    CmpIntNe              Target=50 Left=49 Right=39   (constructor_owning_fresh_list_child.ash:8:1)
+    JumpIfFalse           CondTemp=50 Target=rc_normalize_list_first_18   (constructor_owning_fresh_list_child.ash:8:1)
+    LoadLocal             Target=51 Slot=30   (constructor_owning_fresh_list_child.ash:8:1)
+    StoreMemOffset        BasePtr=51 OffsetBytes=8 Source=48   (constructor_owning_fresh_list_child.ash:8:1)
+    Jump                  Target=rc_normalize_list_linked_19   (constructor_owning_fresh_list_child.ash:8:1)
+  rc_normalize_list_first_18:
+    StoreLocal            Slot=29 Source=48   (constructor_owning_fresh_list_child.ash:8:1)
+  rc_normalize_list_linked_19:
+    StoreLocal            Slot=30 Source=48   (constructor_owning_fresh_list_child.ash:8:1)
+    StoreLocal            Slot=28 Source=43   (constructor_owning_fresh_list_child.ash:8:1)
+    Jump                  Target=rc_normalize_list_14   (constructor_owning_fresh_list_child.ash:8:1)
+  rc_normalize_list_end_15:
+    LoadLocal             Target=52 Slot=29   (constructor_owning_fresh_list_child.ash:8:1)
+    SetAdtField           Ptr=37 FieldIndex=1 Source=52   (constructor_owning_fresh_list_child.ash:8:1)
+    GetAdtField           Target=53 Ptr=31 FieldIndex=2   (constructor_owning_fresh_list_child.ash:8:1)
+    IsReferenceCounted    Target=54 SourceTemp=53
+    JumpIfFalse           CondTemp=54 Target=rc_representation_copy_20   (constructor_owning_fresh_list_child.ash:8:1)
+    RcDup                 Target=55 SourceTemp=53 RuntimeManaged=true
+    StoreLocal            Slot=32 Source=55   (constructor_owning_fresh_list_child.ash:8:1)
+    Jump                  Target=rc_representation_done_21   (constructor_owning_fresh_list_child.ash:8:1)
+  rc_representation_copy_20:
+    CopyOutArena          DestTemp=56 SrcTemp=53 RuntimeManaged=true Purpose=RcNormalization
+    StoreLocal            Slot=32 Source=56   (constructor_owning_fresh_list_child.ash:8:1)
+  rc_representation_done_21:
+    LoadLocal             Target=57 Slot=32   (constructor_owning_fresh_list_child.ash:8:1)
+    SetAdtField           Ptr=37 FieldIndex=2 Source=57   (constructor_owning_fresh_list_child.ash:8:1)
     StoreLocal            Slot=27 Source=37   (constructor_owning_fresh_list_child.ash:8:1)
     Jump                  Target=rc_normalize_adt_end_13   (constructor_owning_fresh_list_child.ash:8:1)
   rc_normalize_adt_12:
-    CopyOutArena          DestTemp=48 SrcTemp=31 StaticSizeBytes=16 RuntimeManaged=true Purpose=RcNormalization
-    StoreLocal            Slot=27 Source=48   (constructor_owning_fresh_list_child.ash:8:1)
+    CopyOutArena          DestTemp=58 SrcTemp=31 StaticSizeBytes=16 RuntimeManaged=true Purpose=RcNormalization
+    StoreLocal            Slot=27 Source=58   (constructor_owning_fresh_list_child.ash:8:1)
     Jump                  Target=rc_normalize_adt_end_13   (constructor_owning_fresh_list_child.ash:8:1)
   rc_normalize_adt_end_13:
-    LoadLocal             Target=49 Slot=27   (constructor_owning_fresh_list_child.ash:8:1)
-    StoreLocal            Slot=26 Source=49   (constructor_owning_fresh_list_child.ash:8:1)
+    LoadLocal             Target=59 Slot=27   (constructor_owning_fresh_list_child.ash:8:1)
+    StoreLocal            Slot=26 Source=59   (constructor_owning_fresh_list_child.ash:8:1)
   rc_representation_done_10:
-    LoadLocal             Target=50 Slot=26   (constructor_owning_fresh_list_child.ash:8:1)
-    Alloc                 Target=51 SizeBytes=16 RuntimeManaged=true   (constructor_owning_fresh_list_child.ash:8:1)
-    StoreMemOffset        BasePtr=51 OffsetBytes=0 Source=50   (constructor_owning_fresh_list_child.ash:8:1)
-    StoreMemOffset        BasePtr=51 OffsetBytes=8 Source=28   (constructor_owning_fresh_list_child.ash:8:1)
-    LoadLocal             Target=52 Slot=24   (constructor_owning_fresh_list_child.ash:8:1)
-    CmpIntNe              Target=53 Left=52 Right=28   (constructor_owning_fresh_list_child.ash:8:1)
-    JumpIfFalse           CondTemp=53 Target=rc_normalize_list_first_18   (constructor_owning_fresh_list_child.ash:8:1)
-    LoadLocal             Target=54 Slot=25   (constructor_owning_fresh_list_child.ash:8:1)
-    StoreMemOffset        BasePtr=54 OffsetBytes=8 Source=51   (constructor_owning_fresh_list_child.ash:8:1)
-    Jump                  Target=rc_normalize_list_linked_19   (constructor_owning_fresh_list_child.ash:8:1)
-  rc_normalize_list_first_18:
-    StoreLocal            Slot=24 Source=51   (constructor_owning_fresh_list_child.ash:8:1)
-  rc_normalize_list_linked_19:
-    StoreLocal            Slot=25 Source=51   (constructor_owning_fresh_list_child.ash:8:1)
+    LoadLocal             Target=60 Slot=26   (constructor_owning_fresh_list_child.ash:8:1)
+    Alloc                 Target=61 SizeBytes=16 RuntimeManaged=true   (constructor_owning_fresh_list_child.ash:8:1)
+    StoreMemOffset        BasePtr=61 OffsetBytes=0 Source=60   (constructor_owning_fresh_list_child.ash:8:1)
+    StoreMemOffset        BasePtr=61 OffsetBytes=8 Source=28   (constructor_owning_fresh_list_child.ash:8:1)
+    LoadLocal             Target=62 Slot=24   (constructor_owning_fresh_list_child.ash:8:1)
+    CmpIntNe              Target=63 Left=62 Right=28   (constructor_owning_fresh_list_child.ash:8:1)
+    JumpIfFalse           CondTemp=63 Target=rc_normalize_list_first_22   (constructor_owning_fresh_list_child.ash:8:1)
+    LoadLocal             Target=64 Slot=25   (constructor_owning_fresh_list_child.ash:8:1)
+    StoreMemOffset        BasePtr=64 OffsetBytes=8 Source=61   (constructor_owning_fresh_list_child.ash:8:1)
+    Jump                  Target=rc_normalize_list_linked_23   (constructor_owning_fresh_list_child.ash:8:1)
+  rc_normalize_list_first_22:
+    StoreLocal            Slot=24 Source=61   (constructor_owning_fresh_list_child.ash:8:1)
+  rc_normalize_list_linked_23:
+    StoreLocal            Slot=25 Source=61   (constructor_owning_fresh_list_child.ash:8:1)
     StoreLocal            Slot=23 Source=32   (constructor_owning_fresh_list_child.ash:8:1)
     Jump                  Target=rc_normalize_list_7   (constructor_owning_fresh_list_child.ash:8:1)
   rc_normalize_list_end_8:
-    LoadLocal             Target=55 Slot=24   (constructor_owning_fresh_list_child.ash:8:1)
-    StoreLocal            Slot=22 Source=55   (constructor_owning_fresh_list_child.ash:8:1)
+    LoadLocal             Target=65 Slot=24   (constructor_owning_fresh_list_child.ash:8:1)
+    StoreLocal            Slot=22 Source=65   (constructor_owning_fresh_list_child.ash:8:1)
   rc_representation_done_6:
-    LoadLocal             Target=56 Slot=22   (constructor_owning_fresh_list_child.ash:8:1)
-    StoreLocal            Slot=2 Source=56   (constructor_owning_fresh_list_child.ash:8:1)
-    LoadConstInt          Target=57 Value=1   (constructor_owning_fresh_list_child.ash:8:1)
-    StoreLocal            Slot=8 Source=57   (constructor_owning_fresh_list_child.ash:8:1)
+    LoadLocal             Target=66 Slot=22   (constructor_owning_fresh_list_child.ash:8:1)
+    StoreLocal            Slot=2 Source=66   (constructor_owning_fresh_list_child.ash:8:1)
+    LoadConstInt          Target=67 Value=1   (constructor_owning_fresh_list_child.ash:8:1)
+    StoreLocal            Slot=8 Source=67   (constructor_owning_fresh_list_child.ash:8:1)
     SaveArenaState        CursorLocalSlot=3 EndLocalSlot=4
     LoadConstInt          Target=1 Value=0   (constructor_owning_fresh_list_child.ash:8:1)
     StoreLocal            Slot=5 Source=1   (constructor_owning_fresh_list_child.ash:8:1)
@@ -171,55 +198,55 @@ function lambda_1  [ClosureHelper from count]
     LoadLocal             Target=19 Slot=1   (constructor_owning_fresh_list_child.ash:11:24)
     StoreLocal            Slot=2 Source=15   (constructor_owning_fresh_list_child.ash:11:24)
     StoreLocal            Slot=1 Source=14   (constructor_owning_fresh_list_child.ash:11:24)
-    LoadLocal             Target=68 Slot=8
-    JumpIfFalse           CondTemp=68 Target=rc_tco_drop_inactive_68
-    StoreLocal            Slot=32 Source=18
-  rcdrop_list_69:
-    LoadLocal             Target=69 Slot=32
-    LoadConstInt          Target=70 Value=0
-    CmpIntNe              Target=71 Left=69 Right=70
-    JumpIfFalse           CondTemp=71 Target=rcdrop_list_end_71
-    RcIsUnique            Target=72 SourceTemp=69
-    JumpIfFalse           CondTemp=72 Target=rcdrop_list_shared_70
-    LoadMemOffset         Target=73 BasePtr=69 OffsetBytes=0
-    LoadConstInt          Target=74 Value=0
-    CallKnown             Target=75 FuncLabel=__rcdrop_2 EnvTemp=74 ArgTemp=73
-    LoadMemOffset         Target=76 BasePtr=69 OffsetBytes=8
-    RcDrop                SourceTemp=69 TypeName=List RuntimeManaged=true
-    StoreLocal            Slot=32 Source=76
-    Jump                  Target=rcdrop_list_69
-  rcdrop_list_shared_70:
-    RcDrop                SourceTemp=69 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_71
-  rcdrop_list_end_71:
-  rc_tco_drop_inactive_68:
-    StoreLocal            Slot=33 Source=16
-  rcdrop_list_72:
-    LoadLocal             Target=77 Slot=33
-    LoadConstInt          Target=78 Value=0
-    CmpIntNe              Target=79 Left=77 Right=78
-    JumpIfFalse           CondTemp=79 Target=rcdrop_list_end_74
-    RcIsUnique            Target=80 SourceTemp=77
-    JumpIfFalse           CondTemp=80 Target=rcdrop_list_shared_73
-    LoadMemOffset         Target=81 BasePtr=77 OffsetBytes=0
-    LoadConstInt          Target=82 Value=0
-    CallKnown             Target=83 FuncLabel=__rcdrop_2 EnvTemp=82 ArgTemp=81
-    LoadMemOffset         Target=84 BasePtr=77 OffsetBytes=8
-    RcDrop                SourceTemp=77 TypeName=List RuntimeManaged=true
-    StoreLocal            Slot=33 Source=84
-    Jump                  Target=rcdrop_list_72
-  rcdrop_list_shared_73:
-    RcDrop                SourceTemp=77 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_74
-  rcdrop_list_end_74:
-    RestoreArenaState     CursorLocalSlot=3 EndLocalSlot=4 PreRestoreEndSlot=31
-    LoadConstInt          Target=85 Value=0
-    StoreLocal            Slot=6 Source=85
-    StoreLocal            Slot=7 Source=85
+    LoadLocal             Target=78 Slot=8
+    JumpIfFalse           CondTemp=78 Target=rc_tco_drop_inactive_77
+    StoreLocal            Slot=35 Source=18
+  rcdrop_list_78:
+    LoadLocal             Target=79 Slot=35
+    LoadConstInt          Target=80 Value=0
+    CmpIntNe              Target=81 Left=79 Right=80
+    JumpIfFalse           CondTemp=81 Target=rcdrop_list_end_80
+    RcIsUnique            Target=82 SourceTemp=79
+    JumpIfFalse           CondTemp=82 Target=rcdrop_list_shared_79
+    LoadMemOffset         Target=83 BasePtr=79 OffsetBytes=0
+    LoadConstInt          Target=84 Value=0
+    CallKnown             Target=85 FuncLabel=__rcdrop_2 EnvTemp=84 ArgTemp=83
+    LoadMemOffset         Target=86 BasePtr=79 OffsetBytes=8
+    RcDrop                SourceTemp=79 TypeName=List RuntimeManaged=true
+    StoreLocal            Slot=35 Source=86
+    Jump                  Target=rcdrop_list_78
+  rcdrop_list_shared_79:
+    RcDrop                SourceTemp=79 TypeName=List RuntimeManaged=true
+    Jump                  Target=rcdrop_list_end_80
+  rcdrop_list_end_80:
+  rc_tco_drop_inactive_77:
+    StoreLocal            Slot=36 Source=16
+  rcdrop_list_81:
+    LoadLocal             Target=87 Slot=36
+    LoadConstInt          Target=88 Value=0
+    CmpIntNe              Target=89 Left=87 Right=88
+    JumpIfFalse           CondTemp=89 Target=rcdrop_list_end_83
+    RcIsUnique            Target=90 SourceTemp=87
+    JumpIfFalse           CondTemp=90 Target=rcdrop_list_shared_82
+    LoadMemOffset         Target=91 BasePtr=87 OffsetBytes=0
+    LoadConstInt          Target=92 Value=0
+    CallKnown             Target=93 FuncLabel=__rcdrop_2 EnvTemp=92 ArgTemp=91
+    LoadMemOffset         Target=94 BasePtr=87 OffsetBytes=8
+    RcDrop                SourceTemp=87 TypeName=List RuntimeManaged=true
+    StoreLocal            Slot=36 Source=94
+    Jump                  Target=rcdrop_list_81
+  rcdrop_list_shared_82:
+    RcDrop                SourceTemp=87 TypeName=List RuntimeManaged=true
+    Jump                  Target=rcdrop_list_end_83
+  rcdrop_list_end_83:
+    RestoreArenaState     CursorLocalSlot=3 EndLocalSlot=4 PreRestoreEndSlot=34
+    LoadConstInt          Target=95 Value=0
+    StoreLocal            Slot=6 Source=95
+    StoreLocal            Slot=7 Source=95
     StoreLocal            Slot=2 Source=15
-    LoadConstInt          Target=86 Value=1
-    StoreLocal            Slot=8 Source=86
-    ReclaimArenaChunks    SavedEndSlot=4 PreRestoreEndSlot=31
+    LoadConstInt          Target=96 Value=1
+    StoreLocal            Slot=8 Source=96
+    ReclaimArenaChunks    SavedEndSlot=4 PreRestoreEndSlot=34
     RestoreStackPointer   Slot=11   (constructor_owning_fresh_list_child.ash:11:24)
     Jump                  Target=lambda_1_body   (constructor_owning_fresh_list_child.ash:11:24)
     LoadConstInt          Target=20 Value=0   (constructor_owning_fresh_list_child.ash:11:24)
@@ -236,29 +263,29 @@ function lambda_1  [ClosureHelper from count]
     StoreLocal            Slot=12 Source=22   (constructor_owning_fresh_list_child.ash:9:5)
   match_end_0:
     LoadLocal             Target=23 Slot=12   (constructor_owning_fresh_list_child.ash:9:5)
-    LoadLocal             Target=58 Slot=2   (constructor_owning_fresh_list_child.ash:8:1)
-    LoadLocal             Target=59 Slot=8   (constructor_owning_fresh_list_child.ash:8:1)
-    JumpIfFalse           CondTemp=59 Target=rc_tco_exit_drop_inactive_20   (constructor_owning_fresh_list_child.ash:8:1)
-    StoreLocal            Slot=30 Source=58   (constructor_owning_fresh_list_child.ash:8:1)
-  rcdrop_list_21:
-    LoadLocal             Target=60 Slot=30   (constructor_owning_fresh_list_child.ash:8:1)
-    LoadConstInt          Target=61 Value=0   (constructor_owning_fresh_list_child.ash:8:1)
-    CmpIntNe              Target=62 Left=60 Right=61   (constructor_owning_fresh_list_child.ash:8:1)
-    JumpIfFalse           CondTemp=62 Target=rcdrop_list_end_23   (constructor_owning_fresh_list_child.ash:8:1)
-    RcIsUnique            Target=63 SourceTemp=60
-    JumpIfFalse           CondTemp=63 Target=rcdrop_list_shared_22   (constructor_owning_fresh_list_child.ash:8:1)
-    LoadMemOffset         Target=64 BasePtr=60 OffsetBytes=0   (constructor_owning_fresh_list_child.ash:8:1)
-    LoadConstInt          Target=65 Value=0   (constructor_owning_fresh_list_child.ash:8:1)
-    CallKnown             Target=66 FuncLabel=__rcdrop_2 EnvTemp=65 ArgTemp=64   (constructor_owning_fresh_list_child.ash:8:1)
-    LoadMemOffset         Target=67 BasePtr=60 OffsetBytes=8   (constructor_owning_fresh_list_child.ash:8:1)
-    RcDrop                SourceTemp=60 TypeName=List RuntimeManaged=true
-    StoreLocal            Slot=30 Source=67   (constructor_owning_fresh_list_child.ash:8:1)
-    Jump                  Target=rcdrop_list_21   (constructor_owning_fresh_list_child.ash:8:1)
-  rcdrop_list_shared_22:
-    RcDrop                SourceTemp=60 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_23   (constructor_owning_fresh_list_child.ash:8:1)
-  rcdrop_list_end_23:
-  rc_tco_exit_drop_inactive_20:
+    LoadLocal             Target=68 Slot=2   (constructor_owning_fresh_list_child.ash:8:1)
+    LoadLocal             Target=69 Slot=8   (constructor_owning_fresh_list_child.ash:8:1)
+    JumpIfFalse           CondTemp=69 Target=rc_tco_exit_drop_inactive_24   (constructor_owning_fresh_list_child.ash:8:1)
+    StoreLocal            Slot=33 Source=68   (constructor_owning_fresh_list_child.ash:8:1)
+  rcdrop_list_25:
+    LoadLocal             Target=70 Slot=33   (constructor_owning_fresh_list_child.ash:8:1)
+    LoadConstInt          Target=71 Value=0   (constructor_owning_fresh_list_child.ash:8:1)
+    CmpIntNe              Target=72 Left=70 Right=71   (constructor_owning_fresh_list_child.ash:8:1)
+    JumpIfFalse           CondTemp=72 Target=rcdrop_list_end_27   (constructor_owning_fresh_list_child.ash:8:1)
+    RcIsUnique            Target=73 SourceTemp=70
+    JumpIfFalse           CondTemp=73 Target=rcdrop_list_shared_26   (constructor_owning_fresh_list_child.ash:8:1)
+    LoadMemOffset         Target=74 BasePtr=70 OffsetBytes=0   (constructor_owning_fresh_list_child.ash:8:1)
+    LoadConstInt          Target=75 Value=0   (constructor_owning_fresh_list_child.ash:8:1)
+    CallKnown             Target=76 FuncLabel=__rcdrop_2 EnvTemp=75 ArgTemp=74   (constructor_owning_fresh_list_child.ash:8:1)
+    LoadMemOffset         Target=77 BasePtr=70 OffsetBytes=8   (constructor_owning_fresh_list_child.ash:8:1)
+    RcDrop                SourceTemp=70 TypeName=List RuntimeManaged=true
+    StoreLocal            Slot=33 Source=77   (constructor_owning_fresh_list_child.ash:8:1)
+    Jump                  Target=rcdrop_list_25   (constructor_owning_fresh_list_child.ash:8:1)
+  rcdrop_list_shared_26:
+    RcDrop                SourceTemp=70 TypeName=List RuntimeManaged=true
+    Jump                  Target=rcdrop_list_end_27   (constructor_owning_fresh_list_child.ash:8:1)
+  rcdrop_list_end_27:
+  rc_tco_exit_drop_inactive_24:
     Return                Source=23   (constructor_owning_fresh_list_child.ash:8:1)
 
 function __rc_cdrop_3  [RuntimeManagedClosureDropper]
@@ -266,140 +293,167 @@ function __rc_cdrop_3  [RuntimeManagedClosureDropper]
     LoadLocal             Target=0 Slot=1   (constructor_owning_fresh_list_child.ash:8:1)
     LoadMemOffset         Target=1 BasePtr=0 OffsetBytes=0   (constructor_owning_fresh_list_child.ash:8:1)
     StoreLocal            Slot=2 Source=1   (constructor_owning_fresh_list_child.ash:8:1)
-  rcdrop_list_30:
+  rcdrop_list_34:
     LoadLocal             Target=2 Slot=2   (constructor_owning_fresh_list_child.ash:8:1)
     LoadConstInt          Target=3 Value=0   (constructor_owning_fresh_list_child.ash:8:1)
     CmpIntNe              Target=4 Left=2 Right=3   (constructor_owning_fresh_list_child.ash:8:1)
-    JumpIfFalse           CondTemp=4 Target=rcdrop_list_end_32   (constructor_owning_fresh_list_child.ash:8:1)
+    JumpIfFalse           CondTemp=4 Target=rcdrop_list_end_36   (constructor_owning_fresh_list_child.ash:8:1)
     RcIsUnique            Target=5 SourceTemp=2
-    JumpIfFalse           CondTemp=5 Target=rcdrop_list_shared_31   (constructor_owning_fresh_list_child.ash:8:1)
+    JumpIfFalse           CondTemp=5 Target=rcdrop_list_shared_35   (constructor_owning_fresh_list_child.ash:8:1)
     LoadMemOffset         Target=6 BasePtr=2 OffsetBytes=0   (constructor_owning_fresh_list_child.ash:8:1)
     LoadConstInt          Target=7 Value=0   (constructor_owning_fresh_list_child.ash:8:1)
     CallKnown             Target=8 FuncLabel=__rcdrop_2 EnvTemp=7 ArgTemp=6   (constructor_owning_fresh_list_child.ash:8:1)
     LoadMemOffset         Target=9 BasePtr=2 OffsetBytes=8   (constructor_owning_fresh_list_child.ash:8:1)
     RcDrop                SourceTemp=2 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=2 Source=9   (constructor_owning_fresh_list_child.ash:8:1)
-    Jump                  Target=rcdrop_list_30   (constructor_owning_fresh_list_child.ash:8:1)
-  rcdrop_list_shared_31:
+    Jump                  Target=rcdrop_list_34   (constructor_owning_fresh_list_child.ash:8:1)
+  rcdrop_list_shared_35:
     RcDrop                SourceTemp=2 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_32   (constructor_owning_fresh_list_child.ash:8:1)
-  rcdrop_list_end_32:
+    Jump                  Target=rcdrop_list_end_36   (constructor_owning_fresh_list_child.ash:8:1)
+  rcdrop_list_end_36:
     LoadConstInt          Target=10 Value=0   (constructor_owning_fresh_list_child.ash:8:1)
     Return                Source=10   (constructor_owning_fresh_list_child.ash:8:1)
 
 function lambda_1$env_normalize  [ClosureEnvironmentNormalizer from count]
-  locals=11 temps=44
+  locals=14 temps=54
     LoadLocal             Target=0 Slot=0   (constructor_owning_fresh_list_child.ash:8:1)
     LoadLocal             Target=1 Slot=1   (constructor_owning_fresh_list_child.ash:8:1)
     LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (constructor_owning_fresh_list_child.ash:8:1)
     IsReferenceCounted    Target=3 SourceTemp=2
-    JumpIfFalse           CondTemp=3 Target=rc_representation_copy_33   (constructor_owning_fresh_list_child.ash:8:1)
+    JumpIfFalse           CondTemp=3 Target=rc_representation_copy_37   (constructor_owning_fresh_list_child.ash:8:1)
     RcDup                 Target=4 SourceTemp=2 RuntimeManaged=true
     StoreLocal            Slot=2 Source=4   (constructor_owning_fresh_list_child.ash:8:1)
-    Jump                  Target=rc_representation_done_34   (constructor_owning_fresh_list_child.ash:8:1)
-  rc_representation_copy_33:
+    Jump                  Target=rc_representation_done_38   (constructor_owning_fresh_list_child.ash:8:1)
+  rc_representation_copy_37:
     IsReferenceCounted    Target=6 SourceTemp=2
-    JumpIfFalse           CondTemp=6 Target=rc_representation_copy_35   (constructor_owning_fresh_list_child.ash:8:1)
+    JumpIfFalse           CondTemp=6 Target=rc_representation_copy_39   (constructor_owning_fresh_list_child.ash:8:1)
     RcDup                 Target=7 SourceTemp=2 RuntimeManaged=true
     StoreLocal            Slot=3 Source=7   (constructor_owning_fresh_list_child.ash:8:1)
-    Jump                  Target=rc_representation_done_36   (constructor_owning_fresh_list_child.ash:8:1)
-  rc_representation_copy_35:
+    Jump                  Target=rc_representation_done_40   (constructor_owning_fresh_list_child.ash:8:1)
+  rc_representation_copy_39:
     LoadConstInt          Target=8 Value=0   (constructor_owning_fresh_list_child.ash:8:1)
     StoreLocal            Slot=4 Source=2   (constructor_owning_fresh_list_child.ash:8:1)
     StoreLocal            Slot=5 Source=8   (constructor_owning_fresh_list_child.ash:8:1)
     StoreLocal            Slot=6 Source=8   (constructor_owning_fresh_list_child.ash:8:1)
-  rc_normalize_list_37:
+  rc_normalize_list_41:
     LoadLocal             Target=9 Slot=4   (constructor_owning_fresh_list_child.ash:8:1)
     CmpIntNe              Target=10 Left=9 Right=8   (constructor_owning_fresh_list_child.ash:8:1)
-    JumpIfFalse           CondTemp=10 Target=rc_normalize_list_end_38   (constructor_owning_fresh_list_child.ash:8:1)
+    JumpIfFalse           CondTemp=10 Target=rc_normalize_list_end_42   (constructor_owning_fresh_list_child.ash:8:1)
     IsReferenceCounted    Target=11 SourceTemp=9
-    JumpIfFalse           CondTemp=11 Target=rc_normalize_list_cell_39   (constructor_owning_fresh_list_child.ash:8:1)
+    JumpIfFalse           CondTemp=11 Target=rc_normalize_list_cell_43   (constructor_owning_fresh_list_child.ash:8:1)
     RcDup                 Target=12 SourceTemp=9 RuntimeManaged=true
     LoadLocal             Target=13 Slot=5   (constructor_owning_fresh_list_child.ash:8:1)
     CmpIntNe              Target=14 Left=13 Right=8   (constructor_owning_fresh_list_child.ash:8:1)
-    JumpIfFalse           CondTemp=14 Target=rc_normalize_list_first_40   (constructor_owning_fresh_list_child.ash:8:1)
+    JumpIfFalse           CondTemp=14 Target=rc_normalize_list_first_44   (constructor_owning_fresh_list_child.ash:8:1)
     LoadLocal             Target=15 Slot=6   (constructor_owning_fresh_list_child.ash:8:1)
     StoreMemOffset        BasePtr=15 OffsetBytes=8 Source=12   (constructor_owning_fresh_list_child.ash:8:1)
-    Jump                  Target=rc_normalize_list_linked_41   (constructor_owning_fresh_list_child.ash:8:1)
-  rc_normalize_list_first_40:
+    Jump                  Target=rc_normalize_list_linked_45   (constructor_owning_fresh_list_child.ash:8:1)
+  rc_normalize_list_first_44:
     StoreLocal            Slot=5 Source=12   (constructor_owning_fresh_list_child.ash:8:1)
-  rc_normalize_list_linked_41:
+  rc_normalize_list_linked_45:
     StoreLocal            Slot=6 Source=12   (constructor_owning_fresh_list_child.ash:8:1)
-    Jump                  Target=rc_normalize_list_end_38   (constructor_owning_fresh_list_child.ash:8:1)
-  rc_normalize_list_cell_39:
+    Jump                  Target=rc_normalize_list_end_42   (constructor_owning_fresh_list_child.ash:8:1)
+  rc_normalize_list_cell_43:
     LoadMemOffset         Target=16 BasePtr=9 OffsetBytes=0   (constructor_owning_fresh_list_child.ash:8:1)
     LoadMemOffset         Target=17 BasePtr=9 OffsetBytes=8   (constructor_owning_fresh_list_child.ash:8:1)
     IsReferenceCounted    Target=18 SourceTemp=16
-    JumpIfFalse           CondTemp=18 Target=rc_representation_copy_42   (constructor_owning_fresh_list_child.ash:8:1)
+    JumpIfFalse           CondTemp=18 Target=rc_representation_copy_46   (constructor_owning_fresh_list_child.ash:8:1)
     RcDup                 Target=19 SourceTemp=16 RuntimeManaged=true
     StoreLocal            Slot=7 Source=19   (constructor_owning_fresh_list_child.ash:8:1)
-    Jump                  Target=rc_representation_done_43   (constructor_owning_fresh_list_child.ash:8:1)
-  rc_representation_copy_42:
+    Jump                  Target=rc_representation_done_47   (constructor_owning_fresh_list_child.ash:8:1)
+  rc_representation_copy_46:
     GetAdtTag             Target=21 Ptr=16   (constructor_owning_fresh_list_child.ash:8:1)
-    SwitchTag             TagTemp=21 Cases=[2] DefaultLabel=rc_normalize_adt_44   (constructor_owning_fresh_list_child.ash:8:1)
-  rc_normalize_adt_44:
+    SwitchTag             TagTemp=21 Cases=[2] DefaultLabel=rc_normalize_adt_48   (constructor_owning_fresh_list_child.ash:8:1)
+  rc_normalize_adt_48:
     CopyOutArena          DestTemp=22 SrcTemp=16 StaticSizeBytes=32 RuntimeManaged=true Purpose=RcNormalization
     GetAdtField           Target=23 Ptr=16 FieldIndex=1   (constructor_owning_fresh_list_child.ash:8:1)
-    IsReferenceCounted    Target=24 SourceTemp=23
-    JumpIfFalse           CondTemp=24 Target=rc_representation_copy_47   (constructor_owning_fresh_list_child.ash:8:1)
-    RcDup                 Target=25 SourceTemp=23 RuntimeManaged=true
-    StoreLocal            Slot=9 Source=25   (constructor_owning_fresh_list_child.ash:8:1)
-    Jump                  Target=rc_representation_done_48   (constructor_owning_fresh_list_child.ash:8:1)
-  rc_representation_copy_47:
-    CopyOutList           DestTemp=26 SrcTemp=23 HeadCopy=String RuntimeManaged=true Purpose=RcNormalization   (constructor_owning_fresh_list_child.ash:8:1)
-    StoreLocal            Slot=9 Source=26   (constructor_owning_fresh_list_child.ash:8:1)
-  rc_representation_done_48:
-    LoadLocal             Target=27 Slot=9   (constructor_owning_fresh_list_child.ash:8:1)
-    SetAdtField           Ptr=22 FieldIndex=1 Source=27   (constructor_owning_fresh_list_child.ash:8:1)
-    GetAdtField           Target=28 Ptr=16 FieldIndex=2   (constructor_owning_fresh_list_child.ash:8:1)
-    IsReferenceCounted    Target=29 SourceTemp=28
-    JumpIfFalse           CondTemp=29 Target=rc_representation_copy_49   (constructor_owning_fresh_list_child.ash:8:1)
-    RcDup                 Target=30 SourceTemp=28 RuntimeManaged=true
-    StoreLocal            Slot=10 Source=30   (constructor_owning_fresh_list_child.ash:8:1)
-    Jump                  Target=rc_representation_done_50   (constructor_owning_fresh_list_child.ash:8:1)
-  rc_representation_copy_49:
-    CopyOutArena          DestTemp=31 SrcTemp=28 RuntimeManaged=true Purpose=RcNormalization
-    StoreLocal            Slot=10 Source=31   (constructor_owning_fresh_list_child.ash:8:1)
-  rc_representation_done_50:
-    LoadLocal             Target=32 Slot=10   (constructor_owning_fresh_list_child.ash:8:1)
-    SetAdtField           Ptr=22 FieldIndex=2 Source=32   (constructor_owning_fresh_list_child.ash:8:1)
+    LoadConstInt          Target=24 Value=0   (constructor_owning_fresh_list_child.ash:8:1)
+    StoreLocal            Slot=9 Source=23   (constructor_owning_fresh_list_child.ash:8:1)
+    StoreLocal            Slot=10 Source=24   (constructor_owning_fresh_list_child.ash:8:1)
+    StoreLocal            Slot=11 Source=24   (constructor_owning_fresh_list_child.ash:8:1)
+  rc_normalize_list_51:
+    LoadLocal             Target=25 Slot=9   (constructor_owning_fresh_list_child.ash:8:1)
+    CmpIntNe              Target=26 Left=25 Right=24   (constructor_owning_fresh_list_child.ash:8:1)
+    JumpIfFalse           CondTemp=26 Target=rc_normalize_list_end_52   (constructor_owning_fresh_list_child.ash:8:1)
+    LoadMemOffset         Target=27 BasePtr=25 OffsetBytes=0   (constructor_owning_fresh_list_child.ash:8:1)
+    LoadMemOffset         Target=28 BasePtr=25 OffsetBytes=8   (constructor_owning_fresh_list_child.ash:8:1)
+    IsReferenceCounted    Target=29 SourceTemp=27
+    JumpIfFalse           CondTemp=29 Target=rc_representation_copy_53   (constructor_owning_fresh_list_child.ash:8:1)
+    RcDup                 Target=30 SourceTemp=27 RuntimeManaged=true
+    StoreLocal            Slot=12 Source=30   (constructor_owning_fresh_list_child.ash:8:1)
+    Jump                  Target=rc_representation_done_54   (constructor_owning_fresh_list_child.ash:8:1)
+  rc_representation_copy_53:
+    CopyOutArena          DestTemp=31 SrcTemp=27 RuntimeManaged=true Purpose=RcNormalization
+    StoreLocal            Slot=12 Source=31   (constructor_owning_fresh_list_child.ash:8:1)
+  rc_representation_done_54:
+    LoadLocal             Target=32 Slot=12   (constructor_owning_fresh_list_child.ash:8:1)
+    Alloc                 Target=33 SizeBytes=16 RuntimeManaged=true   (constructor_owning_fresh_list_child.ash:8:1)
+    StoreMemOffset        BasePtr=33 OffsetBytes=0 Source=32   (constructor_owning_fresh_list_child.ash:8:1)
+    StoreMemOffset        BasePtr=33 OffsetBytes=8 Source=24   (constructor_owning_fresh_list_child.ash:8:1)
+    LoadLocal             Target=34 Slot=10   (constructor_owning_fresh_list_child.ash:8:1)
+    CmpIntNe              Target=35 Left=34 Right=24   (constructor_owning_fresh_list_child.ash:8:1)
+    JumpIfFalse           CondTemp=35 Target=rc_normalize_list_first_55   (constructor_owning_fresh_list_child.ash:8:1)
+    LoadLocal             Target=36 Slot=11   (constructor_owning_fresh_list_child.ash:8:1)
+    StoreMemOffset        BasePtr=36 OffsetBytes=8 Source=33   (constructor_owning_fresh_list_child.ash:8:1)
+    Jump                  Target=rc_normalize_list_linked_56   (constructor_owning_fresh_list_child.ash:8:1)
+  rc_normalize_list_first_55:
+    StoreLocal            Slot=10 Source=33   (constructor_owning_fresh_list_child.ash:8:1)
+  rc_normalize_list_linked_56:
+    StoreLocal            Slot=11 Source=33   (constructor_owning_fresh_list_child.ash:8:1)
+    StoreLocal            Slot=9 Source=28   (constructor_owning_fresh_list_child.ash:8:1)
+    Jump                  Target=rc_normalize_list_51   (constructor_owning_fresh_list_child.ash:8:1)
+  rc_normalize_list_end_52:
+    LoadLocal             Target=37 Slot=10   (constructor_owning_fresh_list_child.ash:8:1)
+    SetAdtField           Ptr=22 FieldIndex=1 Source=37   (constructor_owning_fresh_list_child.ash:8:1)
+    GetAdtField           Target=38 Ptr=16 FieldIndex=2   (constructor_owning_fresh_list_child.ash:8:1)
+    IsReferenceCounted    Target=39 SourceTemp=38
+    JumpIfFalse           CondTemp=39 Target=rc_representation_copy_57   (constructor_owning_fresh_list_child.ash:8:1)
+    RcDup                 Target=40 SourceTemp=38 RuntimeManaged=true
+    StoreLocal            Slot=13 Source=40   (constructor_owning_fresh_list_child.ash:8:1)
+    Jump                  Target=rc_representation_done_58   (constructor_owning_fresh_list_child.ash:8:1)
+  rc_representation_copy_57:
+    CopyOutArena          DestTemp=41 SrcTemp=38 RuntimeManaged=true Purpose=RcNormalization
+    StoreLocal            Slot=13 Source=41   (constructor_owning_fresh_list_child.ash:8:1)
+  rc_representation_done_58:
+    LoadLocal             Target=42 Slot=13   (constructor_owning_fresh_list_child.ash:8:1)
+    SetAdtField           Ptr=22 FieldIndex=2 Source=42   (constructor_owning_fresh_list_child.ash:8:1)
     StoreLocal            Slot=8 Source=22   (constructor_owning_fresh_list_child.ash:8:1)
-    Jump                  Target=rc_normalize_adt_end_46   (constructor_owning_fresh_list_child.ash:8:1)
-  rc_normalize_adt_45:
-    CopyOutArena          DestTemp=33 SrcTemp=16 StaticSizeBytes=16 RuntimeManaged=true Purpose=RcNormalization
-    StoreLocal            Slot=8 Source=33   (constructor_owning_fresh_list_child.ash:8:1)
-    Jump                  Target=rc_normalize_adt_end_46   (constructor_owning_fresh_list_child.ash:8:1)
-  rc_normalize_adt_end_46:
-    LoadLocal             Target=34 Slot=8   (constructor_owning_fresh_list_child.ash:8:1)
-    StoreLocal            Slot=7 Source=34   (constructor_owning_fresh_list_child.ash:8:1)
-  rc_representation_done_43:
-    LoadLocal             Target=35 Slot=7   (constructor_owning_fresh_list_child.ash:8:1)
-    Alloc                 Target=36 SizeBytes=16 RuntimeManaged=true   (constructor_owning_fresh_list_child.ash:8:1)
-    StoreMemOffset        BasePtr=36 OffsetBytes=0 Source=35   (constructor_owning_fresh_list_child.ash:8:1)
-    StoreMemOffset        BasePtr=36 OffsetBytes=8 Source=8   (constructor_owning_fresh_list_child.ash:8:1)
-    LoadLocal             Target=37 Slot=5   (constructor_owning_fresh_list_child.ash:8:1)
-    CmpIntNe              Target=38 Left=37 Right=8   (constructor_owning_fresh_list_child.ash:8:1)
-    JumpIfFalse           CondTemp=38 Target=rc_normalize_list_first_51   (constructor_owning_fresh_list_child.ash:8:1)
-    LoadLocal             Target=39 Slot=6   (constructor_owning_fresh_list_child.ash:8:1)
-    StoreMemOffset        BasePtr=39 OffsetBytes=8 Source=36   (constructor_owning_fresh_list_child.ash:8:1)
-    Jump                  Target=rc_normalize_list_linked_52   (constructor_owning_fresh_list_child.ash:8:1)
-  rc_normalize_list_first_51:
-    StoreLocal            Slot=5 Source=36   (constructor_owning_fresh_list_child.ash:8:1)
-  rc_normalize_list_linked_52:
-    StoreLocal            Slot=6 Source=36   (constructor_owning_fresh_list_child.ash:8:1)
+    Jump                  Target=rc_normalize_adt_end_50   (constructor_owning_fresh_list_child.ash:8:1)
+  rc_normalize_adt_49:
+    CopyOutArena          DestTemp=43 SrcTemp=16 StaticSizeBytes=16 RuntimeManaged=true Purpose=RcNormalization
+    StoreLocal            Slot=8 Source=43   (constructor_owning_fresh_list_child.ash:8:1)
+    Jump                  Target=rc_normalize_adt_end_50   (constructor_owning_fresh_list_child.ash:8:1)
+  rc_normalize_adt_end_50:
+    LoadLocal             Target=44 Slot=8   (constructor_owning_fresh_list_child.ash:8:1)
+    StoreLocal            Slot=7 Source=44   (constructor_owning_fresh_list_child.ash:8:1)
+  rc_representation_done_47:
+    LoadLocal             Target=45 Slot=7   (constructor_owning_fresh_list_child.ash:8:1)
+    Alloc                 Target=46 SizeBytes=16 RuntimeManaged=true   (constructor_owning_fresh_list_child.ash:8:1)
+    StoreMemOffset        BasePtr=46 OffsetBytes=0 Source=45   (constructor_owning_fresh_list_child.ash:8:1)
+    StoreMemOffset        BasePtr=46 OffsetBytes=8 Source=8   (constructor_owning_fresh_list_child.ash:8:1)
+    LoadLocal             Target=47 Slot=5   (constructor_owning_fresh_list_child.ash:8:1)
+    CmpIntNe              Target=48 Left=47 Right=8   (constructor_owning_fresh_list_child.ash:8:1)
+    JumpIfFalse           CondTemp=48 Target=rc_normalize_list_first_59   (constructor_owning_fresh_list_child.ash:8:1)
+    LoadLocal             Target=49 Slot=6   (constructor_owning_fresh_list_child.ash:8:1)
+    StoreMemOffset        BasePtr=49 OffsetBytes=8 Source=46   (constructor_owning_fresh_list_child.ash:8:1)
+    Jump                  Target=rc_normalize_list_linked_60   (constructor_owning_fresh_list_child.ash:8:1)
+  rc_normalize_list_first_59:
+    StoreLocal            Slot=5 Source=46   (constructor_owning_fresh_list_child.ash:8:1)
+  rc_normalize_list_linked_60:
+    StoreLocal            Slot=6 Source=46   (constructor_owning_fresh_list_child.ash:8:1)
     StoreLocal            Slot=4 Source=17   (constructor_owning_fresh_list_child.ash:8:1)
-    Jump                  Target=rc_normalize_list_37   (constructor_owning_fresh_list_child.ash:8:1)
-  rc_normalize_list_end_38:
-    LoadLocal             Target=40 Slot=5   (constructor_owning_fresh_list_child.ash:8:1)
-    StoreLocal            Slot=3 Source=40   (constructor_owning_fresh_list_child.ash:8:1)
-  rc_representation_done_36:
-    LoadLocal             Target=41 Slot=3   (constructor_owning_fresh_list_child.ash:8:1)
-    StoreLocal            Slot=2 Source=41   (constructor_owning_fresh_list_child.ash:8:1)
-  rc_representation_done_34:
-    LoadLocal             Target=42 Slot=2   (constructor_owning_fresh_list_child.ash:8:1)
-    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=42   (constructor_owning_fresh_list_child.ash:8:1)
-    LoadFuncAddr          Target=43 FuncLabel=__rc_cdrop_3   (constructor_owning_fresh_list_child.ash:8:1)
-    Return                Source=43   (constructor_owning_fresh_list_child.ash:8:1)
+    Jump                  Target=rc_normalize_list_41   (constructor_owning_fresh_list_child.ash:8:1)
+  rc_normalize_list_end_42:
+    LoadLocal             Target=50 Slot=5   (constructor_owning_fresh_list_child.ash:8:1)
+    StoreLocal            Slot=3 Source=50   (constructor_owning_fresh_list_child.ash:8:1)
+  rc_representation_done_40:
+    LoadLocal             Target=51 Slot=3   (constructor_owning_fresh_list_child.ash:8:1)
+    StoreLocal            Slot=2 Source=51   (constructor_owning_fresh_list_child.ash:8:1)
+  rc_representation_done_38:
+    LoadLocal             Target=52 Slot=2   (constructor_owning_fresh_list_child.ash:8:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=52   (constructor_owning_fresh_list_child.ash:8:1)
+    LoadFuncAddr          Target=53 FuncLabel=__rc_cdrop_3   (constructor_owning_fresh_list_child.ash:8:1)
+    Return                Source=53   (constructor_owning_fresh_list_child.ash:8:1)
 
 function lambda_0  [SourceFunction from count]
   locals=2 temps=5
@@ -435,29 +489,43 @@ function __deepcopy_6  [AdtDeepCopier]
     Return                Source=0   (constructor_owning_fresh_list_child.ash:13:1)
 
 function __deepcopy_list_5  [ListDeepCopier]
-  locals=2 temps=12
-    LoadLocal             Target=0 Slot=1   (constructor_owning_fresh_list_child.ash:13:1)
-    LoadEnv               Target=1 Index=0   (constructor_owning_fresh_list_child.ash:13:1)
+  locals=4 temps=15
+    LoadConstInt          Target=0 Value=0   (constructor_owning_fresh_list_child.ash:13:1)
+    StoreLocal            Slot=2 Source=0   (constructor_owning_fresh_list_child.ash:13:1)
+    StoreLocal            Slot=3 Source=0   (constructor_owning_fresh_list_child.ash:13:1)
+  __deepcopy_list_5_next:
+    LoadLocal             Target=1 Slot=1   (constructor_owning_fresh_list_child.ash:13:1)
     LoadConstInt          Target=2 Value=0   (constructor_owning_fresh_list_child.ash:13:1)
-    CmpIntEq              Target=3 Left=0 Right=2   (constructor_owning_fresh_list_child.ash:13:1)
-    JumpIfFalse           CondTemp=3 Target=__deepcopy_list_5_copy   (constructor_owning_fresh_list_child.ash:13:1)
-    LoadConstInt          Target=4 Value=0   (constructor_owning_fresh_list_child.ash:13:1)
-    Return                Source=4   (constructor_owning_fresh_list_child.ash:13:1)
-  __deepcopy_list_5_copy:
-    LoadMemOffset         Target=5 BasePtr=0 OffsetBytes=0   (constructor_owning_fresh_list_child.ash:13:1)
-    LoadMemOffset         Target=6 BasePtr=0 OffsetBytes=8   (constructor_owning_fresh_list_child.ash:13:1)
-    Alloc                 Target=7 SizeBytes=8   (constructor_owning_fresh_list_child.ash:13:1)
-    MakeClosure           Target=8 FuncLabel=__deepcopy_6 EnvPtrTemp=7 EnvSizeBytes=8   (constructor_owning_fresh_list_child.ash:13:1)
-    StoreMemOffset        BasePtr=7 OffsetBytes=0 Source=8   (constructor_owning_fresh_list_child.ash:13:1)
-    CallClosure           Target=9 ClosureTemp=8 ArgTemp=5   (constructor_owning_fresh_list_child.ash:13:1)
-    CallClosure           Target=10 ClosureTemp=1 ArgTemp=6   (constructor_owning_fresh_list_child.ash:13:1)
-    Alloc                 Target=11 SizeBytes=16   (constructor_owning_fresh_list_child.ash:13:1)
-    StoreMemOffset        BasePtr=11 OffsetBytes=0 Source=9   (constructor_owning_fresh_list_child.ash:13:1)
-    StoreMemOffset        BasePtr=11 OffsetBytes=8 Source=10   (constructor_owning_fresh_list_child.ash:13:1)
-    Return                Source=11   (constructor_owning_fresh_list_child.ash:13:1)
+    CmpIntNe              Target=3 Left=1 Right=2   (constructor_owning_fresh_list_child.ash:13:1)
+    JumpIfFalse           CondTemp=3 Target=__deepcopy_list_5_done   (constructor_owning_fresh_list_child.ash:13:1)
+    LoadMemOffset         Target=4 BasePtr=1 OffsetBytes=0   (constructor_owning_fresh_list_child.ash:13:1)
+    Alloc                 Target=5 SizeBytes=8   (constructor_owning_fresh_list_child.ash:13:1)
+    MakeClosure           Target=6 FuncLabel=__deepcopy_6 EnvPtrTemp=5 EnvSizeBytes=8   (constructor_owning_fresh_list_child.ash:13:1)
+    StoreMemOffset        BasePtr=5 OffsetBytes=0 Source=6   (constructor_owning_fresh_list_child.ash:13:1)
+    CallClosure           Target=7 ClosureTemp=6 ArgTemp=4   (constructor_owning_fresh_list_child.ash:13:1)
+    Alloc                 Target=8 SizeBytes=16   (constructor_owning_fresh_list_child.ash:13:1)
+    StoreMemOffset        BasePtr=8 OffsetBytes=0 Source=7   (constructor_owning_fresh_list_child.ash:13:1)
+    LoadConstInt          Target=9 Value=0   (constructor_owning_fresh_list_child.ash:13:1)
+    StoreMemOffset        BasePtr=8 OffsetBytes=8 Source=9   (constructor_owning_fresh_list_child.ash:13:1)
+    LoadLocal             Target=10 Slot=3   (constructor_owning_fresh_list_child.ash:13:1)
+    LoadConstInt          Target=11 Value=0   (constructor_owning_fresh_list_child.ash:13:1)
+    CmpIntNe              Target=12 Left=10 Right=11   (constructor_owning_fresh_list_child.ash:13:1)
+    JumpIfFalse           CondTemp=12 Target=__deepcopy_list_5_first   (constructor_owning_fresh_list_child.ash:13:1)
+    StoreMemOffset        BasePtr=10 OffsetBytes=8 Source=8   (constructor_owning_fresh_list_child.ash:13:1)
+    Jump                  Target=__deepcopy_list_5_linked   (constructor_owning_fresh_list_child.ash:13:1)
+  __deepcopy_list_5_first:
+    StoreLocal            Slot=2 Source=8   (constructor_owning_fresh_list_child.ash:13:1)
+  __deepcopy_list_5_linked:
+    StoreLocal            Slot=3 Source=8   (constructor_owning_fresh_list_child.ash:13:1)
+    LoadMemOffset         Target=13 BasePtr=1 OffsetBytes=8   (constructor_owning_fresh_list_child.ash:13:1)
+    StoreLocal            Slot=1 Source=13   (constructor_owning_fresh_list_child.ash:13:1)
+    Jump                  Target=__deepcopy_list_5_next   (constructor_owning_fresh_list_child.ash:13:1)
+  __deepcopy_list_5_done:
+    LoadLocal             Target=14 Slot=2   (constructor_owning_fresh_list_child.ash:13:1)
+    Return                Source=14   (constructor_owning_fresh_list_child.ash:13:1)
 
 function lambda_4  [SourceFunction from program]
-  locals=5 temps=31
+  locals=5 temps=45
     LoadConstInt          Target=0 Value=0   (constructor_owning_fresh_list_child.ash:13:17)
     LoadConstInt          Target=1 Value=1   (constructor_owning_fresh_list_child.ash:13:28)
     LoadConstInt          Target=2 Value=0   (constructor_owning_fresh_list_child.ash:13:31)
@@ -470,14 +538,14 @@ function lambda_4  [SourceFunction from program]
     StoreMemOffset        BasePtr=7 OffsetBytes=8 Source=2   (constructor_owning_fresh_list_child.ash:13:31)
     LoadConstStr          Target=8 StrLabel=str_1   (constructor_owning_fresh_list_child.ash:13:62)
     IsReferenceCounted    Target=9 SourceTemp=8
-    JumpIfFalse           CondTemp=9 Target=rc_representation_copy_53   (constructor_owning_fresh_list_child.ash:13:18)
+    JumpIfFalse           CondTemp=9 Target=rc_representation_copy_61   (constructor_owning_fresh_list_child.ash:13:18)
     RcDup                 Target=10 SourceTemp=8 RuntimeManaged=true
     StoreLocal            Slot=2 Source=10   (constructor_owning_fresh_list_child.ash:13:18)
-    Jump                  Target=rc_representation_done_54   (constructor_owning_fresh_list_child.ash:13:18)
-  rc_representation_copy_53:
+    Jump                  Target=rc_representation_done_62   (constructor_owning_fresh_list_child.ash:13:18)
+  rc_representation_copy_61:
     CopyOutArena          DestTemp=11 SrcTemp=8 RuntimeManaged=true Purpose=RcNormalization
     StoreLocal            Slot=2 Source=11   (constructor_owning_fresh_list_child.ash:13:18)
-  rc_representation_done_54:
+  rc_representation_done_62:
     LoadLocal             Target=12 Slot=2   (constructor_owning_fresh_list_child.ash:13:18)
     AllocAdt              Target=13 Tag=0 FieldCount=3 RuntimeManaged=true   (constructor_owning_fresh_list_child.ash:13:18)
     SetAdtField           Ptr=13 FieldIndex=0 Source=1   (constructor_owning_fresh_list_child.ash:13:18)
@@ -487,40 +555,57 @@ function lambda_4  [SourceFunction from program]
     StoreMemOffset        BasePtr=14 OffsetBytes=0 Source=13   (constructor_owning_fresh_list_child.ash:13:17)
     StoreMemOffset        BasePtr=14 OffsetBytes=8 Source=0   (constructor_owning_fresh_list_child.ash:13:17)
     LoadArgumentOwnership Target=15   (constructor_owning_fresh_list_child.ash:13:1)
-    LoadConstInt          Target=16 Value=1   (constructor_owning_fresh_list_child.ash:13:1)
+    LoadConstInt          Target=16 Value=2   (constructor_owning_fresh_list_child.ash:13:1)
     ShrInt                Target=17 Left=15 Right=16   (constructor_owning_fresh_list_child.ash:13:1)
-    AndInt                Target=18 Left=17 Right=16   (constructor_owning_fresh_list_child.ash:13:1)
-    JumpIfFalse           CondTemp=18 Target=rc_result_owned_55   (constructor_owning_fresh_list_child.ash:13:1)
-    Alloc                 Target=19 SizeBytes=8   (constructor_owning_fresh_list_child.ash:13:1)
-    MakeClosure           Target=20 FuncLabel=__deepcopy_list_5 EnvPtrTemp=19 EnvSizeBytes=8   (constructor_owning_fresh_list_child.ash:13:1)
-    StoreMemOffset        BasePtr=19 OffsetBytes=0 Source=20   (constructor_owning_fresh_list_child.ash:13:1)
-    CallClosure           Target=21 ClosureTemp=20 ArgTemp=14   (constructor_owning_fresh_list_child.ash:13:1)
+    LoadConstInt          Target=18 Value=1   (constructor_owning_fresh_list_child.ash:13:1)
+    AndInt                Target=19 Left=17 Right=18   (constructor_owning_fresh_list_child.ash:13:1)
+    JumpIfFalse           CondTemp=19 Target=closure_list_result_copy_not_requested_63   (constructor_owning_fresh_list_child.ash:13:1)
+    LoadArgumentOwnership Target=20   (constructor_owning_fresh_list_child.ash:13:1)
+    LoadConstInt          Target=21 Value=72057594037927928   (constructor_owning_fresh_list_child.ash:13:1)
+    AndInt                Target=22 Left=20 Right=21   (constructor_owning_fresh_list_child.ash:13:1)
+    LoadConstInt          Target=23 Value=4611686018427387904   (constructor_owning_fresh_list_child.ash:13:1)
+    StoreMemOffset        BasePtr=22 OffsetBytes=0 Source=23   (constructor_owning_fresh_list_child.ash:13:1)
+  closure_list_result_copy_not_requested_63:
+    LoadArgumentOwnership Target=24   (constructor_owning_fresh_list_child.ash:13:1)
+    LoadConstInt          Target=25 Value=1   (constructor_owning_fresh_list_child.ash:13:1)
+    ShrInt                Target=26 Left=24 Right=25   (constructor_owning_fresh_list_child.ash:13:1)
+    AndInt                Target=27 Left=26 Right=25   (constructor_owning_fresh_list_child.ash:13:1)
+    LoadConstInt          Target=28 Value=4   (constructor_owning_fresh_list_child.ash:13:1)
+    AndInt                Target=29 Left=24 Right=28   (constructor_owning_fresh_list_child.ash:13:1)
+    LoadConstInt          Target=30 Value=0   (constructor_owning_fresh_list_child.ash:13:1)
+    CmpIntEq              Target=31 Left=29 Right=30   (constructor_owning_fresh_list_child.ash:13:1)
+    AndInt                Target=32 Left=27 Right=31   (constructor_owning_fresh_list_child.ash:13:1)
+    JumpIfFalse           CondTemp=32 Target=rc_result_owned_64   (constructor_owning_fresh_list_child.ash:13:1)
+    Alloc                 Target=33 SizeBytes=8   (constructor_owning_fresh_list_child.ash:13:1)
+    MakeClosure           Target=34 FuncLabel=__deepcopy_list_5 EnvPtrTemp=33 EnvSizeBytes=8   (constructor_owning_fresh_list_child.ash:13:1)
+    StoreMemOffset        BasePtr=33 OffsetBytes=0 Source=34   (constructor_owning_fresh_list_child.ash:13:1)
+    CallClosure           Target=35 ClosureTemp=34 ArgTemp=14   (constructor_owning_fresh_list_child.ash:13:1)
     StoreLocal            Slot=4 Source=14   (constructor_owning_fresh_list_child.ash:13:1)
-  rcdrop_list_57:
-    LoadLocal             Target=22 Slot=4   (constructor_owning_fresh_list_child.ash:13:1)
-    LoadConstInt          Target=23 Value=0   (constructor_owning_fresh_list_child.ash:13:1)
-    CmpIntNe              Target=24 Left=22 Right=23   (constructor_owning_fresh_list_child.ash:13:1)
-    JumpIfFalse           CondTemp=24 Target=rcdrop_list_end_59   (constructor_owning_fresh_list_child.ash:13:1)
-    RcIsUnique            Target=25 SourceTemp=22
-    JumpIfFalse           CondTemp=25 Target=rcdrop_list_shared_58   (constructor_owning_fresh_list_child.ash:13:1)
-    LoadMemOffset         Target=26 BasePtr=22 OffsetBytes=0   (constructor_owning_fresh_list_child.ash:13:1)
-    LoadConstInt          Target=27 Value=0   (constructor_owning_fresh_list_child.ash:13:1)
-    CallKnown             Target=28 FuncLabel=__rcdrop_2 EnvTemp=27 ArgTemp=26   (constructor_owning_fresh_list_child.ash:13:1)
-    LoadMemOffset         Target=29 BasePtr=22 OffsetBytes=8   (constructor_owning_fresh_list_child.ash:13:1)
-    RcDrop                SourceTemp=22 TypeName=List RuntimeManaged=true
-    StoreLocal            Slot=4 Source=29   (constructor_owning_fresh_list_child.ash:13:1)
-    Jump                  Target=rcdrop_list_57   (constructor_owning_fresh_list_child.ash:13:1)
-  rcdrop_list_shared_58:
-    RcDrop                SourceTemp=22 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_59   (constructor_owning_fresh_list_child.ash:13:1)
-  rcdrop_list_end_59:
-    StoreLocal            Slot=3 Source=21   (constructor_owning_fresh_list_child.ash:13:1)
-    Jump                  Target=rc_result_done_56   (constructor_owning_fresh_list_child.ash:13:1)
-  rc_result_owned_55:
+  rcdrop_list_66:
+    LoadLocal             Target=36 Slot=4   (constructor_owning_fresh_list_child.ash:13:1)
+    LoadConstInt          Target=37 Value=0   (constructor_owning_fresh_list_child.ash:13:1)
+    CmpIntNe              Target=38 Left=36 Right=37   (constructor_owning_fresh_list_child.ash:13:1)
+    JumpIfFalse           CondTemp=38 Target=rcdrop_list_end_68   (constructor_owning_fresh_list_child.ash:13:1)
+    RcIsUnique            Target=39 SourceTemp=36
+    JumpIfFalse           CondTemp=39 Target=rcdrop_list_shared_67   (constructor_owning_fresh_list_child.ash:13:1)
+    LoadMemOffset         Target=40 BasePtr=36 OffsetBytes=0   (constructor_owning_fresh_list_child.ash:13:1)
+    LoadConstInt          Target=41 Value=0   (constructor_owning_fresh_list_child.ash:13:1)
+    CallKnown             Target=42 FuncLabel=__rcdrop_2 EnvTemp=41 ArgTemp=40   (constructor_owning_fresh_list_child.ash:13:1)
+    LoadMemOffset         Target=43 BasePtr=36 OffsetBytes=8   (constructor_owning_fresh_list_child.ash:13:1)
+    RcDrop                SourceTemp=36 TypeName=List RuntimeManaged=true
+    StoreLocal            Slot=4 Source=43   (constructor_owning_fresh_list_child.ash:13:1)
+    Jump                  Target=rcdrop_list_66   (constructor_owning_fresh_list_child.ash:13:1)
+  rcdrop_list_shared_67:
+    RcDrop                SourceTemp=36 TypeName=List RuntimeManaged=true
+    Jump                  Target=rcdrop_list_end_68   (constructor_owning_fresh_list_child.ash:13:1)
+  rcdrop_list_end_68:
+    StoreLocal            Slot=3 Source=35   (constructor_owning_fresh_list_child.ash:13:1)
+    Jump                  Target=rc_result_done_65   (constructor_owning_fresh_list_child.ash:13:1)
+  rc_result_owned_64:
     StoreLocal            Slot=3 Source=14   (constructor_owning_fresh_list_child.ash:13:1)
-  rc_result_done_56:
-    LoadLocal             Target=30 Slot=3   (constructor_owning_fresh_list_child.ash:13:1)
-    Return                Source=30   (constructor_owning_fresh_list_child.ash:13:1)
+  rc_result_done_65:
+    LoadLocal             Target=44 Slot=3   (constructor_owning_fresh_list_child.ash:13:1)
+    Return                Source=44   (constructor_owning_fresh_list_child.ash:13:1)
 
 function lambda_8  [ClosureHelper from rounds]
   locals=17 temps=31
@@ -537,11 +622,11 @@ function lambda_8  [ClosureHelper from rounds]
     LoadLocal             Target=2 Slot=2   (constructor_owning_fresh_list_child.ash:16:8)
     LoadConstInt          Target=3 Value=0   (constructor_owning_fresh_list_child.ash:16:13)
     CmpIntEq              Target=4 Left=2 Right=3   (constructor_owning_fresh_list_child.ash:16:8)
-    JumpIfFalse           CondTemp=4 Target=else_60   (constructor_owning_fresh_list_child.ash:16:5)
+    JumpIfFalse           CondTemp=4 Target=else_69   (constructor_owning_fresh_list_child.ash:16:5)
     LoadLocal             Target=5 Slot=1   (constructor_owning_fresh_list_child.ash:17:10)
     StoreLocal            Slot=11 Source=5   (constructor_owning_fresh_list_child.ash:16:5)
-    Jump                  Target=endif_61   (constructor_owning_fresh_list_child.ash:16:5)
-  else_60:
+    Jump                  Target=endif_70   (constructor_owning_fresh_list_child.ash:16:5)
+  else_69:
     LoadLocal             Target=6 Slot=2   (constructor_owning_fresh_list_child.ash:18:17)
     LoadConstInt          Target=7 Value=1   (constructor_owning_fresh_list_child.ash:18:21)
     SubInt                Target=8 Left=6 Right=7   (constructor_owning_fresh_list_child.ash:18:17)
@@ -584,7 +669,7 @@ function lambda_8  [ClosureHelper from rounds]
     Jump                  Target=lambda_8_body   (constructor_owning_fresh_list_child.ash:18:10)
     LoadConstInt          Target=29 Value=0   (constructor_owning_fresh_list_child.ash:18:10)
     StoreLocal            Slot=11 Source=29   (constructor_owning_fresh_list_child.ash:16:5)
-  endif_61:
+  endif_70:
     LoadLocal             Target=30 Slot=11   (constructor_owning_fresh_list_child.ash:16:5)
     Return                Source=30   (constructor_owning_fresh_list_child.ash:15:1)
 
@@ -604,14 +689,14 @@ function lambda_8$env_normalize  [ClosureEnvironmentNormalizer from rounds]
     StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=2   (constructor_owning_fresh_list_child.ash:15:1)
     LoadMemOffset         Target=3 BasePtr=0 OffsetBytes=8   (constructor_owning_fresh_list_child.ash:15:1)
     IsReferenceCounted    Target=4 SourceTemp=3
-    JumpIfFalse           CondTemp=4 Target=rc_representation_copy_62   (constructor_owning_fresh_list_child.ash:15:1)
+    JumpIfFalse           CondTemp=4 Target=rc_representation_copy_71   (constructor_owning_fresh_list_child.ash:15:1)
     RcDup                 Target=5 SourceTemp=3 RuntimeManaged=true
     StoreLocal            Slot=2 Source=5   (constructor_owning_fresh_list_child.ash:15:1)
-    Jump                  Target=rc_representation_done_63   (constructor_owning_fresh_list_child.ash:15:1)
-  rc_representation_copy_62:
+    Jump                  Target=rc_representation_done_72   (constructor_owning_fresh_list_child.ash:15:1)
+  rc_representation_copy_71:
     CopyOutClosure        DestTemp=6 SrcTemp=3 RuntimeManaged=true Purpose=RcNormalization   (constructor_owning_fresh_list_child.ash:15:1)
     StoreLocal            Slot=2 Source=6   (constructor_owning_fresh_list_child.ash:15:1)
-  rc_representation_done_63:
+  rc_representation_done_72:
     LoadLocal             Target=7 Slot=2   (constructor_owning_fresh_list_child.ash:15:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=7   (constructor_owning_fresh_list_child.ash:15:1)
     LoadFuncAddr          Target=8 FuncLabel=__rc_cdrop_9   (constructor_owning_fresh_list_child.ash:15:1)
@@ -643,26 +728,26 @@ function lambda_7$env_normalize  [ClosureEnvironmentNormalizer from rounds]
     LoadLocal             Target=1 Slot=1   (constructor_owning_fresh_list_child.ash:15:1)
     LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (constructor_owning_fresh_list_child.ash:15:1)
     IsReferenceCounted    Target=3 SourceTemp=2
-    JumpIfFalse           CondTemp=3 Target=rc_representation_copy_64   (constructor_owning_fresh_list_child.ash:15:1)
+    JumpIfFalse           CondTemp=3 Target=rc_representation_copy_73   (constructor_owning_fresh_list_child.ash:15:1)
     RcDup                 Target=4 SourceTemp=2 RuntimeManaged=true
     StoreLocal            Slot=2 Source=4   (constructor_owning_fresh_list_child.ash:15:1)
-    Jump                  Target=rc_representation_done_65   (constructor_owning_fresh_list_child.ash:15:1)
-  rc_representation_copy_64:
+    Jump                  Target=rc_representation_done_74   (constructor_owning_fresh_list_child.ash:15:1)
+  rc_representation_copy_73:
     CopyOutClosure        DestTemp=5 SrcTemp=2 RuntimeManaged=true Purpose=RcNormalization   (constructor_owning_fresh_list_child.ash:15:1)
     StoreLocal            Slot=2 Source=5   (constructor_owning_fresh_list_child.ash:15:1)
-  rc_representation_done_65:
+  rc_representation_done_74:
     LoadLocal             Target=6 Slot=2   (constructor_owning_fresh_list_child.ash:15:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=6   (constructor_owning_fresh_list_child.ash:15:1)
     LoadMemOffset         Target=7 BasePtr=0 OffsetBytes=8   (constructor_owning_fresh_list_child.ash:15:1)
     IsReferenceCounted    Target=8 SourceTemp=7
-    JumpIfFalse           CondTemp=8 Target=rc_representation_copy_66   (constructor_owning_fresh_list_child.ash:15:1)
+    JumpIfFalse           CondTemp=8 Target=rc_representation_copy_75   (constructor_owning_fresh_list_child.ash:15:1)
     RcDup                 Target=9 SourceTemp=7 RuntimeManaged=true
     StoreLocal            Slot=3 Source=9   (constructor_owning_fresh_list_child.ash:15:1)
-    Jump                  Target=rc_representation_done_67   (constructor_owning_fresh_list_child.ash:15:1)
-  rc_representation_copy_66:
+    Jump                  Target=rc_representation_done_76   (constructor_owning_fresh_list_child.ash:15:1)
+  rc_representation_copy_75:
     CopyOutClosure        DestTemp=10 SrcTemp=7 RuntimeManaged=true Purpose=RcNormalization   (constructor_owning_fresh_list_child.ash:15:1)
     StoreLocal            Slot=3 Source=10   (constructor_owning_fresh_list_child.ash:15:1)
-  rc_representation_done_67:
+  rc_representation_done_76:
     LoadLocal             Target=11 Slot=3   (constructor_owning_fresh_list_child.ash:15:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=11   (constructor_owning_fresh_list_child.ash:15:1)
     LoadFuncAddr          Target=12 FuncLabel=__rc_cdrop_10   (constructor_owning_fresh_list_child.ash:15:1)

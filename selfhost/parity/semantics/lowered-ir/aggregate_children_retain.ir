@@ -293,6 +293,27 @@ function lambda_4  [SourceFunction from prefixed]
   general_rc_owned_absent_17:
     Return                Source=26   (aggregate_children_retain.ash:15:1)
 
+function lambda_4$env_normalize  [ClosureEnvironmentNormalizer from prefixed]
+  locals=3 temps=9
+    LoadLocal             Target=0 Slot=0   (aggregate_children_retain.ash:15:1)
+    LoadLocal             Target=1 Slot=1   (aggregate_children_retain.ash:15:1)
+    LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (aggregate_children_retain.ash:15:1)
+    IsReferenceCounted    Target=3 SourceTemp=2
+    JumpIfFalse           CondTemp=3 Target=rc_representation_copy_21   (aggregate_children_retain.ash:15:1)
+    RcDup                 Target=4 SourceTemp=2 RuntimeManaged=true
+    StoreLocal            Slot=2 Source=4   (aggregate_children_retain.ash:15:1)
+    Jump                  Target=rc_representation_done_22   (aggregate_children_retain.ash:15:1)
+  rc_representation_copy_21:
+    CopyOutClosure        DestTemp=5 SrcTemp=2 RuntimeManaged=true Purpose=RcNormalization   (aggregate_children_retain.ash:15:1)
+    StoreLocal            Slot=2 Source=5   (aggregate_children_retain.ash:15:1)
+  rc_representation_done_22:
+    LoadLocal             Target=6 Slot=2   (aggregate_children_retain.ash:15:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=6   (aggregate_children_retain.ash:15:1)
+    LoadMemOffset         Target=7 BasePtr=0 OffsetBytes=8   (aggregate_children_retain.ash:15:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=7   (aggregate_children_retain.ash:15:1)
+    LoadFuncAddr          Target=8 FuncLabel=__rc_cdrop_2   (aggregate_children_retain.ash:15:1)
+    Return                Source=8   (aggregate_children_retain.ash:15:1)
+
 function _start_main  [ProgramEntry]
   locals=52 temps=101
     SaveArenaState        CursorLocalSlot=0 EndLocalSlot=1
@@ -304,14 +325,14 @@ function _start_main  [ProgramEntry]
     LoadLocal             Target=3 Slot=2   (aggregate_children_retain.ash:3:1)
     Borrow                Target=4 SourceTemp=3
     StoreMemOffset        BasePtr=2 OffsetBytes=0 Source=4   (aggregate_children_retain.ash:3:1)
-    MakeClosureStack      Target=5 FuncLabel=lambda_1 EnvPtrTemp=2 EnvSizeBytes=8 ReturnsRuntimeManaged=true   (aggregate_children_retain.ash:3:1)
+    MakeClosureStack      Target=5 FuncLabel=lambda_1 EnvPtrTemp=2 EnvSizeBytes=8 ReturnsRuntimeManaged=true ReturnsGeneralRcOwned=true   (aggregate_children_retain.ash:3:1)
     StoreLocal            Slot=5 Source=5   (aggregate_children_retain.ash:3:1)
     SaveArenaState        CursorLocalSlot=6 EndLocalSlot=7
     AllocStack            Target=6 SizeBytes=8   (aggregate_children_retain.ash:9:1)
     LoadLocal             Target=7 Slot=2   (aggregate_children_retain.ash:9:1)
     Borrow                Target=8 SourceTemp=7
     StoreMemOffset        BasePtr=6 OffsetBytes=0 Source=8   (aggregate_children_retain.ash:9:1)
-    MakeClosureStack      Target=9 FuncLabel=lambda_3 EnvPtrTemp=6 EnvSizeBytes=8 ReturnsRuntimeManaged=true   (aggregate_children_retain.ash:9:1)
+    MakeClosureStack      Target=9 FuncLabel=lambda_3 EnvPtrTemp=6 EnvSizeBytes=8 ReturnsRuntimeManaged=true ReturnsGeneralRcOwned=true   (aggregate_children_retain.ash:9:1)
     StoreLocal            Slot=8 Source=9   (aggregate_children_retain.ash:9:1)
     SaveArenaState        CursorLocalSlot=9 EndLocalSlot=10
     AllocStack            Target=10 SizeBytes=16   (aggregate_children_retain.ash:15:1)
@@ -343,12 +364,12 @@ function _start_main  [ProgramEntry]
     CallClosure           Target=26 ClosureTemp=21 ArgTemp=22   (aggregate_children_retain.ash:23:13)
     StoreLocal            Slot=23 Source=26   (aggregate_children_retain.ash:23:13)
     RestoreArenaState     CursorLocalSlot=20 EndLocalSlot=21 PreRestoreEndSlot=22
-    JumpIfFalse           CondTemp=25 Target=call_copy_arena_result_21   (aggregate_children_retain.ash:23:13)
-    Jump                  Target=call_reclaim_owned_result_22   (aggregate_children_retain.ash:23:13)
-  call_copy_arena_result_21:
+    JumpIfFalse           CondTemp=25 Target=call_copy_arena_result_23   (aggregate_children_retain.ash:23:13)
+    Jump                  Target=call_reclaim_owned_result_24   (aggregate_children_retain.ash:23:13)
+  call_copy_arena_result_23:
     CopyOutList           DestTemp=27 SrcTemp=26 HeadCopy=String RuntimeManaged=true Purpose=RcNormalization   (aggregate_children_retain.ash:23:13)
     StoreLocal            Slot=23 Source=27   (aggregate_children_retain.ash:23:13)
-  call_reclaim_owned_result_22:
+  call_reclaim_owned_result_24:
     ReclaimArenaChunks    SavedEndSlot=21 PreRestoreEndSlot=22
     LoadLocal             Target=28 Slot=23   (aggregate_children_retain.ash:23:13)
     StoreLocal            Slot=24 Source=28   (aggregate_children_retain.ash:23:1)
@@ -369,7 +390,7 @@ function _start_main  [ProgramEntry]
     LoadMemOffset         Target=39 BasePtr=33 OffsetBytes=8   (aggregate_children_retain.ash:25:1)
     LoadConstInt          Target=40 Value=0   (aggregate_children_retain.ash:25:1)
     CmpIntNe              Target=41 Left=39 Right=40   (aggregate_children_retain.ash:25:1)
-    JumpIfFalse           CondTemp=41 Target=match_arm_cleanup_26   (aggregate_children_retain.ash:25:1)
+    JumpIfFalse           CondTemp=41 Target=match_arm_cleanup_28   (aggregate_children_retain.ash:25:1)
     LoadMemOffset         Target=42 BasePtr=39 OffsetBytes=0   (aggregate_children_retain.ash:25:1)
     LoadMemOffset         Target=43 BasePtr=39 OffsetBytes=8   (aggregate_children_retain.ash:25:1)
     StoreLocal            Slot=29 Source=33   (aggregate_children_retain.ash:25:1)
@@ -381,47 +402,47 @@ function _start_main  [ProgramEntry]
     StoreLocal            Slot=25 Source=46   (aggregate_children_retain.ash:25:1)
     LoadLocal             Target=48 Slot=29   (aggregate_children_retain.ash:25:1)
     RcIsUnique            Target=49 SourceTemp=48
-    JumpIfFalse           CondTemp=49 Target=rc_drop_tuple_shared_27   (aggregate_children_retain.ash:25:1)
+    JumpIfFalse           CondTemp=49 Target=rc_drop_tuple_shared_29   (aggregate_children_retain.ash:25:1)
     LoadMemOffset         Target=50 BasePtr=48 OffsetBytes=0   (aggregate_children_retain.ash:25:1)
     RcIsUnique            Target=51 SourceTemp=50
-    JumpIfFalse           CondTemp=51 Target=rc_drop_tuple_shared_28   (aggregate_children_retain.ash:25:1)
+    JumpIfFalse           CondTemp=51 Target=rc_drop_tuple_shared_30   (aggregate_children_retain.ash:25:1)
     LoadMemOffset         Target=52 BasePtr=50 OffsetBytes=0   (aggregate_children_retain.ash:25:1)
     RcDrop                SourceTemp=52 TypeName=String RuntimeManaged=true
     LoadMemOffset         Target=53 BasePtr=50 OffsetBytes=8   (aggregate_children_retain.ash:25:1)
     RcDrop                SourceTemp=53 TypeName=String RuntimeManaged=true
-  rc_drop_tuple_shared_28:
+  rc_drop_tuple_shared_30:
     RcDrop                SourceTemp=50 TypeName=Tuple RuntimeManaged=true
     LoadMemOffset         Target=54 BasePtr=48 OffsetBytes=8   (aggregate_children_retain.ash:25:1)
     StoreLocal            Slot=30 Source=54   (aggregate_children_retain.ash:25:1)
-  rcdrop_list_29:
+  rcdrop_list_31:
     LoadLocal             Target=55 Slot=30   (aggregate_children_retain.ash:25:1)
     LoadConstInt          Target=56 Value=0   (aggregate_children_retain.ash:25:1)
     CmpIntNe              Target=57 Left=55 Right=56   (aggregate_children_retain.ash:25:1)
-    JumpIfFalse           CondTemp=57 Target=rcdrop_list_end_31   (aggregate_children_retain.ash:25:1)
+    JumpIfFalse           CondTemp=57 Target=rcdrop_list_end_33   (aggregate_children_retain.ash:25:1)
     RcIsUnique            Target=58 SourceTemp=55
-    JumpIfFalse           CondTemp=58 Target=rcdrop_list_shared_30   (aggregate_children_retain.ash:25:1)
+    JumpIfFalse           CondTemp=58 Target=rcdrop_list_shared_32   (aggregate_children_retain.ash:25:1)
     LoadMemOffset         Target=59 BasePtr=55 OffsetBytes=0   (aggregate_children_retain.ash:25:1)
     RcDrop                SourceTemp=59 TypeName=String RuntimeManaged=true
     LoadMemOffset         Target=60 BasePtr=55 OffsetBytes=8   (aggregate_children_retain.ash:25:1)
     RcDrop                SourceTemp=55 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=30 Source=60   (aggregate_children_retain.ash:25:1)
-    Jump                  Target=rcdrop_list_29   (aggregate_children_retain.ash:25:1)
-  rcdrop_list_shared_30:
+    Jump                  Target=rcdrop_list_31   (aggregate_children_retain.ash:25:1)
+  rcdrop_list_shared_32:
     RcDrop                SourceTemp=55 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_31   (aggregate_children_retain.ash:25:1)
-  rcdrop_list_end_31:
-  rc_drop_tuple_shared_27:
+    Jump                  Target=rcdrop_list_end_33   (aggregate_children_retain.ash:25:1)
+  rcdrop_list_end_33:
+  rc_drop_tuple_shared_29:
     RcDrop                SourceTemp=48 TypeName=Tuple RuntimeManaged=true
     RestoreArenaState     CursorLocalSlot=26 EndLocalSlot=27 PreRestoreEndSlot=31
     AllocAdt              Target=61 Tag=0 FieldCount=0 RuntimeManaged=true   (aggregate_children_retain.ash:25:1)
     ReclaimArenaChunks    SavedEndSlot=27 PreRestoreEndSlot=31
     StoreLocal            Slot=25 Source=61   (aggregate_children_retain.ash:25:1)
-    Jump                  Target=match_end_23   (aggregate_children_retain.ash:25:1)
-  match_arm_cleanup_26:
+    Jump                  Target=match_end_25   (aggregate_children_retain.ash:25:1)
+  match_arm_cleanup_28:
     RestoreArenaState     CursorLocalSlot=26 EndLocalSlot=27 PreRestoreEndSlot=32
     ReclaimArenaChunks    SavedEndSlot=27 PreRestoreEndSlot=32
-    Jump                  Target=match_next_25   (aggregate_children_retain.ash:25:1)
-  match_next_25:
+    Jump                  Target=match_next_27   (aggregate_children_retain.ash:25:1)
+  match_next_27:
     SaveArenaState        CursorLocalSlot=33 EndLocalSlot=34
     StoreLocal            Slot=35 Source=33   (aggregate_children_retain.ash:25:1)
     LoadConstStr          Target=62 StrLabel=str_0   (aggregate_children_retain.ash:27:27)
@@ -430,83 +451,83 @@ function _start_main  [ProgramEntry]
     StoreLocal            Slot=25 Source=63   (aggregate_children_retain.ash:25:1)
     LoadLocal             Target=64 Slot=35   (aggregate_children_retain.ash:25:1)
     RcIsUnique            Target=65 SourceTemp=64
-    JumpIfFalse           CondTemp=65 Target=rc_drop_tuple_shared_33   (aggregate_children_retain.ash:25:1)
+    JumpIfFalse           CondTemp=65 Target=rc_drop_tuple_shared_35   (aggregate_children_retain.ash:25:1)
     LoadMemOffset         Target=66 BasePtr=64 OffsetBytes=0   (aggregate_children_retain.ash:25:1)
     RcIsUnique            Target=67 SourceTemp=66
-    JumpIfFalse           CondTemp=67 Target=rc_drop_tuple_shared_34   (aggregate_children_retain.ash:25:1)
+    JumpIfFalse           CondTemp=67 Target=rc_drop_tuple_shared_36   (aggregate_children_retain.ash:25:1)
     LoadMemOffset         Target=68 BasePtr=66 OffsetBytes=0   (aggregate_children_retain.ash:25:1)
     RcDrop                SourceTemp=68 TypeName=String RuntimeManaged=true
     LoadMemOffset         Target=69 BasePtr=66 OffsetBytes=8   (aggregate_children_retain.ash:25:1)
     RcDrop                SourceTemp=69 TypeName=String RuntimeManaged=true
-  rc_drop_tuple_shared_34:
+  rc_drop_tuple_shared_36:
     RcDrop                SourceTemp=66 TypeName=Tuple RuntimeManaged=true
     LoadMemOffset         Target=70 BasePtr=64 OffsetBytes=8   (aggregate_children_retain.ash:25:1)
     StoreLocal            Slot=36 Source=70   (aggregate_children_retain.ash:25:1)
-  rcdrop_list_35:
+  rcdrop_list_37:
     LoadLocal             Target=71 Slot=36   (aggregate_children_retain.ash:25:1)
     LoadConstInt          Target=72 Value=0   (aggregate_children_retain.ash:25:1)
     CmpIntNe              Target=73 Left=71 Right=72   (aggregate_children_retain.ash:25:1)
-    JumpIfFalse           CondTemp=73 Target=rcdrop_list_end_37   (aggregate_children_retain.ash:25:1)
+    JumpIfFalse           CondTemp=73 Target=rcdrop_list_end_39   (aggregate_children_retain.ash:25:1)
     RcIsUnique            Target=74 SourceTemp=71
-    JumpIfFalse           CondTemp=74 Target=rcdrop_list_shared_36   (aggregate_children_retain.ash:25:1)
+    JumpIfFalse           CondTemp=74 Target=rcdrop_list_shared_38   (aggregate_children_retain.ash:25:1)
     LoadMemOffset         Target=75 BasePtr=71 OffsetBytes=0   (aggregate_children_retain.ash:25:1)
     RcDrop                SourceTemp=75 TypeName=String RuntimeManaged=true
     LoadMemOffset         Target=76 BasePtr=71 OffsetBytes=8   (aggregate_children_retain.ash:25:1)
     RcDrop                SourceTemp=71 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=36 Source=76   (aggregate_children_retain.ash:25:1)
-    Jump                  Target=rcdrop_list_35   (aggregate_children_retain.ash:25:1)
-  rcdrop_list_shared_36:
+    Jump                  Target=rcdrop_list_37   (aggregate_children_retain.ash:25:1)
+  rcdrop_list_shared_38:
     RcDrop                SourceTemp=71 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_37   (aggregate_children_retain.ash:25:1)
-  rcdrop_list_end_37:
-  rc_drop_tuple_shared_33:
+    Jump                  Target=rcdrop_list_end_39   (aggregate_children_retain.ash:25:1)
+  rcdrop_list_end_39:
+  rc_drop_tuple_shared_35:
     RcDrop                SourceTemp=64 TypeName=Tuple RuntimeManaged=true
     RestoreArenaState     CursorLocalSlot=33 EndLocalSlot=34 PreRestoreEndSlot=37
     AllocAdt              Target=77 Tag=0 FieldCount=0 RuntimeManaged=true   (aggregate_children_retain.ash:25:1)
     ReclaimArenaChunks    SavedEndSlot=34 PreRestoreEndSlot=37
     StoreLocal            Slot=25 Source=77   (aggregate_children_retain.ash:25:1)
-    Jump                  Target=match_end_23   (aggregate_children_retain.ash:25:1)
-  match_arm_cleanup_32:
+    Jump                  Target=match_end_25   (aggregate_children_retain.ash:25:1)
+  match_arm_cleanup_34:
     RestoreArenaState     CursorLocalSlot=33 EndLocalSlot=34 PreRestoreEndSlot=38
     ReclaimArenaChunks    SavedEndSlot=34 PreRestoreEndSlot=38
-    Jump                  Target=match_none_24   (aggregate_children_retain.ash:25:1)
-  match_none_24:
+    Jump                  Target=match_none_26   (aggregate_children_retain.ash:25:1)
+  match_none_26:
     LoadConstInt          Target=78 Value=0   (aggregate_children_retain.ash:25:1)
     StoreLocal            Slot=25 Source=78   (aggregate_children_retain.ash:25:1)
-  match_end_23:
+  match_end_25:
     LoadLocal             Target=79 Slot=25   (aggregate_children_retain.ash:25:1)
     StoreLocal            Slot=39 Source=79   (aggregate_children_retain.ash:23:1)
     LoadLocal             Target=80 Slot=24   (aggregate_children_retain.ash:23:1)
     StoreLocal            Slot=40 Source=80   (aggregate_children_retain.ash:23:1)
-  rcdrop_list_38:
+  rcdrop_list_40:
     LoadLocal             Target=81 Slot=40   (aggregate_children_retain.ash:23:1)
     LoadConstInt          Target=82 Value=0   (aggregate_children_retain.ash:23:1)
     CmpIntNe              Target=83 Left=81 Right=82   (aggregate_children_retain.ash:23:1)
-    JumpIfFalse           CondTemp=83 Target=rcdrop_list_end_40   (aggregate_children_retain.ash:23:1)
+    JumpIfFalse           CondTemp=83 Target=rcdrop_list_end_42   (aggregate_children_retain.ash:23:1)
     RcIsUnique            Target=84 SourceTemp=81
-    JumpIfFalse           CondTemp=84 Target=rcdrop_list_shared_39   (aggregate_children_retain.ash:23:1)
+    JumpIfFalse           CondTemp=84 Target=rcdrop_list_shared_41   (aggregate_children_retain.ash:23:1)
     LoadMemOffset         Target=85 BasePtr=81 OffsetBytes=0   (aggregate_children_retain.ash:23:1)
     RcDrop                SourceTemp=85 TypeName=String RuntimeManaged=true
     LoadMemOffset         Target=86 BasePtr=81 OffsetBytes=8   (aggregate_children_retain.ash:23:1)
     RcDrop                SourceTemp=81 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=40 Source=86   (aggregate_children_retain.ash:23:1)
-    Jump                  Target=rcdrop_list_38   (aggregate_children_retain.ash:23:1)
-  rcdrop_list_shared_39:
+    Jump                  Target=rcdrop_list_40   (aggregate_children_retain.ash:23:1)
+  rcdrop_list_shared_41:
     RcDrop                SourceTemp=81 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_40   (aggregate_children_retain.ash:23:1)
-  rcdrop_list_end_40:
+    Jump                  Target=rcdrop_list_end_42   (aggregate_children_retain.ash:23:1)
+  rcdrop_list_end_42:
     RestoreArenaState     CursorLocalSlot=18 EndLocalSlot=19 PreRestoreEndSlot=41
     ReclaimArenaChunks    SavedEndSlot=19 PreRestoreEndSlot=41
     LoadLocal             Target=87 Slot=39   (aggregate_children_retain.ash:23:1)
     StoreLocal            Slot=42 Source=87   (aggregate_children_retain.ash:21:1)
     LoadLocal             Target=88 Slot=17   (aggregate_children_retain.ash:21:1)
     RcIsUnique            Target=89 SourceTemp=88
-    JumpIfFalse           CondTemp=89 Target=rc_drop_tuple_shared_41   (aggregate_children_retain.ash:21:1)
+    JumpIfFalse           CondTemp=89 Target=rc_drop_tuple_shared_43   (aggregate_children_retain.ash:21:1)
     LoadMemOffset         Target=90 BasePtr=88 OffsetBytes=0   (aggregate_children_retain.ash:21:1)
     RcDrop                SourceTemp=90 TypeName=String RuntimeManaged=true
     LoadMemOffset         Target=91 BasePtr=88 OffsetBytes=8   (aggregate_children_retain.ash:21:1)
     RcDrop                SourceTemp=91 TypeName=String RuntimeManaged=true
-  rc_drop_tuple_shared_41:
+  rc_drop_tuple_shared_43:
     RcDrop                SourceTemp=88 TypeName=Tuple RuntimeManaged=true
     RestoreArenaState     CursorLocalSlot=12 EndLocalSlot=13 PreRestoreEndSlot=43
     ReclaimArenaChunks    SavedEndSlot=13 PreRestoreEndSlot=43

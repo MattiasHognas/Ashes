@@ -39,8 +39,8 @@ Function: validateAll
     result fresh: no
   perceus [lambda_7]
     dup:                  16
-    drop:                 17
-    uniqueness checks:    3
+    drop:                 41
+    uniqueness checks:    9
   perceus [lambda_7$env_normalize]
     dup:                  3
     drop:                 0
@@ -64,7 +64,7 @@ Function: validateAll
   representation [lambda_7]
     conservative unknown: 21
     region:               20
-    runtime rc:           49
+    runtime rc:           52
   representation [lambda_6]
     conservative unknown: 2
     region:               2

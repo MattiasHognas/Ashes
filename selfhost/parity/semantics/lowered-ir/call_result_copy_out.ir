@@ -9,7 +9,7 @@ function lambda_0  [SourceFunction from shout]
     Return                Source=1   (call_result_copy_out.ash:1:1)
 
 function _start_main  [ProgramEntry]
-  locals=9 temps=14
+  locals=9 temps=18
     SaveArenaState        CursorLocalSlot=0 EndLocalSlot=1
     LoadConstInt          Target=0 Value=0   (call_result_copy_out.ash:1:1)
     MakeClosureStack      Target=1 FuncLabel=lambda_0 EnvPtrTemp=0 EnvSizeBytes=0   (call_result_copy_out.ash:1:1)
@@ -22,22 +22,26 @@ function _start_main  [ProgramEntry]
     LoadMemOffset         Target=6 BasePtr=3 OffsetBytes=16   (call_result_copy_out.ash:3:1)
     LoadConstInt          Target=7 Value=63   (call_result_copy_out.ash:3:1)
     ShrInt                Target=8 Left=6 Right=7   (call_result_copy_out.ash:3:1)
-    CallClosure           Target=9 ClosureTemp=3 ArgTemp=5   (call_result_copy_out.ash:3:1)
-    StoreLocal            Slot=6 Source=9   (call_result_copy_out.ash:3:1)
+    LoadConstInt          Target=9 Value=1   (call_result_copy_out.ash:3:1)
+    XorInt                Target=10 Left=8 Right=9   (call_result_copy_out.ash:3:1)
+    AndInt                Target=11 Left=10 Right=9   (call_result_copy_out.ash:3:1)
+    ShlInt                Target=12 Left=11 Right=9   (call_result_copy_out.ash:3:1)
+    CallClosure           Target=13 ClosureTemp=3 ArgTemp=5 RuntimeManagedArgumentFlagTemp=12   (call_result_copy_out.ash:3:1)
+    StoreLocal            Slot=6 Source=13   (call_result_copy_out.ash:3:1)
     RestoreArenaState     CursorLocalSlot=3 EndLocalSlot=4 PreRestoreEndSlot=5
     JumpIfFalse           CondTemp=8 Target=call_copy_arena_result_0   (call_result_copy_out.ash:3:1)
     Jump                  Target=call_reclaim_owned_result_1   (call_result_copy_out.ash:3:1)
   call_copy_arena_result_0:
-    AllocAdt              Target=10 Tag=0 FieldCount=0 RuntimeManaged=true   (call_result_copy_out.ash:3:1)
-    StoreLocal            Slot=6 Source=10   (call_result_copy_out.ash:3:1)
+    AllocAdt              Target=14 Tag=0 FieldCount=0 RuntimeManaged=true   (call_result_copy_out.ash:3:1)
+    StoreLocal            Slot=6 Source=14   (call_result_copy_out.ash:3:1)
   call_reclaim_owned_result_1:
     ReclaimArenaChunks    SavedEndSlot=4 PreRestoreEndSlot=5
-    LoadLocal             Target=11 Slot=6   (call_result_copy_out.ash:3:1)
-    StoreLocal            Slot=7 Source=11   (call_result_copy_out.ash:1:1)
-    LoadLocal             Target=12 Slot=2   (call_result_copy_out.ash:1:1)
-    CleanupResource       SourceTemp=12 TypeName=Function
+    LoadLocal             Target=15 Slot=6   (call_result_copy_out.ash:3:1)
+    StoreLocal            Slot=7 Source=15   (call_result_copy_out.ash:1:1)
+    LoadLocal             Target=16 Slot=2   (call_result_copy_out.ash:1:1)
+    CleanupResource       SourceTemp=16 TypeName=Function
     RestoreArenaState     CursorLocalSlot=0 EndLocalSlot=1 PreRestoreEndSlot=8
     ReclaimArenaChunks    SavedEndSlot=1 PreRestoreEndSlot=8
-    LoadLocal             Target=13 Slot=7   (call_result_copy_out.ash:1:1)
-    Return                Source=13
+    LoadLocal             Target=17 Slot=7   (call_result_copy_out.ash:1:1)
+    Return                Source=17
 

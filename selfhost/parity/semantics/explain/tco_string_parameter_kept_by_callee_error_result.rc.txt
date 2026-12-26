@@ -124,9 +124,9 @@ Function: __rcdrop_11
 Function: validateAll [lambda_7]
   Operations
     dup:                  16
-    drop:                 17
-    uniqueness checks:    3
-    allocations:          5
+    drop:                 41
+    uniqueness checks:    9
+    allocations:          8
     reused allocations:   0
     reuse tokens:         0
     copies:               13

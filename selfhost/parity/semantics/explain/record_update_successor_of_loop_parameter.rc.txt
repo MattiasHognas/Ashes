@@ -1,17 +1,7 @@
 RC report
 =========
 
-Function: __rcnorm_2
-  Operations
-    dup:                  3
-    drop:                 0
-    uniqueness checks:    0
-    allocations:          0
-    reused allocations:   0
-    reuse tokens:         0
-    copies:               3
-
-Function: __deepcopy_3
+Function: __deepcopy_2
   Operations
     dup:                  0
     drop:                 0
@@ -21,7 +11,7 @@ Function: __deepcopy_3
     reuse tokens:         0
     copies:               2
 
-Function: __rcdrop_record_4
+Function: __rcdrop_record_3
   Operations
     dup:                  0
     drop:                 5
@@ -33,15 +23,15 @@ Function: __rcdrop_record_4
 
 Function: extend [lambda_1]
   Operations
-    dup:                  1
+    dup:                  3
     drop:                 0
     uniqueness checks:    0
-    allocations:          3
+    allocations:          4
     reused allocations:   0
     reuse tokens:         0
-    copies:               0
+    copies:               3
 
-Function: __rc_cdrop_5
+Function: __rc_cdrop_4
   Operations
     dup:                  0
     drop:                 1
@@ -71,17 +61,17 @@ Function: extend
     reuse tokens:         0
     copies:               0
 
-Function: scan [lambda_7]
+Function: scan [lambda_6]
   Operations
-    dup:                  18
-    drop:                 34
-    uniqueness checks:    9
-    allocations:          2
+    dup:                  24
+    drop:                 45
+    uniqueness checks:    12
+    allocations:          7
     reused allocations:   0
     reuse tokens:         0
-    copies:               5
+    copies:               14
 
-Function: __rc_cdrop_8
+Function: __rc_cdrop_7
   Operations
     dup:                  0
     drop:                 4
@@ -91,7 +81,7 @@ Function: __rc_cdrop_8
     reuse tokens:         0
     copies:               0
 
-Function: scan [lambda_7$env_normalize]
+Function: scan [lambda_6$env_normalize]
   Operations
     dup:                  2
     drop:                 0
@@ -111,7 +101,7 @@ Function: scan
     reuse tokens:         0
     copies:               0
 
-Function: __rc_cdrop_9
+Function: __rc_cdrop_8
   Operations
     dup:                  0
     drop:                 1
@@ -121,7 +111,7 @@ Function: __rc_cdrop_9
     reuse tokens:         0
     copies:               0
 
-Function: scan [lambda_6$env_normalize]
+Function: scan [lambda_5$env_normalize]
   Operations
     dup:                  1
     drop:                 0
@@ -131,7 +121,7 @@ Function: scan [lambda_6$env_normalize]
     reuse tokens:         0
     copies:               0
 
-Function: joinAll [lambda_11]
+Function: joinAll [lambda_10]
   Operations
     dup:                  3
     drop:                 11
@@ -141,7 +131,7 @@ Function: joinAll [lambda_11]
     reuse tokens:         0
     copies:               3
 
-Function: __rc_cdrop_12
+Function: __rc_cdrop_11
   Operations
     dup:                  0
     drop:                 3
@@ -151,7 +141,7 @@ Function: __rc_cdrop_12
     reuse tokens:         0
     copies:               0
 
-Function: joinAll [lambda_11$env_normalize]
+Function: joinAll [lambda_10$env_normalize]
   Operations
     dup:                  1
     drop:                 0
@@ -171,7 +161,7 @@ Function: joinAll
     reuse tokens:         0
     copies:               0
 
-Function: joinAll [lambda_11__scalarenv0]
+Function: joinAll [lambda_10__scalarenv0]
   Operations
     dup:                  3
     drop:                 11
@@ -183,13 +173,13 @@ Function: joinAll [lambda_11__scalarenv0]
 
 Function: extend [lambda_1__scalarenv1]
   Operations
-    dup:                  1
+    dup:                  3
     drop:                 0
     uniqueness checks:    0
-    allocations:          3
+    allocations:          4
     reused allocations:   0
     reuse tokens:         0
-    copies:               0
+    copies:               3
 
 Function: _start_main
   Operations

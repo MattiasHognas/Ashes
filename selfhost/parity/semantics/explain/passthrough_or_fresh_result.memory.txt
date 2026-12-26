@@ -10,7 +10,7 @@ Function: bump
     drop:                 14
     uniqueness checks:    6
   representation [lambda_0]
-    conservative unknown: 6
+    conservative unknown: 5
     region:               8
     runtime rc:           35
     copy value:           9

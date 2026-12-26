@@ -194,7 +194,7 @@ function __rc_cdrop_2  [RuntimeManagedClosureDropper]
     Return                Source=7   (tco_list_parameter_resolved_by_back_edge.ash:6:1)
 
 function lambda_1$env_normalize  [ClosureEnvironmentNormalizer from collect]
-  locals=3 temps=8
+  locals=3 temps=9
     LoadLocal             Target=0 Slot=0   (tco_list_parameter_resolved_by_back_edge.ash:6:1)
     LoadLocal             Target=1 Slot=1   (tco_list_parameter_resolved_by_back_edge.ash:6:1)
     LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (tco_list_parameter_resolved_by_back_edge.ash:6:1)
@@ -204,13 +204,13 @@ function lambda_1$env_normalize  [ClosureEnvironmentNormalizer from collect]
     StoreLocal            Slot=2 Source=4   (tco_list_parameter_resolved_by_back_edge.ash:6:1)
     Jump                  Target=rc_representation_done_26   (tco_list_parameter_resolved_by_back_edge.ash:6:1)
   rc_representation_copy_25:
-    CopyOutList           DestTemp=5 SrcTemp=2 HeadCopy=Inline RuntimeManaged=true Purpose=RcNormalization   (tco_list_parameter_resolved_by_back_edge.ash:6:1)
-    StoreLocal            Slot=2 Source=5   (tco_list_parameter_resolved_by_back_edge.ash:6:1)
+    CopyOutList           DestTemp=6 SrcTemp=2 HeadCopy=Inline RuntimeManaged=true Purpose=RcNormalization   (tco_list_parameter_resolved_by_back_edge.ash:6:1)
+    StoreLocal            Slot=2 Source=6   (tco_list_parameter_resolved_by_back_edge.ash:6:1)
   rc_representation_done_26:
-    LoadLocal             Target=6 Slot=2   (tco_list_parameter_resolved_by_back_edge.ash:6:1)
-    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=6   (tco_list_parameter_resolved_by_back_edge.ash:6:1)
-    LoadFuncAddr          Target=7 FuncLabel=__rc_cdrop_2   (tco_list_parameter_resolved_by_back_edge.ash:6:1)
-    Return                Source=7   (tco_list_parameter_resolved_by_back_edge.ash:6:1)
+    LoadLocal             Target=7 Slot=2   (tco_list_parameter_resolved_by_back_edge.ash:6:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=7   (tco_list_parameter_resolved_by_back_edge.ash:6:1)
+    LoadFuncAddr          Target=8 FuncLabel=__rc_cdrop_2   (tco_list_parameter_resolved_by_back_edge.ash:6:1)
+    Return                Source=8   (tco_list_parameter_resolved_by_back_edge.ash:6:1)
 
 function lambda_0  [SourceFunction from collect]
   locals=2 temps=5

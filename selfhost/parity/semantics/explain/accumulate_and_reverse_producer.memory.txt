@@ -5,11 +5,11 @@ Function: bump
   ownership
     insts: consumed, move-safe yes
     result fresh: no
-  perceus [lambda_10]
+  perceus [lambda_11]
     dup:                  0
     drop:                 2
     uniqueness checks:    1
-  representation [lambda_10]
+  representation [lambda_11]
     conservative unknown: 6
     region:               2
     runtime rc:           1
@@ -19,20 +19,20 @@ Function: bumpInto
     insts: consumed, move-safe yes
     acc: consumed, move-safe yes
     result fresh: no
-  perceus [lambda_4]
+  perceus [lambda_5]
     dup:                  15
     drop:                 18
     uniqueness checks:    8
-  perceus [lambda_3]
+  perceus [lambda_4]
     dup:                  0
     drop:                 0
     uniqueness checks:    0
-  representation [lambda_4]
+  representation [lambda_5]
     conservative unknown: 6
     region:               3
     runtime rc:           71
     copy value:           9
-  representation [lambda_3]
+  representation [lambda_4]
     conservative unknown: 2
     region:               3
 
@@ -41,27 +41,27 @@ Function: count
     insts: consumed, move-safe yes
     acc: consumed, move-safe yes
     result fresh: no
-  perceus [lambda_14]
+  perceus [lambda_15]
     dup:                  4
     drop:                 6
     uniqueness checks:    3
-  perceus [lambda_14$env_normalize]
+  perceus [lambda_15$env_normalize]
     dup:                  5
     drop:                 0
     uniqueness checks:    0
-  perceus [lambda_13]
+  perceus [lambda_14]
     dup:                  0
     drop:                 0
     uniqueness checks:    0
-  perceus [lambda_14__scalarenv0]
+  perceus [lambda_15__scalarenv0]
     dup:                  4
     drop:                 6
     uniqueness checks:    3
-  representation [lambda_14]
+  representation [lambda_15]
     conservative unknown: 1
     runtime rc:           16
     copy value:           6
-  representation [lambda_13]
+  representation [lambda_14]
     conservative unknown: 2
     region:               3
     runtime rc:           15
@@ -75,15 +75,23 @@ Function: go
     dup:                  0
     drop:                 0
     uniqueness checks:    0
+  perceus [lambda_2$env_normalize]
+    dup:                  4
+    drop:                 0
+    uniqueness checks:    0
   perceus [lambda_1]
     dup:                  0
     drop:                 0
     uniqueness checks:    0
-  perceus [lambda_6]
+  perceus [lambda_7]
     dup:                  0
     drop:                 0
     uniqueness checks:    0
-  perceus [lambda_5]
+  perceus [lambda_7$env_normalize]
+    dup:                  4
+    drop:                 0
+    uniqueness checks:    0
+  perceus [lambda_6]
     dup:                  0
     drop:                 0
     uniqueness checks:    0
@@ -91,7 +99,7 @@ Function: go
     dup:                  0
     drop:                 0
     uniqueness checks:    0
-  perceus [lambda_6__scalarenv2]
+  perceus [lambda_7__scalarenv2]
     dup:                  0
     drop:                 0
     uniqueness checks:    0
@@ -102,33 +110,35 @@ Function: go
   representation [lambda_1]
     conservative unknown: 1
     region:               3
-  representation [lambda_6]
+    runtime rc:           10
+  representation [lambda_7]
     conservative unknown: 9
     region:               1
     runtime rc:           1
-  representation [lambda_5]
+  representation [lambda_6]
     conservative unknown: 1
     region:               3
+    runtime rc:           10
 
 Function: passes
   ownership
     k: consumed, move-safe yes
     insts: consumed, move-safe yes
     result fresh: no
-  perceus [lambda_12]
+  perceus [lambda_13]
     dup:                  4
     drop:                 8
     uniqueness checks:    4
-  perceus [lambda_11]
+  perceus [lambda_12]
     dup:                  0
     drop:                 0
     uniqueness checks:    0
-  representation [lambda_12]
+  representation [lambda_13]
     conservative unknown: 5
     region:               2
     runtime rc:           19
     copy value:           6
-  representation [lambda_11]
+  representation [lambda_12]
     conservative unknown: 1
     region:               3
     copy value:           1
@@ -138,14 +148,14 @@ Function: reverse
     xs: consumed, move-safe yes
     result fresh: no
   perceus [lambda_0__element]
-    dup:                  2
+    dup:                  3
     drop:                 2
     uniqueness checks:    1
   representation [lambda_0]
     conservative unknown: 6
     region:               1
   representation [lambda_0__element]
-    conservative unknown: 9
+    conservative unknown: 8
     region:               9
-    runtime rc:           10
+    runtime rc:           11
 

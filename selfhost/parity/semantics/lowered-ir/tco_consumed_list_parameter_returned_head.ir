@@ -368,7 +368,7 @@ function __rc_cdrop_4  [RuntimeManagedClosureDropper]
     Return                Source=8   (tco_consumed_list_parameter_returned_head.ash:11:1)
 
 function lambda_3$env_normalize  [ClosureEnvironmentNormalizer from findLong]
-  locals=3 temps=8
+  locals=3 temps=9
     LoadLocal             Target=0 Slot=0   (tco_consumed_list_parameter_returned_head.ash:11:1)
     LoadLocal             Target=1 Slot=1   (tco_consumed_list_parameter_returned_head.ash:11:1)
     LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (tco_consumed_list_parameter_returned_head.ash:11:1)
@@ -378,13 +378,13 @@ function lambda_3$env_normalize  [ClosureEnvironmentNormalizer from findLong]
     StoreLocal            Slot=2 Source=4   (tco_consumed_list_parameter_returned_head.ash:11:1)
     Jump                  Target=rc_representation_done_38   (tco_consumed_list_parameter_returned_head.ash:11:1)
   rc_representation_copy_37:
-    CopyOutList           DestTemp=5 SrcTemp=2 HeadCopy=String RuntimeManaged=true Purpose=RcNormalization   (tco_consumed_list_parameter_returned_head.ash:11:1)
-    StoreLocal            Slot=2 Source=5   (tco_consumed_list_parameter_returned_head.ash:11:1)
+    CopyOutList           DestTemp=6 SrcTemp=2 HeadCopy=String RuntimeManaged=true Purpose=RcNormalization   (tco_consumed_list_parameter_returned_head.ash:11:1)
+    StoreLocal            Slot=2 Source=6   (tco_consumed_list_parameter_returned_head.ash:11:1)
   rc_representation_done_38:
-    LoadLocal             Target=6 Slot=2   (tco_consumed_list_parameter_returned_head.ash:11:1)
-    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=6   (tco_consumed_list_parameter_returned_head.ash:11:1)
-    LoadFuncAddr          Target=7 FuncLabel=__rc_cdrop_4   (tco_consumed_list_parameter_returned_head.ash:11:1)
-    Return                Source=7   (tco_consumed_list_parameter_returned_head.ash:11:1)
+    LoadLocal             Target=7 Slot=2   (tco_consumed_list_parameter_returned_head.ash:11:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=7   (tco_consumed_list_parameter_returned_head.ash:11:1)
+    LoadFuncAddr          Target=8 FuncLabel=__rc_cdrop_4   (tco_consumed_list_parameter_returned_head.ash:11:1)
+    Return                Source=8   (tco_consumed_list_parameter_returned_head.ash:11:1)
 
 function lambda_2  [SourceFunction from findLong]
   locals=2 temps=5

@@ -47,85 +47,85 @@ function __rcdrop_5  [RuntimeManagedAdtDropper]
   locals=2 temps=5
     LoadLocal             Target=0 Slot=1   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
     RcIsUnique            Target=1 SourceTemp=0
-    JumpIfFalse           CondTemp=1 Target=rcdrop_shared_37   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
+    JumpIfFalse           CondTemp=1 Target=rcdrop_shared_43   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
     GetAdtTag             Target=2 Ptr=0   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
-    SwitchTag             TagTemp=2 Cases=[2] DefaultLabel=rcdrop_shared_37   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
-  rcdrop_ctor_38:
-    Jump                  Target=rcdrop_shared_37   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
-  rcdrop_ctor_39:
+    SwitchTag             TagTemp=2 Cases=[2] DefaultLabel=rcdrop_shared_43   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
+  rcdrop_ctor_44:
+    Jump                  Target=rcdrop_shared_43   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
+  rcdrop_ctor_45:
     GetAdtField           Target=3 Ptr=0 FieldIndex=0   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
     RcDrop                SourceTemp=3 TypeName=String RuntimeManaged=true
-    Jump                  Target=rcdrop_shared_37   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
-  rcdrop_shared_37:
+    Jump                  Target=rcdrop_shared_43   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
+  rcdrop_shared_43:
     RcDrop                SourceTemp=0 TypeName=Maybe RuntimeManaged=true
     LoadConstInt          Target=4 Value=0   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
     Return                Source=4   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
 
 function lambda_4  [ClosureHelper from group]
-  locals=65 temps=189
+  locals=73 temps=245
     LoadEnv               Target=0 Index=0   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
     StoreLocal            Slot=2 Source=0   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
-    LoadLocal             Target=85 Slot=2   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
-    IsReferenceCounted    Target=86 SourceTemp=85
-    JumpIfFalse           CondTemp=86 Target=rc_representation_copy_20   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
-    RcDup                 Target=87 SourceTemp=85 RuntimeManaged=true
-    StoreLocal            Slot=50 Source=87   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
-    Jump                  Target=rc_representation_done_21   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
-  rc_representation_copy_20:
-    CopyOutList           DestTemp=88 SrcTemp=85 HeadCopy=String RuntimeManaged=true Purpose=RcNormalization   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
-    StoreLocal            Slot=50 Source=88   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
-  rc_representation_done_21:
-    LoadLocal             Target=89 Slot=50   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
-    StoreLocal            Slot=2 Source=89   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
-    LoadConstInt          Target=90 Value=1   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
-    StoreLocal            Slot=8 Source=90   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
-    LoadLocal             Target=91 Slot=1   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
-    LoadArgumentOwnership Target=92   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
-    LoadConstInt          Target=93 Value=1   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
-    AndInt                Target=94 Left=92 Right=93   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
-    JumpIfFalse           CondTemp=94 Target=rc_arg_normalize_copy_22   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
-    StoreLocal            Slot=51 Source=91   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
-    Jump                  Target=rc_arg_normalize_done_23   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
-  rc_arg_normalize_copy_22:
-    IsReferenceCounted    Target=95 SourceTemp=91
-    JumpIfFalse           CondTemp=95 Target=rc_representation_copy_24   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
-    RcDup                 Target=96 SourceTemp=91 RuntimeManaged=true
-    StoreLocal            Slot=52 Source=96   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
-    Jump                  Target=rc_representation_done_25   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
-  rc_representation_copy_24:
-    GetAdtTag             Target=99 Ptr=91   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
-    SwitchTag             TagTemp=99 Cases=[2] DefaultLabel=rc_normalize_adt_26   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
-  rc_normalize_adt_26:
-    CopyOutArena          DestTemp=100 SrcTemp=91 StaticSizeBytes=8 RuntimeManaged=true Purpose=RcNormalization
-    StoreLocal            Slot=53 Source=100   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
-    Jump                  Target=rc_normalize_adt_end_28   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
+    LoadLocal             Target=92 Slot=2   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
+    IsReferenceCounted    Target=93 SourceTemp=92
+    JumpIfFalse           CondTemp=93 Target=rc_representation_copy_21   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
+    RcDup                 Target=94 SourceTemp=92 RuntimeManaged=true
+    StoreLocal            Slot=52 Source=94   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
+    Jump                  Target=rc_representation_done_22   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
+  rc_representation_copy_21:
+    CopyOutList           DestTemp=95 SrcTemp=92 HeadCopy=String RuntimeManaged=true Purpose=RcNormalization   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
+    StoreLocal            Slot=52 Source=95   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
+  rc_representation_done_22:
+    LoadLocal             Target=96 Slot=52   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
+    StoreLocal            Slot=2 Source=96   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
+    LoadConstInt          Target=97 Value=1   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
+    StoreLocal            Slot=8 Source=97   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
+    LoadLocal             Target=98 Slot=1   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
+    LoadArgumentOwnership Target=99   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
+    LoadConstInt          Target=100 Value=1   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
+    AndInt                Target=101 Left=99 Right=100   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
+    JumpIfFalse           CondTemp=101 Target=rc_arg_normalize_copy_23   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
+    StoreLocal            Slot=53 Source=98   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
+    Jump                  Target=rc_arg_normalize_done_24   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
+  rc_arg_normalize_copy_23:
+    IsReferenceCounted    Target=102 SourceTemp=98
+    JumpIfFalse           CondTemp=102 Target=rc_representation_copy_25   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
+    RcDup                 Target=103 SourceTemp=98 RuntimeManaged=true
+    StoreLocal            Slot=54 Source=103   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
+    Jump                  Target=rc_representation_done_26   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
+  rc_representation_copy_25:
+    GetAdtTag             Target=106 Ptr=98   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
+    SwitchTag             TagTemp=106 Cases=[2] DefaultLabel=rc_normalize_adt_27   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
   rc_normalize_adt_27:
-    CopyOutArena          DestTemp=101 SrcTemp=91 StaticSizeBytes=16 RuntimeManaged=true Purpose=RcNormalization
-    GetAdtField           Target=102 Ptr=91 FieldIndex=0   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
-    IsReferenceCounted    Target=103 SourceTemp=102
-    JumpIfFalse           CondTemp=103 Target=rc_representation_copy_29   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
-    RcDup                 Target=104 SourceTemp=102 RuntimeManaged=true
-    StoreLocal            Slot=54 Source=104   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
-    Jump                  Target=rc_representation_done_30   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
-  rc_representation_copy_29:
-    CopyOutArena          DestTemp=105 SrcTemp=102 RuntimeManaged=true Purpose=RcNormalization
-    StoreLocal            Slot=54 Source=105   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
-  rc_representation_done_30:
-    LoadLocal             Target=106 Slot=54   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
-    SetAdtField           Ptr=101 FieldIndex=0 Source=106   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
-    StoreLocal            Slot=53 Source=101   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
-    Jump                  Target=rc_normalize_adt_end_28   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
-  rc_normalize_adt_end_28:
-    LoadLocal             Target=107 Slot=53   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
-    StoreLocal            Slot=52 Source=107   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
-  rc_representation_done_25:
-    LoadLocal             Target=108 Slot=52   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
-    StoreLocal            Slot=51 Source=108   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
-  rc_arg_normalize_done_23:
-    LoadLocal             Target=109 Slot=51   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
-    StoreLocal            Slot=1 Source=109   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
-    LoadConstInt          Target=110 Value=1   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
-    StoreLocal            Slot=9 Source=110   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
+    CopyOutArena          DestTemp=107 SrcTemp=98 StaticSizeBytes=8 RuntimeManaged=true Purpose=RcNormalization
+    StoreLocal            Slot=55 Source=107   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
+    Jump                  Target=rc_normalize_adt_end_29   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
+  rc_normalize_adt_28:
+    CopyOutArena          DestTemp=108 SrcTemp=98 StaticSizeBytes=16 RuntimeManaged=true Purpose=RcNormalization
+    GetAdtField           Target=109 Ptr=98 FieldIndex=0   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
+    IsReferenceCounted    Target=110 SourceTemp=109
+    JumpIfFalse           CondTemp=110 Target=rc_representation_copy_30   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
+    RcDup                 Target=111 SourceTemp=109 RuntimeManaged=true
+    StoreLocal            Slot=56 Source=111   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
+    Jump                  Target=rc_representation_done_31   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
+  rc_representation_copy_30:
+    CopyOutArena          DestTemp=112 SrcTemp=109 RuntimeManaged=true Purpose=RcNormalization
+    StoreLocal            Slot=56 Source=112   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
+  rc_representation_done_31:
+    LoadLocal             Target=113 Slot=56   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
+    SetAdtField           Ptr=108 FieldIndex=0 Source=113   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
+    StoreLocal            Slot=55 Source=108   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
+    Jump                  Target=rc_normalize_adt_end_29   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
+  rc_normalize_adt_end_29:
+    LoadLocal             Target=114 Slot=55   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
+    StoreLocal            Slot=54 Source=114   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
+  rc_representation_done_26:
+    LoadLocal             Target=115 Slot=54   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
+    StoreLocal            Slot=53 Source=115   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
+  rc_arg_normalize_done_24:
+    LoadLocal             Target=116 Slot=53   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
+    StoreLocal            Slot=1 Source=116   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
+    LoadConstInt          Target=117 Value=1   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
+    StoreLocal            Slot=9 Source=117   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
     SaveArenaState        CursorLocalSlot=3 EndLocalSlot=4
     LoadConstInt          Target=1 Value=0   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
     StoreLocal            Slot=5 Source=1   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
@@ -227,360 +227,492 @@ function lambda_4  [ClosureHelper from group]
     CallClosure           Target=42 ClosureTemp=33 ArgTemp=41 RuntimeManagedArgumentFlagTemp=40   (loop_successor_some_of_a_matched_call_result_field.ash:17:19)
     LoadConstBool         Target=43   (loop_successor_some_of_a_matched_call_result_field.ash:17:29)
     CallClosure           Target=44 ClosureTemp=42 ArgTemp=43   (loop_successor_some_of_a_matched_call_result_field.ash:17:19)
+    LoadLocal             Target=45 Slot=37   (loop_successor_some_of_a_matched_call_result_field.ash:17:19)
+    LoadConstInt          Target=46 Value=0   (loop_successor_some_of_a_matched_call_result_field.ash:17:19)
+    CmpIntNe              Target=47 Left=45 Right=46   (loop_successor_some_of_a_matched_call_result_field.ash:17:19)
+    JumpIfFalse           CondTemp=47 Target=owner_behind_arena_value_none_14   (loop_successor_some_of_a_matched_call_result_field.ash:17:19)
+    IsReferenceCounted    Target=48 SourceTemp=45
+    JumpIfFalse           CondTemp=48 Target=owner_behind_arena_value_none_14   (loop_successor_some_of_a_matched_call_result_field.ash:17:19)
+    LoadLocal             Target=49 Slot=38   (loop_successor_some_of_a_matched_call_result_field.ash:17:19)
+    Alloc                 Target=50 SizeBytes=16 RuntimeManaged=true   (loop_successor_some_of_a_matched_call_result_field.ash:17:19)
+    StoreMemOffset        BasePtr=50 OffsetBytes=0 Source=45   (loop_successor_some_of_a_matched_call_result_field.ash:17:19)
+    StoreMemOffset        BasePtr=50 OffsetBytes=8 Source=49   (loop_successor_some_of_a_matched_call_result_field.ash:17:19)
+    StoreLocal            Slot=38 Source=50   (loop_successor_some_of_a_matched_call_result_field.ash:17:19)
+  owner_behind_arena_value_none_14:
+    LoadLocal             Target=51 Slot=36   (loop_successor_some_of_a_matched_call_result_field.ash:17:19)
+    StoreLocal            Slot=37 Source=51   (loop_successor_some_of_a_matched_call_result_field.ash:17:19)
     StoreLocal            Slot=36 Source=41   (loop_successor_some_of_a_matched_call_result_field.ash:17:19)
-    JumpIfFalse           CondTemp=40 Target=rc_handed_over_kept_14   (loop_successor_some_of_a_matched_call_result_field.ash:17:19)
-    LoadConstInt          Target=45 Value=0   (loop_successor_some_of_a_matched_call_result_field.ash:17:19)
-    StoreLocal            Slot=36 Source=45   (loop_successor_some_of_a_matched_call_result_field.ash:17:19)
-  rc_handed_over_kept_14:
-    LoadConstInt          Target=46 Value=1   (loop_successor_some_of_a_matched_call_result_field.ash:17:19)
-    StoreLocal            Slot=37 Source=46   (loop_successor_some_of_a_matched_call_result_field.ash:17:19)
-    SaveArenaState        CursorLocalSlot=39 EndLocalSlot=40
-    LoadConstInt          Target=47 Value=0   (loop_successor_some_of_a_matched_call_result_field.ash:17:13)
-    CmpIntNe              Target=48 Left=44 Right=47   (loop_successor_some_of_a_matched_call_result_field.ash:17:13)
-    JumpIfFalse           CondTemp=48 Target=match_arm_cleanup_18   (loop_successor_some_of_a_matched_call_result_field.ash:17:13)
-    GetAdtTag             Target=49 Ptr=44   (loop_successor_some_of_a_matched_call_result_field.ash:17:13)
-    LoadConstInt          Target=51 Value=1   (loop_successor_some_of_a_matched_call_result_field.ash:17:13)
-    CmpIntEq              Target=50 Left=49 Right=51   (loop_successor_some_of_a_matched_call_result_field.ash:17:13)
-    JumpIfFalse           CondTemp=50 Target=match_arm_cleanup_18   (loop_successor_some_of_a_matched_call_result_field.ash:17:13)
-    LoadLocal             Target=52 Slot=32   (loop_successor_some_of_a_matched_call_result_field.ash:18:36)
-    Borrow                Target=53 SourceTemp=52
-    LoadLocal             Target=54 Slot=1   (loop_successor_some_of_a_matched_call_result_field.ash:18:42)
-    RcDup                 Target=55 SourceTemp=53 RuntimeManaged=true MayBeEmpty=true
+    JumpIfFalse           CondTemp=40 Target=rc_handed_over_kept_15   (loop_successor_some_of_a_matched_call_result_field.ash:17:19)
+    LoadConstInt          Target=52 Value=0   (loop_successor_some_of_a_matched_call_result_field.ash:17:19)
+    StoreLocal            Slot=36 Source=52   (loop_successor_some_of_a_matched_call_result_field.ash:17:19)
+  rc_handed_over_kept_15:
+    LoadConstInt          Target=53 Value=1   (loop_successor_some_of_a_matched_call_result_field.ash:17:19)
+    StoreLocal            Slot=39 Source=53   (loop_successor_some_of_a_matched_call_result_field.ash:17:19)
+    SaveArenaState        CursorLocalSlot=41 EndLocalSlot=42
+    LoadConstInt          Target=54 Value=0   (loop_successor_some_of_a_matched_call_result_field.ash:17:13)
+    CmpIntNe              Target=55 Left=44 Right=54   (loop_successor_some_of_a_matched_call_result_field.ash:17:13)
+    JumpIfFalse           CondTemp=55 Target=match_arm_cleanup_19   (loop_successor_some_of_a_matched_call_result_field.ash:17:13)
+    GetAdtTag             Target=56 Ptr=44   (loop_successor_some_of_a_matched_call_result_field.ash:17:13)
+    LoadConstInt          Target=58 Value=1   (loop_successor_some_of_a_matched_call_result_field.ash:17:13)
+    CmpIntEq              Target=57 Left=56 Right=58   (loop_successor_some_of_a_matched_call_result_field.ash:17:13)
+    JumpIfFalse           CondTemp=57 Target=match_arm_cleanup_19   (loop_successor_some_of_a_matched_call_result_field.ash:17:13)
+    LoadLocal             Target=59 Slot=32   (loop_successor_some_of_a_matched_call_result_field.ash:18:36)
+    Borrow                Target=60 SourceTemp=59
+    LoadLocal             Target=61 Slot=1   (loop_successor_some_of_a_matched_call_result_field.ash:18:42)
+    RcDup                 Target=62 SourceTemp=60 RuntimeManaged=true MayBeEmpty=true
     RcDrop                SourceTemp=31 TypeName=List OwnerSlot=32
-    LoadLocal             Target=56 Slot=2   (loop_successor_some_of_a_matched_call_result_field.ash:18:30)
-    LoadConstInt          Target=57 Value=0   (loop_successor_some_of_a_matched_call_result_field.ash:18:30)
-    StoreLocal            Slot=8 Source=57   (loop_successor_some_of_a_matched_call_result_field.ash:18:30)
-    LoadLocal             Target=58 Slot=2   (loop_successor_some_of_a_matched_call_result_field.ash:18:30)
-    LoadLocal             Target=59 Slot=1   (loop_successor_some_of_a_matched_call_result_field.ash:18:30)
-    StoreLocal            Slot=2 Source=55   (loop_successor_some_of_a_matched_call_result_field.ash:18:30)
-    StoreLocal            Slot=1 Source=54   (loop_successor_some_of_a_matched_call_result_field.ash:18:30)
-    RcDup                 Target=127 SourceTemp=54 RuntimeManaged=true
-    LoadLocal             Target=128 Slot=8
-    JumpIfFalse           CondTemp=128 Target=rc_tco_drop_inactive_51
-    StoreLocal            Slot=57 Source=58
-  rcdrop_list_52:
-    LoadLocal             Target=129 Slot=57
-    LoadConstInt          Target=130 Value=0
-    CmpIntNe              Target=131 Left=129 Right=130
-    JumpIfFalse           CondTemp=131 Target=rcdrop_list_end_54
-    RcIsUnique            Target=132 SourceTemp=129
-    JumpIfFalse           CondTemp=132 Target=rcdrop_list_shared_53
-    LoadMemOffset         Target=133 BasePtr=129 OffsetBytes=0
-    RcDrop                SourceTemp=133 TypeName=String RuntimeManaged=true
-    LoadMemOffset         Target=134 BasePtr=129 OffsetBytes=8
-    RcDrop                SourceTemp=129 TypeName=List RuntimeManaged=true
-    StoreLocal            Slot=57 Source=134
-    Jump                  Target=rcdrop_list_52
-  rcdrop_list_shared_53:
-    RcDrop                SourceTemp=129 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_54
-  rcdrop_list_end_54:
-  rc_tco_drop_inactive_51:
-    LoadLocal             Target=135 Slot=9
-    JumpIfFalse           CondTemp=135 Target=rc_tco_drop_inactive_55
-    LoadConstInt          Target=136 Value=0
-    CallKnown             Target=137 FuncLabel=__rcdrop_5 EnvTemp=136 ArgTemp=59
-  rc_tco_drop_inactive_55:
-    StoreLocal            Slot=58 Source=56
-  rcdrop_list_56:
-    LoadLocal             Target=138 Slot=58
-    LoadConstInt          Target=139 Value=0
-    CmpIntNe              Target=140 Left=138 Right=139
-    JumpIfFalse           CondTemp=140 Target=rcdrop_list_end_58
-    RcIsUnique            Target=141 SourceTemp=138
-    JumpIfFalse           CondTemp=141 Target=rcdrop_list_shared_57
-    LoadMemOffset         Target=142 BasePtr=138 OffsetBytes=0
-    RcDrop                SourceTemp=142 TypeName=String RuntimeManaged=true
-    LoadMemOffset         Target=143 BasePtr=138 OffsetBytes=8
-    RcDrop                SourceTemp=138 TypeName=List RuntimeManaged=true
-    StoreLocal            Slot=58 Source=143
-    Jump                  Target=rcdrop_list_56
-  rcdrop_list_shared_57:
-    RcDrop                SourceTemp=138 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_58
-  rcdrop_list_end_58:
-    LoadLocal             Target=144 Slot=36
-    LoadConstInt          Target=145 Value=0
-    CmpIntNe              Target=146 Left=144 Right=145
-    JumpIfFalse           CondTemp=146 Target=general_rc_owned_absent_59
-    IsReferenceCounted    Target=147 SourceTemp=144
-    JumpIfFalse           CondTemp=147 Target=general_rc_owned_absent_59
-    RcDrop                SourceTemp=144 TypeName=String RuntimeManaged=true
-    StoreLocal            Slot=36 Source=145
-  general_rc_owned_absent_59:
-    RestoreArenaState     CursorLocalSlot=3 EndLocalSlot=4 PreRestoreEndSlot=56
-    LoadConstInt          Target=148 Value=0
-    StoreLocal            Slot=2 Source=55
-    LoadConstInt          Target=149 Value=1
-    StoreLocal            Slot=8 Source=149
-    StoreLocal            Slot=1 Source=127
-    LoadConstInt          Target=150 Value=1
-    StoreLocal            Slot=9 Source=150
-    ReclaimArenaChunks    SavedEndSlot=4 PreRestoreEndSlot=56
-    RestoreStackPointer   Slot=12   (loop_successor_some_of_a_matched_call_result_field.ash:18:30)
-    Jump                  Target=lambda_4_body   (loop_successor_some_of_a_matched_call_result_field.ash:18:30)
-    LoadConstInt          Target=60 Value=0   (loop_successor_some_of_a_matched_call_result_field.ash:18:30)
-    StoreLocal            Slot=38 Source=60   (loop_successor_some_of_a_matched_call_result_field.ash:17:13)
-    RestoreArenaState     CursorLocalSlot=39 EndLocalSlot=40 PreRestoreEndSlot=41
-    ReclaimArenaChunks    SavedEndSlot=40 PreRestoreEndSlot=41
-    Jump                  Target=match_end_15   (loop_successor_some_of_a_matched_call_result_field.ash:17:13)
-  match_arm_cleanup_18:
-    RestoreArenaState     CursorLocalSlot=39 EndLocalSlot=40 PreRestoreEndSlot=42
-    ReclaimArenaChunks    SavedEndSlot=40 PreRestoreEndSlot=42
-    Jump                  Target=match_next_17   (loop_successor_some_of_a_matched_call_result_field.ash:17:13)
-  match_next_17:
-    SaveArenaState        CursorLocalSlot=43 EndLocalSlot=44
-    LoadConstInt          Target=61 Value=0   (loop_successor_some_of_a_matched_call_result_field.ash:17:13)
-    CmpIntNe              Target=62 Left=44 Right=61   (loop_successor_some_of_a_matched_call_result_field.ash:17:13)
-    JumpIfFalse           CondTemp=62 Target=match_arm_cleanup_19   (loop_successor_some_of_a_matched_call_result_field.ash:17:13)
-    GetAdtTag             Target=63 Ptr=44   (loop_successor_some_of_a_matched_call_result_field.ash:17:13)
-    LoadConstInt          Target=65 Value=0   (loop_successor_some_of_a_matched_call_result_field.ash:17:13)
-    CmpIntEq              Target=64 Left=63 Right=65   (loop_successor_some_of_a_matched_call_result_field.ash:17:13)
-    JumpIfFalse           CondTemp=64 Target=match_arm_cleanup_19   (loop_successor_some_of_a_matched_call_result_field.ash:17:13)
-    GetAdtField           Target=66 Ptr=44 FieldIndex=0   (loop_successor_some_of_a_matched_call_result_field.ash:17:13)
-    StoreLocal            Slot=45 Source=66   (loop_successor_some_of_a_matched_call_result_field.ash:17:13)
-    LoadLocal             Target=67 Slot=32   (loop_successor_some_of_a_matched_call_result_field.ash:19:41)
-    Borrow                Target=68 SourceTemp=67
-    LoadLocal             Target=69 Slot=45   (loop_successor_some_of_a_matched_call_result_field.ash:19:52)
-    Borrow                Target=70 SourceTemp=69
-    AllocAdt              Target=71 Tag=1 FieldCount=1   (loop_successor_some_of_a_matched_call_result_field.ash:19:47)
-    RcDup                 Target=188 SourceTemp=70   (loop_successor_some_of_a_matched_call_result_field.ash:19:47)
-    SetAdtField           Ptr=71 FieldIndex=0 Source=70   (loop_successor_some_of_a_matched_call_result_field.ash:19:47)
-    RcDup                 Target=72 SourceTemp=68 RuntimeManaged=true MayBeEmpty=true
-    RcDrop                SourceTemp=31 TypeName=List OwnerSlot=32
-    LoadLocal             Target=73 Slot=2   (loop_successor_some_of_a_matched_call_result_field.ash:19:35)
-    LoadConstInt          Target=74 Value=0   (loop_successor_some_of_a_matched_call_result_field.ash:19:35)
-    StoreLocal            Slot=8 Source=74   (loop_successor_some_of_a_matched_call_result_field.ash:19:35)
-    LoadLocal             Target=75 Slot=2   (loop_successor_some_of_a_matched_call_result_field.ash:19:35)
-    LoadLocal             Target=76 Slot=1   (loop_successor_some_of_a_matched_call_result_field.ash:19:35)
-    StoreLocal            Slot=2 Source=72   (loop_successor_some_of_a_matched_call_result_field.ash:19:35)
-    StoreLocal            Slot=1 Source=71   (loop_successor_some_of_a_matched_call_result_field.ash:19:35)
-    IsReferenceCounted    Target=151 SourceTemp=71
-    JumpIfFalse           CondTemp=151 Target=rc_representation_copy_60
-    RcDup                 Target=152 SourceTemp=71 RuntimeManaged=true
-    RcDrop                SourceTemp=66 TypeName=String OwnerSlot=45
-    StoreLocal            Slot=60 Source=152
-    Jump                  Target=rc_representation_done_61
-  rc_representation_copy_60:
-    GetAdtTag             Target=155 Ptr=71
-    SwitchTag             TagTemp=155 Cases=[2] DefaultLabel=rc_normalize_adt_62
-  rc_normalize_adt_62:
-    CopyOutArena          DestTemp=156 SrcTemp=71 StaticSizeBytes=8 RuntimeManaged=true Purpose=RcNormalization
-    RcDrop                SourceTemp=66 TypeName=String OwnerSlot=45
-    StoreLocal            Slot=61 Source=156
-    Jump                  Target=rc_normalize_adt_end_64
-  rc_normalize_adt_63:
-    CopyOutArena          DestTemp=157 SrcTemp=71 StaticSizeBytes=16 RuntimeManaged=true Purpose=RcNormalization
-    GetAdtField           Target=158 Ptr=71 FieldIndex=0
-    RcDrop                SourceTemp=66 TypeName=String OwnerSlot=45
-    IsReferenceCounted    Target=159 SourceTemp=158
-    JumpIfFalse           CondTemp=159 Target=rc_representation_copy_65
-    RcDup                 Target=160 SourceTemp=158 RuntimeManaged=true
-    StoreLocal            Slot=62 Source=160
-    Jump                  Target=rc_representation_done_66
-  rc_representation_copy_65:
-    CopyOutArena          DestTemp=161 SrcTemp=158 RuntimeManaged=true Purpose=RcNormalization
-    StoreLocal            Slot=62 Source=161
-  rc_representation_done_66:
-    LoadLocal             Target=162 Slot=62
-    SetAdtField           Ptr=157 FieldIndex=0 Source=162
-    StoreLocal            Slot=61 Source=157
-    Jump                  Target=rc_normalize_adt_end_64
-  rc_normalize_adt_end_64:
-    LoadLocal             Target=163 Slot=61
-    StoreLocal            Slot=60 Source=163
-  rc_representation_done_61:
-    LoadLocal             Target=164 Slot=60
+    LoadLocal             Target=63 Slot=2   (loop_successor_some_of_a_matched_call_result_field.ash:18:30)
+    LoadConstInt          Target=64 Value=0   (loop_successor_some_of_a_matched_call_result_field.ash:18:30)
+    StoreLocal            Slot=8 Source=64   (loop_successor_some_of_a_matched_call_result_field.ash:18:30)
+    LoadLocal             Target=65 Slot=2   (loop_successor_some_of_a_matched_call_result_field.ash:18:30)
+    LoadLocal             Target=66 Slot=1   (loop_successor_some_of_a_matched_call_result_field.ash:18:30)
+    StoreLocal            Slot=2 Source=62   (loop_successor_some_of_a_matched_call_result_field.ash:18:30)
+    StoreLocal            Slot=1 Source=61   (loop_successor_some_of_a_matched_call_result_field.ash:18:30)
+    LoadLocal             Target=148 Slot=59
+    LoadConstInt          Target=149 Value=0
+    CmpIntNe              Target=150 Left=148 Right=149
+    JumpIfFalse           CondTemp=150 Target=parked_beyond_reach_none_57
+    LoadMemOffset         Target=151 BasePtr=148 OffsetBytes=8
+    LoadConstInt          Target=152 Value=0
+    StoreMemOffset        BasePtr=148 OffsetBytes=8 Source=152
+    StoreLocal            Slot=60 Source=151
+    LoadLocal             Target=153 Slot=60
+    LoadConstInt          Target=154 Value=0
+    CmpIntNe              Target=155 Left=153 Right=154
+    JumpIfFalse           CondTemp=155 Target=general_rc_owned_absent_58
+    IsReferenceCounted    Target=156 SourceTemp=153
+    JumpIfFalse           CondTemp=156 Target=general_rc_owned_absent_58
+    StoreLocal            Slot=61 Source=153
+  rcdrop_list_59:
+    LoadLocal             Target=157 Slot=61
+    LoadConstInt          Target=158 Value=0
+    CmpIntNe              Target=159 Left=157 Right=158
+    JumpIfFalse           CondTemp=159 Target=rcdrop_list_end_61
+    RcIsUnique            Target=160 SourceTemp=157
+    JumpIfFalse           CondTemp=160 Target=rcdrop_list_shared_60
+    LoadMemOffset         Target=161 BasePtr=157 OffsetBytes=0
+    RcDrop                SourceTemp=161 TypeName=String RuntimeManaged=true
+    LoadMemOffset         Target=162 BasePtr=157 OffsetBytes=8
+    RcDrop                SourceTemp=157 TypeName=List RuntimeManaged=true
+    StoreLocal            Slot=61 Source=162
+    Jump                  Target=rcdrop_list_59
+  rcdrop_list_shared_60:
+    RcDrop                SourceTemp=157 TypeName=List RuntimeManaged=true
+    Jump                  Target=rcdrop_list_end_61
+  rcdrop_list_end_61:
+    StoreLocal            Slot=60 Source=154
+  general_rc_owned_absent_58:
+  parked_beyond_reach_none_57:
+    LoadLocal             Target=163 Slot=38
+    StoreLocal            Slot=59 Source=163
+    RcDup                 Target=164 SourceTemp=61 RuntimeManaged=true
     LoadLocal             Target=165 Slot=8
-    JumpIfFalse           CondTemp=165 Target=rc_tco_drop_inactive_67
-    StoreLocal            Slot=63 Source=75
-  rcdrop_list_68:
+    JumpIfFalse           CondTemp=165 Target=rc_tco_drop_inactive_62
+    StoreLocal            Slot=63 Source=65
+  rcdrop_list_63:
     LoadLocal             Target=166 Slot=63
     LoadConstInt          Target=167 Value=0
     CmpIntNe              Target=168 Left=166 Right=167
-    JumpIfFalse           CondTemp=168 Target=rcdrop_list_end_70
+    JumpIfFalse           CondTemp=168 Target=rcdrop_list_end_65
     RcIsUnique            Target=169 SourceTemp=166
-    JumpIfFalse           CondTemp=169 Target=rcdrop_list_shared_69
+    JumpIfFalse           CondTemp=169 Target=rcdrop_list_shared_64
     LoadMemOffset         Target=170 BasePtr=166 OffsetBytes=0
     RcDrop                SourceTemp=170 TypeName=String RuntimeManaged=true
     LoadMemOffset         Target=171 BasePtr=166 OffsetBytes=8
     RcDrop                SourceTemp=166 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=63 Source=171
-    Jump                  Target=rcdrop_list_68
-  rcdrop_list_shared_69:
+    Jump                  Target=rcdrop_list_63
+  rcdrop_list_shared_64:
     RcDrop                SourceTemp=166 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_70
-  rcdrop_list_end_70:
-  rc_tco_drop_inactive_67:
+    Jump                  Target=rcdrop_list_end_65
+  rcdrop_list_end_65:
+  rc_tco_drop_inactive_62:
     LoadLocal             Target=172 Slot=9
-    JumpIfFalse           CondTemp=172 Target=rc_tco_drop_inactive_71
+    JumpIfFalse           CondTemp=172 Target=rc_tco_drop_inactive_66
     LoadConstInt          Target=173 Value=0
-    CallKnown             Target=174 FuncLabel=__rcdrop_5 EnvTemp=173 ArgTemp=76
-  rc_tco_drop_inactive_71:
-    StoreLocal            Slot=64 Source=73
-  rcdrop_list_72:
+    CallKnown             Target=174 FuncLabel=__rcdrop_5 EnvTemp=173 ArgTemp=66
+  rc_tco_drop_inactive_66:
+    StoreLocal            Slot=64 Source=63
+  rcdrop_list_67:
     LoadLocal             Target=175 Slot=64
     LoadConstInt          Target=176 Value=0
     CmpIntNe              Target=177 Left=175 Right=176
-    JumpIfFalse           CondTemp=177 Target=rcdrop_list_end_74
+    JumpIfFalse           CondTemp=177 Target=rcdrop_list_end_69
     RcIsUnique            Target=178 SourceTemp=175
-    JumpIfFalse           CondTemp=178 Target=rcdrop_list_shared_73
+    JumpIfFalse           CondTemp=178 Target=rcdrop_list_shared_68
     LoadMemOffset         Target=179 BasePtr=175 OffsetBytes=0
     RcDrop                SourceTemp=179 TypeName=String RuntimeManaged=true
     LoadMemOffset         Target=180 BasePtr=175 OffsetBytes=8
     RcDrop                SourceTemp=175 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=64 Source=180
-    Jump                  Target=rcdrop_list_72
-  rcdrop_list_shared_73:
+    Jump                  Target=rcdrop_list_67
+  rcdrop_list_shared_68:
     RcDrop                SourceTemp=175 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_74
-  rcdrop_list_end_74:
-    LoadLocal             Target=181 Slot=36
+    Jump                  Target=rcdrop_list_end_69
+  rcdrop_list_end_69:
+    LoadLocal             Target=181 Slot=37
     LoadConstInt          Target=182 Value=0
     CmpIntNe              Target=183 Left=181 Right=182
-    JumpIfFalse           CondTemp=183 Target=general_rc_owned_absent_75
+    JumpIfFalse           CondTemp=183 Target=general_rc_owned_absent_70
     IsReferenceCounted    Target=184 SourceTemp=181
-    JumpIfFalse           CondTemp=184 Target=general_rc_owned_absent_75
+    JumpIfFalse           CondTemp=184 Target=general_rc_owned_absent_70
     RcDrop                SourceTemp=181 TypeName=String RuntimeManaged=true
-    StoreLocal            Slot=36 Source=182
-  general_rc_owned_absent_75:
-    RestoreArenaState     CursorLocalSlot=3 EndLocalSlot=4 PreRestoreEndSlot=59
-    LoadConstInt          Target=185 Value=0
-    StoreLocal            Slot=6 Source=185
-    StoreLocal            Slot=7 Source=185
-    StoreLocal            Slot=2 Source=72
-    LoadConstInt          Target=186 Value=1
-    StoreLocal            Slot=8 Source=186
+    StoreLocal            Slot=37 Source=182
+  general_rc_owned_absent_70:
+    LoadLocal             Target=185 Slot=36
+    LoadConstInt          Target=186 Value=0
+    CmpIntNe              Target=187 Left=185 Right=186
+    JumpIfFalse           CondTemp=187 Target=general_rc_owned_absent_71
+    IsReferenceCounted    Target=188 SourceTemp=185
+    JumpIfFalse           CondTemp=188 Target=general_rc_owned_absent_71
+    RcDrop                SourceTemp=185 TypeName=String RuntimeManaged=true
+    StoreLocal            Slot=36 Source=186
+  general_rc_owned_absent_71:
+    RestoreArenaState     CursorLocalSlot=3 EndLocalSlot=4 PreRestoreEndSlot=62
+    LoadConstInt          Target=189 Value=0
+    StoreLocal            Slot=2 Source=62
+    LoadConstInt          Target=190 Value=1
+    StoreLocal            Slot=8 Source=190
     StoreLocal            Slot=1 Source=164
-    LoadConstInt          Target=187 Value=1
-    StoreLocal            Slot=9 Source=187
-    ReclaimArenaChunks    SavedEndSlot=4 PreRestoreEndSlot=59
+    LoadConstInt          Target=191 Value=1
+    StoreLocal            Slot=9 Source=191
+    ReclaimArenaChunks    SavedEndSlot=4 PreRestoreEndSlot=62
+    RestoreStackPointer   Slot=12   (loop_successor_some_of_a_matched_call_result_field.ash:18:30)
+    Jump                  Target=lambda_4_body   (loop_successor_some_of_a_matched_call_result_field.ash:18:30)
+    LoadConstInt          Target=67 Value=0   (loop_successor_some_of_a_matched_call_result_field.ash:18:30)
+    StoreLocal            Slot=40 Source=67   (loop_successor_some_of_a_matched_call_result_field.ash:17:13)
+    RestoreArenaState     CursorLocalSlot=41 EndLocalSlot=42 PreRestoreEndSlot=43
+    ReclaimArenaChunks    SavedEndSlot=42 PreRestoreEndSlot=43
+    Jump                  Target=match_end_16   (loop_successor_some_of_a_matched_call_result_field.ash:17:13)
+  match_arm_cleanup_19:
+    RestoreArenaState     CursorLocalSlot=41 EndLocalSlot=42 PreRestoreEndSlot=44
+    ReclaimArenaChunks    SavedEndSlot=42 PreRestoreEndSlot=44
+    Jump                  Target=match_next_18   (loop_successor_some_of_a_matched_call_result_field.ash:17:13)
+  match_next_18:
+    SaveArenaState        CursorLocalSlot=45 EndLocalSlot=46
+    LoadConstInt          Target=68 Value=0   (loop_successor_some_of_a_matched_call_result_field.ash:17:13)
+    CmpIntNe              Target=69 Left=44 Right=68   (loop_successor_some_of_a_matched_call_result_field.ash:17:13)
+    JumpIfFalse           CondTemp=69 Target=match_arm_cleanup_20   (loop_successor_some_of_a_matched_call_result_field.ash:17:13)
+    GetAdtTag             Target=70 Ptr=44   (loop_successor_some_of_a_matched_call_result_field.ash:17:13)
+    LoadConstInt          Target=72 Value=0   (loop_successor_some_of_a_matched_call_result_field.ash:17:13)
+    CmpIntEq              Target=71 Left=70 Right=72   (loop_successor_some_of_a_matched_call_result_field.ash:17:13)
+    JumpIfFalse           CondTemp=71 Target=match_arm_cleanup_20   (loop_successor_some_of_a_matched_call_result_field.ash:17:13)
+    GetAdtField           Target=73 Ptr=44 FieldIndex=0   (loop_successor_some_of_a_matched_call_result_field.ash:17:13)
+    StoreLocal            Slot=47 Source=73   (loop_successor_some_of_a_matched_call_result_field.ash:17:13)
+    LoadLocal             Target=74 Slot=32   (loop_successor_some_of_a_matched_call_result_field.ash:19:41)
+    Borrow                Target=75 SourceTemp=74
+    LoadLocal             Target=76 Slot=47   (loop_successor_some_of_a_matched_call_result_field.ash:19:52)
+    Borrow                Target=77 SourceTemp=76
+    AllocAdt              Target=78 Tag=1 FieldCount=1   (loop_successor_some_of_a_matched_call_result_field.ash:19:47)
+    SetAdtField           Ptr=78 FieldIndex=0 Source=77   (loop_successor_some_of_a_matched_call_result_field.ash:19:47)
+    RcDup                 Target=79 SourceTemp=75 RuntimeManaged=true MayBeEmpty=true
+    RcDrop                SourceTemp=31 TypeName=List OwnerSlot=32
+    LoadLocal             Target=80 Slot=2   (loop_successor_some_of_a_matched_call_result_field.ash:19:35)
+    LoadConstInt          Target=81 Value=0   (loop_successor_some_of_a_matched_call_result_field.ash:19:35)
+    StoreLocal            Slot=8 Source=81   (loop_successor_some_of_a_matched_call_result_field.ash:19:35)
+    LoadLocal             Target=82 Slot=2   (loop_successor_some_of_a_matched_call_result_field.ash:19:35)
+    LoadLocal             Target=83 Slot=1   (loop_successor_some_of_a_matched_call_result_field.ash:19:35)
+    StoreLocal            Slot=2 Source=79   (loop_successor_some_of_a_matched_call_result_field.ash:19:35)
+    StoreLocal            Slot=1 Source=78   (loop_successor_some_of_a_matched_call_result_field.ash:19:35)
+    LoadLocal             Target=192 Slot=59
+    LoadConstInt          Target=193 Value=0
+    CmpIntNe              Target=194 Left=192 Right=193
+    JumpIfFalse           CondTemp=194 Target=parked_beyond_reach_none_72
+    LoadMemOffset         Target=195 BasePtr=192 OffsetBytes=8
+    LoadConstInt          Target=196 Value=0
+    StoreMemOffset        BasePtr=192 OffsetBytes=8 Source=196
+    StoreLocal            Slot=65 Source=195
+    LoadLocal             Target=197 Slot=65
+    LoadConstInt          Target=198 Value=0
+    CmpIntNe              Target=199 Left=197 Right=198
+    JumpIfFalse           CondTemp=199 Target=general_rc_owned_absent_73
+    IsReferenceCounted    Target=200 SourceTemp=197
+    JumpIfFalse           CondTemp=200 Target=general_rc_owned_absent_73
+    StoreLocal            Slot=66 Source=197
+  rcdrop_list_74:
+    LoadLocal             Target=201 Slot=66
+    LoadConstInt          Target=202 Value=0
+    CmpIntNe              Target=203 Left=201 Right=202
+    JumpIfFalse           CondTemp=203 Target=rcdrop_list_end_76
+    RcIsUnique            Target=204 SourceTemp=201
+    JumpIfFalse           CondTemp=204 Target=rcdrop_list_shared_75
+    LoadMemOffset         Target=205 BasePtr=201 OffsetBytes=0
+    RcDrop                SourceTemp=205 TypeName=String RuntimeManaged=true
+    LoadMemOffset         Target=206 BasePtr=201 OffsetBytes=8
+    RcDrop                SourceTemp=201 TypeName=List RuntimeManaged=true
+    StoreLocal            Slot=66 Source=206
+    Jump                  Target=rcdrop_list_74
+  rcdrop_list_shared_75:
+    RcDrop                SourceTemp=201 TypeName=List RuntimeManaged=true
+    Jump                  Target=rcdrop_list_end_76
+  rcdrop_list_end_76:
+    StoreLocal            Slot=65 Source=198
+  general_rc_owned_absent_73:
+  parked_beyond_reach_none_72:
+    LoadLocal             Target=207 Slot=38
+    StoreLocal            Slot=59 Source=207
+    IsReferenceCounted    Target=208 SourceTemp=78
+    JumpIfFalse           CondTemp=208 Target=rc_representation_copy_77
+    RcDup                 Target=209 SourceTemp=78 RuntimeManaged=true
+    RcDrop                SourceTemp=73 TypeName=String OwnerSlot=47
+    StoreLocal            Slot=68 Source=209
+    Jump                  Target=rc_representation_done_78
+  rc_representation_copy_77:
+    GetAdtTag             Target=212 Ptr=78
+    SwitchTag             TagTemp=212 Cases=[2] DefaultLabel=rc_normalize_adt_79
+  rc_normalize_adt_79:
+    CopyOutArena          DestTemp=213 SrcTemp=78 StaticSizeBytes=8 RuntimeManaged=true Purpose=RcNormalization
+    RcDrop                SourceTemp=73 TypeName=String OwnerSlot=47
+    StoreLocal            Slot=69 Source=213
+    Jump                  Target=rc_normalize_adt_end_81
+  rc_normalize_adt_80:
+    CopyOutArena          DestTemp=214 SrcTemp=78 StaticSizeBytes=16 RuntimeManaged=true Purpose=RcNormalization
+    GetAdtField           Target=215 Ptr=78 FieldIndex=0
+    IsReferenceCounted    Target=216 SourceTemp=215
+    JumpIfFalse           CondTemp=216 Target=rc_representation_copy_82
+    RcDup                 Target=217 SourceTemp=215 RuntimeManaged=true
+    RcDrop                SourceTemp=73 TypeName=String OwnerSlot=47
+    StoreLocal            Slot=70 Source=217
+    Jump                  Target=rc_representation_done_83
+  rc_representation_copy_82:
+    CopyOutArena          DestTemp=218 SrcTemp=215 RuntimeManaged=true Purpose=RcNormalization
+    RcDrop                SourceTemp=73 TypeName=String OwnerSlot=47
+    StoreLocal            Slot=70 Source=218
+  rc_representation_done_83:
+    LoadLocal             Target=219 Slot=70
+    SetAdtField           Ptr=214 FieldIndex=0 Source=219
+    StoreLocal            Slot=69 Source=214
+    Jump                  Target=rc_normalize_adt_end_81
+  rc_normalize_adt_end_81:
+    LoadLocal             Target=220 Slot=69
+    StoreLocal            Slot=68 Source=220
+  rc_representation_done_78:
+    LoadLocal             Target=221 Slot=68
+    LoadLocal             Target=222 Slot=8
+    JumpIfFalse           CondTemp=222 Target=rc_tco_drop_inactive_84
+    StoreLocal            Slot=71 Source=82
+  rcdrop_list_85:
+    LoadLocal             Target=223 Slot=71
+    LoadConstInt          Target=224 Value=0
+    CmpIntNe              Target=225 Left=223 Right=224
+    JumpIfFalse           CondTemp=225 Target=rcdrop_list_end_87
+    RcIsUnique            Target=226 SourceTemp=223
+    JumpIfFalse           CondTemp=226 Target=rcdrop_list_shared_86
+    LoadMemOffset         Target=227 BasePtr=223 OffsetBytes=0
+    RcDrop                SourceTemp=227 TypeName=String RuntimeManaged=true
+    LoadMemOffset         Target=228 BasePtr=223 OffsetBytes=8
+    RcDrop                SourceTemp=223 TypeName=List RuntimeManaged=true
+    StoreLocal            Slot=71 Source=228
+    Jump                  Target=rcdrop_list_85
+  rcdrop_list_shared_86:
+    RcDrop                SourceTemp=223 TypeName=List RuntimeManaged=true
+    Jump                  Target=rcdrop_list_end_87
+  rcdrop_list_end_87:
+  rc_tco_drop_inactive_84:
+    LoadLocal             Target=229 Slot=9
+    JumpIfFalse           CondTemp=229 Target=rc_tco_drop_inactive_88
+    LoadConstInt          Target=230 Value=0
+    CallKnown             Target=231 FuncLabel=__rcdrop_5 EnvTemp=230 ArgTemp=83
+  rc_tco_drop_inactive_88:
+    StoreLocal            Slot=72 Source=80
+  rcdrop_list_89:
+    LoadLocal             Target=232 Slot=72
+    LoadConstInt          Target=233 Value=0
+    CmpIntNe              Target=234 Left=232 Right=233
+    JumpIfFalse           CondTemp=234 Target=rcdrop_list_end_91
+    RcIsUnique            Target=235 SourceTemp=232
+    JumpIfFalse           CondTemp=235 Target=rcdrop_list_shared_90
+    LoadMemOffset         Target=236 BasePtr=232 OffsetBytes=0
+    RcDrop                SourceTemp=236 TypeName=String RuntimeManaged=true
+    LoadMemOffset         Target=237 BasePtr=232 OffsetBytes=8
+    RcDrop                SourceTemp=232 TypeName=List RuntimeManaged=true
+    StoreLocal            Slot=72 Source=237
+    Jump                  Target=rcdrop_list_89
+  rcdrop_list_shared_90:
+    RcDrop                SourceTemp=232 TypeName=List RuntimeManaged=true
+    Jump                  Target=rcdrop_list_end_91
+  rcdrop_list_end_91:
+    LoadLocal             Target=238 Slot=36
+    LoadConstInt          Target=239 Value=0
+    CmpIntNe              Target=240 Left=238 Right=239
+    JumpIfFalse           CondTemp=240 Target=general_rc_owned_absent_92
+    IsReferenceCounted    Target=241 SourceTemp=238
+    JumpIfFalse           CondTemp=241 Target=general_rc_owned_absent_92
+    RcDrop                SourceTemp=238 TypeName=String RuntimeManaged=true
+    StoreLocal            Slot=36 Source=239
+  general_rc_owned_absent_92:
+    RestoreArenaState     CursorLocalSlot=3 EndLocalSlot=4 PreRestoreEndSlot=67
+    LoadConstInt          Target=242 Value=0
+    StoreLocal            Slot=6 Source=242
+    StoreLocal            Slot=7 Source=242
+    StoreLocal            Slot=2 Source=79
+    LoadConstInt          Target=243 Value=1
+    StoreLocal            Slot=8 Source=243
+    StoreLocal            Slot=1 Source=221
+    LoadConstInt          Target=244 Value=1
+    StoreLocal            Slot=9 Source=244
+    ReclaimArenaChunks    SavedEndSlot=4 PreRestoreEndSlot=67
     RestoreStackPointer   Slot=12   (loop_successor_some_of_a_matched_call_result_field.ash:19:35)
     Jump                  Target=lambda_4_body   (loop_successor_some_of_a_matched_call_result_field.ash:19:35)
-    LoadConstInt          Target=77 Value=0   (loop_successor_some_of_a_matched_call_result_field.ash:19:35)
-    StoreLocal            Slot=38 Source=77   (loop_successor_some_of_a_matched_call_result_field.ash:17:13)
-    RestoreArenaState     CursorLocalSlot=43 EndLocalSlot=44 PreRestoreEndSlot=46
-    ReclaimArenaChunks    SavedEndSlot=44 PreRestoreEndSlot=46
-    Jump                  Target=match_end_15   (loop_successor_some_of_a_matched_call_result_field.ash:17:13)
-  match_arm_cleanup_19:
+    LoadConstInt          Target=84 Value=0   (loop_successor_some_of_a_matched_call_result_field.ash:19:35)
+    StoreLocal            Slot=40 Source=84   (loop_successor_some_of_a_matched_call_result_field.ash:17:13)
+    RestoreArenaState     CursorLocalSlot=45 EndLocalSlot=46 PreRestoreEndSlot=48
+    ReclaimArenaChunks    SavedEndSlot=46 PreRestoreEndSlot=48
+    Jump                  Target=match_end_16   (loop_successor_some_of_a_matched_call_result_field.ash:17:13)
+  match_arm_cleanup_20:
     RcDrop                SourceTemp=31 TypeName=List OwnerSlot=32
-    RestoreArenaState     CursorLocalSlot=43 EndLocalSlot=44 PreRestoreEndSlot=47
-    ReclaimArenaChunks    SavedEndSlot=44 PreRestoreEndSlot=47
-    Jump                  Target=match_none_16   (loop_successor_some_of_a_matched_call_result_field.ash:17:13)
-  match_none_16:
-    LoadConstInt          Target=79 Value=0   (loop_successor_some_of_a_matched_call_result_field.ash:17:13)
-    StoreLocal            Slot=38 Source=79   (loop_successor_some_of_a_matched_call_result_field.ash:17:13)
-  match_end_15:
-    LoadLocal             Target=80 Slot=38   (loop_successor_some_of_a_matched_call_result_field.ash:17:13)
-    StoreLocal            Slot=13 Source=80   (loop_successor_some_of_a_matched_call_result_field.ash:8:5)
-    RestoreArenaState     CursorLocalSlot=29 EndLocalSlot=30 PreRestoreEndSlot=48
-    ReclaimArenaChunks    SavedEndSlot=30 PreRestoreEndSlot=48
+    RestoreArenaState     CursorLocalSlot=45 EndLocalSlot=46 PreRestoreEndSlot=49
+    ReclaimArenaChunks    SavedEndSlot=46 PreRestoreEndSlot=49
+    Jump                  Target=match_none_17   (loop_successor_some_of_a_matched_call_result_field.ash:17:13)
+  match_none_17:
+    LoadConstInt          Target=86 Value=0   (loop_successor_some_of_a_matched_call_result_field.ash:17:13)
+    StoreLocal            Slot=40 Source=86   (loop_successor_some_of_a_matched_call_result_field.ash:17:13)
+  match_end_16:
+    LoadLocal             Target=87 Slot=40   (loop_successor_some_of_a_matched_call_result_field.ash:17:13)
+    StoreLocal            Slot=13 Source=87   (loop_successor_some_of_a_matched_call_result_field.ash:8:5)
+    RestoreArenaState     CursorLocalSlot=29 EndLocalSlot=30 PreRestoreEndSlot=50
+    ReclaimArenaChunks    SavedEndSlot=30 PreRestoreEndSlot=50
     Jump                  Target=match_end_2   (loop_successor_some_of_a_matched_call_result_field.ash:8:5)
   match_arm_cleanup_13:
-    RestoreArenaState     CursorLocalSlot=29 EndLocalSlot=30 PreRestoreEndSlot=49
-    ReclaimArenaChunks    SavedEndSlot=30 PreRestoreEndSlot=49
+    RestoreArenaState     CursorLocalSlot=29 EndLocalSlot=30 PreRestoreEndSlot=51
+    ReclaimArenaChunks    SavedEndSlot=30 PreRestoreEndSlot=51
     Jump                  Target=match_none_3   (loop_successor_some_of_a_matched_call_result_field.ash:8:5)
   match_none_3:
-    LoadConstInt          Target=83 Value=0   (loop_successor_some_of_a_matched_call_result_field.ash:8:5)
-    StoreLocal            Slot=13 Source=83   (loop_successor_some_of_a_matched_call_result_field.ash:8:5)
+    LoadConstInt          Target=90 Value=0   (loop_successor_some_of_a_matched_call_result_field.ash:8:5)
+    StoreLocal            Slot=13 Source=90   (loop_successor_some_of_a_matched_call_result_field.ash:8:5)
   match_end_2:
-    LoadLocal             Target=84 Slot=13   (loop_successor_some_of_a_matched_call_result_field.ash:8:5)
-    LoadLocal             Target=111 Slot=36   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
-    LoadConstInt          Target=112 Value=0   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
-    CmpIntNe              Target=113 Left=111 Right=112   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
-    JumpIfFalse           CondTemp=113 Target=general_rc_owned_absent_31   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
-    IsReferenceCounted    Target=114 SourceTemp=111
-    JumpIfFalse           CondTemp=114 Target=general_rc_owned_absent_31   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
-    RcDrop                SourceTemp=111 TypeName=String RuntimeManaged=true
-    StoreLocal            Slot=36 Source=112   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
-  general_rc_owned_absent_31:
-    LoadLocal             Target=115 Slot=2   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
-    LoadLocal             Target=116 Slot=8   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
-    JumpIfFalse           CondTemp=116 Target=rc_tco_exit_drop_inactive_32   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
-    StoreLocal            Slot=55 Source=115   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
+    LoadLocal             Target=91 Slot=13   (loop_successor_some_of_a_matched_call_result_field.ash:8:5)
+    LoadLocal             Target=118 Slot=38   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
+    LoadConstInt          Target=119 Value=0   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
+    CmpIntNe              Target=120 Left=118 Right=119   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
+    JumpIfFalse           CondTemp=120 Target=general_rc_owned_absent_32   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
+    IsReferenceCounted    Target=121 SourceTemp=118
+    JumpIfFalse           CondTemp=121 Target=general_rc_owned_absent_32   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
+    StoreLocal            Slot=57 Source=118   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
   rcdrop_list_33:
-    LoadLocal             Target=117 Slot=55   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
-    LoadConstInt          Target=118 Value=0   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
-    CmpIntNe              Target=119 Left=117 Right=118   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
-    JumpIfFalse           CondTemp=119 Target=rcdrop_list_end_35   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
-    RcIsUnique            Target=120 SourceTemp=117
-    JumpIfFalse           CondTemp=120 Target=rcdrop_list_shared_34   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
-    LoadMemOffset         Target=121 BasePtr=117 OffsetBytes=0   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
-    RcDrop                SourceTemp=121 TypeName=String RuntimeManaged=true
-    LoadMemOffset         Target=122 BasePtr=117 OffsetBytes=8   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
-    RcDrop                SourceTemp=117 TypeName=List RuntimeManaged=true
-    StoreLocal            Slot=55 Source=122   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
+    LoadLocal             Target=122 Slot=57   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
+    LoadConstInt          Target=123 Value=0   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
+    CmpIntNe              Target=124 Left=122 Right=123   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
+    JumpIfFalse           CondTemp=124 Target=rcdrop_list_end_35   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
+    RcIsUnique            Target=125 SourceTemp=122
+    JumpIfFalse           CondTemp=125 Target=rcdrop_list_shared_34   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
+    LoadMemOffset         Target=126 BasePtr=122 OffsetBytes=0   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
+    RcDrop                SourceTemp=126 TypeName=String RuntimeManaged=true
+    LoadMemOffset         Target=127 BasePtr=122 OffsetBytes=8   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
+    RcDrop                SourceTemp=122 TypeName=List RuntimeManaged=true
+    StoreLocal            Slot=57 Source=127   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
     Jump                  Target=rcdrop_list_33   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
   rcdrop_list_shared_34:
-    RcDrop                SourceTemp=117 TypeName=List RuntimeManaged=true
+    RcDrop                SourceTemp=122 TypeName=List RuntimeManaged=true
     Jump                  Target=rcdrop_list_end_35   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
   rcdrop_list_end_35:
-  rc_tco_exit_drop_inactive_32:
-    LoadLocal             Target=123 Slot=1   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
-    LoadLocal             Target=124 Slot=9   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
-    JumpIfFalse           CondTemp=124 Target=rc_tco_exit_drop_inactive_36   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
-    LoadConstInt          Target=125 Value=0   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
-    CallKnown             Target=126 FuncLabel=__rcdrop_5 EnvTemp=125 ArgTemp=123   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
-  rc_tco_exit_drop_inactive_36:
-    Return                Source=84   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
+    StoreLocal            Slot=38 Source=119   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
+  general_rc_owned_absent_32:
+    LoadLocal             Target=128 Slot=36   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
+    LoadConstInt          Target=129 Value=0   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
+    CmpIntNe              Target=130 Left=128 Right=129   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
+    JumpIfFalse           CondTemp=130 Target=general_rc_owned_absent_36   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
+    IsReferenceCounted    Target=131 SourceTemp=128
+    JumpIfFalse           CondTemp=131 Target=general_rc_owned_absent_36   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
+    RcDrop                SourceTemp=128 TypeName=String RuntimeManaged=true
+    StoreLocal            Slot=36 Source=129   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
+  general_rc_owned_absent_36:
+    LoadLocal             Target=132 Slot=37   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
+    LoadConstInt          Target=133 Value=0   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
+    CmpIntNe              Target=134 Left=132 Right=133   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
+    JumpIfFalse           CondTemp=134 Target=general_rc_owned_absent_37   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
+    IsReferenceCounted    Target=135 SourceTemp=132
+    JumpIfFalse           CondTemp=135 Target=general_rc_owned_absent_37   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
+    RcDrop                SourceTemp=132 TypeName=String RuntimeManaged=true
+    StoreLocal            Slot=37 Source=133   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
+  general_rc_owned_absent_37:
+    LoadLocal             Target=136 Slot=2   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
+    LoadLocal             Target=137 Slot=8   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
+    JumpIfFalse           CondTemp=137 Target=rc_tco_exit_drop_inactive_38   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
+    StoreLocal            Slot=58 Source=136   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
+  rcdrop_list_39:
+    LoadLocal             Target=138 Slot=58   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
+    LoadConstInt          Target=139 Value=0   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
+    CmpIntNe              Target=140 Left=138 Right=139   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
+    JumpIfFalse           CondTemp=140 Target=rcdrop_list_end_41   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
+    RcIsUnique            Target=141 SourceTemp=138
+    JumpIfFalse           CondTemp=141 Target=rcdrop_list_shared_40   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
+    LoadMemOffset         Target=142 BasePtr=138 OffsetBytes=0   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
+    RcDrop                SourceTemp=142 TypeName=String RuntimeManaged=true
+    LoadMemOffset         Target=143 BasePtr=138 OffsetBytes=8   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
+    RcDrop                SourceTemp=138 TypeName=List RuntimeManaged=true
+    StoreLocal            Slot=58 Source=143   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
+    Jump                  Target=rcdrop_list_39   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
+  rcdrop_list_shared_40:
+    RcDrop                SourceTemp=138 TypeName=List RuntimeManaged=true
+    Jump                  Target=rcdrop_list_end_41   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
+  rcdrop_list_end_41:
+  rc_tco_exit_drop_inactive_38:
+    LoadLocal             Target=144 Slot=1   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
+    LoadLocal             Target=145 Slot=9   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
+    JumpIfFalse           CondTemp=145 Target=rc_tco_exit_drop_inactive_42   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
+    LoadConstInt          Target=146 Value=0   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
+    CallKnown             Target=147 FuncLabel=__rcdrop_5 EnvTemp=146 ArgTemp=144   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
+  rc_tco_exit_drop_inactive_42:
+    Return                Source=91   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
 
 function __rc_cdrop_6  [RuntimeManagedClosureDropper]
   locals=3 temps=10
     LoadLocal             Target=0 Slot=1   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
     LoadMemOffset         Target=1 BasePtr=0 OffsetBytes=0   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
     StoreLocal            Slot=2 Source=1   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
-  rcdrop_list_40:
+  rcdrop_list_46:
     LoadLocal             Target=2 Slot=2   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
     LoadConstInt          Target=3 Value=0   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
     CmpIntNe              Target=4 Left=2 Right=3   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
-    JumpIfFalse           CondTemp=4 Target=rcdrop_list_end_42   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
+    JumpIfFalse           CondTemp=4 Target=rcdrop_list_end_48   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
     RcIsUnique            Target=5 SourceTemp=2
-    JumpIfFalse           CondTemp=5 Target=rcdrop_list_shared_41   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
+    JumpIfFalse           CondTemp=5 Target=rcdrop_list_shared_47   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
     LoadMemOffset         Target=6 BasePtr=2 OffsetBytes=0   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
     RcDrop                SourceTemp=6 TypeName=String RuntimeManaged=true
     LoadMemOffset         Target=7 BasePtr=2 OffsetBytes=8   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
     RcDrop                SourceTemp=2 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=2 Source=7   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
-    Jump                  Target=rcdrop_list_40   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
-  rcdrop_list_shared_41:
+    Jump                  Target=rcdrop_list_46   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
+  rcdrop_list_shared_47:
     RcDrop                SourceTemp=2 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_42   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
-  rcdrop_list_end_42:
+    Jump                  Target=rcdrop_list_end_48   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
+  rcdrop_list_end_48:
     LoadMemOffset         Target=8 BasePtr=0 OffsetBytes=8   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
     RcDrop                SourceTemp=8 TypeName=Function RuntimeManaged=true
     LoadConstInt          Target=9 Value=0   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
     Return                Source=9   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
 
 function lambda_4$env_normalize  [ClosureEnvironmentNormalizer from group]
-  locals=4 temps=13
+  locals=4 temps=14
     LoadLocal             Target=0 Slot=0   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
     LoadLocal             Target=1 Slot=1   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
     LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
     IsReferenceCounted    Target=3 SourceTemp=2
-    JumpIfFalse           CondTemp=3 Target=rc_representation_copy_43   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
+    JumpIfFalse           CondTemp=3 Target=rc_representation_copy_49   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
     RcDup                 Target=4 SourceTemp=2 RuntimeManaged=true
     StoreLocal            Slot=2 Source=4   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
-    Jump                  Target=rc_representation_done_44   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
-  rc_representation_copy_43:
-    CopyOutList           DestTemp=5 SrcTemp=2 HeadCopy=String RuntimeManaged=true Purpose=RcNormalization   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
-    StoreLocal            Slot=2 Source=5   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
-  rc_representation_done_44:
-    LoadLocal             Target=6 Slot=2   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
-    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=6   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
-    LoadMemOffset         Target=7 BasePtr=0 OffsetBytes=8   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
-    IsReferenceCounted    Target=8 SourceTemp=7
-    JumpIfFalse           CondTemp=8 Target=rc_representation_copy_45   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
-    RcDup                 Target=9 SourceTemp=7 RuntimeManaged=true
-    StoreLocal            Slot=3 Source=9   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
-    Jump                  Target=rc_representation_done_46   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
-  rc_representation_copy_45:
-    CopyOutClosure        DestTemp=10 SrcTemp=7 RuntimeManaged=true Purpose=RcNormalization   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
+    Jump                  Target=rc_representation_done_50   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
+  rc_representation_copy_49:
+    CopyOutList           DestTemp=6 SrcTemp=2 HeadCopy=String RuntimeManaged=true Purpose=RcNormalization   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
+    StoreLocal            Slot=2 Source=6   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
+  rc_representation_done_50:
+    LoadLocal             Target=7 Slot=2   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=7   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
+    LoadMemOffset         Target=8 BasePtr=0 OffsetBytes=8   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
+    IsReferenceCounted    Target=9 SourceTemp=8
+    JumpIfFalse           CondTemp=9 Target=rc_representation_copy_51   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
+    RcDup                 Target=10 SourceTemp=8 RuntimeManaged=true
     StoreLocal            Slot=3 Source=10   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
-  rc_representation_done_46:
-    LoadLocal             Target=11 Slot=3   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
-    StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=11   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
-    LoadFuncAddr          Target=12 FuncLabel=__rc_cdrop_6   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
-    Return                Source=12   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
+    Jump                  Target=rc_representation_done_52   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
+  rc_representation_copy_51:
+    CopyOutClosure        DestTemp=11 SrcTemp=8 RuntimeManaged=true Purpose=RcNormalization   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
+    StoreLocal            Slot=3 Source=11   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
+  rc_representation_done_52:
+    LoadLocal             Target=12 Slot=3   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=12   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
+    LoadFuncAddr          Target=13 FuncLabel=__rc_cdrop_6   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
+    Return                Source=13   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
 
 function lambda_3  [SourceFunction from group]
   locals=2 temps=7
@@ -607,14 +739,14 @@ function lambda_3$env_normalize  [ClosureEnvironmentNormalizer from group]
     LoadLocal             Target=1 Slot=1   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
     LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
     IsReferenceCounted    Target=3 SourceTemp=2
-    JumpIfFalse           CondTemp=3 Target=rc_representation_copy_47   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
+    JumpIfFalse           CondTemp=3 Target=rc_representation_copy_53   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
     RcDup                 Target=4 SourceTemp=2 RuntimeManaged=true
     StoreLocal            Slot=2 Source=4   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
-    Jump                  Target=rc_representation_done_48   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
-  rc_representation_copy_47:
+    Jump                  Target=rc_representation_done_54   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
+  rc_representation_copy_53:
     CopyOutClosure        DestTemp=5 SrcTemp=2 RuntimeManaged=true Purpose=RcNormalization   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
     StoreLocal            Slot=2 Source=5   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
-  rc_representation_done_48:
+  rc_representation_done_54:
     LoadLocal             Target=6 Slot=2   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=6   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
     LoadFuncAddr          Target=7 FuncLabel=__rc_cdrop_7   (loop_successor_some_of_a_matched_call_result_field.ash:7:1)
@@ -655,11 +787,11 @@ function lambda_10  [ClosureHelper from loop]
     LoadLocal             Target=2 Slot=2   (loop_successor_some_of_a_matched_call_result_field.ash:24:8)
     LoadConstInt          Target=3 Value=0   (loop_successor_some_of_a_matched_call_result_field.ash:24:13)
     CmpIntEq              Target=4 Left=2 Right=3   (loop_successor_some_of_a_matched_call_result_field.ash:24:8)
-    JumpIfFalse           CondTemp=4 Target=else_49   (loop_successor_some_of_a_matched_call_result_field.ash:24:5)
+    JumpIfFalse           CondTemp=4 Target=else_55   (loop_successor_some_of_a_matched_call_result_field.ash:24:5)
     LoadLocal             Target=5 Slot=1   (loop_successor_some_of_a_matched_call_result_field.ash:25:10)
     StoreLocal            Slot=11 Source=5   (loop_successor_some_of_a_matched_call_result_field.ash:24:5)
-    Jump                  Target=endif_50   (loop_successor_some_of_a_matched_call_result_field.ash:24:5)
-  else_49:
+    Jump                  Target=endif_56   (loop_successor_some_of_a_matched_call_result_field.ash:24:5)
+  else_55:
     LoadLocal             Target=6 Slot=2   (loop_successor_some_of_a_matched_call_result_field.ash:26:15)
     LoadConstInt          Target=7 Value=1   (loop_successor_some_of_a_matched_call_result_field.ash:26:19)
     SubInt                Target=8 Left=6 Right=7   (loop_successor_some_of_a_matched_call_result_field.ash:26:15)
@@ -682,9 +814,20 @@ function lambda_10  [ClosureHelper from loop]
     Jump                  Target=lambda_10_body   (loop_successor_some_of_a_matched_call_result_field.ash:26:10)
     LoadConstInt          Target=17 Value=0   (loop_successor_some_of_a_matched_call_result_field.ash:26:10)
     StoreLocal            Slot=11 Source=17   (loop_successor_some_of_a_matched_call_result_field.ash:24:5)
-  endif_50:
+  endif_56:
     LoadLocal             Target=18 Slot=11   (loop_successor_some_of_a_matched_call_result_field.ash:24:5)
     Return                Source=18   (loop_successor_some_of_a_matched_call_result_field.ash:23:1)
+
+function lambda_10$env_normalize  [ClosureEnvironmentNormalizer from loop]
+  locals=2 temps=5
+    LoadLocal             Target=0 Slot=0   (loop_successor_some_of_a_matched_call_result_field.ash:23:1)
+    LoadLocal             Target=1 Slot=1   (loop_successor_some_of_a_matched_call_result_field.ash:23:1)
+    LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (loop_successor_some_of_a_matched_call_result_field.ash:23:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=2   (loop_successor_some_of_a_matched_call_result_field.ash:23:1)
+    LoadMemOffset         Target=3 BasePtr=0 OffsetBytes=8   (loop_successor_some_of_a_matched_call_result_field.ash:23:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=3   (loop_successor_some_of_a_matched_call_result_field.ash:23:1)
+    LoadConstInt          Target=4 Value=0   (loop_successor_some_of_a_matched_call_result_field.ash:23:1)
+    Return                Source=4   (loop_successor_some_of_a_matched_call_result_field.ash:23:1)
 
 function lambda_9  [SourceFunction from loop]
   locals=2 temps=7

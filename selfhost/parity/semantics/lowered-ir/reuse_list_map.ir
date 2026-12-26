@@ -1,8 +1,27 @@
 IR (lowered)
 ============
 
+function __rcdrop_0  [RuntimeManagedAdtDropper]
+  locals=2 temps=7
+    LoadLocal             Target=0 Slot=1
+    RcIsUnique            Target=1 SourceTemp=0
+    JumpIfFalse           CondTemp=1 Target=rcdrop_shared_7
+    GetAdtTag             Target=2 Ptr=0
+    SwitchTag             TagTemp=2 Cases=[2] DefaultLabel=rcdrop_shared_7
+  rcdrop_ctor_8:
+    Jump                  Target=rcdrop_shared_7
+  rcdrop_ctor_9:
+    GetAdtField           Target=3 Ptr=0 FieldIndex=1
+    LoadConstInt          Target=4 Value=0
+    CallKnown             Target=5 FuncLabel=__rcdrop_0 EnvTemp=4 ArgTemp=3
+    Jump                  Target=rcdrop_shared_7
+  rcdrop_shared_7:
+    RcDrop                SourceTemp=0 TypeName=Lst RuntimeManaged=true
+    LoadConstInt          Target=6 Value=0
+    Return                Source=6
+
 function _start_main  [ProgramEntry]
-  locals=16 temps=36
+  locals=17 temps=40
     SaveArenaState        CursorLocalSlot=0 EndLocalSlot=1
     LoadConstInt          Target=0 Value=1   (reuse_list_map.ash:5:16)
     LoadConstInt          Target=1 Value=2   (reuse_list_map.ash:5:24)
@@ -85,5 +104,10 @@ function _start_main  [ProgramEntry]
     LoadLocal             Target=35 Slot=3   (reuse_list_map.ash:7:1)
     RestoreArenaState     CursorLocalSlot=0 EndLocalSlot=1 PreRestoreEndSlot=15
     ReclaimArenaChunks    SavedEndSlot=1 PreRestoreEndSlot=15
-    Return                Source=35
+    StoreLocal            Slot=16 Source=35   (reuse_list_map.ash:7:1)
+    LoadConstInt          Target=36 Value=0
+    LoadLocal             Target=37 Slot=16
+    LoadConstInt          Target=38 Value=0
+    CallKnown             Target=39 FuncLabel=__rcdrop_0 EnvTemp=38 ArgTemp=37
+    Return                Source=36
 

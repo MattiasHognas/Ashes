@@ -2,7 +2,7 @@ IR (lowered)
 ============
 
 function lambda_2  [ClosureHelper from enqueue]
-  locals=40 temps=152
+  locals=40 temps=153
     LoadEnv               Target=0 Index=0   (choice_accumulator_call_head_reads_parameter.ash:5:1)
     StoreLocal            Slot=2 Source=0   (choice_accumulator_call_head_reads_parameter.ash:5:1)
     LoadEnv               Target=1 Index=1   (choice_accumulator_call_head_reads_parameter.ash:5:1)
@@ -187,76 +187,76 @@ function lambda_2  [ClosureHelper from enqueue]
     StoreLocal            Slot=36 Source=127
     Jump                  Target=rc_representation_done_82
   rc_representation_copy_81:
-    CopyOutList           DestTemp=128 SrcTemp=32 HeadCopy=String RuntimeManaged=true Purpose=RcNormalization
-    StoreLocal            Slot=36 Source=128
+    CopyOutList           DestTemp=129 SrcTemp=32 HeadCopy=String RuntimeManaged=true Purpose=RcNormalization
+    StoreLocal            Slot=36 Source=129
   rc_representation_done_82:
-    LoadLocal             Target=129 Slot=36
-    LoadLocal             Target=130 Slot=7
-    JumpIfFalse           CondTemp=130 Target=rc_tco_drop_inactive_83
+    LoadLocal             Target=130 Slot=36
+    LoadLocal             Target=131 Slot=7
+    JumpIfFalse           CondTemp=131 Target=rc_tco_drop_inactive_83
     StoreLocal            Slot=37 Source=39
   rcdrop_list_84:
-    LoadLocal             Target=131 Slot=37
-    LoadConstInt          Target=132 Value=0
-    CmpIntNe              Target=133 Left=131 Right=132
-    JumpIfFalse           CondTemp=133 Target=rcdrop_list_end_86
-    RcIsUnique            Target=134 SourceTemp=131
-    JumpIfFalse           CondTemp=134 Target=rcdrop_list_shared_85
-    LoadMemOffset         Target=135 BasePtr=131 OffsetBytes=0
-    RcDrop                SourceTemp=135 TypeName=String RuntimeManaged=true
-    LoadMemOffset         Target=136 BasePtr=131 OffsetBytes=8
-    RcDrop                SourceTemp=131 TypeName=List RuntimeManaged=true
-    StoreLocal            Slot=37 Source=136
+    LoadLocal             Target=132 Slot=37
+    LoadConstInt          Target=133 Value=0
+    CmpIntNe              Target=134 Left=132 Right=133
+    JumpIfFalse           CondTemp=134 Target=rcdrop_list_end_86
+    RcIsUnique            Target=135 SourceTemp=132
+    JumpIfFalse           CondTemp=135 Target=rcdrop_list_shared_85
+    LoadMemOffset         Target=136 BasePtr=132 OffsetBytes=0
+    RcDrop                SourceTemp=136 TypeName=String RuntimeManaged=true
+    LoadMemOffset         Target=137 BasePtr=132 OffsetBytes=8
+    RcDrop                SourceTemp=132 TypeName=List RuntimeManaged=true
+    StoreLocal            Slot=37 Source=137
     Jump                  Target=rcdrop_list_84
   rcdrop_list_shared_85:
-    RcDrop                SourceTemp=131 TypeName=List RuntimeManaged=true
+    RcDrop                SourceTemp=132 TypeName=List RuntimeManaged=true
     Jump                  Target=rcdrop_list_end_86
   rcdrop_list_end_86:
   rc_tco_drop_inactive_83:
-    LoadLocal             Target=137 Slot=8
-    JumpIfFalse           CondTemp=137 Target=rc_tco_drop_inactive_87
+    LoadLocal             Target=138 Slot=8
+    JumpIfFalse           CondTemp=138 Target=rc_tco_drop_inactive_87
     StoreLocal            Slot=38 Source=40
   rcdrop_list_88:
-    LoadLocal             Target=138 Slot=38
-    LoadConstInt          Target=139 Value=0
-    CmpIntNe              Target=140 Left=138 Right=139
-    JumpIfFalse           CondTemp=140 Target=rcdrop_list_end_90
-    RcIsUnique            Target=141 SourceTemp=138
-    JumpIfFalse           CondTemp=141 Target=rcdrop_list_shared_89
-    LoadMemOffset         Target=142 BasePtr=138 OffsetBytes=0
-    RcDrop                SourceTemp=142 TypeName=String RuntimeManaged=true
-    LoadMemOffset         Target=143 BasePtr=138 OffsetBytes=8
-    RcDrop                SourceTemp=138 TypeName=List RuntimeManaged=true
-    StoreLocal            Slot=38 Source=143
+    LoadLocal             Target=139 Slot=38
+    LoadConstInt          Target=140 Value=0
+    CmpIntNe              Target=141 Left=139 Right=140
+    JumpIfFalse           CondTemp=141 Target=rcdrop_list_end_90
+    RcIsUnique            Target=142 SourceTemp=139
+    JumpIfFalse           CondTemp=142 Target=rcdrop_list_shared_89
+    LoadMemOffset         Target=143 BasePtr=139 OffsetBytes=0
+    RcDrop                SourceTemp=143 TypeName=String RuntimeManaged=true
+    LoadMemOffset         Target=144 BasePtr=139 OffsetBytes=8
+    RcDrop                SourceTemp=139 TypeName=List RuntimeManaged=true
+    StoreLocal            Slot=38 Source=144
     Jump                  Target=rcdrop_list_88
   rcdrop_list_shared_89:
-    RcDrop                SourceTemp=138 TypeName=List RuntimeManaged=true
+    RcDrop                SourceTemp=139 TypeName=List RuntimeManaged=true
     Jump                  Target=rcdrop_list_end_90
   rcdrop_list_end_90:
   rc_tco_drop_inactive_87:
     StoreLocal            Slot=39 Source=37
   rcdrop_list_91:
-    LoadLocal             Target=144 Slot=39
-    LoadConstInt          Target=145 Value=0
-    CmpIntNe              Target=146 Left=144 Right=145
-    JumpIfFalse           CondTemp=146 Target=rcdrop_list_end_93
-    RcIsUnique            Target=147 SourceTemp=144
-    JumpIfFalse           CondTemp=147 Target=rcdrop_list_shared_92
-    LoadMemOffset         Target=148 BasePtr=144 OffsetBytes=0
-    RcDrop                SourceTemp=148 TypeName=String RuntimeManaged=true
-    LoadMemOffset         Target=149 BasePtr=144 OffsetBytes=8
-    RcDrop                SourceTemp=144 TypeName=List RuntimeManaged=true
-    StoreLocal            Slot=39 Source=149
+    LoadLocal             Target=145 Slot=39
+    LoadConstInt          Target=146 Value=0
+    CmpIntNe              Target=147 Left=145 Right=146
+    JumpIfFalse           CondTemp=147 Target=rcdrop_list_end_93
+    RcIsUnique            Target=148 SourceTemp=145
+    JumpIfFalse           CondTemp=148 Target=rcdrop_list_shared_92
+    LoadMemOffset         Target=149 BasePtr=145 OffsetBytes=0
+    RcDrop                SourceTemp=149 TypeName=String RuntimeManaged=true
+    LoadMemOffset         Target=150 BasePtr=145 OffsetBytes=8
+    RcDrop                SourceTemp=145 TypeName=List RuntimeManaged=true
+    StoreLocal            Slot=39 Source=150
     Jump                  Target=rcdrop_list_91
   rcdrop_list_shared_92:
-    RcDrop                SourceTemp=144 TypeName=List RuntimeManaged=true
+    RcDrop                SourceTemp=145 TypeName=List RuntimeManaged=true
     Jump                  Target=rcdrop_list_end_93
   rcdrop_list_end_93:
     StoreLocal            Slot=2 Source=36
-    LoadConstInt          Target=150 Value=1
-    StoreLocal            Slot=7 Source=150
-    StoreLocal            Slot=3 Source=129
     LoadConstInt          Target=151 Value=1
-    StoreLocal            Slot=8 Source=151
+    StoreLocal            Slot=7 Source=151
+    StoreLocal            Slot=3 Source=130
+    LoadConstInt          Target=152 Value=1
+    StoreLocal            Slot=8 Source=152
     RestoreStackPointer   Slot=11   (choice_accumulator_call_head_reads_parameter.ash:11:18)
     Jump                  Target=lambda_2_body   (choice_accumulator_call_head_reads_parameter.ash:11:18)
     LoadConstInt          Target=42 Value=0   (choice_accumulator_call_head_reads_parameter.ash:11:18)
@@ -423,7 +423,7 @@ function __rc_cdrop_3  [RuntimeManagedClosureDropper]
     Return                Source=15   (choice_accumulator_call_head_reads_parameter.ash:5:1)
 
 function lambda_2$env_normalize  [ClosureEnvironmentNormalizer from enqueue]
-  locals=4 temps=13
+  locals=4 temps=15
     LoadLocal             Target=0 Slot=0   (choice_accumulator_call_head_reads_parameter.ash:5:1)
     LoadLocal             Target=1 Slot=1   (choice_accumulator_call_head_reads_parameter.ash:5:1)
     LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (choice_accumulator_call_head_reads_parameter.ash:5:1)
@@ -433,25 +433,25 @@ function lambda_2$env_normalize  [ClosureEnvironmentNormalizer from enqueue]
     StoreLocal            Slot=2 Source=4   (choice_accumulator_call_head_reads_parameter.ash:5:1)
     Jump                  Target=rc_representation_done_35   (choice_accumulator_call_head_reads_parameter.ash:5:1)
   rc_representation_copy_34:
-    CopyOutList           DestTemp=5 SrcTemp=2 HeadCopy=String RuntimeManaged=true Purpose=RcNormalization   (choice_accumulator_call_head_reads_parameter.ash:5:1)
-    StoreLocal            Slot=2 Source=5   (choice_accumulator_call_head_reads_parameter.ash:5:1)
+    CopyOutList           DestTemp=6 SrcTemp=2 HeadCopy=String RuntimeManaged=true Purpose=RcNormalization   (choice_accumulator_call_head_reads_parameter.ash:5:1)
+    StoreLocal            Slot=2 Source=6   (choice_accumulator_call_head_reads_parameter.ash:5:1)
   rc_representation_done_35:
-    LoadLocal             Target=6 Slot=2   (choice_accumulator_call_head_reads_parameter.ash:5:1)
-    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=6   (choice_accumulator_call_head_reads_parameter.ash:5:1)
-    LoadMemOffset         Target=7 BasePtr=0 OffsetBytes=8   (choice_accumulator_call_head_reads_parameter.ash:5:1)
-    IsReferenceCounted    Target=8 SourceTemp=7
-    JumpIfFalse           CondTemp=8 Target=rc_representation_copy_36   (choice_accumulator_call_head_reads_parameter.ash:5:1)
-    RcDup                 Target=9 SourceTemp=7 RuntimeManaged=true
-    StoreLocal            Slot=3 Source=9   (choice_accumulator_call_head_reads_parameter.ash:5:1)
+    LoadLocal             Target=7 Slot=2   (choice_accumulator_call_head_reads_parameter.ash:5:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=7   (choice_accumulator_call_head_reads_parameter.ash:5:1)
+    LoadMemOffset         Target=8 BasePtr=0 OffsetBytes=8   (choice_accumulator_call_head_reads_parameter.ash:5:1)
+    IsReferenceCounted    Target=9 SourceTemp=8
+    JumpIfFalse           CondTemp=9 Target=rc_representation_copy_36   (choice_accumulator_call_head_reads_parameter.ash:5:1)
+    RcDup                 Target=10 SourceTemp=8 RuntimeManaged=true
+    StoreLocal            Slot=3 Source=10   (choice_accumulator_call_head_reads_parameter.ash:5:1)
     Jump                  Target=rc_representation_done_37   (choice_accumulator_call_head_reads_parameter.ash:5:1)
   rc_representation_copy_36:
-    CopyOutList           DestTemp=10 SrcTemp=7 HeadCopy=String RuntimeManaged=true Purpose=RcNormalization   (choice_accumulator_call_head_reads_parameter.ash:5:1)
-    StoreLocal            Slot=3 Source=10   (choice_accumulator_call_head_reads_parameter.ash:5:1)
+    CopyOutList           DestTemp=12 SrcTemp=8 HeadCopy=String RuntimeManaged=true Purpose=RcNormalization   (choice_accumulator_call_head_reads_parameter.ash:5:1)
+    StoreLocal            Slot=3 Source=12   (choice_accumulator_call_head_reads_parameter.ash:5:1)
   rc_representation_done_37:
-    LoadLocal             Target=11 Slot=3   (choice_accumulator_call_head_reads_parameter.ash:5:1)
-    StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=11   (choice_accumulator_call_head_reads_parameter.ash:5:1)
-    LoadFuncAddr          Target=12 FuncLabel=__rc_cdrop_3   (choice_accumulator_call_head_reads_parameter.ash:5:1)
-    Return                Source=12   (choice_accumulator_call_head_reads_parameter.ash:5:1)
+    LoadLocal             Target=13 Slot=3   (choice_accumulator_call_head_reads_parameter.ash:5:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=13   (choice_accumulator_call_head_reads_parameter.ash:5:1)
+    LoadFuncAddr          Target=14 FuncLabel=__rc_cdrop_3   (choice_accumulator_call_head_reads_parameter.ash:5:1)
+    Return                Source=14   (choice_accumulator_call_head_reads_parameter.ash:5:1)
 
 function lambda_1  [ClosureHelper from enqueue]
   locals=2 temps=5
@@ -489,7 +489,7 @@ function __rc_cdrop_4  [RuntimeManagedClosureDropper]
     Return                Source=8   (choice_accumulator_call_head_reads_parameter.ash:5:1)
 
 function lambda_1$env_normalize  [ClosureEnvironmentNormalizer from enqueue]
-  locals=3 temps=8
+  locals=3 temps=9
     LoadLocal             Target=0 Slot=0   (choice_accumulator_call_head_reads_parameter.ash:5:1)
     LoadLocal             Target=1 Slot=1   (choice_accumulator_call_head_reads_parameter.ash:5:1)
     LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (choice_accumulator_call_head_reads_parameter.ash:5:1)
@@ -499,13 +499,13 @@ function lambda_1$env_normalize  [ClosureEnvironmentNormalizer from enqueue]
     StoreLocal            Slot=2 Source=4   (choice_accumulator_call_head_reads_parameter.ash:5:1)
     Jump                  Target=rc_representation_done_42   (choice_accumulator_call_head_reads_parameter.ash:5:1)
   rc_representation_copy_41:
-    CopyOutList           DestTemp=5 SrcTemp=2 HeadCopy=String RuntimeManaged=true Purpose=RcNormalization   (choice_accumulator_call_head_reads_parameter.ash:5:1)
-    StoreLocal            Slot=2 Source=5   (choice_accumulator_call_head_reads_parameter.ash:5:1)
+    CopyOutList           DestTemp=6 SrcTemp=2 HeadCopy=String RuntimeManaged=true Purpose=RcNormalization   (choice_accumulator_call_head_reads_parameter.ash:5:1)
+    StoreLocal            Slot=2 Source=6   (choice_accumulator_call_head_reads_parameter.ash:5:1)
   rc_representation_done_42:
-    LoadLocal             Target=6 Slot=2   (choice_accumulator_call_head_reads_parameter.ash:5:1)
-    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=6   (choice_accumulator_call_head_reads_parameter.ash:5:1)
-    LoadFuncAddr          Target=7 FuncLabel=__rc_cdrop_4   (choice_accumulator_call_head_reads_parameter.ash:5:1)
-    Return                Source=7   (choice_accumulator_call_head_reads_parameter.ash:5:1)
+    LoadLocal             Target=7 Slot=2   (choice_accumulator_call_head_reads_parameter.ash:5:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=7   (choice_accumulator_call_head_reads_parameter.ash:5:1)
+    LoadFuncAddr          Target=8 FuncLabel=__rc_cdrop_4   (choice_accumulator_call_head_reads_parameter.ash:5:1)
+    Return                Source=8   (choice_accumulator_call_head_reads_parameter.ash:5:1)
 
 function lambda_0  [SourceFunction from enqueue]
   locals=2 temps=5
@@ -667,7 +667,7 @@ function lambda_6  [ClosureHelper from countAll]
     Return                Source=24   (choice_accumulator_call_head_reads_parameter.ash:13:1)
 
 function lambda_6$env_normalize  [ClosureEnvironmentNormalizer from countAll]
-  locals=3 temps=8
+  locals=3 temps=9
     LoadLocal             Target=0 Slot=0   (choice_accumulator_call_head_reads_parameter.ash:13:1)
     LoadLocal             Target=1 Slot=1   (choice_accumulator_call_head_reads_parameter.ash:13:1)
     LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (choice_accumulator_call_head_reads_parameter.ash:13:1)
@@ -677,13 +677,13 @@ function lambda_6$env_normalize  [ClosureEnvironmentNormalizer from countAll]
     StoreLocal            Slot=2 Source=4   (choice_accumulator_call_head_reads_parameter.ash:13:1)
     Jump                  Target=rc_representation_done_55   (choice_accumulator_call_head_reads_parameter.ash:13:1)
   rc_representation_copy_54:
-    CopyOutList           DestTemp=5 SrcTemp=2 HeadCopy=String RuntimeManaged=true Purpose=RcNormalization   (choice_accumulator_call_head_reads_parameter.ash:13:1)
-    StoreLocal            Slot=2 Source=5   (choice_accumulator_call_head_reads_parameter.ash:13:1)
+    CopyOutList           DestTemp=6 SrcTemp=2 HeadCopy=String RuntimeManaged=true Purpose=RcNormalization   (choice_accumulator_call_head_reads_parameter.ash:13:1)
+    StoreLocal            Slot=2 Source=6   (choice_accumulator_call_head_reads_parameter.ash:13:1)
   rc_representation_done_55:
-    LoadLocal             Target=6 Slot=2   (choice_accumulator_call_head_reads_parameter.ash:13:1)
-    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=6   (choice_accumulator_call_head_reads_parameter.ash:13:1)
-    LoadFuncAddr          Target=7 FuncLabel=__rc_cdrop_4   (choice_accumulator_call_head_reads_parameter.ash:13:1)
-    Return                Source=7   (choice_accumulator_call_head_reads_parameter.ash:13:1)
+    LoadLocal             Target=7 Slot=2   (choice_accumulator_call_head_reads_parameter.ash:13:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=7   (choice_accumulator_call_head_reads_parameter.ash:13:1)
+    LoadFuncAddr          Target=8 FuncLabel=__rc_cdrop_4   (choice_accumulator_call_head_reads_parameter.ash:13:1)
+    Return                Source=8   (choice_accumulator_call_head_reads_parameter.ash:13:1)
 
 function lambda_5  [SourceFunction from countAll]
   locals=2 temps=5
