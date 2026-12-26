@@ -25,16 +25,18 @@ public sealed partial class Lowering
     private void NoteRetainedResultTemp(int resultTemp)
         => NoteFunctionTemp(_retainedResultTemps, resultTemp);
 
-    // A loop's exit settles its parameters beside the result, so only a function without one is noted.
-    // Its result is counted: a function that applies its closure parameter hands the bit on with its
-    // own result, and an arena tuple (`pick(value)(k) = (value, make(k))`) would pass for an owned one.
-    private void NoteRetainedResultFunction(string label, int bodyTemp, bool inLoop)
+    // A loop's exit settles its parameters beside the result; the result itself is still the loop
+    // function's own when it is counted, so a loop function is noted too and its closures hand such
+    // a result over owned. Its result is counted: a function that applies its closure parameter hands
+    // the bit on with its own result, and an arena tuple (`pick(value)(k) = (value, make(k))`) would
+    // pass for an owned one.
+    private void NoteRetainedResultFunction(string label, int bodyTemp)
     {
-        if (!inLoop
-            && RetainedResultBesideArgumentEnabled
+        bool registered = RetainedResultBesideArgumentEnabled
             && IsRuntimeManagedResultTemp(bodyTemp)
             && (IsNotedFunctionTemp(_retainedResultTemps, bodyTemp)
-                || (DefinitionOf(bodyTemp) is IrInst.LoadLocal && EveryResultSourceIsRetained(bodyTemp))))
+                || (DefinitionOf(bodyTemp) is IrInst.LoadLocal && EveryResultSourceIsRetained(bodyTemp)));
+        if (registered)
         {
             _ = _retainedResultLabels.Add(label);
         }

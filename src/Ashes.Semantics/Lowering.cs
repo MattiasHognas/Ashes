@@ -14663,11 +14663,13 @@ public sealed partial class Lowering
             _loweringTcoBackEdgeArgumentSlot = _loweringTcoBackEdgeArguments && i < tco.ParamSlots.Count
                 ? tco.ParamSlots[i]
                 : -1;
+            int traceFrom = _inst.Count;
             var (argTemp, argType) = LowerCallTcoEvalArg(
                 tco,
                 collectedArgs[i],
                 i,
                 parameterType);
+            TraceEmittedArgumentInstructions(traceFrom, i);
             newArgTemps[i] = argTemp;
             newArgTypes[i] = argType;
             if (parameterType is not null)
@@ -14681,7 +14683,49 @@ public sealed partial class Lowering
             curType = curType is TypeRef.TFun funType ? Prune(funType.Ret) : null;
         }
 
+        TraceTcoBackEdgeArguments(newArgTemps, newArgTypes);
         return (newArgTemps, newArgTypes);
+    }
+
+    // The recorded back-edge argument temps and the instruction defining each, when asked.
+    private void TraceTcoBackEdgeArguments(int[] argTemps, TypeRef[] argTypes)
+    {
+        if (Environment.GetEnvironmentVariable("ASHES_TCO_ARGS_TRACE") is null)
+        {
+            return;
+        }
+
+        for (int i = 0; i < argTemps.Length; i++)
+        {
+            IrInst? definition = DefinitionOf(argTemps[i]);
+            Console.Error.WriteLine($"[tco-arg] #{i} temp={argTemps[i]} type={Pretty(argTypes[i])} definition={definition?.GetType().Name ?? "NONE"}");
+        }
+    }
+
+    // One rewrite step of a successor argument and the instruction defining its temp, when asked.
+    private void TraceSuccessorStep(int index, string step, (int Temp, TypeRef Type) lowered)
+    {
+        if (Environment.GetEnvironmentVariable("ASHES_TCO_ARGS_TRACE") is null)
+        {
+            return;
+        }
+
+        IrInst? definition = DefinitionOf(lowered.Temp);
+        Console.Error.WriteLine($"[tco-step] #{index} {step} temp={lowered.Temp} type={Pretty(lowered.Type)} definition={definition?.GetType().Name ?? "NONE"}");
+    }
+
+    // The instructions a back-edge argument's evaluation appended, when asked.
+    private void TraceEmittedArgumentInstructions(int fromIndex, int index)
+    {
+        if (Environment.GetEnvironmentVariable("ASHES_TCO_ARGS_TRACE") is null)
+        {
+            return;
+        }
+
+        for (int i = fromIndex; i < _inst.Count; i++)
+        {
+            Console.Error.WriteLine($"[tco-inst] #{index} {_inst[i].GetType().Name}: {_inst[i]}");
+        }
     }
 
     // A loop that may run while a handler's one-shot post is pending gets no reference-counted
@@ -14730,25 +14774,22 @@ public sealed partial class Lowering
             request = request with { TransfersRuntimeManagedChildren = !copiedSuccessor };
             NoteBackEdgeCopiedCells(tco, index, argument, copiedSuccessor);
             request = request
-                .AddRuntime(
-                    freshClosure,
-                    LoweredValueRuntimeRepresentation.Closure)
-                .AddRuntime(
-                    freshAdt,
-                    LoweredValueRuntimeRepresentation.TcoAdt)
+                .AddRuntime(freshClosure, LoweredValueRuntimeRepresentation.Closure)
+                .AddRuntime(freshAdt, LoweredValueRuntimeRepresentation.TcoAdt)
                 .WithRuntimeAdtContext(
-                    freshAdt
-                        ? LowerCallTcoAdtChildBindings(constructorArguments!, index)
-                        : null);
+                    freshAdt ? LowerCallTcoAdtChildBindings(constructorArguments!, index) : null);
             if (expectedType is not null)
             {
                 request = request.WithCallerReportedExpectedType(expectedType);
             }
             (int Temp, TypeRef Type) lowered = LowerSuccessorArgument(tco, index, argument, request, freshClosure);
+            TraceSuccessorStep(index, "evaluated", lowered);
             lowered.Temp = CopySuccessorIntoArenaSlot(tco, index, argument, CountSuccessorStageClosureResult(argument, lowered.Temp, lowered.Type), lowered.Type);
+            TraceSuccessorStep(index, "arena-slot", lowered);
             lowered.Temp = DuplicatePatternOwnerForSuccessor(tco, index, argument, lowered.Temp);
             int borrowedTemp = lowered.Temp;
             lowered.Temp = CopySuccessorViewOfRoundOwner(tco, DuplicateRuntimeManagedOwnedValueForTransfer(argument, lowered.Temp, lowered.Type), lowered.Type);
+            TraceSuccessorStep(index, "transferred", lowered);
             RecordTransferRetainedSuccessor(borrowedTemp, lowered.Temp);
             return lowered;
         }
@@ -19706,6 +19747,7 @@ public sealed partial class Lowering
 
             if (inst is IrInst.TcoResetPending p && _pendingTcoResets.TryGetValue(p.Id, out var info))
             {
+                RemapPendingResetTemps(info, renames);
                 _generalRcBackEdgeId = p.Id;
                 int backEdgeBlockStart = _inst.Count;
                 _resolvingBackEdgeLoop = info.Tco;
@@ -19737,6 +19779,33 @@ public sealed partial class Lowering
         }
 
         SwitchKeepGuardsOn();
+    }
+
+    // A reload rename replaces a staged copy-out value's temp with the call result itself, and the
+    // back-edge block is emitted from the reset's recorded temps — they carry the same replacement,
+    // or the block normalizes and releases a temp no instruction defines.
+    private static void RemapPendingResetTemps(PendingTcoReset info, Dictionary<int, int> renames)
+    {
+        if (!RuleSwitches.SPLICEBACKEDGERENAMES || renames.Count == 0)
+        {
+            return;
+        }
+
+        for (int i = 0; i < info.ArgTemps.Length; i++)
+        {
+            if (renames.TryGetValue(info.ArgTemps[i], out int renamed))
+            {
+                info.ArgTemps[i] = renamed;
+            }
+        }
+
+        for (int i = 0; i < info.OldRuntimeParamTemps.Length; i++)
+        {
+            if (renames.TryGetValue(info.OldRuntimeParamTemps[i], out int renamed))
+            {
+                info.OldRuntimeParamTemps[i] = renamed;
+            }
+        }
     }
 
     // A deferred copy-out is resolved after its consumers were lowered for a value of unknown type,

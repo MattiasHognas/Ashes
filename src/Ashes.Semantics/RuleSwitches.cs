@@ -1580,6 +1580,7 @@ internal static class RuleSwitches
     internal static readonly bool SPECIALIZEDCALLFLOW = IsOn("GRC_NO_SPECIALIZEDCALLFLOW");
     internal static readonly bool SPECIALIZEDCLOSURETWIN = IsOn("GRC_NO_SPECIALIZEDCLOSURETWIN");
     internal static readonly bool SPINEFLOW = IsOn("GRC_NO_SPINEFLOW");
+    internal static readonly bool SPLICEBACKEDGERENAMES = IsOn("GRC_NO_SPLICEBACKEDGERENAMES");
     internal static readonly bool SPLICEDKEEPSHIFT = IsOn("GRC_NO_SPLICEDKEEPSHIFT");
     internal static readonly bool SPLICEKEEPSCALLSETS = IsOn("GRC_NO_SPLICEKEEPSCALLSETS");
     internal static readonly bool SPLITEDGEREGION = IsOn("GRC_NO_SPLITEDGEREGION");

@@ -1442,14 +1442,14 @@ public sealed partial class Lowering
 
         TypeRef pruned = KeepOwnedCallArmsBesideKeptResults(bodyTemp, SettleFunctionKeptTupleParts(ResolvePhantomNormalizedResultLayout(label, ResolvePhantomResultLayout(label, bodyType))), loopTco is not null);
         _enclosingScopesByLabel.Remove(label);
-        if (!GeneralRcEnabled)
-        {
-            return bodyTemp;
-        }
+        if (!GeneralRcEnabled) { return bodyTemp; }
 
         bool contractResult = DropPartDuplicateSlotsWhenTheResultCopiesAnyway(bodyTemp, ActivateProvisionalWrappedRequests(pruned), IsGeneralRcValueType(pruned));
         bool handsStringTuple = LeavesStringTupleToItsReturn(pruned);
+        // A loop function's counted result holds a reference of its own whatever the temp facts say:
+        // the back edge releases this iteration's owned values it may have been read out of.
         bool normalizesOwnedResult = !contractResult && !handsStringTuple && NormalizesResultBesideOwnedSlots(bodyTemp, pruned, loopTco);
+        bool loopResultNormalized = RuleSwitches.RETAINEDRESULTBESIDEARGUMENT && loopTco is not null && !handsStringTuple && IsRuntimeManagedResultTemp(bodyTemp);
         int resultTemp = bodyTemp;
         // Any other result is copied into the arena, where the caller takes it like any fresh
         // result: a copy on the reference-counted heap would be owned by a caller that does not
@@ -1465,7 +1465,7 @@ public sealed partial class Lowering
         }
         // The other placement's runtime-managed fact is not trusted for the contract's own types: a
         // join of a recursive producer's arms carries it while an arm's cells stay in the arena.
-        else if (contractResult || (normalizesOwnedResult && !IsRuntimeManagedResultTemp(bodyTemp)))
+        else if (contractResult || loopResultNormalized || (normalizesOwnedResult && !IsRuntimeManagedResultTemp(bodyTemp)))
         {
             resultTemp = EmitGeneralRcOwnedFunctionResult(bodyTemp, pruned, contractResult, closesProducerChain || bodyTemp == ownedParameterTemp, loopTco);
             NoteRetainedResultTemp(resultTemp);
