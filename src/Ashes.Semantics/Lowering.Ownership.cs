@@ -4646,6 +4646,13 @@ public sealed partial class Lowering
         // so one body named after a single closure would leave every other closure's copies taken
         // word for word — sharing cells they do not own. The dropper stays shared by capture
         // layout: two closures over the same shapes release with the same synthesized body.
+        // Synthesis is idempotent per label — a closure lowered through more than one path (a twin,
+        // a second MakeClosure, a holder plan made on demand) asks once and the first body stands.
+        if (_runtimeManagedClosureNormalizerLabels.TryGetValue(closureLabel, out string? existing))
+        {
+            return existing;
+        }
+
         string? dropperLabel = SynthesizeDropperForNormalizerLayout(captures);
         string label = closureLabel + "$env_normalize";
         _runtimeManagedClosureNormalizerLabels[closureLabel] = label;
