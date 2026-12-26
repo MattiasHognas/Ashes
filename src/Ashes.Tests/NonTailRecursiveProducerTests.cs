@@ -135,6 +135,10 @@ public sealed class NonTailRecursiveProducerTests
         // runtime-managed producer on its own; the head is copied to an owned reference-counted
         // string instead, which keeps the spine cell reference-counted. An arena cell here made
         // every level copy its whole partial result out of its own window (quadratic in the list).
+        // Two dynamic-sized RcNormalization CopyOutArena sites remain: normalizing the entry
+        // argument deep-copies each record's counted string field onto the reference-counted heap
+        // beside the fixed-size cell copy, and the cons head copies the borrowed read into its own
+        // owned string.
         var ir = LowerProgram("""
             type Node =
                 | functionName: Str
@@ -156,7 +160,7 @@ public sealed class NonTailRecursiveProducerTests
         producer.Instructions
             .OfType<IrInst.CopyOutArena>()
             .Count(c => c.RuntimeManaged && c.StaticSizeBytes == -1)
-            .ShouldBe(1);
+            .ShouldBe(2);
     }
 
     [Test]
