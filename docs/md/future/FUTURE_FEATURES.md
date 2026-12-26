@@ -145,6 +145,16 @@ analysis is not repeated.
   own. Recording each field's ownership where the cell is constructed — one note per field, read by
   every normalization site — would make the release exact at those sites too; until then a child an
   unseen construction owns and no other machinery settles stays one count too high per round.
+- **Container normalization does not release what a move copy carries.** The releasing deep copy's
+  guarded pass lives on named aggregates alone: a tuple's or a list's counted copy duplicates each
+  element word and leaves the source side's references to the surrounding settling machinery. A loop
+  that rebuilds `((label, index), value) :: tail` pairs around a string bound once per round then
+  keeps one label cell too high per construction site — two stuck cells per call on
+  tests/arena_loop_parameter_some_of_released_label_copied_into_arena.ash where the batch head
+  settles them through its own paths. Extending the guarded release pass to container normalization —
+  one representation-guarded drop per element word, borrowing-aware where the construction is
+  visible, the same guard chain the aggregate copy uses — would close it; the element copies already
+  reach the deep-copy dispatch, so only the containers' own source-side release is missing.
 - **An arena cell shifted through several loop parameters.** A cell of a type with a function field the
   closure data gate declines (`loop(i + 1)(last)(w)`, `w` built over a counted list) stays in the arena,
   and the list it reads is parked beside the loop until the function returns, because a back edge
