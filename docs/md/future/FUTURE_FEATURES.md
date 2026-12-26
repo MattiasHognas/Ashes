@@ -144,7 +144,13 @@ analysis is not repeated.
   whose duplicates are settled by the outer release's cascading walk rather than by a release of its
   own. Recording each field's ownership where the cell is constructed — one note per field, read by
   every normalization site — would make the release exact at those sites too; until then a child an
-  unseen construction owns and no other machinery settles stays one count too high per round.
+  unseen construction owns and no other machinery settles stays one count too high per round. The
+  shapes still open under poison mode are that recording's work list: a call-result predecessor
+  beside a matched-tail successor (crashes), a parameter record consed over a match on the
+  accumulator, a record-update successor consing onto a list field, and function values stored into
+  returned arena cells (use-after-free aborts) — each needs the per-field notes to release exactly
+  where the construction took a reference without also releasing what the call or the owner contract
+  already settles.
 - **Container normalization does not release what a move copy carries.** The releasing deep copy's
   guarded pass lives on named aggregates alone: a tuple's or a list's counted copy duplicates each
   element word and leaves the source side's references to the surrounding settling machinery. A loop
