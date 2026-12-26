@@ -66,8 +66,7 @@ Function: loop
     runtime rc:           3
     copy value:           22
   representation [lambda_3]
-    conservative unknown: 1
     region:               1
-    runtime rc:           7
+    runtime rc:           9
     copy value:           1
 

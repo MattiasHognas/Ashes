@@ -14,9 +14,9 @@ Function: bump
     drop:                 0
     uniqueness checks:    0
   representation [lambda_15]
-    conservative unknown: 6
+    conservative unknown: 5
     region:               3
-    runtime rc:           19
+    runtime rc:           20
 
 Function: bumpInto
   ownership
@@ -40,14 +40,14 @@ Function: bumpInto
     drop:                 0
     uniqueness checks:    0
   representation [lambda_6]
-    conservative unknown: 6
+    conservative unknown: 5
     region:               3
-    runtime rc:           71
+    runtime rc:           73
     copy value:           9
   representation [lambda_5]
-    conservative unknown: 4
+    conservative unknown: 3
     region:               1
-    runtime rc:           40
+    runtime rc:           42
 
 Function: count
   ownership
@@ -96,10 +96,6 @@ Function: go
     dup:                  0
     drop:                 0
     uniqueness checks:    0
-  perceus [lambda_8$env_normalize]
-    dup:                  4
-    drop:                 0
-    uniqueness checks:    0
   perceus [lambda_7]
     dup:                  0
     drop:                 0
@@ -119,7 +115,6 @@ Function: go
   representation [lambda_7]
     conservative unknown: 1
     region:               3
-    runtime rc:           10
 
 Function: passes
   ownership
@@ -143,14 +138,13 @@ Function: passes
     drop:                 0
     uniqueness checks:    0
   representation [lambda_18]
-    conservative unknown: 5
+    conservative unknown: 4
     region:               2
-    runtime rc:           19
+    runtime rc:           21
     copy value:           6
   representation [lambda_17]
-    conservative unknown: 1
     region:               3
-    runtime rc:           3
+    runtime rc:           5
     copy value:           1
 
 Function: reverse

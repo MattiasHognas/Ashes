@@ -35,7 +35,7 @@ Function: stamp
     drop:                 0
     uniqueness checks:    0
   representation [lambda_1]
-    conservative unknown: 6
+    conservative unknown: 5
     region:               1
-    runtime rc:           12
+    runtime rc:           14
 

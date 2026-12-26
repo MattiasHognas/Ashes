@@ -42,12 +42,12 @@ Function: bumpIf
     uniqueness checks:    0
   reuse: specialization candidate qualification rejected
   representation [lambda_5]
-    conservative unknown: 5
+    conservative unknown: 4
     region:               2
-    runtime rc:           14
+    runtime rc:           15
     copy value:           3
   representation [lambda_4]
-    runtime rc:           7
+    runtime rc:           8
     copy value:           1
 
 Function: bumpTimes
@@ -67,19 +67,15 @@ Function: bumpTimes
     dup:                  1
     drop:                 2
     uniqueness checks:    0
-  perceus [lambda_9$env_normalize]
-    dup:                  1
-    drop:                 0
-    uniqueness checks:    0
   reuse: specialization candidate qualification rejected
   representation [lambda_10]
-    conservative unknown: 7
+    conservative unknown: 5
     region:               2
-    runtime rc:           15
+    runtime rc:           17
     copy value:           6
   representation [lambda_9]
     region:               1
-    runtime rc:           13
+    runtime rc:           14
     copy value:           1
 
 Function: count
@@ -116,13 +112,9 @@ Function: keepOrBump
     dup:                  6
     drop:                 2
     uniqueness checks:    1
-  perceus [lambda_8$env_normalize]
-    dup:                  1
-    drop:                 0
-    uniqueness checks:    0
   reuse: specialization candidate qualification rejected
   representation [lambda_8]
-    conservative unknown: 7
+    conservative unknown: 6
     region:               2
-    runtime rc:           26
+    runtime rc:           27
 

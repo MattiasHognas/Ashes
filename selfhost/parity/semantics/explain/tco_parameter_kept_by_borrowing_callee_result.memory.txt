@@ -46,17 +46,17 @@ Function: collect
     drop:                 0
     uniqueness checks:    0
   representation [lambda_8]
-    conservative unknown: 17
+    conservative unknown: 16
     region:               8
-    runtime rc:           146
+    runtime rc:           148
     copy value:           5
   representation [lambda_7]
-    conservative unknown: 4
-    runtime rc:           44
+    conservative unknown: 3
+    runtime rc:           48
   representation [lambda_6]
-    conservative unknown: 4
+    conservative unknown: 3
     region:               1
-    runtime rc:           38
+    runtime rc:           40
 
 Function: describe
   ownership
@@ -99,9 +99,9 @@ Function: joinAll
     runtime rc:           41
     copy value:           2
   representation [lambda_19]
-    conservative unknown: 3
+    conservative unknown: 2
     region:               1
-    runtime rc:           55
+    runtime rc:           57
 
 Function: placed
   ownership

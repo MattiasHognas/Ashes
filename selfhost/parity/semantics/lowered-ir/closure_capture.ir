@@ -9,13 +9,19 @@ function lambda_1  [ClosureHelper from makeAdder]
     Return                Source=2   (closure_capture.ash:2:5)
 
 function lambda_1$env_normalize  [ClosureEnvironmentNormalizer from makeAdder]
-  locals=2 temps=4
+  locals=2 temps=5
     LoadLocal             Target=0 Slot=0   (closure_capture.ash:2:5)
     LoadLocal             Target=1 Slot=1   (closure_capture.ash:2:5)
     LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (closure_capture.ash:2:5)
+    IsNull                Target=3 SourceTemp=2   (closure_capture.ash:2:5)
+    JumpIfFalse           CondTemp=3 Target=rc_capture_word_normalized_0   (closure_capture.ash:2:5)
     StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=2   (closure_capture.ash:2:5)
-    LoadConstInt          Target=3 Value=0   (closure_capture.ash:2:5)
-    Return                Source=3   (closure_capture.ash:2:5)
+    Jump                  Target=rc_capture_word_done_1   (closure_capture.ash:2:5)
+  rc_capture_word_normalized_0:
+    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=2   (closure_capture.ash:2:5)
+  rc_capture_word_done_1:
+    LoadConstInt          Target=4 Value=0   (closure_capture.ash:2:5)
+    Return                Source=4   (closure_capture.ash:2:5)
 
 function lambda_0  [SourceFunction from makeAdder]
   locals=2 temps=3

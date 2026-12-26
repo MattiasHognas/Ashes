@@ -290,7 +290,7 @@ function lambda_2  [ClosureHelper from pieces]
     LoadLocal             Target=171 Slot=51
     LoadConstInt          Target=172 Value=0
     CmpIntNe              Target=173 Left=171 Right=172
-    JumpIfFalse           CondTemp=173 Target=parked_beyond_reach_none_186
+    JumpIfFalse           CondTemp=173 Target=parked_beyond_reach_none_202
     LoadMemOffset         Target=174 BasePtr=171 OffsetBytes=8
     LoadConstInt          Target=175 Value=0
     StoreMemOffset        BasePtr=171 OffsetBytes=8 Source=175
@@ -298,172 +298,172 @@ function lambda_2  [ClosureHelper from pieces]
     LoadLocal             Target=176 Slot=52
     LoadConstInt          Target=177 Value=0
     CmpIntNe              Target=178 Left=176 Right=177
-    JumpIfFalse           CondTemp=178 Target=general_rc_owned_absent_187
+    JumpIfFalse           CondTemp=178 Target=general_rc_owned_absent_203
     IsReferenceCounted    Target=179 SourceTemp=176
-    JumpIfFalse           CondTemp=179 Target=general_rc_owned_absent_187
+    JumpIfFalse           CondTemp=179 Target=general_rc_owned_absent_203
     StoreLocal            Slot=53 Source=176
-  rcdrop_list_188:
+  rcdrop_list_204:
     LoadLocal             Target=180 Slot=53
     LoadConstInt          Target=181 Value=0
     CmpIntNe              Target=182 Left=180 Right=181
-    JumpIfFalse           CondTemp=182 Target=rcdrop_list_end_190
+    JumpIfFalse           CondTemp=182 Target=rcdrop_list_end_206
     RcIsUnique            Target=183 SourceTemp=180
-    JumpIfFalse           CondTemp=183 Target=rcdrop_list_shared_189
+    JumpIfFalse           CondTemp=183 Target=rcdrop_list_shared_205
     LoadMemOffset         Target=184 BasePtr=180 OffsetBytes=0
     RcDrop                SourceTemp=184 TypeName=Bytes RuntimeManaged=true
     LoadMemOffset         Target=185 BasePtr=180 OffsetBytes=8
     RcDrop                SourceTemp=180 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=53 Source=185
-    Jump                  Target=rcdrop_list_188
-  rcdrop_list_shared_189:
+    Jump                  Target=rcdrop_list_204
+  rcdrop_list_shared_205:
     RcDrop                SourceTemp=180 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_190
-  rcdrop_list_end_190:
+    Jump                  Target=rcdrop_list_end_206
+  rcdrop_list_end_206:
     StoreLocal            Slot=52 Source=177
-  general_rc_owned_absent_187:
-  parked_beyond_reach_none_186:
+  general_rc_owned_absent_203:
+  parked_beyond_reach_none_202:
     LoadLocal             Target=186 Slot=30
     StoreLocal            Slot=51 Source=186
     IsReferenceCounted    Target=187 SourceTemp=39
-    JumpIfFalse           CondTemp=187 Target=rc_representation_copy_191
+    JumpIfFalse           CondTemp=187 Target=rc_representation_copy_207
     RcDup                 Target=188 SourceTemp=39 RuntimeManaged=true
     StoreLocal            Slot=55 Source=188
-    Jump                  Target=rc_representation_done_192
-  rc_representation_copy_191:
+    Jump                  Target=rc_representation_done_208
+  rc_representation_copy_207:
     IsReferenceCounted    Target=190 SourceTemp=39
-    JumpIfFalse           CondTemp=190 Target=rc_representation_copy_193
+    JumpIfFalse           CondTemp=190 Target=rc_representation_copy_209
     RcDup                 Target=191 SourceTemp=39 RuntimeManaged=true
     StoreLocal            Slot=56 Source=191
-    Jump                  Target=rc_representation_done_194
-  rc_representation_copy_193:
+    Jump                  Target=rc_representation_done_210
+  rc_representation_copy_209:
     LoadConstInt          Target=192 Value=0
     StoreLocal            Slot=57 Source=39
     StoreLocal            Slot=58 Source=192
     StoreLocal            Slot=59 Source=192
-  rc_normalize_list_195:
+  rc_normalize_list_211:
     LoadLocal             Target=193 Slot=57
     CmpIntNe              Target=194 Left=193 Right=192
-    JumpIfFalse           CondTemp=194 Target=rc_normalize_list_end_196
+    JumpIfFalse           CondTemp=194 Target=rc_normalize_list_end_212
     IsReferenceCounted    Target=195 SourceTemp=193
-    JumpIfFalse           CondTemp=195 Target=rc_normalize_list_cell_197
+    JumpIfFalse           CondTemp=195 Target=rc_normalize_list_cell_213
     RcDup                 Target=196 SourceTemp=193 RuntimeManaged=true
     LoadLocal             Target=197 Slot=58
     CmpIntNe              Target=198 Left=197 Right=192
-    JumpIfFalse           CondTemp=198 Target=rc_normalize_list_first_198
+    JumpIfFalse           CondTemp=198 Target=rc_normalize_list_first_214
     LoadLocal             Target=199 Slot=59
     StoreMemOffset        BasePtr=199 OffsetBytes=8 Source=196
-    Jump                  Target=rc_normalize_list_linked_199
-  rc_normalize_list_first_198:
+    Jump                  Target=rc_normalize_list_linked_215
+  rc_normalize_list_first_214:
     StoreLocal            Slot=58 Source=196
-  rc_normalize_list_linked_199:
+  rc_normalize_list_linked_215:
     StoreLocal            Slot=59 Source=196
-    Jump                  Target=rc_normalize_list_end_196
-  rc_normalize_list_cell_197:
+    Jump                  Target=rc_normalize_list_end_212
+  rc_normalize_list_cell_213:
     LoadMemOffset         Target=200 BasePtr=193 OffsetBytes=0
     LoadMemOffset         Target=201 BasePtr=193 OffsetBytes=8
     IsReferenceCounted    Target=202 SourceTemp=200
-    JumpIfFalse           CondTemp=202 Target=rc_representation_copy_200
+    JumpIfFalse           CondTemp=202 Target=rc_representation_copy_216
     RcDup                 Target=203 SourceTemp=200 RuntimeManaged=true
     StoreLocal            Slot=60 Source=203
-    Jump                  Target=rc_representation_done_201
-  rc_representation_copy_200:
+    Jump                  Target=rc_representation_done_217
+  rc_representation_copy_216:
     CopyOutArena          DestTemp=204 SrcTemp=200 RuntimeManaged=true Purpose=RcNormalization
     StoreLocal            Slot=60 Source=204
-  rc_representation_done_201:
+  rc_representation_done_217:
     LoadLocal             Target=205 Slot=60
     Alloc                 Target=206 SizeBytes=16 RuntimeManaged=true
     StoreMemOffset        BasePtr=206 OffsetBytes=0 Source=205
     StoreMemOffset        BasePtr=206 OffsetBytes=8 Source=192
     LoadLocal             Target=207 Slot=58
     CmpIntNe              Target=208 Left=207 Right=192
-    JumpIfFalse           CondTemp=208 Target=rc_normalize_list_first_202
+    JumpIfFalse           CondTemp=208 Target=rc_normalize_list_first_218
     LoadLocal             Target=209 Slot=59
     StoreMemOffset        BasePtr=209 OffsetBytes=8 Source=206
-    Jump                  Target=rc_normalize_list_linked_203
-  rc_normalize_list_first_202:
+    Jump                  Target=rc_normalize_list_linked_219
+  rc_normalize_list_first_218:
     StoreLocal            Slot=58 Source=206
-  rc_normalize_list_linked_203:
+  rc_normalize_list_linked_219:
     StoreLocal            Slot=59 Source=206
     StoreLocal            Slot=57 Source=201
-    Jump                  Target=rc_normalize_list_195
-  rc_normalize_list_end_196:
+    Jump                  Target=rc_normalize_list_211
+  rc_normalize_list_end_212:
     LoadLocal             Target=210 Slot=58
     StoreLocal            Slot=56 Source=210
-  rc_representation_done_194:
+  rc_representation_done_210:
     LoadLocal             Target=211 Slot=56
     StoreLocal            Slot=55 Source=211
-  rc_representation_done_192:
+  rc_representation_done_208:
     LoadLocal             Target=212 Slot=55
     LoadLocal             Target=213 Slot=10
-    JumpIfFalse           CondTemp=213 Target=rc_tco_drop_inactive_204
+    JumpIfFalse           CondTemp=213 Target=rc_tco_drop_inactive_220
     StoreLocal            Slot=61 Source=44
-  rcdrop_list_205:
+  rcdrop_list_221:
     LoadLocal             Target=214 Slot=61
     LoadConstInt          Target=215 Value=0
     CmpIntNe              Target=216 Left=214 Right=215
-    JumpIfFalse           CondTemp=216 Target=rcdrop_list_end_207
+    JumpIfFalse           CondTemp=216 Target=rcdrop_list_end_223
     RcIsUnique            Target=217 SourceTemp=214
-    JumpIfFalse           CondTemp=217 Target=rcdrop_list_shared_206
+    JumpIfFalse           CondTemp=217 Target=rcdrop_list_shared_222
     LoadMemOffset         Target=218 BasePtr=214 OffsetBytes=0
     RcDrop                SourceTemp=218 TypeName=Bytes RuntimeManaged=true
     LoadMemOffset         Target=219 BasePtr=214 OffsetBytes=8
     RcDrop                SourceTemp=214 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=61 Source=219
-    Jump                  Target=rcdrop_list_205
-  rcdrop_list_shared_206:
+    Jump                  Target=rcdrop_list_221
+  rcdrop_list_shared_222:
     RcDrop                SourceTemp=214 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_207
-  rcdrop_list_end_207:
-  rc_tco_drop_inactive_204:
+    Jump                  Target=rcdrop_list_end_223
+  rcdrop_list_end_223:
+  rc_tco_drop_inactive_220:
     LoadLocal             Target=220 Slot=11
-    JumpIfFalse           CondTemp=220 Target=rc_tco_drop_inactive_208
+    JumpIfFalse           CondTemp=220 Target=rc_tco_drop_inactive_224
     StoreLocal            Slot=62 Source=45
-  rcdrop_list_209:
+  rcdrop_list_225:
     LoadLocal             Target=221 Slot=62
     LoadConstInt          Target=222 Value=0
     CmpIntNe              Target=223 Left=221 Right=222
-    JumpIfFalse           CondTemp=223 Target=rcdrop_list_end_211
+    JumpIfFalse           CondTemp=223 Target=rcdrop_list_end_227
     RcIsUnique            Target=224 SourceTemp=221
-    JumpIfFalse           CondTemp=224 Target=rcdrop_list_shared_210
+    JumpIfFalse           CondTemp=224 Target=rcdrop_list_shared_226
     LoadMemOffset         Target=225 BasePtr=221 OffsetBytes=0
     RcDrop                SourceTemp=225 TypeName=Bytes RuntimeManaged=true
     LoadMemOffset         Target=226 BasePtr=221 OffsetBytes=8
     RcDrop                SourceTemp=221 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=62 Source=226
-    Jump                  Target=rcdrop_list_209
-  rcdrop_list_shared_210:
+    Jump                  Target=rcdrop_list_225
+  rcdrop_list_shared_226:
     RcDrop                SourceTemp=221 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_211
-  rcdrop_list_end_211:
-  rc_tco_drop_inactive_208:
+    Jump                  Target=rcdrop_list_end_227
+  rcdrop_list_end_227:
+  rc_tco_drop_inactive_224:
     StoreLocal            Slot=63 Source=41
-  rcdrop_list_212:
+  rcdrop_list_228:
     LoadLocal             Target=227 Slot=63
     LoadConstInt          Target=228 Value=0
     CmpIntNe              Target=229 Left=227 Right=228
-    JumpIfFalse           CondTemp=229 Target=rcdrop_list_end_214
+    JumpIfFalse           CondTemp=229 Target=rcdrop_list_end_230
     RcIsUnique            Target=230 SourceTemp=227
-    JumpIfFalse           CondTemp=230 Target=rcdrop_list_shared_213
+    JumpIfFalse           CondTemp=230 Target=rcdrop_list_shared_229
     LoadMemOffset         Target=231 BasePtr=227 OffsetBytes=0
     RcDrop                SourceTemp=231 TypeName=Bytes RuntimeManaged=true
     LoadMemOffset         Target=232 BasePtr=227 OffsetBytes=8
     RcDrop                SourceTemp=227 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=63 Source=232
-    Jump                  Target=rcdrop_list_212
-  rcdrop_list_shared_213:
+    Jump                  Target=rcdrop_list_228
+  rcdrop_list_shared_229:
     RcDrop                SourceTemp=227 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_214
-  rcdrop_list_end_214:
+    Jump                  Target=rcdrop_list_end_230
+  rcdrop_list_end_230:
     RcDrop                SourceTemp=38 TypeName=Bytes RuntimeManaged=true
     LoadLocal             Target=233 Slot=29
     LoadConstInt          Target=234 Value=0
     CmpIntNe              Target=235 Left=233 Right=234
-    JumpIfFalse           CondTemp=235 Target=general_rc_owned_absent_215
+    JumpIfFalse           CondTemp=235 Target=general_rc_owned_absent_231
     IsReferenceCounted    Target=236 SourceTemp=233
-    JumpIfFalse           CondTemp=236 Target=general_rc_owned_absent_215
+    JumpIfFalse           CondTemp=236 Target=general_rc_owned_absent_231
     RcDrop                SourceTemp=233 TypeName=Bytes RuntimeManaged=true
     StoreLocal            Slot=29 Source=234
-  general_rc_owned_absent_215:
+  general_rc_owned_absent_231:
     StoreLocal            Slot=2 Source=40
     LoadConstInt          Target=237 Value=1
     StoreLocal            Slot=10 Source=237
@@ -623,122 +623,144 @@ function lambda_2  [ClosureHelper from pieces]
     Return                Source=170   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
 
 function __rc_cdrop_4  [RuntimeManagedClosureDropper]
-  locals=3 temps=10
+  locals=3 temps=12
     LoadLocal             Target=0 Slot=1   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
     LoadMemOffset         Target=1 BasePtr=0 OffsetBytes=0   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
+    IsNull                Target=2 SourceTemp=1   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
+    JumpIfFalse           CondTemp=2 Target=rc_capture_released_75   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
+    Jump                  Target=rc_capture_release_skipped_76   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
+  rc_capture_released_75:
     StoreLocal            Slot=2 Source=1   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
-  rcdrop_list_75:
-    LoadLocal             Target=2 Slot=2   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
-    LoadConstInt          Target=3 Value=0   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
-    CmpIntNe              Target=4 Left=2 Right=3   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
-    JumpIfFalse           CondTemp=4 Target=rcdrop_list_end_77   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
-    RcIsUnique            Target=5 SourceTemp=2
-    JumpIfFalse           CondTemp=5 Target=rcdrop_list_shared_76   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
-    LoadMemOffset         Target=6 BasePtr=2 OffsetBytes=0   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
-    RcDrop                SourceTemp=6 TypeName=Bytes RuntimeManaged=true
-    LoadMemOffset         Target=7 BasePtr=2 OffsetBytes=8   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
-    RcDrop                SourceTemp=2 TypeName=List RuntimeManaged=true
-    StoreLocal            Slot=2 Source=7   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
-    Jump                  Target=rcdrop_list_75   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
-  rcdrop_list_shared_76:
-    RcDrop                SourceTemp=2 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_77   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
-  rcdrop_list_end_77:
-    LoadMemOffset         Target=8 BasePtr=0 OffsetBytes=8   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
-    RcDrop                SourceTemp=8 TypeName=Bytes RuntimeManaged=true
-    LoadConstInt          Target=9 Value=0   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
-    Return                Source=9   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
+  rcdrop_list_77:
+    LoadLocal             Target=3 Slot=2   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
+    LoadConstInt          Target=4 Value=0   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
+    CmpIntNe              Target=5 Left=3 Right=4   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
+    JumpIfFalse           CondTemp=5 Target=rcdrop_list_end_79   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
+    RcIsUnique            Target=6 SourceTemp=3
+    JumpIfFalse           CondTemp=6 Target=rcdrop_list_shared_78   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
+    LoadMemOffset         Target=7 BasePtr=3 OffsetBytes=0   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
+    RcDrop                SourceTemp=7 TypeName=Bytes RuntimeManaged=true
+    LoadMemOffset         Target=8 BasePtr=3 OffsetBytes=8   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
+    RcDrop                SourceTemp=3 TypeName=List RuntimeManaged=true
+    StoreLocal            Slot=2 Source=8   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
+    Jump                  Target=rcdrop_list_77   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
+  rcdrop_list_shared_78:
+    RcDrop                SourceTemp=3 TypeName=List RuntimeManaged=true
+    Jump                  Target=rcdrop_list_end_79   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
+  rcdrop_list_end_79:
+  rc_capture_release_skipped_76:
+    LoadMemOffset         Target=9 BasePtr=0 OffsetBytes=8   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
+    IsNull                Target=10 SourceTemp=9   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
+    JumpIfFalse           CondTemp=10 Target=rc_capture_released_80   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
+    Jump                  Target=rc_capture_release_skipped_81   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
+  rc_capture_released_80:
+    RcDrop                SourceTemp=9 TypeName=Bytes RuntimeManaged=true
+  rc_capture_release_skipped_81:
+    LoadConstInt          Target=11 Value=0   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
+    Return                Source=11   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
 
 function lambda_2$env_normalize  [ClosureEnvironmentNormalizer from pieces]
-  locals=9 temps=35
+  locals=9 temps=37
     LoadLocal             Target=0 Slot=0   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
     LoadLocal             Target=1 Slot=1   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
     LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
-    IsReferenceCounted    Target=3 SourceTemp=2
-    JumpIfFalse           CondTemp=3 Target=rc_representation_copy_78   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
-    RcDup                 Target=4 SourceTemp=2 RuntimeManaged=true
-    StoreLocal            Slot=2 Source=4   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
-    Jump                  Target=rc_representation_done_79   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
-  rc_representation_copy_78:
-    IsReferenceCounted    Target=6 SourceTemp=2
-    JumpIfFalse           CondTemp=6 Target=rc_representation_copy_80   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
-    RcDup                 Target=7 SourceTemp=2 RuntimeManaged=true
-    StoreLocal            Slot=3 Source=7   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
-    Jump                  Target=rc_representation_done_81   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
-  rc_representation_copy_80:
-    LoadConstInt          Target=8 Value=0   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
+    IsNull                Target=3 SourceTemp=2   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
+    JumpIfFalse           CondTemp=3 Target=rc_capture_word_normalized_82   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=2   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
+    Jump                  Target=rc_capture_word_done_83   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
+  rc_capture_word_normalized_82:
+    IsReferenceCounted    Target=4 SourceTemp=2
+    JumpIfFalse           CondTemp=4 Target=rc_representation_copy_84   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
+    RcDup                 Target=5 SourceTemp=2 RuntimeManaged=true
+    StoreLocal            Slot=2 Source=5   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
+    Jump                  Target=rc_representation_done_85   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
+  rc_representation_copy_84:
+    IsReferenceCounted    Target=7 SourceTemp=2
+    JumpIfFalse           CondTemp=7 Target=rc_representation_copy_86   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
+    RcDup                 Target=8 SourceTemp=2 RuntimeManaged=true
+    StoreLocal            Slot=3 Source=8   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
+    Jump                  Target=rc_representation_done_87   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
+  rc_representation_copy_86:
+    LoadConstInt          Target=9 Value=0   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
     StoreLocal            Slot=4 Source=2   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
-    StoreLocal            Slot=5 Source=8   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
-    StoreLocal            Slot=6 Source=8   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
-  rc_normalize_list_82:
-    LoadLocal             Target=9 Slot=4   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
-    CmpIntNe              Target=10 Left=9 Right=8   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
-    JumpIfFalse           CondTemp=10 Target=rc_normalize_list_end_83   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
-    IsReferenceCounted    Target=11 SourceTemp=9
-    JumpIfFalse           CondTemp=11 Target=rc_normalize_list_cell_84   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
-    RcDup                 Target=12 SourceTemp=9 RuntimeManaged=true
-    LoadLocal             Target=13 Slot=5   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
-    CmpIntNe              Target=14 Left=13 Right=8   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
-    JumpIfFalse           CondTemp=14 Target=rc_normalize_list_first_85   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
-    LoadLocal             Target=15 Slot=6   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
-    StoreMemOffset        BasePtr=15 OffsetBytes=8 Source=12   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
-    Jump                  Target=rc_normalize_list_linked_86   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
-  rc_normalize_list_first_85:
-    StoreLocal            Slot=5 Source=12   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
-  rc_normalize_list_linked_86:
-    StoreLocal            Slot=6 Source=12   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
-    Jump                  Target=rc_normalize_list_end_83   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
-  rc_normalize_list_cell_84:
-    LoadMemOffset         Target=16 BasePtr=9 OffsetBytes=0   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
-    LoadMemOffset         Target=17 BasePtr=9 OffsetBytes=8   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
-    IsReferenceCounted    Target=18 SourceTemp=16
-    JumpIfFalse           CondTemp=18 Target=rc_representation_copy_87   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
-    RcDup                 Target=19 SourceTemp=16 RuntimeManaged=true
-    StoreLocal            Slot=7 Source=19   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
-    Jump                  Target=rc_representation_done_88   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
-  rc_representation_copy_87:
-    CopyOutArena          DestTemp=20 SrcTemp=16 RuntimeManaged=true Purpose=RcNormalization
+    StoreLocal            Slot=5 Source=9   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
+    StoreLocal            Slot=6 Source=9   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
+  rc_normalize_list_88:
+    LoadLocal             Target=10 Slot=4   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
+    CmpIntNe              Target=11 Left=10 Right=9   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
+    JumpIfFalse           CondTemp=11 Target=rc_normalize_list_end_89   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
+    IsReferenceCounted    Target=12 SourceTemp=10
+    JumpIfFalse           CondTemp=12 Target=rc_normalize_list_cell_90   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
+    RcDup                 Target=13 SourceTemp=10 RuntimeManaged=true
+    LoadLocal             Target=14 Slot=5   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
+    CmpIntNe              Target=15 Left=14 Right=9   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
+    JumpIfFalse           CondTemp=15 Target=rc_normalize_list_first_91   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
+    LoadLocal             Target=16 Slot=6   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
+    StoreMemOffset        BasePtr=16 OffsetBytes=8 Source=13   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
+    Jump                  Target=rc_normalize_list_linked_92   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
+  rc_normalize_list_first_91:
+    StoreLocal            Slot=5 Source=13   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
+  rc_normalize_list_linked_92:
+    StoreLocal            Slot=6 Source=13   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
+    Jump                  Target=rc_normalize_list_end_89   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
+  rc_normalize_list_cell_90:
+    LoadMemOffset         Target=17 BasePtr=10 OffsetBytes=0   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
+    LoadMemOffset         Target=18 BasePtr=10 OffsetBytes=8   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
+    IsReferenceCounted    Target=19 SourceTemp=17
+    JumpIfFalse           CondTemp=19 Target=rc_representation_copy_93   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
+    RcDup                 Target=20 SourceTemp=17 RuntimeManaged=true
     StoreLocal            Slot=7 Source=20   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
-  rc_representation_done_88:
-    LoadLocal             Target=21 Slot=7   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
-    Alloc                 Target=22 SizeBytes=16 RuntimeManaged=true   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
-    StoreMemOffset        BasePtr=22 OffsetBytes=0 Source=21   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
-    StoreMemOffset        BasePtr=22 OffsetBytes=8 Source=8   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
-    LoadLocal             Target=23 Slot=5   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
-    CmpIntNe              Target=24 Left=23 Right=8   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
-    JumpIfFalse           CondTemp=24 Target=rc_normalize_list_first_89   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
-    LoadLocal             Target=25 Slot=6   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
-    StoreMemOffset        BasePtr=25 OffsetBytes=8 Source=22   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
-    Jump                  Target=rc_normalize_list_linked_90   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
-  rc_normalize_list_first_89:
-    StoreLocal            Slot=5 Source=22   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
-  rc_normalize_list_linked_90:
-    StoreLocal            Slot=6 Source=22   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
-    StoreLocal            Slot=4 Source=17   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
-    Jump                  Target=rc_normalize_list_82   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
-  rc_normalize_list_end_83:
-    LoadLocal             Target=26 Slot=5   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
-    StoreLocal            Slot=3 Source=26   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
-  rc_representation_done_81:
-    LoadLocal             Target=27 Slot=3   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
-    StoreLocal            Slot=2 Source=27   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
-  rc_representation_done_79:
-    LoadLocal             Target=28 Slot=2   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
-    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=28   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
-    LoadMemOffset         Target=29 BasePtr=0 OffsetBytes=8   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
-    IsReferenceCounted    Target=30 SourceTemp=29
-    JumpIfFalse           CondTemp=30 Target=rc_representation_copy_91   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
-    RcDup                 Target=31 SourceTemp=29 RuntimeManaged=true
-    StoreLocal            Slot=8 Source=31   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
-    Jump                  Target=rc_representation_done_92   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
-  rc_representation_copy_91:
-    CopyOutArena          DestTemp=32 SrcTemp=29 RuntimeManaged=true Purpose=RcNormalization
-    StoreLocal            Slot=8 Source=32   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
-  rc_representation_done_92:
-    LoadLocal             Target=33 Slot=8   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
-    StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=33   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
-    LoadFuncAddr          Target=34 FuncLabel=__rc_cdrop_4   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
-    Return                Source=34   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
+    Jump                  Target=rc_representation_done_94   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
+  rc_representation_copy_93:
+    CopyOutArena          DestTemp=21 SrcTemp=17 RuntimeManaged=true Purpose=RcNormalization
+    StoreLocal            Slot=7 Source=21   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
+  rc_representation_done_94:
+    LoadLocal             Target=22 Slot=7   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
+    Alloc                 Target=23 SizeBytes=16 RuntimeManaged=true   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
+    StoreMemOffset        BasePtr=23 OffsetBytes=0 Source=22   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
+    StoreMemOffset        BasePtr=23 OffsetBytes=8 Source=9   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
+    LoadLocal             Target=24 Slot=5   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
+    CmpIntNe              Target=25 Left=24 Right=9   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
+    JumpIfFalse           CondTemp=25 Target=rc_normalize_list_first_95   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
+    LoadLocal             Target=26 Slot=6   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
+    StoreMemOffset        BasePtr=26 OffsetBytes=8 Source=23   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
+    Jump                  Target=rc_normalize_list_linked_96   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
+  rc_normalize_list_first_95:
+    StoreLocal            Slot=5 Source=23   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
+  rc_normalize_list_linked_96:
+    StoreLocal            Slot=6 Source=23   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
+    StoreLocal            Slot=4 Source=18   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
+    Jump                  Target=rc_normalize_list_88   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
+  rc_normalize_list_end_89:
+    LoadLocal             Target=27 Slot=5   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
+    StoreLocal            Slot=3 Source=27   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
+  rc_representation_done_87:
+    LoadLocal             Target=28 Slot=3   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
+    StoreLocal            Slot=2 Source=28   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
+  rc_representation_done_85:
+    LoadLocal             Target=29 Slot=2   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=29   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
+  rc_capture_word_done_83:
+    LoadMemOffset         Target=30 BasePtr=0 OffsetBytes=8   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
+    IsNull                Target=31 SourceTemp=30   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
+    JumpIfFalse           CondTemp=31 Target=rc_capture_word_normalized_97   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=30   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
+    Jump                  Target=rc_capture_word_done_98   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
+  rc_capture_word_normalized_97:
+    IsReferenceCounted    Target=32 SourceTemp=30
+    JumpIfFalse           CondTemp=32 Target=rc_representation_copy_99   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
+    RcDup                 Target=33 SourceTemp=30 RuntimeManaged=true
+    StoreLocal            Slot=8 Source=33   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
+    Jump                  Target=rc_representation_done_100   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
+  rc_representation_copy_99:
+    CopyOutArena          DestTemp=34 SrcTemp=30 RuntimeManaged=true Purpose=RcNormalization
+    StoreLocal            Slot=8 Source=34   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
+  rc_representation_done_100:
+    LoadLocal             Target=35 Slot=8   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=35   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
+  rc_capture_word_done_98:
+    LoadFuncAddr          Target=36 FuncLabel=__rc_cdrop_4   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
+    Return                Source=36   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
 
 function lambda_1  [ClosureHelper from pieces]
   locals=11 temps=59
@@ -836,22 +858,22 @@ function lambda_1  [ClosureHelper from pieces]
     ShrInt                Target=42 Left=40 Right=41   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
     LoadConstInt          Target=43 Value=1   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
     AndInt                Target=44 Left=42 Right=43   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
-    JumpIfFalse           CondTemp=44 Target=fresh_closure_result_not_requested_93   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
+    JumpIfFalse           CondTemp=44 Target=fresh_closure_result_not_requested_101   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
     CopyOutClosure        DestTemp=45 SrcTemp=38 RuntimeManaged=true Purpose=RcNormalization   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
     LoadMemOffset         Target=46 BasePtr=45 OffsetBytes=24   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
     LoadConstInt          Target=47 Value=0   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
     CmpIntEq              Target=48 Left=46 Right=47   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
-    JumpIfFalse           CondTemp=48 Target=closure_copy_owns_captures_94   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
+    JumpIfFalse           CondTemp=48 Target=closure_copy_owns_captures_102   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
     LoadMemOffset         Target=49 BasePtr=45 OffsetBytes=16   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
     LoadConstInt          Target=50 Value=288230376151711743   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
     AndInt                Target=51 Left=49 Right=50   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
     CmpIntEq              Target=52 Left=51 Right=47   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
-    JumpIfFalse           CondTemp=52 Target=closure_copy_shares_captures_95   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
-    Jump                  Target=closure_copy_owns_captures_94   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
-  closure_copy_shares_captures_95:
+    JumpIfFalse           CondTemp=52 Target=closure_copy_shares_captures_103   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
+    Jump                  Target=closure_copy_owns_captures_102   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
+  closure_copy_shares_captures_103:
     RcDrop                SourceTemp=45 TypeName=Function RuntimeManaged=true
-    Jump                  Target=fresh_closure_result_not_requested_93   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
-  closure_copy_owns_captures_94:
+    Jump                  Target=fresh_closure_result_not_requested_101   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
+  closure_copy_owns_captures_102:
     RcDrop                SourceTemp=38 TypeName=Function RuntimeManaged=true
     StoreLocal            Slot=10 Source=45   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
     LoadArgumentOwnership Target=53   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
@@ -859,37 +881,48 @@ function lambda_1  [ClosureHelper from pieces]
     AndInt                Target=55 Left=53 Right=54   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
     LoadConstInt          Target=56 Value=4611686018427387904   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
     StoreMemOffset        BasePtr=55 OffsetBytes=0 Source=56   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
-  fresh_closure_result_not_requested_93:
+  fresh_closure_result_not_requested_101:
     LoadLocal             Target=57 Slot=10   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
     LoadConstInt          Target=58 Value=0   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
     Return                Source=57   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
 
 function __rc_cdrop_5  [RuntimeManagedClosureDropper]
-  locals=2 temps=3
+  locals=2 temps=4
     LoadLocal             Target=0 Slot=1   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
     LoadMemOffset         Target=1 BasePtr=0 OffsetBytes=0   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
+    IsNull                Target=2 SourceTemp=1   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
+    JumpIfFalse           CondTemp=2 Target=rc_capture_released_104   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
+    Jump                  Target=rc_capture_release_skipped_105   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
+  rc_capture_released_104:
     RcDrop                SourceTemp=1 TypeName=Bytes RuntimeManaged=true
-    LoadConstInt          Target=2 Value=0   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
-    Return                Source=2   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
+  rc_capture_release_skipped_105:
+    LoadConstInt          Target=3 Value=0   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
+    Return                Source=3   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
 
 function lambda_1$env_normalize  [ClosureEnvironmentNormalizer from pieces]
-  locals=3 temps=8
+  locals=3 temps=9
     LoadLocal             Target=0 Slot=0   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
     LoadLocal             Target=1 Slot=1   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
     LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
-    IsReferenceCounted    Target=3 SourceTemp=2
-    JumpIfFalse           CondTemp=3 Target=rc_representation_copy_96   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
-    RcDup                 Target=4 SourceTemp=2 RuntimeManaged=true
-    StoreLocal            Slot=2 Source=4   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
-    Jump                  Target=rc_representation_done_97   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
-  rc_representation_copy_96:
-    CopyOutArena          DestTemp=5 SrcTemp=2 RuntimeManaged=true Purpose=RcNormalization
+    IsNull                Target=3 SourceTemp=2   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
+    JumpIfFalse           CondTemp=3 Target=rc_capture_word_normalized_106   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=2   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
+    Jump                  Target=rc_capture_word_done_107   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
+  rc_capture_word_normalized_106:
+    IsReferenceCounted    Target=4 SourceTemp=2
+    JumpIfFalse           CondTemp=4 Target=rc_representation_copy_108   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
+    RcDup                 Target=5 SourceTemp=2 RuntimeManaged=true
     StoreLocal            Slot=2 Source=5   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
-  rc_representation_done_97:
-    LoadLocal             Target=6 Slot=2   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
-    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=6   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
-    LoadFuncAddr          Target=7 FuncLabel=__rc_cdrop_5   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
-    Return                Source=7   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
+    Jump                  Target=rc_representation_done_109   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
+  rc_representation_copy_108:
+    CopyOutArena          DestTemp=6 SrcTemp=2 RuntimeManaged=true Purpose=RcNormalization
+    StoreLocal            Slot=2 Source=6   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
+  rc_representation_done_109:
+    LoadLocal             Target=7 Slot=2   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=7   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
+  rc_capture_word_done_107:
+    LoadFuncAddr          Target=8 FuncLabel=__rc_cdrop_5   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
+    Return                Source=8   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
 
 function lambda_0  [SourceFunction from pieces]
   locals=5 temps=33
@@ -915,22 +948,22 @@ function lambda_0  [SourceFunction from pieces]
     ShrInt                Target=16 Left=14 Right=15
     LoadConstInt          Target=17 Value=1
     AndInt                Target=18 Left=16 Right=17
-    JumpIfFalse           CondTemp=18 Target=fresh_closure_result_not_requested_98
+    JumpIfFalse           CondTemp=18 Target=fresh_closure_result_not_requested_110
     CopyOutClosure        DestTemp=19 SrcTemp=12 RuntimeManaged=true Purpose=RcNormalization
     LoadMemOffset         Target=20 BasePtr=19 OffsetBytes=24
     LoadConstInt          Target=21 Value=0
     CmpIntEq              Target=22 Left=20 Right=21
-    JumpIfFalse           CondTemp=22 Target=closure_copy_owns_captures_99
+    JumpIfFalse           CondTemp=22 Target=closure_copy_owns_captures_111
     LoadMemOffset         Target=23 BasePtr=19 OffsetBytes=16
     LoadConstInt          Target=24 Value=288230376151711743
     AndInt                Target=25 Left=23 Right=24
     CmpIntEq              Target=26 Left=25 Right=21
-    JumpIfFalse           CondTemp=26 Target=closure_copy_shares_captures_100
-    Jump                  Target=closure_copy_owns_captures_99
-  closure_copy_shares_captures_100:
+    JumpIfFalse           CondTemp=26 Target=closure_copy_shares_captures_112
+    Jump                  Target=closure_copy_owns_captures_111
+  closure_copy_shares_captures_112:
     RcDrop                SourceTemp=19 TypeName=Function RuntimeManaged=true
-    Jump                  Target=fresh_closure_result_not_requested_98
-  closure_copy_owns_captures_99:
+    Jump                  Target=fresh_closure_result_not_requested_110
+  closure_copy_owns_captures_111:
     RcDrop                SourceTemp=12 TypeName=Function RuntimeManaged=true
     StoreLocal            Slot=4 Source=19
     LoadArgumentOwnership Target=27
@@ -938,7 +971,7 @@ function lambda_0  [SourceFunction from pieces]
     AndInt                Target=29 Left=27 Right=28
     LoadConstInt          Target=30 Value=4611686018427387904
     StoreMemOffset        BasePtr=29 OffsetBytes=0 Source=30
-  fresh_closure_result_not_requested_98:
+  fresh_closure_result_not_requested_110:
     LoadLocal             Target=31 Slot=4
     LoadConstInt          Target=32 Value=0
     Return                Source=31
@@ -949,50 +982,50 @@ function lambda_7  [ClosureHelper from count]
     StoreLocal            Slot=2 Source=0   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
     LoadLocal             Target=27 Slot=2   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
     IsReferenceCounted    Target=28 SourceTemp=27
-    JumpIfFalse           CondTemp=28 Target=rc_representation_copy_121   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
+    JumpIfFalse           CondTemp=28 Target=rc_representation_copy_133   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
     RcDup                 Target=29 SourceTemp=27 RuntimeManaged=true
     StoreLocal            Slot=23 Source=29   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
-    Jump                  Target=rc_representation_done_122   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
-  rc_representation_copy_121:
+    Jump                  Target=rc_representation_done_134   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
+  rc_representation_copy_133:
     LoadConstInt          Target=31 Value=0   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
     StoreLocal            Slot=24 Source=27   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
     StoreLocal            Slot=25 Source=31   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
     StoreLocal            Slot=26 Source=31   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
-  rc_normalize_list_123:
+  rc_normalize_list_135:
     LoadLocal             Target=32 Slot=24   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
     CmpIntNe              Target=33 Left=32 Right=31   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
-    JumpIfFalse           CondTemp=33 Target=rc_normalize_list_end_124   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
+    JumpIfFalse           CondTemp=33 Target=rc_normalize_list_end_136   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
     LoadMemOffset         Target=34 BasePtr=32 OffsetBytes=0   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
     LoadMemOffset         Target=35 BasePtr=32 OffsetBytes=8   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
     IsReferenceCounted    Target=36 SourceTemp=34
-    JumpIfFalse           CondTemp=36 Target=rc_representation_copy_125   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
+    JumpIfFalse           CondTemp=36 Target=rc_representation_copy_137   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
     RcDup                 Target=37 SourceTemp=34 RuntimeManaged=true
     StoreLocal            Slot=27 Source=37   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
-    Jump                  Target=rc_representation_done_126   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
-  rc_representation_copy_125:
+    Jump                  Target=rc_representation_done_138   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
+  rc_representation_copy_137:
     CopyOutArena          DestTemp=38 SrcTemp=34 RuntimeManaged=true Purpose=RcNormalization
     StoreLocal            Slot=27 Source=38   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
-  rc_representation_done_126:
+  rc_representation_done_138:
     LoadLocal             Target=39 Slot=27   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
     Alloc                 Target=40 SizeBytes=16 RuntimeManaged=true   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
     StoreMemOffset        BasePtr=40 OffsetBytes=0 Source=39   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
     StoreMemOffset        BasePtr=40 OffsetBytes=8 Source=31   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
     LoadLocal             Target=41 Slot=25   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
     CmpIntNe              Target=42 Left=41 Right=31   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
-    JumpIfFalse           CondTemp=42 Target=rc_normalize_list_first_127   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
+    JumpIfFalse           CondTemp=42 Target=rc_normalize_list_first_139   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
     LoadLocal             Target=43 Slot=26   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
     StoreMemOffset        BasePtr=43 OffsetBytes=8 Source=40   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
-    Jump                  Target=rc_normalize_list_linked_128   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
-  rc_normalize_list_first_127:
+    Jump                  Target=rc_normalize_list_linked_140   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
+  rc_normalize_list_first_139:
     StoreLocal            Slot=25 Source=40   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
-  rc_normalize_list_linked_128:
+  rc_normalize_list_linked_140:
     StoreLocal            Slot=26 Source=40   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
     StoreLocal            Slot=24 Source=35   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
-    Jump                  Target=rc_normalize_list_123   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
-  rc_normalize_list_end_124:
+    Jump                  Target=rc_normalize_list_135   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
+  rc_normalize_list_end_136:
     LoadLocal             Target=44 Slot=25   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
     StoreLocal            Slot=23 Source=44   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
-  rc_representation_done_122:
+  rc_representation_done_134:
     LoadLocal             Target=45 Slot=23   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
     StoreLocal            Slot=2 Source=45   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
     LoadConstInt          Target=46 Value=1   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
@@ -1009,21 +1042,21 @@ function lambda_7  [ClosureHelper from count]
     SaveArenaState        CursorLocalSlot=13 EndLocalSlot=14
     LoadConstInt          Target=3 Value=0   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:7:5)
     CmpIntEq              Target=4 Left=2 Right=3   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:7:5)
-    JumpIfFalse           CondTemp=4 Target=match_arm_cleanup_119   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:7:5)
+    JumpIfFalse           CondTemp=4 Target=match_arm_cleanup_131   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:7:5)
     LoadLocal             Target=5 Slot=1   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:8:17)
     StoreLocal            Slot=12 Source=5   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:7:5)
     RestoreArenaState     CursorLocalSlot=13 EndLocalSlot=14 PreRestoreEndSlot=15
     ReclaimArenaChunks    SavedEndSlot=14 PreRestoreEndSlot=15
-    Jump                  Target=match_end_116   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:7:5)
-  match_arm_cleanup_119:
+    Jump                  Target=match_end_128   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:7:5)
+  match_arm_cleanup_131:
     RestoreArenaState     CursorLocalSlot=13 EndLocalSlot=14 PreRestoreEndSlot=16
     ReclaimArenaChunks    SavedEndSlot=14 PreRestoreEndSlot=16
-    Jump                  Target=match_next_118   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:7:5)
-  match_next_118:
+    Jump                  Target=match_next_130   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:7:5)
+  match_next_130:
     SaveArenaState        CursorLocalSlot=17 EndLocalSlot=18
     LoadConstInt          Target=6 Value=0   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:7:5)
     CmpIntNe              Target=7 Left=2 Right=6   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:7:5)
-    JumpIfFalse           CondTemp=7 Target=match_arm_cleanup_120   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:7:5)
+    JumpIfFalse           CondTemp=7 Target=match_arm_cleanup_132   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:7:5)
     LoadMemOffset         Target=8 BasePtr=2 OffsetBytes=0   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:7:5)
     LoadMemOffset         Target=9 BasePtr=2 OffsetBytes=8   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:7:5)
     StoreLocal            Slot=19 Source=8   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:7:5)
@@ -1046,44 +1079,44 @@ function lambda_7  [ClosureHelper from count]
     StoreLocal            Slot=2 Source=17   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:9:24)
     StoreLocal            Slot=1 Source=16   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:9:24)
     LoadLocal             Target=55 Slot=8
-    JumpIfFalse           CondTemp=55 Target=rc_tco_drop_inactive_216
+    JumpIfFalse           CondTemp=55 Target=rc_tco_drop_inactive_232
     StoreLocal            Slot=30 Source=20
-  rcdrop_list_217:
+  rcdrop_list_233:
     LoadLocal             Target=56 Slot=30
     LoadConstInt          Target=57 Value=0
     CmpIntNe              Target=58 Left=56 Right=57
-    JumpIfFalse           CondTemp=58 Target=rcdrop_list_end_219
+    JumpIfFalse           CondTemp=58 Target=rcdrop_list_end_235
     RcIsUnique            Target=59 SourceTemp=56
-    JumpIfFalse           CondTemp=59 Target=rcdrop_list_shared_218
+    JumpIfFalse           CondTemp=59 Target=rcdrop_list_shared_234
     LoadMemOffset         Target=60 BasePtr=56 OffsetBytes=0
     RcDrop                SourceTemp=60 TypeName=Bytes RuntimeManaged=true
     LoadMemOffset         Target=61 BasePtr=56 OffsetBytes=8
     RcDrop                SourceTemp=56 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=30 Source=61
-    Jump                  Target=rcdrop_list_217
-  rcdrop_list_shared_218:
+    Jump                  Target=rcdrop_list_233
+  rcdrop_list_shared_234:
     RcDrop                SourceTemp=56 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_219
-  rcdrop_list_end_219:
-  rc_tco_drop_inactive_216:
+    Jump                  Target=rcdrop_list_end_235
+  rcdrop_list_end_235:
+  rc_tco_drop_inactive_232:
     StoreLocal            Slot=31 Source=18
-  rcdrop_list_220:
+  rcdrop_list_236:
     LoadLocal             Target=62 Slot=31
     LoadConstInt          Target=63 Value=0
     CmpIntNe              Target=64 Left=62 Right=63
-    JumpIfFalse           CondTemp=64 Target=rcdrop_list_end_222
+    JumpIfFalse           CondTemp=64 Target=rcdrop_list_end_238
     RcIsUnique            Target=65 SourceTemp=62
-    JumpIfFalse           CondTemp=65 Target=rcdrop_list_shared_221
+    JumpIfFalse           CondTemp=65 Target=rcdrop_list_shared_237
     LoadMemOffset         Target=66 BasePtr=62 OffsetBytes=0
     RcDrop                SourceTemp=66 TypeName=Bytes RuntimeManaged=true
     LoadMemOffset         Target=67 BasePtr=62 OffsetBytes=8
     RcDrop                SourceTemp=62 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=31 Source=67
-    Jump                  Target=rcdrop_list_220
-  rcdrop_list_shared_221:
+    Jump                  Target=rcdrop_list_236
+  rcdrop_list_shared_237:
     RcDrop                SourceTemp=62 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_222
-  rcdrop_list_end_222:
+    Jump                  Target=rcdrop_list_end_238
+  rcdrop_list_end_238:
     RestoreArenaState     CursorLocalSlot=3 EndLocalSlot=4 PreRestoreEndSlot=29
     LoadConstInt          Target=68 Value=0
     StoreLocal            Slot=6 Source=68
@@ -1098,217 +1131,228 @@ function lambda_7  [ClosureHelper from count]
     StoreLocal            Slot=12 Source=22   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:7:5)
     RestoreArenaState     CursorLocalSlot=17 EndLocalSlot=18 PreRestoreEndSlot=21
     ReclaimArenaChunks    SavedEndSlot=18 PreRestoreEndSlot=21
-    Jump                  Target=match_end_116   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:7:5)
-  match_arm_cleanup_120:
+    Jump                  Target=match_end_128   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:7:5)
+  match_arm_cleanup_132:
     RestoreArenaState     CursorLocalSlot=17 EndLocalSlot=18 PreRestoreEndSlot=22
     ReclaimArenaChunks    SavedEndSlot=18 PreRestoreEndSlot=22
-    Jump                  Target=match_none_117   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:7:5)
-  match_none_117:
+    Jump                  Target=match_none_129   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:7:5)
+  match_none_129:
     LoadConstInt          Target=25 Value=0   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:7:5)
     StoreLocal            Slot=12 Source=25   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:7:5)
-  match_end_116:
+  match_end_128:
     LoadLocal             Target=26 Slot=12   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:7:5)
     LoadLocal             Target=47 Slot=2   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
     LoadLocal             Target=48 Slot=8   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
-    JumpIfFalse           CondTemp=48 Target=rc_tco_exit_drop_inactive_129   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
+    JumpIfFalse           CondTemp=48 Target=rc_tco_exit_drop_inactive_141   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
     StoreLocal            Slot=28 Source=47   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
-  rcdrop_list_130:
+  rcdrop_list_142:
     LoadLocal             Target=49 Slot=28   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
     LoadConstInt          Target=50 Value=0   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
     CmpIntNe              Target=51 Left=49 Right=50   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
-    JumpIfFalse           CondTemp=51 Target=rcdrop_list_end_132   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
+    JumpIfFalse           CondTemp=51 Target=rcdrop_list_end_144   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
     RcIsUnique            Target=52 SourceTemp=49
-    JumpIfFalse           CondTemp=52 Target=rcdrop_list_shared_131   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
+    JumpIfFalse           CondTemp=52 Target=rcdrop_list_shared_143   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
     LoadMemOffset         Target=53 BasePtr=49 OffsetBytes=0   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
     RcDrop                SourceTemp=53 TypeName=Bytes RuntimeManaged=true
     LoadMemOffset         Target=54 BasePtr=49 OffsetBytes=8   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
     RcDrop                SourceTemp=49 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=28 Source=54   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
-    Jump                  Target=rcdrop_list_130   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
-  rcdrop_list_shared_131:
+    Jump                  Target=rcdrop_list_142   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
+  rcdrop_list_shared_143:
     RcDrop                SourceTemp=49 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_132   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
-  rcdrop_list_end_132:
-  rc_tco_exit_drop_inactive_129:
+    Jump                  Target=rcdrop_list_end_144   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
+  rcdrop_list_end_144:
+  rc_tco_exit_drop_inactive_141:
     Return                Source=26   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
 
 function __rc_cdrop_8  [RuntimeManagedClosureDropper]
-  locals=3 temps=9
+  locals=3 temps=10
     LoadLocal             Target=0 Slot=1   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
     LoadMemOffset         Target=1 BasePtr=0 OffsetBytes=0   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
+    IsNull                Target=2 SourceTemp=1   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
+    JumpIfFalse           CondTemp=2 Target=rc_capture_released_145   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
+    Jump                  Target=rc_capture_release_skipped_146   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
+  rc_capture_released_145:
     StoreLocal            Slot=2 Source=1   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
-  rcdrop_list_133:
-    LoadLocal             Target=2 Slot=2   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
-    LoadConstInt          Target=3 Value=0   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
-    CmpIntNe              Target=4 Left=2 Right=3   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
-    JumpIfFalse           CondTemp=4 Target=rcdrop_list_end_135   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
-    RcIsUnique            Target=5 SourceTemp=2
-    JumpIfFalse           CondTemp=5 Target=rcdrop_list_shared_134   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
-    LoadMemOffset         Target=6 BasePtr=2 OffsetBytes=0   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
-    RcDrop                SourceTemp=6 TypeName=Bytes RuntimeManaged=true
-    LoadMemOffset         Target=7 BasePtr=2 OffsetBytes=8   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
-    RcDrop                SourceTemp=2 TypeName=List RuntimeManaged=true
-    StoreLocal            Slot=2 Source=7   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
-    Jump                  Target=rcdrop_list_133   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
-  rcdrop_list_shared_134:
-    RcDrop                SourceTemp=2 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_135   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
-  rcdrop_list_end_135:
-    LoadConstInt          Target=8 Value=0   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
-    Return                Source=8   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
+  rcdrop_list_147:
+    LoadLocal             Target=3 Slot=2   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
+    LoadConstInt          Target=4 Value=0   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
+    CmpIntNe              Target=5 Left=3 Right=4   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
+    JumpIfFalse           CondTemp=5 Target=rcdrop_list_end_149   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
+    RcIsUnique            Target=6 SourceTemp=3
+    JumpIfFalse           CondTemp=6 Target=rcdrop_list_shared_148   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
+    LoadMemOffset         Target=7 BasePtr=3 OffsetBytes=0   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
+    RcDrop                SourceTemp=7 TypeName=Bytes RuntimeManaged=true
+    LoadMemOffset         Target=8 BasePtr=3 OffsetBytes=8   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
+    RcDrop                SourceTemp=3 TypeName=List RuntimeManaged=true
+    StoreLocal            Slot=2 Source=8   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
+    Jump                  Target=rcdrop_list_147   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
+  rcdrop_list_shared_148:
+    RcDrop                SourceTemp=3 TypeName=List RuntimeManaged=true
+    Jump                  Target=rcdrop_list_end_149   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
+  rcdrop_list_end_149:
+  rc_capture_release_skipped_146:
+    LoadConstInt          Target=9 Value=0   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
+    Return                Source=9   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
 
 function lambda_7$env_normalize  [ClosureEnvironmentNormalizer from count]
-  locals=8 temps=30
+  locals=8 temps=31
     LoadLocal             Target=0 Slot=0   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
     LoadLocal             Target=1 Slot=1   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
     LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
-    IsReferenceCounted    Target=3 SourceTemp=2
-    JumpIfFalse           CondTemp=3 Target=rc_representation_copy_136   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
-    RcDup                 Target=4 SourceTemp=2 RuntimeManaged=true
-    StoreLocal            Slot=2 Source=4   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
-    Jump                  Target=rc_representation_done_137   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
-  rc_representation_copy_136:
-    IsReferenceCounted    Target=6 SourceTemp=2
-    JumpIfFalse           CondTemp=6 Target=rc_representation_copy_138   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
-    RcDup                 Target=7 SourceTemp=2 RuntimeManaged=true
-    StoreLocal            Slot=3 Source=7   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
-    Jump                  Target=rc_representation_done_139   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
-  rc_representation_copy_138:
-    LoadConstInt          Target=8 Value=0   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
+    IsNull                Target=3 SourceTemp=2   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
+    JumpIfFalse           CondTemp=3 Target=rc_capture_word_normalized_150   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=2   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
+    Jump                  Target=rc_capture_word_done_151   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
+  rc_capture_word_normalized_150:
+    IsReferenceCounted    Target=4 SourceTemp=2
+    JumpIfFalse           CondTemp=4 Target=rc_representation_copy_152   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
+    RcDup                 Target=5 SourceTemp=2 RuntimeManaged=true
+    StoreLocal            Slot=2 Source=5   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
+    Jump                  Target=rc_representation_done_153   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
+  rc_representation_copy_152:
+    IsReferenceCounted    Target=7 SourceTemp=2
+    JumpIfFalse           CondTemp=7 Target=rc_representation_copy_154   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
+    RcDup                 Target=8 SourceTemp=2 RuntimeManaged=true
+    StoreLocal            Slot=3 Source=8   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
+    Jump                  Target=rc_representation_done_155   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
+  rc_representation_copy_154:
+    LoadConstInt          Target=9 Value=0   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
     StoreLocal            Slot=4 Source=2   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
-    StoreLocal            Slot=5 Source=8   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
-    StoreLocal            Slot=6 Source=8   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
-  rc_normalize_list_140:
-    LoadLocal             Target=9 Slot=4   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
-    CmpIntNe              Target=10 Left=9 Right=8   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
-    JumpIfFalse           CondTemp=10 Target=rc_normalize_list_end_141   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
-    IsReferenceCounted    Target=11 SourceTemp=9
-    JumpIfFalse           CondTemp=11 Target=rc_normalize_list_cell_142   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
-    RcDup                 Target=12 SourceTemp=9 RuntimeManaged=true
-    LoadLocal             Target=13 Slot=5   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
-    CmpIntNe              Target=14 Left=13 Right=8   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
-    JumpIfFalse           CondTemp=14 Target=rc_normalize_list_first_143   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
-    LoadLocal             Target=15 Slot=6   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
-    StoreMemOffset        BasePtr=15 OffsetBytes=8 Source=12   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
-    Jump                  Target=rc_normalize_list_linked_144   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
-  rc_normalize_list_first_143:
-    StoreLocal            Slot=5 Source=12   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
-  rc_normalize_list_linked_144:
-    StoreLocal            Slot=6 Source=12   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
-    Jump                  Target=rc_normalize_list_end_141   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
-  rc_normalize_list_cell_142:
-    LoadMemOffset         Target=16 BasePtr=9 OffsetBytes=0   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
-    LoadMemOffset         Target=17 BasePtr=9 OffsetBytes=8   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
-    IsReferenceCounted    Target=18 SourceTemp=16
-    JumpIfFalse           CondTemp=18 Target=rc_representation_copy_145   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
-    RcDup                 Target=19 SourceTemp=16 RuntimeManaged=true
-    StoreLocal            Slot=7 Source=19   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
-    Jump                  Target=rc_representation_done_146   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
-  rc_representation_copy_145:
-    CopyOutArena          DestTemp=20 SrcTemp=16 RuntimeManaged=true Purpose=RcNormalization
+    StoreLocal            Slot=5 Source=9   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
+    StoreLocal            Slot=6 Source=9   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
+  rc_normalize_list_156:
+    LoadLocal             Target=10 Slot=4   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
+    CmpIntNe              Target=11 Left=10 Right=9   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
+    JumpIfFalse           CondTemp=11 Target=rc_normalize_list_end_157   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
+    IsReferenceCounted    Target=12 SourceTemp=10
+    JumpIfFalse           CondTemp=12 Target=rc_normalize_list_cell_158   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
+    RcDup                 Target=13 SourceTemp=10 RuntimeManaged=true
+    LoadLocal             Target=14 Slot=5   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
+    CmpIntNe              Target=15 Left=14 Right=9   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
+    JumpIfFalse           CondTemp=15 Target=rc_normalize_list_first_159   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
+    LoadLocal             Target=16 Slot=6   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
+    StoreMemOffset        BasePtr=16 OffsetBytes=8 Source=13   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
+    Jump                  Target=rc_normalize_list_linked_160   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
+  rc_normalize_list_first_159:
+    StoreLocal            Slot=5 Source=13   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
+  rc_normalize_list_linked_160:
+    StoreLocal            Slot=6 Source=13   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
+    Jump                  Target=rc_normalize_list_end_157   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
+  rc_normalize_list_cell_158:
+    LoadMemOffset         Target=17 BasePtr=10 OffsetBytes=0   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
+    LoadMemOffset         Target=18 BasePtr=10 OffsetBytes=8   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
+    IsReferenceCounted    Target=19 SourceTemp=17
+    JumpIfFalse           CondTemp=19 Target=rc_representation_copy_161   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
+    RcDup                 Target=20 SourceTemp=17 RuntimeManaged=true
     StoreLocal            Slot=7 Source=20   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
-  rc_representation_done_146:
-    LoadLocal             Target=21 Slot=7   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
-    Alloc                 Target=22 SizeBytes=16 RuntimeManaged=true   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
-    StoreMemOffset        BasePtr=22 OffsetBytes=0 Source=21   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
-    StoreMemOffset        BasePtr=22 OffsetBytes=8 Source=8   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
-    LoadLocal             Target=23 Slot=5   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
-    CmpIntNe              Target=24 Left=23 Right=8   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
-    JumpIfFalse           CondTemp=24 Target=rc_normalize_list_first_147   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
-    LoadLocal             Target=25 Slot=6   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
-    StoreMemOffset        BasePtr=25 OffsetBytes=8 Source=22   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
-    Jump                  Target=rc_normalize_list_linked_148   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
-  rc_normalize_list_first_147:
-    StoreLocal            Slot=5 Source=22   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
-  rc_normalize_list_linked_148:
-    StoreLocal            Slot=6 Source=22   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
-    StoreLocal            Slot=4 Source=17   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
-    Jump                  Target=rc_normalize_list_140   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
-  rc_normalize_list_end_141:
-    LoadLocal             Target=26 Slot=5   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
-    StoreLocal            Slot=3 Source=26   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
-  rc_representation_done_139:
-    LoadLocal             Target=27 Slot=3   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
-    StoreLocal            Slot=2 Source=27   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
-  rc_representation_done_137:
-    LoadLocal             Target=28 Slot=2   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
-    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=28   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
-    LoadFuncAddr          Target=29 FuncLabel=__rc_cdrop_8   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
-    Return                Source=29   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
+    Jump                  Target=rc_representation_done_162   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
+  rc_representation_copy_161:
+    CopyOutArena          DestTemp=21 SrcTemp=17 RuntimeManaged=true Purpose=RcNormalization
+    StoreLocal            Slot=7 Source=21   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
+  rc_representation_done_162:
+    LoadLocal             Target=22 Slot=7   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
+    Alloc                 Target=23 SizeBytes=16 RuntimeManaged=true   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
+    StoreMemOffset        BasePtr=23 OffsetBytes=0 Source=22   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
+    StoreMemOffset        BasePtr=23 OffsetBytes=8 Source=9   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
+    LoadLocal             Target=24 Slot=5   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
+    CmpIntNe              Target=25 Left=24 Right=9   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
+    JumpIfFalse           CondTemp=25 Target=rc_normalize_list_first_163   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
+    LoadLocal             Target=26 Slot=6   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
+    StoreMemOffset        BasePtr=26 OffsetBytes=8 Source=23   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
+    Jump                  Target=rc_normalize_list_linked_164   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
+  rc_normalize_list_first_163:
+    StoreLocal            Slot=5 Source=23   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
+  rc_normalize_list_linked_164:
+    StoreLocal            Slot=6 Source=23   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
+    StoreLocal            Slot=4 Source=18   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
+    Jump                  Target=rc_normalize_list_156   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
+  rc_normalize_list_end_157:
+    LoadLocal             Target=27 Slot=5   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
+    StoreLocal            Slot=3 Source=27   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
+  rc_representation_done_155:
+    LoadLocal             Target=28 Slot=3   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
+    StoreLocal            Slot=2 Source=28   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
+  rc_representation_done_153:
+    LoadLocal             Target=29 Slot=2   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=29   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
+  rc_capture_word_done_151:
+    LoadFuncAddr          Target=30 FuncLabel=__rc_cdrop_8   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
+    Return                Source=30   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
 
 function lambda_6  [SourceFunction from count]
   locals=10 temps=55
     Alloc                 Target=0 SizeBytes=8 RuntimeManaged=true   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
     LoadLocal             Target=1 Slot=1   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
     IsReferenceCounted    Target=2 SourceTemp=1
-    JumpIfFalse           CondTemp=2 Target=rc_representation_copy_101   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
+    JumpIfFalse           CondTemp=2 Target=rc_representation_copy_113   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
     RcDup                 Target=3 SourceTemp=1 RuntimeManaged=true
     StoreLocal            Slot=2 Source=3   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
-    Jump                  Target=rc_representation_done_102   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
-  rc_representation_copy_101:
+    Jump                  Target=rc_representation_done_114   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
+  rc_representation_copy_113:
     IsReferenceCounted    Target=5 SourceTemp=1
-    JumpIfFalse           CondTemp=5 Target=rc_representation_copy_103   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
+    JumpIfFalse           CondTemp=5 Target=rc_representation_copy_115   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
     RcDup                 Target=6 SourceTemp=1 RuntimeManaged=true
     StoreLocal            Slot=3 Source=6   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
-    Jump                  Target=rc_representation_done_104   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
-  rc_representation_copy_103:
+    Jump                  Target=rc_representation_done_116   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
+  rc_representation_copy_115:
     LoadConstInt          Target=7 Value=0   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
     StoreLocal            Slot=4 Source=1   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
     StoreLocal            Slot=5 Source=7   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
     StoreLocal            Slot=6 Source=7   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
-  rc_normalize_list_105:
+  rc_normalize_list_117:
     LoadLocal             Target=8 Slot=4   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
     CmpIntNe              Target=9 Left=8 Right=7   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
-    JumpIfFalse           CondTemp=9 Target=rc_normalize_list_end_106   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
+    JumpIfFalse           CondTemp=9 Target=rc_normalize_list_end_118   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
     IsReferenceCounted    Target=10 SourceTemp=8
-    JumpIfFalse           CondTemp=10 Target=rc_normalize_list_cell_107   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
+    JumpIfFalse           CondTemp=10 Target=rc_normalize_list_cell_119   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
     RcDup                 Target=11 SourceTemp=8 RuntimeManaged=true
     LoadLocal             Target=12 Slot=5   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
     CmpIntNe              Target=13 Left=12 Right=7   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
-    JumpIfFalse           CondTemp=13 Target=rc_normalize_list_first_108   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
+    JumpIfFalse           CondTemp=13 Target=rc_normalize_list_first_120   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
     LoadLocal             Target=14 Slot=6   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
     StoreMemOffset        BasePtr=14 OffsetBytes=8 Source=11   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
-    Jump                  Target=rc_normalize_list_linked_109   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
-  rc_normalize_list_first_108:
+    Jump                  Target=rc_normalize_list_linked_121   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
+  rc_normalize_list_first_120:
     StoreLocal            Slot=5 Source=11   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
-  rc_normalize_list_linked_109:
+  rc_normalize_list_linked_121:
     StoreLocal            Slot=6 Source=11   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
-    Jump                  Target=rc_normalize_list_end_106   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
-  rc_normalize_list_cell_107:
+    Jump                  Target=rc_normalize_list_end_118   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
+  rc_normalize_list_cell_119:
     LoadMemOffset         Target=15 BasePtr=8 OffsetBytes=0   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
     LoadMemOffset         Target=16 BasePtr=8 OffsetBytes=8   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
     IsReferenceCounted    Target=17 SourceTemp=15
-    JumpIfFalse           CondTemp=17 Target=rc_representation_copy_110   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
+    JumpIfFalse           CondTemp=17 Target=rc_representation_copy_122   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
     RcDup                 Target=18 SourceTemp=15 RuntimeManaged=true
     StoreLocal            Slot=7 Source=18   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
-    Jump                  Target=rc_representation_done_111   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
-  rc_representation_copy_110:
+    Jump                  Target=rc_representation_done_123   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
+  rc_representation_copy_122:
     CopyOutArena          DestTemp=19 SrcTemp=15 RuntimeManaged=true Purpose=RcNormalization
     StoreLocal            Slot=7 Source=19   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
-  rc_representation_done_111:
+  rc_representation_done_123:
     LoadLocal             Target=20 Slot=7   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
     Alloc                 Target=21 SizeBytes=16 RuntimeManaged=true   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
     StoreMemOffset        BasePtr=21 OffsetBytes=0 Source=20   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
     StoreMemOffset        BasePtr=21 OffsetBytes=8 Source=7   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
     LoadLocal             Target=22 Slot=5   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
     CmpIntNe              Target=23 Left=22 Right=7   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
-    JumpIfFalse           CondTemp=23 Target=rc_normalize_list_first_112   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
+    JumpIfFalse           CondTemp=23 Target=rc_normalize_list_first_124   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
     LoadLocal             Target=24 Slot=6   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
     StoreMemOffset        BasePtr=24 OffsetBytes=8 Source=21   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
-    Jump                  Target=rc_normalize_list_linked_113   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
-  rc_normalize_list_first_112:
+    Jump                  Target=rc_normalize_list_linked_125   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
+  rc_normalize_list_first_124:
     StoreLocal            Slot=5 Source=21   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
-  rc_normalize_list_linked_113:
+  rc_normalize_list_linked_125:
     StoreLocal            Slot=6 Source=21   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
     StoreLocal            Slot=4 Source=16   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
-    Jump                  Target=rc_normalize_list_105   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
-  rc_normalize_list_end_106:
+    Jump                  Target=rc_normalize_list_117   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
+  rc_normalize_list_end_118:
     LoadLocal             Target=25 Slot=5   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
     StoreLocal            Slot=3 Source=25   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
-  rc_representation_done_104:
+  rc_representation_done_116:
     LoadLocal             Target=26 Slot=3   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
     StoreLocal            Slot=2 Source=26   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
-  rc_representation_done_102:
+  rc_representation_done_114:
     LoadLocal             Target=27 Slot=2   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
     StoreMemOffset        BasePtr=0 OffsetBytes=0 Source=27   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
     MakeClosure           Target=34 FuncLabel=lambda_7 EnvPtrTemp=0 EnvSizeBytes=8 RuntimeManaged=true   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:6:1)
@@ -1320,22 +1364,22 @@ function lambda_6  [SourceFunction from count]
     ShrInt                Target=38 Left=36 Right=37
     LoadConstInt          Target=39 Value=1
     AndInt                Target=40 Left=38 Right=39
-    JumpIfFalse           CondTemp=40 Target=fresh_closure_result_not_requested_149
+    JumpIfFalse           CondTemp=40 Target=fresh_closure_result_not_requested_165
     CopyOutClosure        DestTemp=41 SrcTemp=34 RuntimeManaged=true Purpose=RcNormalization
     LoadMemOffset         Target=42 BasePtr=41 OffsetBytes=24
     LoadConstInt          Target=43 Value=0
     CmpIntEq              Target=44 Left=42 Right=43
-    JumpIfFalse           CondTemp=44 Target=closure_copy_owns_captures_150
+    JumpIfFalse           CondTemp=44 Target=closure_copy_owns_captures_166
     LoadMemOffset         Target=45 BasePtr=41 OffsetBytes=16
     LoadConstInt          Target=46 Value=288230376151711743
     AndInt                Target=47 Left=45 Right=46
     CmpIntEq              Target=48 Left=47 Right=43
-    JumpIfFalse           CondTemp=48 Target=closure_copy_shares_captures_151
-    Jump                  Target=closure_copy_owns_captures_150
-  closure_copy_shares_captures_151:
+    JumpIfFalse           CondTemp=48 Target=closure_copy_shares_captures_167
+    Jump                  Target=closure_copy_owns_captures_166
+  closure_copy_shares_captures_167:
     RcDrop                SourceTemp=41 TypeName=Function RuntimeManaged=true
-    Jump                  Target=fresh_closure_result_not_requested_149
-  closure_copy_owns_captures_150:
+    Jump                  Target=fresh_closure_result_not_requested_165
+  closure_copy_owns_captures_166:
     RcDrop                SourceTemp=34 TypeName=Function RuntimeManaged=true
     StoreLocal            Slot=9 Source=41
     LoadArgumentOwnership Target=49
@@ -1343,7 +1387,7 @@ function lambda_6  [SourceFunction from count]
     AndInt                Target=51 Left=49 Right=50
     LoadConstInt          Target=52 Value=4611686018427387904
     StoreMemOffset        BasePtr=51 OffsetBytes=0 Source=52
-  fresh_closure_result_not_requested_149:
+  fresh_closure_result_not_requested_165:
     LoadLocal             Target=53 Slot=9
     LoadConstInt          Target=54 Value=0
     Return                Source=53
@@ -1352,9 +1396,9 @@ function __rc_stage_release_9  [StructuralOwnerDropper]
   locals=2 temps=3
     LoadLocal             Target=0 Slot=1   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
     IsReferenceCounted    Target=1 SourceTemp=0
-    JumpIfFalse           CondTemp=1 Target=rc_stage_closure_arena_171   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
+    JumpIfFalse           CondTemp=1 Target=rc_stage_closure_arena_187   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
     RcDrop                SourceTemp=0 TypeName=Function RuntimeManaged=true
-  rc_stage_closure_arena_171:
+  rc_stage_closure_arena_187:
     LoadConstInt          Target=2 Value=0   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
     Return                Source=2   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
 
@@ -1431,10 +1475,10 @@ function _start_main  [ProgramEntry]
     RestoreArenaState     CursorLocalSlot=26 EndLocalSlot=27 PreRestoreEndSlot=28
     ReclaimArenaChunks    SavedEndSlot=27 PreRestoreEndSlot=28
     StoreLocal            Slot=29 Source=32   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
-    JumpIfFalse           CondTemp=37 Target=rc_curry_stage_kept_152   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
+    JumpIfFalse           CondTemp=37 Target=rc_curry_stage_kept_168   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
     LoadConstInt          Target=39 Value=0   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
     StoreLocal            Slot=29 Source=39   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
-  rc_curry_stage_kept_152:
+  rc_curry_stage_kept_168:
     StoreLocal            Slot=30 Source=38   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
     SaveArenaState        CursorLocalSlot=31 EndLocalSlot=32
     LoadLocal             Target=40 Slot=30   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
@@ -1447,10 +1491,10 @@ function _start_main  [ProgramEntry]
     LoadConstInt          Target=47 Value=1   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
     AndInt                Target=48 Left=46 Right=47   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
     StoreLocal            Slot=33 Source=43   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
-    JumpIfFalse           CondTemp=48 Target=rc_call_argument_not_retained_153   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
+    JumpIfFalse           CondTemp=48 Target=rc_call_argument_not_retained_169   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
     RcDup                 Target=49 SourceTemp=43 RuntimeManaged=true MayBeEmpty=true
     StoreLocal            Slot=33 Source=49   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
-  rc_call_argument_not_retained_153:
+  rc_call_argument_not_retained_169:
     LoadLocal             Target=50 Slot=33   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
     Alloc                 Target=52 SizeBytes=8   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
     LoadConstInt          Target=53 Value=0   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
@@ -1465,19 +1509,19 @@ function _start_main  [ProgramEntry]
     LoadConstInt          Target=59 Value=4611686018427387904   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
     AndInt                Target=60 Left=57 Right=59   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
     CmpIntNe              Target=61 Left=60 Right=58   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
-    JumpIfFalse           CondTemp=61 Target=closure_result_not_handed_over_154   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
+    JumpIfFalse           CondTemp=61 Target=closure_result_not_handed_over_170   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
     StoreLocal            Slot=34 Source=51   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
-    Jump                  Target=closure_result_handed_over_155   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
-  closure_result_not_handed_over_154:
+    Jump                  Target=closure_result_handed_over_171   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
+  closure_result_not_handed_over_170:
     LoadConstInt          Target=62 Value=0   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
     CmpIntNe              Target=63 Left=51 Right=62   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
-    JumpIfFalse           CondTemp=63 Target=closure_result_of_owned_closure_not_counted_156   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
+    JumpIfFalse           CondTemp=63 Target=closure_result_of_owned_closure_not_counted_172   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
     IsReferenceCounted    Target=64 SourceTemp=51
-    JumpIfFalse           CondTemp=64 Target=closure_result_of_owned_closure_not_counted_156   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
+    JumpIfFalse           CondTemp=64 Target=closure_result_of_owned_closure_not_counted_172   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
     RcDup                 Target=65 SourceTemp=51 RuntimeManaged=true
     StoreLocal            Slot=34 Source=51   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
-  closure_result_of_owned_closure_not_counted_156:
-  closure_result_handed_over_155:
+  closure_result_of_owned_closure_not_counted_172:
+  closure_result_handed_over_171:
     LoadConstInt          Target=66 Value=0   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:49)
     LoadMemOffset         Target=67 BasePtr=51 OffsetBytes=16   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
     LoadConstInt          Target=68 Value=63   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
@@ -1492,89 +1536,89 @@ function _start_main  [ProgramEntry]
     CallClosure           Target=70 ClosureTemp=51 ArgTemp=66 RuntimeManagedArgumentFlagTemp=75   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
     StoreLocal            Slot=36 Source=70   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
     RestoreArenaState     CursorLocalSlot=31 EndLocalSlot=32 PreRestoreEndSlot=35
-    JumpIfFalse           CondTemp=69 Target=call_deep_copy_arena_result_157   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
-    Jump                  Target=call_reclaim_owned_result_158   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
-  call_deep_copy_arena_result_157:
+    JumpIfFalse           CondTemp=69 Target=call_deep_copy_arena_result_173   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
+    Jump                  Target=call_reclaim_owned_result_174   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
+  call_deep_copy_arena_result_173:
     IsReferenceCounted    Target=76 SourceTemp=70
-    JumpIfFalse           CondTemp=76 Target=rc_representation_copy_159   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
+    JumpIfFalse           CondTemp=76 Target=rc_representation_copy_175   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
     RcDup                 Target=77 SourceTemp=70 RuntimeManaged=true
     StoreLocal            Slot=37 Source=77   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
-    Jump                  Target=rc_representation_done_160   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
-  rc_representation_copy_159:
+    Jump                  Target=rc_representation_done_176   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
+  rc_representation_copy_175:
     LoadConstInt          Target=78 Value=0   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
     StoreLocal            Slot=38 Source=70   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
     StoreLocal            Slot=39 Source=78   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
     StoreLocal            Slot=40 Source=78   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
-  rc_normalize_list_161:
+  rc_normalize_list_177:
     LoadLocal             Target=79 Slot=38   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
     CmpIntNe              Target=80 Left=79 Right=78   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
-    JumpIfFalse           CondTemp=80 Target=rc_normalize_list_end_162   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
+    JumpIfFalse           CondTemp=80 Target=rc_normalize_list_end_178   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
     IsReferenceCounted    Target=81 SourceTemp=79
-    JumpIfFalse           CondTemp=81 Target=rc_normalize_list_cell_163   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
+    JumpIfFalse           CondTemp=81 Target=rc_normalize_list_cell_179   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
     RcDup                 Target=82 SourceTemp=79 RuntimeManaged=true
     LoadLocal             Target=83 Slot=39   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
     CmpIntNe              Target=84 Left=83 Right=78   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
-    JumpIfFalse           CondTemp=84 Target=rc_normalize_list_first_164   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
+    JumpIfFalse           CondTemp=84 Target=rc_normalize_list_first_180   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
     LoadLocal             Target=85 Slot=40   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
     StoreMemOffset        BasePtr=85 OffsetBytes=8 Source=82   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
-    Jump                  Target=rc_normalize_list_linked_165   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
-  rc_normalize_list_first_164:
+    Jump                  Target=rc_normalize_list_linked_181   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
+  rc_normalize_list_first_180:
     StoreLocal            Slot=39 Source=82   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
-  rc_normalize_list_linked_165:
+  rc_normalize_list_linked_181:
     StoreLocal            Slot=40 Source=82   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
-    Jump                  Target=rc_normalize_list_end_162   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
-  rc_normalize_list_cell_163:
+    Jump                  Target=rc_normalize_list_end_178   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
+  rc_normalize_list_cell_179:
     LoadMemOffset         Target=86 BasePtr=79 OffsetBytes=0   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
     LoadMemOffset         Target=87 BasePtr=79 OffsetBytes=8   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
     IsReferenceCounted    Target=88 SourceTemp=86
-    JumpIfFalse           CondTemp=88 Target=rc_representation_copy_166   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
+    JumpIfFalse           CondTemp=88 Target=rc_representation_copy_182   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
     RcDup                 Target=89 SourceTemp=86 RuntimeManaged=true
     StoreLocal            Slot=41 Source=89   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
-    Jump                  Target=rc_representation_done_167   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
-  rc_representation_copy_166:
+    Jump                  Target=rc_representation_done_183   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
+  rc_representation_copy_182:
     CopyOutArena          DestTemp=90 SrcTemp=86 RuntimeManaged=true Purpose=RcNormalization
     StoreLocal            Slot=41 Source=90   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
-  rc_representation_done_167:
+  rc_representation_done_183:
     LoadLocal             Target=91 Slot=41   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
     Alloc                 Target=92 SizeBytes=16 RuntimeManaged=true   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
     StoreMemOffset        BasePtr=92 OffsetBytes=0 Source=91   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
     StoreMemOffset        BasePtr=92 OffsetBytes=8 Source=78   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
     LoadLocal             Target=93 Slot=39   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
     CmpIntNe              Target=94 Left=93 Right=78   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
-    JumpIfFalse           CondTemp=94 Target=rc_normalize_list_first_168   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
+    JumpIfFalse           CondTemp=94 Target=rc_normalize_list_first_184   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
     LoadLocal             Target=95 Slot=40   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
     StoreMemOffset        BasePtr=95 OffsetBytes=8 Source=92   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
-    Jump                  Target=rc_normalize_list_linked_169   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
-  rc_normalize_list_first_168:
+    Jump                  Target=rc_normalize_list_linked_185   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
+  rc_normalize_list_first_184:
     StoreLocal            Slot=39 Source=92   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
-  rc_normalize_list_linked_169:
+  rc_normalize_list_linked_185:
     StoreLocal            Slot=40 Source=92   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
     StoreLocal            Slot=38 Source=87   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
-    Jump                  Target=rc_normalize_list_161   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
-  rc_normalize_list_end_162:
+    Jump                  Target=rc_normalize_list_177   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
+  rc_normalize_list_end_178:
     LoadLocal             Target=96 Slot=39   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
     StoreLocal            Slot=37 Source=96   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
-  rc_representation_done_160:
+  rc_representation_done_176:
     LoadLocal             Target=97 Slot=37   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
     StoreLocal            Slot=36 Source=97   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
-  call_reclaim_owned_result_158:
+  call_reclaim_owned_result_174:
     ReclaimArenaChunks    SavedEndSlot=32 PreRestoreEndSlot=35
     LoadLocal             Target=98 Slot=36   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
     LoadMemOffset         Target=99 BasePtr=71 OffsetBytes=8   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
     LoadConstInt          Target=100 Value=0   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
     CmpIntNe              Target=101 Left=99 Right=100   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
-    JumpIfFalse           CondTemp=101 Target=kept_owners_none_170   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
+    JumpIfFalse           CondTemp=101 Target=kept_owners_none_186   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
     LoadConstInt          Target=102 Value=0   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
     CmpIntNe              Target=103 Left=99 Right=102   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
-    JumpIfFalse           CondTemp=103 Target=kept_owners_none_170   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
+    JumpIfFalse           CondTemp=103 Target=kept_owners_none_186   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
     IsReferenceCounted    Target=104 SourceTemp=99
-    JumpIfFalse           CondTemp=104 Target=kept_owners_none_170   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
+    JumpIfFalse           CondTemp=104 Target=kept_owners_none_186   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
     LoadLocal             Target=105 Slot=42   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
     Alloc                 Target=106 SizeBytes=16 RuntimeManaged=true   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
     StoreMemOffset        BasePtr=106 OffsetBytes=0 Source=99   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
     StoreMemOffset        BasePtr=106 OffsetBytes=8 Source=105   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
     StoreLocal            Slot=42 Source=106   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
-  kept_owners_none_170:
+  kept_owners_none_186:
     StoreLocal            Slot=43 Source=98   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
     LoadLocal             Target=107 Slot=30   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:14:10)
     CleanupResource       SourceTemp=107 TypeName=Function
@@ -1588,10 +1632,10 @@ function _start_main  [ProgramEntry]
     AndInt                Target=113 Left=111 Right=112   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:13:1)
     StoreLocal            Slot=45 Source=108   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:13:1)
     RcDrop                SourceTemp=38 TypeName=Function OwnerSlot=30 RuntimeManaged=true
-    JumpIfFalse           CondTemp=113 Target=rc_call_argument_not_retained_172   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:13:1)
+    JumpIfFalse           CondTemp=113 Target=rc_call_argument_not_retained_188   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:13:1)
     RcDup                 Target=114 SourceTemp=108 RuntimeManaged=true MayBeEmpty=true
     StoreLocal            Slot=45 Source=114   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:13:1)
-  rc_call_argument_not_retained_172:
+  rc_call_argument_not_retained_188:
     LoadLocal             Target=115 Slot=45   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:13:1)
     CallClosure           Target=116 ClosureTemp=29 ArgTemp=115 RuntimeManagedArgumentFlagTemp=113   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:13:1)
     RestoreArenaState     CursorLocalSlot=22 EndLocalSlot=23 PreRestoreEndSlot=46
@@ -1617,95 +1661,95 @@ function _start_main  [ProgramEntry]
     StoreLocal            Slot=54 Source=123
     LoadLocal             Target=124 Slot=19
     StoreLocal            Slot=55 Source=124
-  rcdrop_list_173:
+  rcdrop_list_189:
     LoadLocal             Target=125 Slot=55
     LoadConstInt          Target=126 Value=0
     CmpIntNe              Target=127 Left=125 Right=126
-    JumpIfFalse           CondTemp=127 Target=rcdrop_list_end_175
+    JumpIfFalse           CondTemp=127 Target=rcdrop_list_end_191
     RcIsUnique            Target=128 SourceTemp=125
-    JumpIfFalse           CondTemp=128 Target=rcdrop_list_shared_174
+    JumpIfFalse           CondTemp=128 Target=rcdrop_list_shared_190
     LoadMemOffset         Target=129 BasePtr=125 OffsetBytes=0
     RcDrop                SourceTemp=129 TypeName=Bytes RuntimeManaged=true
     LoadMemOffset         Target=130 BasePtr=125 OffsetBytes=8
     RcDrop                SourceTemp=125 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=55 Source=130
-    Jump                  Target=rcdrop_list_173
-  rcdrop_list_shared_174:
+    Jump                  Target=rcdrop_list_189
+  rcdrop_list_shared_190:
     RcDrop                SourceTemp=125 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_175
-  rcdrop_list_end_175:
+    Jump                  Target=rcdrop_list_end_191
+  rcdrop_list_end_191:
     RestoreArenaState     CursorLocalSlot=2 EndLocalSlot=3 PreRestoreEndSlot=56
     AllocAdt              Target=131 Tag=0 FieldCount=0 RuntimeManaged=true
     ReclaimArenaChunks    SavedEndSlot=3 PreRestoreEndSlot=56
     LoadLocal             Target=132 Slot=29
     LoadConstInt          Target=133 Value=0
     CmpIntNe              Target=134 Left=132 Right=133
-    JumpIfFalse           CondTemp=134 Target=general_rc_owned_absent_176
+    JumpIfFalse           CondTemp=134 Target=general_rc_owned_absent_192
     IsReferenceCounted    Target=135 SourceTemp=132
-    JumpIfFalse           CondTemp=135 Target=general_rc_owned_absent_176
+    JumpIfFalse           CondTemp=135 Target=general_rc_owned_absent_192
     RcDrop                SourceTemp=132 TypeName=Bytes RuntimeManaged=true
     StoreLocal            Slot=29 Source=133
-  general_rc_owned_absent_176:
+  general_rc_owned_absent_192:
     LoadLocal             Target=136 Slot=34
     LoadConstInt          Target=137 Value=0
     CmpIntNe              Target=138 Left=136 Right=137
-    JumpIfFalse           CondTemp=138 Target=general_rc_owned_absent_177
+    JumpIfFalse           CondTemp=138 Target=general_rc_owned_absent_193
     IsReferenceCounted    Target=139 SourceTemp=136
-    JumpIfFalse           CondTemp=139 Target=general_rc_owned_absent_177
+    JumpIfFalse           CondTemp=139 Target=general_rc_owned_absent_193
     RcDrop                SourceTemp=136 TypeName=Function RuntimeManaged=true
     StoreLocal            Slot=34 Source=137
-  general_rc_owned_absent_177:
+  general_rc_owned_absent_193:
     LoadLocal             Target=140 Slot=42
     LoadConstInt          Target=141 Value=0
     CmpIntNe              Target=142 Left=140 Right=141
-    JumpIfFalse           CondTemp=142 Target=general_rc_owned_absent_178
+    JumpIfFalse           CondTemp=142 Target=general_rc_owned_absent_194
     IsReferenceCounted    Target=143 SourceTemp=140
-    JumpIfFalse           CondTemp=143 Target=general_rc_owned_absent_178
+    JumpIfFalse           CondTemp=143 Target=general_rc_owned_absent_194
     StoreLocal            Slot=57 Source=140
-  rcdrop_list_179:
+  rcdrop_list_195:
     LoadLocal             Target=144 Slot=57
     LoadConstInt          Target=145 Value=0
     CmpIntNe              Target=146 Left=144 Right=145
-    JumpIfFalse           CondTemp=146 Target=rcdrop_list_end_181
+    JumpIfFalse           CondTemp=146 Target=rcdrop_list_end_197
     RcIsUnique            Target=147 SourceTemp=144
-    JumpIfFalse           CondTemp=147 Target=rcdrop_list_shared_180
+    JumpIfFalse           CondTemp=147 Target=rcdrop_list_shared_196
     LoadMemOffset         Target=148 BasePtr=144 OffsetBytes=0
     RcDrop                SourceTemp=148 TypeName=Function RuntimeManaged=true
     LoadMemOffset         Target=149 BasePtr=144 OffsetBytes=8
     RcDrop                SourceTemp=144 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=57 Source=149
-    Jump                  Target=rcdrop_list_179
-  rcdrop_list_shared_180:
+    Jump                  Target=rcdrop_list_195
+  rcdrop_list_shared_196:
     RcDrop                SourceTemp=144 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_181
-  rcdrop_list_end_181:
+    Jump                  Target=rcdrop_list_end_197
+  rcdrop_list_end_197:
     StoreLocal            Slot=42 Source=141
-  general_rc_owned_absent_178:
+  general_rc_owned_absent_194:
     LoadLocal             Target=150 Slot=47
     LoadConstInt          Target=151 Value=0
     CmpIntNe              Target=152 Left=150 Right=151
-    JumpIfFalse           CondTemp=152 Target=general_rc_owned_absent_182
+    JumpIfFalse           CondTemp=152 Target=general_rc_owned_absent_198
     IsReferenceCounted    Target=153 SourceTemp=150
-    JumpIfFalse           CondTemp=153 Target=general_rc_owned_absent_182
+    JumpIfFalse           CondTemp=153 Target=general_rc_owned_absent_198
     StoreLocal            Slot=58 Source=150
-  rcdrop_list_183:
+  rcdrop_list_199:
     LoadLocal             Target=154 Slot=58
     LoadConstInt          Target=155 Value=0
     CmpIntNe              Target=156 Left=154 Right=155
-    JumpIfFalse           CondTemp=156 Target=rcdrop_list_end_185
+    JumpIfFalse           CondTemp=156 Target=rcdrop_list_end_201
     RcIsUnique            Target=157 SourceTemp=154
-    JumpIfFalse           CondTemp=157 Target=rcdrop_list_shared_184
+    JumpIfFalse           CondTemp=157 Target=rcdrop_list_shared_200
     LoadMemOffset         Target=158 BasePtr=154 OffsetBytes=0
     RcDrop                SourceTemp=158 TypeName=Bytes RuntimeManaged=true
     LoadMemOffset         Target=159 BasePtr=154 OffsetBytes=8
     RcDrop                SourceTemp=154 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=58 Source=159
-    Jump                  Target=rcdrop_list_183
-  rcdrop_list_shared_184:
+    Jump                  Target=rcdrop_list_199
+  rcdrop_list_shared_200:
     RcDrop                SourceTemp=154 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_185
-  rcdrop_list_end_185:
+    Jump                  Target=rcdrop_list_end_201
+  rcdrop_list_end_201:
     StoreLocal            Slot=47 Source=151
-  general_rc_owned_absent_182:
+  general_rc_owned_absent_198:
     Return                Source=131
 

@@ -293,13 +293,19 @@ function lambda_1  [ClosureHelper from step]
     Return                Source=77   (tco_variant_parameter_reused_in_place.ash:11:1)
 
 function lambda_1$env_normalize  [ClosureEnvironmentNormalizer from step]
-  locals=2 temps=4
+  locals=2 temps=5
     LoadLocal             Target=0 Slot=0   (tco_variant_parameter_reused_in_place.ash:11:1)
     LoadLocal             Target=1 Slot=1   (tco_variant_parameter_reused_in_place.ash:11:1)
     LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (tco_variant_parameter_reused_in_place.ash:11:1)
+    IsNull                Target=3 SourceTemp=2   (tco_variant_parameter_reused_in_place.ash:11:1)
+    JumpIfFalse           CondTemp=3 Target=rc_capture_word_normalized_17   (tco_variant_parameter_reused_in_place.ash:11:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=2   (tco_variant_parameter_reused_in_place.ash:11:1)
-    LoadConstInt          Target=3 Value=0   (tco_variant_parameter_reused_in_place.ash:11:1)
-    Return                Source=3   (tco_variant_parameter_reused_in_place.ash:11:1)
+    Jump                  Target=rc_capture_word_done_18   (tco_variant_parameter_reused_in_place.ash:11:1)
+  rc_capture_word_normalized_17:
+    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=2   (tco_variant_parameter_reused_in_place.ash:11:1)
+  rc_capture_word_done_18:
+    LoadConstInt          Target=4 Value=0   (tco_variant_parameter_reused_in_place.ash:11:1)
+    Return                Source=4   (tco_variant_parameter_reused_in_place.ash:11:1)
 
 function lambda_0  [SourceFunction from step]
   locals=4 temps=28
@@ -313,22 +319,22 @@ function lambda_0  [SourceFunction from step]
     ShrInt                Target=11 Left=9 Right=10   (tco_variant_parameter_reused_in_place.ash:11:1)
     LoadConstInt          Target=12 Value=1   (tco_variant_parameter_reused_in_place.ash:11:1)
     AndInt                Target=13 Left=11 Right=12   (tco_variant_parameter_reused_in_place.ash:11:1)
-    JumpIfFalse           CondTemp=13 Target=fresh_closure_result_not_requested_17   (tco_variant_parameter_reused_in_place.ash:11:1)
+    JumpIfFalse           CondTemp=13 Target=fresh_closure_result_not_requested_19   (tco_variant_parameter_reused_in_place.ash:11:1)
     CopyOutClosure        DestTemp=14 SrcTemp=8 RuntimeManaged=true Purpose=RcNormalization   (tco_variant_parameter_reused_in_place.ash:11:1)
     LoadMemOffset         Target=15 BasePtr=14 OffsetBytes=24   (tco_variant_parameter_reused_in_place.ash:11:1)
     LoadConstInt          Target=16 Value=0   (tco_variant_parameter_reused_in_place.ash:11:1)
     CmpIntEq              Target=17 Left=15 Right=16   (tco_variant_parameter_reused_in_place.ash:11:1)
-    JumpIfFalse           CondTemp=17 Target=closure_copy_owns_captures_18   (tco_variant_parameter_reused_in_place.ash:11:1)
+    JumpIfFalse           CondTemp=17 Target=closure_copy_owns_captures_20   (tco_variant_parameter_reused_in_place.ash:11:1)
     LoadMemOffset         Target=18 BasePtr=14 OffsetBytes=16   (tco_variant_parameter_reused_in_place.ash:11:1)
     LoadConstInt          Target=19 Value=288230376151711743   (tco_variant_parameter_reused_in_place.ash:11:1)
     AndInt                Target=20 Left=18 Right=19   (tco_variant_parameter_reused_in_place.ash:11:1)
     CmpIntEq              Target=21 Left=20 Right=16   (tco_variant_parameter_reused_in_place.ash:11:1)
-    JumpIfFalse           CondTemp=21 Target=closure_copy_shares_captures_19   (tco_variant_parameter_reused_in_place.ash:11:1)
-    Jump                  Target=closure_copy_owns_captures_18   (tco_variant_parameter_reused_in_place.ash:11:1)
-  closure_copy_shares_captures_19:
+    JumpIfFalse           CondTemp=21 Target=closure_copy_shares_captures_21   (tco_variant_parameter_reused_in_place.ash:11:1)
+    Jump                  Target=closure_copy_owns_captures_20   (tco_variant_parameter_reused_in_place.ash:11:1)
+  closure_copy_shares_captures_21:
     RcDrop                SourceTemp=14 TypeName=Function RuntimeManaged=true
-    Jump                  Target=fresh_closure_result_not_requested_17   (tco_variant_parameter_reused_in_place.ash:11:1)
-  closure_copy_owns_captures_18:
+    Jump                  Target=fresh_closure_result_not_requested_19   (tco_variant_parameter_reused_in_place.ash:11:1)
+  closure_copy_owns_captures_20:
     RcDrop                SourceTemp=8 TypeName=Function RuntimeManaged=true
     StoreLocal            Slot=3 Source=14   (tco_variant_parameter_reused_in_place.ash:11:1)
     LoadArgumentOwnership Target=22   (tco_variant_parameter_reused_in_place.ash:11:1)
@@ -336,7 +342,7 @@ function lambda_0  [SourceFunction from step]
     AndInt                Target=24 Left=22 Right=23   (tco_variant_parameter_reused_in_place.ash:11:1)
     LoadConstInt          Target=25 Value=4611686018427387904   (tco_variant_parameter_reused_in_place.ash:11:1)
     StoreMemOffset        BasePtr=24 OffsetBytes=0 Source=25   (tco_variant_parameter_reused_in_place.ash:11:1)
-  fresh_closure_result_not_requested_17:
+  fresh_closure_result_not_requested_19:
     LoadLocal             Target=26 Slot=3   (tco_variant_parameter_reused_in_place.ash:11:1)
     LoadConstInt          Target=27 Value=0   (tco_variant_parameter_reused_in_place.ash:11:1)
     Return                Source=26   (tco_variant_parameter_reused_in_place.ash:11:1)

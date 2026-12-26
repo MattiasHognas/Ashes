@@ -19,9 +19,9 @@ Function: extend
     drop:                 2
     uniqueness checks:    0
   representation [lambda_1]
-    conservative unknown: 17
+    conservative unknown: 16
     region:               10
-    runtime rc:           14
+    runtime rc:           15
     copy value:           2
   representation [lambda_0]
     conservative unknown: 1
@@ -75,12 +75,12 @@ Function: scan
     drop:                 0
     uniqueness checks:    0
   representation [lambda_6]
-    conservative unknown: 9
+    conservative unknown: 8
     region:               4
-    runtime rc:           69
+    runtime rc:           71
     copy value:           4
   representation [lambda_5]
-    conservative unknown: 2
+    conservative unknown: 1
     region:               1
-    runtime rc:           16
+    runtime rc:           18
 

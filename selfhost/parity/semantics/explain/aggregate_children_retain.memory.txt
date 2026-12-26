@@ -22,14 +22,9 @@ Function: listed
     dup:                  2
     drop:                 5
     uniqueness checks:    1
-  perceus [lambda_3$env_normalize]
-    dup:                  1
-    drop:                 0
-    uniqueness checks:    0
   representation [lambda_3]
-    conservative unknown: 2
     region:               1
-    runtime rc:           12
+    runtime rc:           16
     copy value:           2
 
 Function: pair
@@ -49,9 +44,8 @@ Function: pair
     drop:                 5
     uniqueness checks:    1
   representation [lambda_1]
-    conservative unknown: 2
     region:               3
-    runtime rc:           11
+    runtime rc:           15
     copy value:           2
 
 Function: prefixed
@@ -67,8 +61,7 @@ Function: prefixed
     drop:                 0
     uniqueness checks:    0
   representation [lambda_4]
-    conservative unknown: 2
     region:               5
-    runtime rc:           8
+    runtime rc:           12
     copy value:           2
 

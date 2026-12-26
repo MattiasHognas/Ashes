@@ -55,19 +55,19 @@ function lambda_2  [ClosureHelper from collect]
     StoreLocal            Slot=3 Source=13   (tco_str_parameter_fresh_successor.ash:10:10)
     StoreLocal            Slot=1 Source=17   (tco_str_parameter_fresh_successor.ash:10:10)
     IsReferenceCounted    Target=41 SourceTemp=13
-    JumpIfFalse           CondTemp=41 Target=rc_representation_copy_28
+    JumpIfFalse           CondTemp=41 Target=rc_representation_copy_36
     RcDup                 Target=42 SourceTemp=13 RuntimeManaged=true
     StoreLocal            Slot=18 Source=42
-    Jump                  Target=rc_representation_done_29
-  rc_representation_copy_28:
+    Jump                  Target=rc_representation_done_37
+  rc_representation_copy_36:
     CopyOutArena          DestTemp=43 SrcTemp=13 RuntimeManaged=true Purpose=RcNormalization
     StoreLocal            Slot=18 Source=43
-  rc_representation_done_29:
+  rc_representation_done_37:
     LoadLocal             Target=44 Slot=18
     LoadLocal             Target=45 Slot=9
-    JumpIfFalse           CondTemp=45 Target=rc_tco_drop_inactive_30
+    JumpIfFalse           CondTemp=45 Target=rc_tco_drop_inactive_38
     RcDrop                SourceTemp=19 TypeName=String RuntimeManaged=true
-  rc_tco_drop_inactive_30:
+  rc_tco_drop_inactive_38:
     RestoreArenaState     CursorLocalSlot=4 EndLocalSlot=5 PreRestoreEndSlot=17
     LoadConstInt          Target=46 Value=0
     StoreLocal            Slot=7 Source=46
@@ -113,33 +113,50 @@ function lambda_2  [ClosureHelper from collect]
     Return                Source=40   (tco_str_parameter_fresh_successor.ash:7:1)
 
 function __rc_cdrop_3  [RuntimeManagedClosureDropper]
-  locals=2 temps=3
+  locals=2 temps=4
     LoadLocal             Target=0 Slot=1   (tco_str_parameter_fresh_successor.ash:7:1)
     LoadMemOffset         Target=1 BasePtr=0 OffsetBytes=8   (tco_str_parameter_fresh_successor.ash:7:1)
+    IsNull                Target=2 SourceTemp=1   (tco_str_parameter_fresh_successor.ash:7:1)
+    JumpIfFalse           CondTemp=2 Target=rc_capture_released_15   (tco_str_parameter_fresh_successor.ash:7:1)
+    Jump                  Target=rc_capture_release_skipped_16   (tco_str_parameter_fresh_successor.ash:7:1)
+  rc_capture_released_15:
     RcDrop                SourceTemp=1 TypeName=String RuntimeManaged=true
-    LoadConstInt          Target=2 Value=0   (tco_str_parameter_fresh_successor.ash:7:1)
-    Return                Source=2   (tco_str_parameter_fresh_successor.ash:7:1)
+  rc_capture_release_skipped_16:
+    LoadConstInt          Target=3 Value=0   (tco_str_parameter_fresh_successor.ash:7:1)
+    Return                Source=3   (tco_str_parameter_fresh_successor.ash:7:1)
 
 function lambda_2$env_normalize  [ClosureEnvironmentNormalizer from collect]
-  locals=3 temps=9
+  locals=3 temps=11
     LoadLocal             Target=0 Slot=0   (tco_str_parameter_fresh_successor.ash:7:1)
     LoadLocal             Target=1 Slot=1   (tco_str_parameter_fresh_successor.ash:7:1)
     LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (tco_str_parameter_fresh_successor.ash:7:1)
+    IsNull                Target=3 SourceTemp=2   (tco_str_parameter_fresh_successor.ash:7:1)
+    JumpIfFalse           CondTemp=3 Target=rc_capture_word_normalized_17   (tco_str_parameter_fresh_successor.ash:7:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=2   (tco_str_parameter_fresh_successor.ash:7:1)
-    LoadMemOffset         Target=3 BasePtr=0 OffsetBytes=8   (tco_str_parameter_fresh_successor.ash:7:1)
-    IsReferenceCounted    Target=4 SourceTemp=3
-    JumpIfFalse           CondTemp=4 Target=rc_representation_copy_15   (tco_str_parameter_fresh_successor.ash:7:1)
-    RcDup                 Target=5 SourceTemp=3 RuntimeManaged=true
-    StoreLocal            Slot=2 Source=5   (tco_str_parameter_fresh_successor.ash:7:1)
-    Jump                  Target=rc_representation_done_16   (tco_str_parameter_fresh_successor.ash:7:1)
-  rc_representation_copy_15:
-    CopyOutArena          DestTemp=6 SrcTemp=3 RuntimeManaged=true Purpose=RcNormalization
-    StoreLocal            Slot=2 Source=6   (tco_str_parameter_fresh_successor.ash:7:1)
-  rc_representation_done_16:
-    LoadLocal             Target=7 Slot=2   (tco_str_parameter_fresh_successor.ash:7:1)
-    StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=7   (tco_str_parameter_fresh_successor.ash:7:1)
-    LoadFuncAddr          Target=8 FuncLabel=__rc_cdrop_3   (tco_str_parameter_fresh_successor.ash:7:1)
-    Return                Source=8   (tco_str_parameter_fresh_successor.ash:7:1)
+    Jump                  Target=rc_capture_word_done_18   (tco_str_parameter_fresh_successor.ash:7:1)
+  rc_capture_word_normalized_17:
+    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=2   (tco_str_parameter_fresh_successor.ash:7:1)
+  rc_capture_word_done_18:
+    LoadMemOffset         Target=4 BasePtr=0 OffsetBytes=8   (tco_str_parameter_fresh_successor.ash:7:1)
+    IsNull                Target=5 SourceTemp=4   (tco_str_parameter_fresh_successor.ash:7:1)
+    JumpIfFalse           CondTemp=5 Target=rc_capture_word_normalized_19   (tco_str_parameter_fresh_successor.ash:7:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=4   (tco_str_parameter_fresh_successor.ash:7:1)
+    Jump                  Target=rc_capture_word_done_20   (tco_str_parameter_fresh_successor.ash:7:1)
+  rc_capture_word_normalized_19:
+    IsReferenceCounted    Target=6 SourceTemp=4
+    JumpIfFalse           CondTemp=6 Target=rc_representation_copy_21   (tco_str_parameter_fresh_successor.ash:7:1)
+    RcDup                 Target=7 SourceTemp=4 RuntimeManaged=true
+    StoreLocal            Slot=2 Source=7   (tco_str_parameter_fresh_successor.ash:7:1)
+    Jump                  Target=rc_representation_done_22   (tco_str_parameter_fresh_successor.ash:7:1)
+  rc_representation_copy_21:
+    CopyOutArena          DestTemp=8 SrcTemp=4 RuntimeManaged=true Purpose=RcNormalization
+    StoreLocal            Slot=2 Source=8   (tco_str_parameter_fresh_successor.ash:7:1)
+  rc_representation_done_22:
+    LoadLocal             Target=9 Slot=2   (tco_str_parameter_fresh_successor.ash:7:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=9   (tco_str_parameter_fresh_successor.ash:7:1)
+  rc_capture_word_done_20:
+    LoadFuncAddr          Target=10 FuncLabel=__rc_cdrop_3   (tco_str_parameter_fresh_successor.ash:7:1)
+    Return                Source=10   (tco_str_parameter_fresh_successor.ash:7:1)
 
 function lambda_1  [ClosureHelper from collect]
   locals=5 temps=33
@@ -167,22 +184,22 @@ function lambda_1  [ClosureHelper from collect]
     ShrInt                Target=16 Left=14 Right=15   (tco_str_parameter_fresh_successor.ash:7:1)
     LoadConstInt          Target=17 Value=1   (tco_str_parameter_fresh_successor.ash:7:1)
     AndInt                Target=18 Left=16 Right=17   (tco_str_parameter_fresh_successor.ash:7:1)
-    JumpIfFalse           CondTemp=18 Target=fresh_closure_result_not_requested_17   (tco_str_parameter_fresh_successor.ash:7:1)
+    JumpIfFalse           CondTemp=18 Target=fresh_closure_result_not_requested_23   (tco_str_parameter_fresh_successor.ash:7:1)
     CopyOutClosure        DestTemp=19 SrcTemp=12 RuntimeManaged=true Purpose=RcNormalization   (tco_str_parameter_fresh_successor.ash:7:1)
     LoadMemOffset         Target=20 BasePtr=19 OffsetBytes=24   (tco_str_parameter_fresh_successor.ash:7:1)
     LoadConstInt          Target=21 Value=0   (tco_str_parameter_fresh_successor.ash:7:1)
     CmpIntEq              Target=22 Left=20 Right=21   (tco_str_parameter_fresh_successor.ash:7:1)
-    JumpIfFalse           CondTemp=22 Target=closure_copy_owns_captures_18   (tco_str_parameter_fresh_successor.ash:7:1)
+    JumpIfFalse           CondTemp=22 Target=closure_copy_owns_captures_24   (tco_str_parameter_fresh_successor.ash:7:1)
     LoadMemOffset         Target=23 BasePtr=19 OffsetBytes=16   (tco_str_parameter_fresh_successor.ash:7:1)
     LoadConstInt          Target=24 Value=288230376151711743   (tco_str_parameter_fresh_successor.ash:7:1)
     AndInt                Target=25 Left=23 Right=24   (tco_str_parameter_fresh_successor.ash:7:1)
     CmpIntEq              Target=26 Left=25 Right=21   (tco_str_parameter_fresh_successor.ash:7:1)
-    JumpIfFalse           CondTemp=26 Target=closure_copy_shares_captures_19   (tco_str_parameter_fresh_successor.ash:7:1)
-    Jump                  Target=closure_copy_owns_captures_18   (tco_str_parameter_fresh_successor.ash:7:1)
-  closure_copy_shares_captures_19:
+    JumpIfFalse           CondTemp=26 Target=closure_copy_shares_captures_25   (tco_str_parameter_fresh_successor.ash:7:1)
+    Jump                  Target=closure_copy_owns_captures_24   (tco_str_parameter_fresh_successor.ash:7:1)
+  closure_copy_shares_captures_25:
     RcDrop                SourceTemp=19 TypeName=Function RuntimeManaged=true
-    Jump                  Target=fresh_closure_result_not_requested_17   (tco_str_parameter_fresh_successor.ash:7:1)
-  closure_copy_owns_captures_18:
+    Jump                  Target=fresh_closure_result_not_requested_23   (tco_str_parameter_fresh_successor.ash:7:1)
+  closure_copy_owns_captures_24:
     RcDrop                SourceTemp=12 TypeName=Function RuntimeManaged=true
     StoreLocal            Slot=4 Source=19   (tco_str_parameter_fresh_successor.ash:7:1)
     LoadArgumentOwnership Target=27   (tco_str_parameter_fresh_successor.ash:7:1)
@@ -190,19 +207,25 @@ function lambda_1  [ClosureHelper from collect]
     AndInt                Target=29 Left=27 Right=28   (tco_str_parameter_fresh_successor.ash:7:1)
     LoadConstInt          Target=30 Value=4611686018427387904   (tco_str_parameter_fresh_successor.ash:7:1)
     StoreMemOffset        BasePtr=29 OffsetBytes=0 Source=30   (tco_str_parameter_fresh_successor.ash:7:1)
-  fresh_closure_result_not_requested_17:
+  fresh_closure_result_not_requested_23:
     LoadLocal             Target=31 Slot=4   (tco_str_parameter_fresh_successor.ash:7:1)
     LoadConstInt          Target=32 Value=0   (tco_str_parameter_fresh_successor.ash:7:1)
     Return                Source=31   (tco_str_parameter_fresh_successor.ash:7:1)
 
 function lambda_1$env_normalize  [ClosureEnvironmentNormalizer from collect]
-  locals=2 temps=4
+  locals=2 temps=5
     LoadLocal             Target=0 Slot=0   (tco_str_parameter_fresh_successor.ash:7:1)
     LoadLocal             Target=1 Slot=1   (tco_str_parameter_fresh_successor.ash:7:1)
     LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (tco_str_parameter_fresh_successor.ash:7:1)
+    IsNull                Target=3 SourceTemp=2   (tco_str_parameter_fresh_successor.ash:7:1)
+    JumpIfFalse           CondTemp=3 Target=rc_capture_word_normalized_26   (tco_str_parameter_fresh_successor.ash:7:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=2   (tco_str_parameter_fresh_successor.ash:7:1)
-    LoadConstInt          Target=3 Value=0   (tco_str_parameter_fresh_successor.ash:7:1)
-    Return                Source=3   (tco_str_parameter_fresh_successor.ash:7:1)
+    Jump                  Target=rc_capture_word_done_27   (tco_str_parameter_fresh_successor.ash:7:1)
+  rc_capture_word_normalized_26:
+    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=2   (tco_str_parameter_fresh_successor.ash:7:1)
+  rc_capture_word_done_27:
+    LoadConstInt          Target=4 Value=0   (tco_str_parameter_fresh_successor.ash:7:1)
+    Return                Source=4   (tco_str_parameter_fresh_successor.ash:7:1)
 
 function lambda_0  [SourceFunction from collect]
   locals=4 temps=28
@@ -216,22 +239,22 @@ function lambda_0  [SourceFunction from collect]
     ShrInt                Target=11 Left=9 Right=10   (tco_str_parameter_fresh_successor.ash:7:1)
     LoadConstInt          Target=12 Value=1   (tco_str_parameter_fresh_successor.ash:7:1)
     AndInt                Target=13 Left=11 Right=12   (tco_str_parameter_fresh_successor.ash:7:1)
-    JumpIfFalse           CondTemp=13 Target=fresh_closure_result_not_requested_20   (tco_str_parameter_fresh_successor.ash:7:1)
+    JumpIfFalse           CondTemp=13 Target=fresh_closure_result_not_requested_28   (tco_str_parameter_fresh_successor.ash:7:1)
     CopyOutClosure        DestTemp=14 SrcTemp=8 RuntimeManaged=true Purpose=RcNormalization   (tco_str_parameter_fresh_successor.ash:7:1)
     LoadMemOffset         Target=15 BasePtr=14 OffsetBytes=24   (tco_str_parameter_fresh_successor.ash:7:1)
     LoadConstInt          Target=16 Value=0   (tco_str_parameter_fresh_successor.ash:7:1)
     CmpIntEq              Target=17 Left=15 Right=16   (tco_str_parameter_fresh_successor.ash:7:1)
-    JumpIfFalse           CondTemp=17 Target=closure_copy_owns_captures_21   (tco_str_parameter_fresh_successor.ash:7:1)
+    JumpIfFalse           CondTemp=17 Target=closure_copy_owns_captures_29   (tco_str_parameter_fresh_successor.ash:7:1)
     LoadMemOffset         Target=18 BasePtr=14 OffsetBytes=16   (tco_str_parameter_fresh_successor.ash:7:1)
     LoadConstInt          Target=19 Value=288230376151711743   (tco_str_parameter_fresh_successor.ash:7:1)
     AndInt                Target=20 Left=18 Right=19   (tco_str_parameter_fresh_successor.ash:7:1)
     CmpIntEq              Target=21 Left=20 Right=16   (tco_str_parameter_fresh_successor.ash:7:1)
-    JumpIfFalse           CondTemp=21 Target=closure_copy_shares_captures_22   (tco_str_parameter_fresh_successor.ash:7:1)
-    Jump                  Target=closure_copy_owns_captures_21   (tco_str_parameter_fresh_successor.ash:7:1)
-  closure_copy_shares_captures_22:
+    JumpIfFalse           CondTemp=21 Target=closure_copy_shares_captures_30   (tco_str_parameter_fresh_successor.ash:7:1)
+    Jump                  Target=closure_copy_owns_captures_29   (tco_str_parameter_fresh_successor.ash:7:1)
+  closure_copy_shares_captures_30:
     RcDrop                SourceTemp=14 TypeName=Function RuntimeManaged=true
-    Jump                  Target=fresh_closure_result_not_requested_20   (tco_str_parameter_fresh_successor.ash:7:1)
-  closure_copy_owns_captures_21:
+    Jump                  Target=fresh_closure_result_not_requested_28   (tco_str_parameter_fresh_successor.ash:7:1)
+  closure_copy_owns_captures_29:
     RcDrop                SourceTemp=8 TypeName=Function RuntimeManaged=true
     StoreLocal            Slot=3 Source=14   (tco_str_parameter_fresh_successor.ash:7:1)
     LoadArgumentOwnership Target=22   (tco_str_parameter_fresh_successor.ash:7:1)
@@ -239,7 +262,7 @@ function lambda_0  [SourceFunction from collect]
     AndInt                Target=24 Left=22 Right=23   (tco_str_parameter_fresh_successor.ash:7:1)
     LoadConstInt          Target=25 Value=4611686018427387904   (tco_str_parameter_fresh_successor.ash:7:1)
     StoreMemOffset        BasePtr=24 OffsetBytes=0 Source=25   (tco_str_parameter_fresh_successor.ash:7:1)
-  fresh_closure_result_not_requested_20:
+  fresh_closure_result_not_requested_28:
     LoadLocal             Target=26 Slot=3   (tco_str_parameter_fresh_successor.ash:7:1)
     LoadConstInt          Target=27 Value=0   (tco_str_parameter_fresh_successor.ash:7:1)
     Return                Source=26   (tco_str_parameter_fresh_successor.ash:7:1)
@@ -248,9 +271,9 @@ function __rc_stage_release_4  [StructuralOwnerDropper]
   locals=2 temps=3
     LoadLocal             Target=0 Slot=1   (tco_str_parameter_fresh_successor.ash:12:13)
     IsReferenceCounted    Target=1 SourceTemp=0
-    JumpIfFalse           CondTemp=1 Target=rc_stage_closure_arena_26   (tco_str_parameter_fresh_successor.ash:12:13)
+    JumpIfFalse           CondTemp=1 Target=rc_stage_closure_arena_34   (tco_str_parameter_fresh_successor.ash:12:13)
     RcDrop                SourceTemp=0 TypeName=Function RuntimeManaged=true
-  rc_stage_closure_arena_26:
+  rc_stage_closure_arena_34:
     LoadConstInt          Target=2 Value=0   (tco_str_parameter_fresh_successor.ash:12:13)
     Return                Source=2   (tco_str_parameter_fresh_successor.ash:12:13)
 
@@ -284,9 +307,9 @@ function _start_main  [ProgramEntry]
     LoadConstInt          Target=15 Value=4611686018427387904   (tco_str_parameter_fresh_successor.ash:12:13)
     AndInt                Target=16 Left=13 Right=15   (tco_str_parameter_fresh_successor.ash:12:13)
     CmpIntNe              Target=17 Left=16 Right=14   (tco_str_parameter_fresh_successor.ash:12:13)
-    JumpIfFalse           CondTemp=17 Target=closure_result_not_handed_over_23   (tco_str_parameter_fresh_successor.ash:12:13)
+    JumpIfFalse           CondTemp=17 Target=closure_result_not_handed_over_31   (tco_str_parameter_fresh_successor.ash:12:13)
     StoreLocal            Slot=11 Source=8   (tco_str_parameter_fresh_successor.ash:12:13)
-  closure_result_not_handed_over_23:
+  closure_result_not_handed_over_31:
     LoadConstInt          Target=18 Value=0   (tco_str_parameter_fresh_successor.ash:12:37)
     LoadMemOffset         Target=19 BasePtr=8 OffsetBytes=16   (tco_str_parameter_fresh_successor.ash:12:13)
     LoadConstInt          Target=20 Value=63   (tco_str_parameter_fresh_successor.ash:12:13)
@@ -298,12 +321,12 @@ function _start_main  [ProgramEntry]
     CallClosure           Target=26 ClosureTemp=8 ArgTemp=18 RuntimeManagedArgumentFlagTemp=25   (tco_str_parameter_fresh_successor.ash:12:13)
     StoreLocal            Slot=13 Source=26   (tco_str_parameter_fresh_successor.ash:12:13)
     RestoreArenaState     CursorLocalSlot=9 EndLocalSlot=10 PreRestoreEndSlot=12
-    JumpIfFalse           CondTemp=21 Target=call_copy_arena_result_24   (tco_str_parameter_fresh_successor.ash:12:13)
-    Jump                  Target=call_reclaim_owned_result_25   (tco_str_parameter_fresh_successor.ash:12:13)
-  call_copy_arena_result_24:
+    JumpIfFalse           CondTemp=21 Target=call_copy_arena_result_32   (tco_str_parameter_fresh_successor.ash:12:13)
+    Jump                  Target=call_reclaim_owned_result_33   (tco_str_parameter_fresh_successor.ash:12:13)
+  call_copy_arena_result_32:
     CopyOutArena          DestTemp=27 SrcTemp=26 RuntimeManaged=true Purpose=RcNormalization
     StoreLocal            Slot=13 Source=27   (tco_str_parameter_fresh_successor.ash:12:13)
-  call_reclaim_owned_result_25:
+  call_reclaim_owned_result_33:
     ReclaimArenaChunks    SavedEndSlot=10 PreRestoreEndSlot=12
     LoadLocal             Target=28 Slot=13   (tco_str_parameter_fresh_successor.ash:12:13)
     StoreLocal            Slot=14 Source=28   (tco_str_parameter_fresh_successor.ash:12:13)
@@ -328,11 +351,11 @@ function _start_main  [ProgramEntry]
     LoadConstInt          Target=39 Value=0
     CmpIntNe              Target=40 Left=38 Right=39
     RcDrop                SourceTemp=4 TypeName=Function OwnerSlot=8 RuntimeManaged=true
-    JumpIfFalse           CondTemp=40 Target=general_rc_owned_absent_27
+    JumpIfFalse           CondTemp=40 Target=general_rc_owned_absent_35
     IsReferenceCounted    Target=41 SourceTemp=38
-    JumpIfFalse           CondTemp=41 Target=general_rc_owned_absent_27
+    JumpIfFalse           CondTemp=41 Target=general_rc_owned_absent_35
     RcDrop                SourceTemp=38 TypeName=Function RuntimeManaged=true
     StoreLocal            Slot=11 Source=39
-  general_rc_owned_absent_27:
+  general_rc_owned_absent_35:
     Return                Source=37
 

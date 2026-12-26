@@ -370,31 +370,42 @@ function lambda_3  [ClosureHelper from measure]
     Return                Source=70   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
 
 function __rc_cdrop_5  [RuntimeManagedClosureDropper]
-  locals=2 temps=3
+  locals=2 temps=4
     LoadLocal             Target=0 Slot=1   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
     LoadMemOffset         Target=1 BasePtr=0 OffsetBytes=0   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
+    IsNull                Target=2 SourceTemp=1   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
+    JumpIfFalse           CondTemp=2 Target=rc_capture_released_58   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
+    Jump                  Target=rc_capture_release_skipped_59   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
+  rc_capture_released_58:
     RcDrop                SourceTemp=1 TypeName=Function RuntimeManaged=true
-    LoadConstInt          Target=2 Value=0   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
-    Return                Source=2   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
+  rc_capture_release_skipped_59:
+    LoadConstInt          Target=3 Value=0   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
+    Return                Source=3   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
 
 function lambda_3$env_normalize  [ClosureEnvironmentNormalizer from measure]
-  locals=3 temps=8
+  locals=3 temps=9
     LoadLocal             Target=0 Slot=0   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
     LoadLocal             Target=1 Slot=1   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
     LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
-    IsReferenceCounted    Target=3 SourceTemp=2
-    JumpIfFalse           CondTemp=3 Target=rc_representation_copy_58   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
-    RcDup                 Target=4 SourceTemp=2 RuntimeManaged=true
-    StoreLocal            Slot=2 Source=4   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
-    Jump                  Target=rc_representation_done_59   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
-  rc_representation_copy_58:
-    CopyOutClosure        DestTemp=5 SrcTemp=2 RuntimeManaged=true Purpose=RcNormalization   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
+    IsNull                Target=3 SourceTemp=2   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
+    JumpIfFalse           CondTemp=3 Target=rc_capture_word_normalized_60   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=2   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
+    Jump                  Target=rc_capture_word_done_61   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
+  rc_capture_word_normalized_60:
+    IsReferenceCounted    Target=4 SourceTemp=2
+    JumpIfFalse           CondTemp=4 Target=rc_representation_copy_62   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
+    RcDup                 Target=5 SourceTemp=2 RuntimeManaged=true
     StoreLocal            Slot=2 Source=5   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
-  rc_representation_done_59:
-    LoadLocal             Target=6 Slot=2   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
-    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=6   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
-    LoadFuncAddr          Target=7 FuncLabel=__rc_cdrop_5   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
-    Return                Source=7   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
+    Jump                  Target=rc_representation_done_63   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
+  rc_representation_copy_62:
+    CopyOutClosure        DestTemp=6 SrcTemp=2 RuntimeManaged=true Purpose=RcNormalization   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
+    StoreLocal            Slot=2 Source=6   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
+  rc_representation_done_63:
+    LoadLocal             Target=7 Slot=2   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=7   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
+  rc_capture_word_done_61:
+    LoadFuncAddr          Target=8 FuncLabel=__rc_cdrop_5   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
+    Return                Source=8   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
 
 function lambda_2  [SourceFunction from measure]
   locals=4 temps=27
@@ -420,22 +431,22 @@ function lambda_2  [SourceFunction from measure]
     ShrInt                Target=10 Left=8 Right=9   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
     LoadConstInt          Target=11 Value=1   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
     AndInt                Target=12 Left=10 Right=11   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
-    JumpIfFalse           CondTemp=12 Target=fresh_closure_result_not_requested_60   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
+    JumpIfFalse           CondTemp=12 Target=fresh_closure_result_not_requested_64   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
     CopyOutClosure        DestTemp=13 SrcTemp=6 RuntimeManaged=true Purpose=RcNormalization   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
     LoadMemOffset         Target=14 BasePtr=13 OffsetBytes=24   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
     LoadConstInt          Target=15 Value=0   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
     CmpIntEq              Target=16 Left=14 Right=15   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
-    JumpIfFalse           CondTemp=16 Target=closure_copy_owns_captures_61   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
+    JumpIfFalse           CondTemp=16 Target=closure_copy_owns_captures_65   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
     LoadMemOffset         Target=17 BasePtr=13 OffsetBytes=16   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
     LoadConstInt          Target=18 Value=288230376151711743   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
     AndInt                Target=19 Left=17 Right=18   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
     CmpIntEq              Target=20 Left=19 Right=15   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
-    JumpIfFalse           CondTemp=20 Target=closure_copy_shares_captures_62   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
-    Jump                  Target=closure_copy_owns_captures_61   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
-  closure_copy_shares_captures_62:
+    JumpIfFalse           CondTemp=20 Target=closure_copy_shares_captures_66   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
+    Jump                  Target=closure_copy_owns_captures_65   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
+  closure_copy_shares_captures_66:
     RcDrop                SourceTemp=13 TypeName=Function RuntimeManaged=true
-    Jump                  Target=fresh_closure_result_not_requested_60   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
-  closure_copy_owns_captures_61:
+    Jump                  Target=fresh_closure_result_not_requested_64   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
+  closure_copy_owns_captures_65:
     RcDrop                SourceTemp=6 TypeName=Function RuntimeManaged=true
     StoreLocal            Slot=3 Source=13   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
     LoadArgumentOwnership Target=21   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
@@ -443,7 +454,7 @@ function lambda_2  [SourceFunction from measure]
     AndInt                Target=23 Left=21 Right=22   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
     LoadConstInt          Target=24 Value=4611686018427387904   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
     StoreMemOffset        BasePtr=23 OffsetBytes=0 Source=24   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
-  fresh_closure_result_not_requested_60:
+  fresh_closure_result_not_requested_64:
     LoadLocal             Target=25 Slot=3   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
     LoadConstInt          Target=26 Value=0   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
     Return                Source=25   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)

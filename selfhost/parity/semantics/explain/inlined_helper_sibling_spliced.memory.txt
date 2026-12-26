@@ -78,14 +78,13 @@ Function: loop
     drop:                 0
     uniqueness checks:    0
   representation [lambda_7]
-    conservative unknown: 3
+    conservative unknown: 2
     region:               1
-    runtime rc:           4
+    runtime rc:           6
     copy value:           15
   representation [lambda_6]
-    conservative unknown: 2
     region:               3
-    runtime rc:           3
+    runtime rc:           7
     copy value:           1
 
 Function: wrap
@@ -101,8 +100,7 @@ Function: wrap
     drop:                 0
     uniqueness checks:    0
   representation [lambda_1]
-    conservative unknown: 1
     region:               1
-    runtime rc:           1
+    runtime rc:           3
     copy value:           1
 

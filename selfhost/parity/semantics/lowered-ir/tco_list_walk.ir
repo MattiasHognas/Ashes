@@ -78,48 +78,65 @@ function lambda_2  [ClosureHelper from walk]
     Return                Source=29   (tco_list_walk.ash:1:1)
 
 function __rc_cdrop_3  [RuntimeManagedClosureDropper]
-  locals=3 temps=8
+  locals=3 temps=9
     LoadLocal             Target=0 Slot=1   (tco_list_walk.ash:1:1)
     LoadMemOffset         Target=1 BasePtr=0 OffsetBytes=0   (tco_list_walk.ash:1:1)
+    IsNull                Target=2 SourceTemp=1   (tco_list_walk.ash:1:1)
+    JumpIfFalse           CondTemp=2 Target=rc_capture_released_5   (tco_list_walk.ash:1:1)
+    Jump                  Target=rc_capture_release_skipped_6   (tco_list_walk.ash:1:1)
+  rc_capture_released_5:
     StoreLocal            Slot=2 Source=1   (tco_list_walk.ash:1:1)
-  rcdrop_list_5:
-    LoadLocal             Target=2 Slot=2   (tco_list_walk.ash:1:1)
-    LoadConstInt          Target=3 Value=0   (tco_list_walk.ash:1:1)
-    CmpIntNe              Target=4 Left=2 Right=3   (tco_list_walk.ash:1:1)
-    JumpIfFalse           CondTemp=4 Target=rcdrop_list_end_7   (tco_list_walk.ash:1:1)
-    RcIsUnique            Target=5 SourceTemp=2
-    JumpIfFalse           CondTemp=5 Target=rcdrop_list_shared_6   (tco_list_walk.ash:1:1)
-    LoadMemOffset         Target=6 BasePtr=2 OffsetBytes=8   (tco_list_walk.ash:1:1)
-    RcDrop                SourceTemp=2 TypeName=List RuntimeManaged=true
-    StoreLocal            Slot=2 Source=6   (tco_list_walk.ash:1:1)
-    Jump                  Target=rcdrop_list_5   (tco_list_walk.ash:1:1)
-  rcdrop_list_shared_6:
-    RcDrop                SourceTemp=2 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_7   (tco_list_walk.ash:1:1)
-  rcdrop_list_end_7:
-    LoadConstInt          Target=7 Value=0   (tco_list_walk.ash:1:1)
-    Return                Source=7   (tco_list_walk.ash:1:1)
+  rcdrop_list_7:
+    LoadLocal             Target=3 Slot=2   (tco_list_walk.ash:1:1)
+    LoadConstInt          Target=4 Value=0   (tco_list_walk.ash:1:1)
+    CmpIntNe              Target=5 Left=3 Right=4   (tco_list_walk.ash:1:1)
+    JumpIfFalse           CondTemp=5 Target=rcdrop_list_end_9   (tco_list_walk.ash:1:1)
+    RcIsUnique            Target=6 SourceTemp=3
+    JumpIfFalse           CondTemp=6 Target=rcdrop_list_shared_8   (tco_list_walk.ash:1:1)
+    LoadMemOffset         Target=7 BasePtr=3 OffsetBytes=8   (tco_list_walk.ash:1:1)
+    RcDrop                SourceTemp=3 TypeName=List RuntimeManaged=true
+    StoreLocal            Slot=2 Source=7   (tco_list_walk.ash:1:1)
+    Jump                  Target=rcdrop_list_7   (tco_list_walk.ash:1:1)
+  rcdrop_list_shared_8:
+    RcDrop                SourceTemp=3 TypeName=List RuntimeManaged=true
+    Jump                  Target=rcdrop_list_end_9   (tco_list_walk.ash:1:1)
+  rcdrop_list_end_9:
+  rc_capture_release_skipped_6:
+    LoadConstInt          Target=8 Value=0   (tco_list_walk.ash:1:1)
+    Return                Source=8   (tco_list_walk.ash:1:1)
 
 function lambda_2$env_normalize  [ClosureEnvironmentNormalizer from walk]
-  locals=3 temps=10
+  locals=3 temps=12
     LoadLocal             Target=0 Slot=0   (tco_list_walk.ash:1:1)
     LoadLocal             Target=1 Slot=1   (tco_list_walk.ash:1:1)
     LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (tco_list_walk.ash:1:1)
-    IsReferenceCounted    Target=3 SourceTemp=2
-    JumpIfFalse           CondTemp=3 Target=rc_representation_copy_8   (tco_list_walk.ash:1:1)
-    RcDup                 Target=4 SourceTemp=2 RuntimeManaged=true
-    StoreLocal            Slot=2 Source=4   (tco_list_walk.ash:1:1)
-    Jump                  Target=rc_representation_done_9   (tco_list_walk.ash:1:1)
-  rc_representation_copy_8:
-    CopyOutList           DestTemp=6 SrcTemp=2 HeadCopy=Inline RuntimeManaged=true Purpose=RcNormalization   (tco_list_walk.ash:1:1)
-    StoreLocal            Slot=2 Source=6   (tco_list_walk.ash:1:1)
-  rc_representation_done_9:
-    LoadLocal             Target=7 Slot=2   (tco_list_walk.ash:1:1)
-    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=7   (tco_list_walk.ash:1:1)
-    LoadMemOffset         Target=8 BasePtr=0 OffsetBytes=8   (tco_list_walk.ash:1:1)
-    StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=8   (tco_list_walk.ash:1:1)
-    LoadFuncAddr          Target=9 FuncLabel=__rc_cdrop_3   (tco_list_walk.ash:1:1)
-    Return                Source=9   (tco_list_walk.ash:1:1)
+    IsNull                Target=3 SourceTemp=2   (tco_list_walk.ash:1:1)
+    JumpIfFalse           CondTemp=3 Target=rc_capture_word_normalized_10   (tco_list_walk.ash:1:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=2   (tco_list_walk.ash:1:1)
+    Jump                  Target=rc_capture_word_done_11   (tco_list_walk.ash:1:1)
+  rc_capture_word_normalized_10:
+    IsReferenceCounted    Target=4 SourceTemp=2
+    JumpIfFalse           CondTemp=4 Target=rc_representation_copy_12   (tco_list_walk.ash:1:1)
+    RcDup                 Target=5 SourceTemp=2 RuntimeManaged=true
+    StoreLocal            Slot=2 Source=5   (tco_list_walk.ash:1:1)
+    Jump                  Target=rc_representation_done_13   (tco_list_walk.ash:1:1)
+  rc_representation_copy_12:
+    CopyOutList           DestTemp=7 SrcTemp=2 HeadCopy=Inline RuntimeManaged=true Purpose=RcNormalization   (tco_list_walk.ash:1:1)
+    StoreLocal            Slot=2 Source=7   (tco_list_walk.ash:1:1)
+  rc_representation_done_13:
+    LoadLocal             Target=8 Slot=2   (tco_list_walk.ash:1:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=8   (tco_list_walk.ash:1:1)
+  rc_capture_word_done_11:
+    LoadMemOffset         Target=9 BasePtr=0 OffsetBytes=8   (tco_list_walk.ash:1:1)
+    IsNull                Target=10 SourceTemp=9   (tco_list_walk.ash:1:1)
+    JumpIfFalse           CondTemp=10 Target=rc_capture_word_normalized_14   (tco_list_walk.ash:1:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=9   (tco_list_walk.ash:1:1)
+    Jump                  Target=rc_capture_word_done_15   (tco_list_walk.ash:1:1)
+  rc_capture_word_normalized_14:
+    StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=9   (tco_list_walk.ash:1:1)
+  rc_capture_word_done_15:
+    LoadFuncAddr          Target=11 FuncLabel=__rc_cdrop_3   (tco_list_walk.ash:1:1)
+    Return                Source=11   (tco_list_walk.ash:1:1)
 
 function lambda_1  [ClosureHelper from walk]
   locals=2 temps=5
@@ -132,23 +149,29 @@ function lambda_1  [ClosureHelper from walk]
     Return                Source=4   (tco_list_walk.ash:1:1)
 
 function lambda_1$env_normalize  [ClosureEnvironmentNormalizer from walk]
-  locals=3 temps=9
+  locals=3 temps=10
     LoadLocal             Target=0 Slot=0   (tco_list_walk.ash:1:1)
     LoadLocal             Target=1 Slot=1   (tco_list_walk.ash:1:1)
     LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (tco_list_walk.ash:1:1)
-    IsReferenceCounted    Target=3 SourceTemp=2
-    JumpIfFalse           CondTemp=3 Target=rc_representation_copy_10   (tco_list_walk.ash:1:1)
-    RcDup                 Target=4 SourceTemp=2 RuntimeManaged=true
-    StoreLocal            Slot=2 Source=4   (tco_list_walk.ash:1:1)
-    Jump                  Target=rc_representation_done_11   (tco_list_walk.ash:1:1)
-  rc_representation_copy_10:
-    CopyOutList           DestTemp=6 SrcTemp=2 HeadCopy=Inline RuntimeManaged=true Purpose=RcNormalization   (tco_list_walk.ash:1:1)
-    StoreLocal            Slot=2 Source=6   (tco_list_walk.ash:1:1)
-  rc_representation_done_11:
-    LoadLocal             Target=7 Slot=2   (tco_list_walk.ash:1:1)
-    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=7   (tco_list_walk.ash:1:1)
-    LoadFuncAddr          Target=8 FuncLabel=__rc_cdrop_3   (tco_list_walk.ash:1:1)
-    Return                Source=8   (tco_list_walk.ash:1:1)
+    IsNull                Target=3 SourceTemp=2   (tco_list_walk.ash:1:1)
+    JumpIfFalse           CondTemp=3 Target=rc_capture_word_normalized_16   (tco_list_walk.ash:1:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=2   (tco_list_walk.ash:1:1)
+    Jump                  Target=rc_capture_word_done_17   (tco_list_walk.ash:1:1)
+  rc_capture_word_normalized_16:
+    IsReferenceCounted    Target=4 SourceTemp=2
+    JumpIfFalse           CondTemp=4 Target=rc_representation_copy_18   (tco_list_walk.ash:1:1)
+    RcDup                 Target=5 SourceTemp=2 RuntimeManaged=true
+    StoreLocal            Slot=2 Source=5   (tco_list_walk.ash:1:1)
+    Jump                  Target=rc_representation_done_19   (tco_list_walk.ash:1:1)
+  rc_representation_copy_18:
+    CopyOutList           DestTemp=7 SrcTemp=2 HeadCopy=Inline RuntimeManaged=true Purpose=RcNormalization   (tco_list_walk.ash:1:1)
+    StoreLocal            Slot=2 Source=7   (tco_list_walk.ash:1:1)
+  rc_representation_done_19:
+    LoadLocal             Target=8 Slot=2   (tco_list_walk.ash:1:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=8   (tco_list_walk.ash:1:1)
+  rc_capture_word_done_17:
+    LoadFuncAddr          Target=9 FuncLabel=__rc_cdrop_3   (tco_list_walk.ash:1:1)
+    Return                Source=9   (tco_list_walk.ash:1:1)
 
 function lambda_0  [SourceFunction from walk]
   locals=2 temps=5
@@ -162,9 +185,9 @@ function __rc_stage_release_4  [StructuralOwnerDropper]
   locals=2 temps=3
     LoadLocal             Target=0 Slot=1   (tco_list_walk.ash:6:35)
     IsReferenceCounted    Target=1 SourceTemp=0
-    JumpIfFalse           CondTemp=1 Target=rc_stage_closure_arena_12   (tco_list_walk.ash:6:35)
+    JumpIfFalse           CondTemp=1 Target=rc_stage_closure_arena_20   (tco_list_walk.ash:6:35)
     RcDrop                SourceTemp=0 TypeName=Function RuntimeManaged=true
-  rc_stage_closure_arena_12:
+  rc_stage_closure_arena_20:
     LoadConstInt          Target=2 Value=0   (tco_list_walk.ash:6:35)
     Return                Source=2   (tco_list_walk.ash:6:35)
 
