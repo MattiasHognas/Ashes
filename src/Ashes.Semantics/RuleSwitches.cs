@@ -745,6 +745,7 @@ internal static class RuleSwitches
     internal static readonly bool FRESHEXITRESULT = IsOn("GRC_NO_FRESHEXITRESULT");
     internal static readonly bool FRESHFIELDLEFTTOSUCCESSOR = IsOn("GRC_NO_FRESHFIELDLEFTTOSUCCESSOR");
     internal static readonly bool FRESHHEADREUSE = IsOn("GRC_NO_FRESHHEADREUSE");
+    internal static readonly bool FRESHLOCALCLOSURELABEL = IsOn("GRC_NO_FRESHLOCALCLOSURELABEL");
     internal static readonly bool FRESHTAILCELL = IsOn("GRC_NO_FRESHTAILCELL");
     internal static readonly bool FRESHTAILCELLFRESHHEAD = IsOn("GRC_NO_FRESHTAILCELLFRESHHEAD");
     internal static readonly bool FRESHTAILCELLLETHEAD = IsOn("GRC_NO_FRESHTAILCELLLETHEAD");
@@ -1292,6 +1293,7 @@ internal static class RuleSwitches
     internal static readonly bool PARALLELBOTHWORKERSEED = IsOn("GRC_NO_PARALLELBOTHWORKERSEED");
     internal static readonly bool PARALLELRIGHTARENARESULT = IsOn("GRC_NO_PARALLELRIGHTARENARESULT");
     internal static readonly bool PARALLELSPECARENARESULT = IsOn("GRC_NO_PARALLELSPECARENARESULT");
+    internal static readonly bool PARALLELSPECCHAINRELEASE = IsOn("GRC_NO_PARALLELSPECCHAINRELEASE");
     internal static readonly bool PARALLELSPECLISTRELEASE = IsOn("GRC_NO_PARALLELSPECLISTRELEASE");
     internal static readonly bool PARALLELSPECOWNERSHIPSCOPE = IsOn("GRC_NO_PARALLELSPECOWNERSHIPSCOPE");
     internal static readonly bool PARALLELTHUNKARENARESULT = IsOn("GRC_NO_PARALLELTHUNKARENARESULT");

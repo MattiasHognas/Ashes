@@ -16368,7 +16368,13 @@ public sealed partial class Lowering
 
     private void ReleaseIntermediateStageClosures(Expr rootExpr, List<int> stageTemps, TypeRef resultType, bool dictionaryEntry = false, bool resultCopied = false)
     {
-        if (!IntermediateStageReleaseApplies(rootExpr, stageTemps, resultType, dictionaryEntry, resultCopied))
+        bool applies = IntermediateStageReleaseApplies(rootExpr, stageTemps, resultType, dictionaryEntry, resultCopied);
+        if (Environment.GetEnvironmentVariable("ASHES_TCO_ARGS_TRACE") is not null)
+        {
+            Console.Error.WriteLine($"[stage-release] {(rootExpr is Expr.Var named ? "Var " + named.Name : rootExpr.GetType().Name)} stages={stageTemps.Count} applies={applies}");
+        }
+
+        if (!applies)
         {
             return;
         }
@@ -16518,7 +16524,7 @@ public sealed partial class Lowering
         {
             if (trace)
             {
-                Console.Error.WriteLine($"[stage-chain] {rootExpr.GetType().Name} resolves no entry label");
+                Console.Error.WriteLine($"[stage-chain] {(rootExpr is Expr.Var named ? "Var " + named.Name : rootExpr.GetType().Name)} resolves no entry label");
             }
 
             return false;
