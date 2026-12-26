@@ -134,6 +134,17 @@ analysis is not repeated.
   400,000 rounds of a closure over a list of two texts at most. A cell that replaces the last one
   could keep the counted closure in a slot instead, the earlier round's released at the back edge, as
   the fields of such a cell that are no closures are.
+- **Field-child release where the construction cannot be seen.** The releasing deep copy of a
+  constructed arena aggregate decides per child from the instruction that stored it: a fresh value or a
+  materialization is released behind the copy, a bare binding read or a machinery-placed slot passes.
+  Two kinds of site cannot ask that question and default to passing every child (the copy's retain is
+  then the field's only reference): a cell whose source is read at run time while a back edge copies
+  a list chain, and a named successor released cell by cell at its let owner. A nested field of a type
+  already on the static copy chain (a self-referential aggregate) likewise keeps the shared normalizer,
+  whose duplicates are settled by the outer release's cascading walk rather than by a release of its
+  own. Recording each field's ownership where the cell is constructed — one note per field, read by
+  every normalization site — would make the release exact at those sites too; until then a child an
+  unseen construction owns and no other machinery settles stays one count too high per round.
 - **An arena cell shifted through several loop parameters.** A cell of a type with a function field the
   closure data gate declines (`loop(i + 1)(last)(w)`, `w` built over a counted list) stays in the arena,
   and the list it reads is parked beside the loop until the function returns, because a back edge
