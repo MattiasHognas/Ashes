@@ -4325,6 +4325,21 @@ public sealed partial class Lowering
     private readonly Dictionary<string, string> _runtimeManagedClosureDropperLabels = new(StringComparer.Ordinal);
     private readonly Dictionary<string, string> _runtimeManagedClosureNormalizerLabels = new(StringComparer.Ordinal);
 
+    // Each closure's label to the layout key of the normalizer synthesized for it.
+    private readonly Dictionary<string, string> _closureLabelNormalizerLayout = new(StringComparer.Ordinal);
+
+    // The signature a normalizer's body is a function of: every capture word's offset and type in
+    // order, then the shared words passed through by offset.
+    private string ClosureNormalizerLayoutKey(
+        IReadOnlyList<(int EnvOffset, TypeRef Type)> captures,
+        IReadOnlyList<int> sharedCaptureOffsets)
+        => string.Concat(
+            "caps[",
+            string.Join(",", captures.Select(capture => $"{capture.EnvOffset}:{Pretty(capture.Type)}")),
+            "]shared[",
+            string.Join(",", sharedCaptureOffsets),
+            "]");
+
     private enum ClosureNormalizerCapture
     {
         Normalized,
@@ -4641,20 +4656,52 @@ public sealed partial class Lowering
         List<(int EnvOffset, TypeRef Type)> captures,
         IReadOnlyList<int> sharedCaptureOffsets)
     {
-        string key = closureLabel;
+        // The normalizer's body is a function of the capture layout alone: every closure with the
+        // same layout shares one normalizer (and, through it, one dropper), so a program whose
+        // uses repeat a shape grows by each use site's own closure, not by a helper per closure.
+        string key = ClosureNormalizerLayoutKey(captures, sharedCaptureOffsets);
+        if (_closureLabelNormalizerLayout.TryGetValue(closureLabel, out string? alreadyRegistered))
+        {
+            return _runtimeManagedClosureNormalizerLabels[alreadyRegistered];
+        }
+
         if (_runtimeManagedClosureNormalizerLabels.TryGetValue(key, out string? existing))
         {
+            _closureLabelNormalizerLayout[closureLabel] = key;
+            _runtimeManagedClosureNormalizerLabels[closureLabel] = existing;
             return existing;
         }
 
+        string? dropperLabel = SynthesizeDropperForNormalizerLayout(captures);
+        string label = closureLabel + "$env_normalize";
+        _runtimeManagedClosureNormalizerLabels[key] = label;
+        _closureLabelNormalizerLayout[closureLabel] = key;
+        _runtimeManagedClosureNormalizerLabels[closureLabel] = label;
+        EmitRuntimeManagedClosureNormalizerBody(label, closureLabel, captures, sharedCaptureOffsets, dropperLabel);
+        return label;
+    }
+
+    // The dropper a capture layout's normalizer attaches, when any of its words is owned.
+    private string? SynthesizeDropperForNormalizerLayout(
+        List<(int EnvOffset, TypeRef Type)> captures)
+    {
         List<(int EnvOffset, TypeRef Type)> ownedCaptures = captures
             .Where(capture => !CanArenaReset(Prune(capture.Type)))
             .ToList();
-        string? dropperLabel = ownedCaptures.Count > 0
+        return ownedCaptures.Count > 0
             ? SynthesizeRuntimeManagedClosureDropper(ownedCaptures)
             : null;
-        string label = closureLabel + "$env_normalize";
-        _runtimeManagedClosureNormalizerLabels[key] = label;
+    }
+
+    // The normalizer's body: each capture word normalized into the counted cell, the shared words
+    // passed through by offset, and the dropper's address returned (zero when nothing is owned).
+    private void EmitRuntimeManagedClosureNormalizerBody(
+        string label,
+        string closureLabel,
+        List<(int EnvOffset, TypeRef Type)> captures,
+        IReadOnlyList<int> sharedCaptureOffsets,
+        string? dropperLabel)
+    {
         SynthesizedBodyState saved = BeginSynthesizedBody();
 
         int sourceEnvSlot = NewLocal();
@@ -4689,7 +4736,6 @@ public sealed partial class Lowering
             new IrFunction(label, new List<IrInst>(_inst), _nextLocalSlot, _nextTempSlot, true),
             CreateClosureNormalizerOrigin(label, closureLabel, captures));
         RestoreEnclosingBodyState(saved);
-        return label;
     }
 
     // One capture word's normalization into the counted environment cell: an empty word passes
