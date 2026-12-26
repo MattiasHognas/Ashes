@@ -1574,6 +1574,7 @@ internal static class RuleSwitches
     internal static readonly bool SLOTHELDTRANSFERCHILD = IsOn("GRC_NO_SLOTHELDTRANSFERCHILD");
     internal static readonly bool SLOTSTOREDSUCCESSORCHILD = IsOn("GRC_NO_SLOTSTOREDSUCCESSORCHILD");
     internal static readonly bool SMALLARENACAPTURECOPY = IsOn("GRC_NO_SMALLARENACAPTURECOPY");
+    internal static readonly bool SOCKETHANDOFFPOINTERGUARD = IsOn("GRC_NO_SOCKETHANDOFFPOINTERGUARD");
     internal static readonly bool SOCKETNUMBERCOUNT = IsOn("GRC_NO_SOCKETNUMBERCOUNT");
     internal static readonly bool SOLECONSBESIDETAILCALLS = IsOn("GRC_NO_SOLECONSBESIDETAILCALLS");
     internal static readonly bool SOLECONSOFANYELEMENT = IsOn("GRC_NO_SOLECONSOFANYELEMENT");

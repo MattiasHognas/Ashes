@@ -519,7 +519,22 @@ public sealed partial class Lowering
         int request = NewTemp();
         Emit(new IrInst.LoadLocal(request, closingSocketSlot));
         string teardown = NewLabel("frame_teardown");
+        string codeAnswer = NewLabel("frame_request_code_answered");
         Emit(new IrInst.JumpIfFalse(request, teardown));
+        if (RuleSwitches.SOCKETHANDOFFPOINTERGUARD)
+        {
+            // The request word is also an integer protocol code (detach, share, return the given
+            // captures). A word too small to be any allocated address is one of those codes: the
+            // requester takes the frame's captures over, so the dropper answers without releasing
+            // anything — never the handoff's dereference of a closing-socket reference
+            // (GRC_NO_SOCKETHANDOFFPOINTERGUARD).
+            int plausibleTemp = NewTemp();
+            Emit(new IrInst.LoadConstInt(plausibleTemp, 4096));
+            int isPointerTemp = NewTemp();
+            Emit(new IrInst.CmpIntGe(isPointerTemp, request, plausibleTemp));
+            Emit(new IrInst.JumpIfFalse(isPointerTemp, codeAnswer));
+        }
+
         foreach (CoroutineFrameSlot slot in owned)
         {
             if (!IsOwnedFrameSocket(slot))
@@ -540,6 +555,13 @@ public sealed partial class Lowering
             Emit(new IrInst.Label(next));
         }
         Emit(new IrInst.Return(zeroTemp));
+        if (RuleSwitches.SOCKETHANDOFFPOINTERGUARD)
+        {
+            // An integer protocol code answers here: the requester already holds the frame's captures,
+            // so nothing is released for it.
+            Emit(new IrInst.Label(codeAnswer));
+            Emit(new IrInst.Return(zeroTemp));
+        }
         Emit(new IrInst.Label(teardown));
     }
 
