@@ -163,8 +163,8 @@ Function: __rc_stage_release_17
 
 Function: addImpl [lambda_16]
   Operations
-    dup:                  24
-    drop:                 5
+    dup:                  21
+    drop:                 4
     uniqueness checks:    0
     allocations:          8
     reused allocations:   0

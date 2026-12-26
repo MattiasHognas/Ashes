@@ -73,12 +73,12 @@ Function: run
     drop:                 0
     uniqueness checks:    0
   representation [lambda_10]
-    conservative unknown: 12
+    conservative unknown: 14
     region:               2
-    runtime rc:           27
+    runtime rc:           25
     copy value:           22
   representation [lambda_9]
     region:               1
-    runtime rc:           15
+    runtime rc:           13
     copy value:           1
 

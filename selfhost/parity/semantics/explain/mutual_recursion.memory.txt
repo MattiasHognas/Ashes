@@ -17,7 +17,8 @@ Function: isEven
     region:               1
     copy value:           9
   representation [lambda_4]
-    runtime rc:           4
+    conservative unknown: 1
+    runtime rc:           3
     copy value:           4
 
 Function: isOdd
@@ -28,10 +29,15 @@ Function: isOdd
     dup:                  0
     drop:                 1
     uniqueness checks:    0
+  perceus [lambda_6$env_normalize]
+    dup:                  1
+    drop:                 0
+    uniqueness checks:    0
   representation [recgroup_1_isOdd]
     region:               1
     copy value:           9
   representation [lambda_6]
-    runtime rc:           4
+    conservative unknown: 1
+    runtime rc:           3
     copy value:           4
 

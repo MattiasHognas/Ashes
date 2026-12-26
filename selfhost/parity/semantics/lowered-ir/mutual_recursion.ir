@@ -282,6 +282,31 @@ function lambda_6  [MutualRecursionWrapper from isOdd]
     LoadLocal             Target=8 Slot=11   (mutual_recursion.ash:1:1)
     Return                Source=8   (mutual_recursion.ash:1:1)
 
+function lambda_6$env_normalize  [ClosureEnvironmentNormalizer from isOdd]
+  locals=3 temps=9
+    LoadLocal             Target=0 Slot=0   (mutual_recursion.ash:1:1)
+    LoadLocal             Target=1 Slot=1   (mutual_recursion.ash:1:1)
+    LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (mutual_recursion.ash:1:1)
+    IsNull                Target=3 SourceTemp=2   (mutual_recursion.ash:1:1)
+    JumpIfFalse           CondTemp=3 Target=rc_capture_word_normalized_26   (mutual_recursion.ash:1:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=2   (mutual_recursion.ash:1:1)
+    Jump                  Target=rc_capture_word_done_27   (mutual_recursion.ash:1:1)
+  rc_capture_word_normalized_26:
+    IsReferenceCounted    Target=4 SourceTemp=2
+    JumpIfFalse           CondTemp=4 Target=rc_representation_copy_28   (mutual_recursion.ash:1:1)
+    RcDup                 Target=5 SourceTemp=2 RuntimeManaged=true
+    StoreLocal            Slot=2 Source=5   (mutual_recursion.ash:1:1)
+    Jump                  Target=rc_representation_done_29   (mutual_recursion.ash:1:1)
+  rc_representation_copy_28:
+    CopyOutClosure        DestTemp=6 SrcTemp=2 RuntimeManaged=true Purpose=RcNormalization   (mutual_recursion.ash:1:1)
+    StoreLocal            Slot=2 Source=6   (mutual_recursion.ash:1:1)
+  rc_representation_done_29:
+    LoadLocal             Target=7 Slot=2   (mutual_recursion.ash:1:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=7   (mutual_recursion.ash:1:1)
+  rc_capture_word_done_27:
+    LoadFuncAddr          Target=8 FuncLabel=__rc_cdrop_5   (mutual_recursion.ash:1:1)
+    Return                Source=8   (mutual_recursion.ash:1:1)
+
 function _start_main  [ProgramEntry]
   locals=8 temps=14
     LoadConstInt          Target=0 Value=0   (mutual_recursion.ash:1:1)

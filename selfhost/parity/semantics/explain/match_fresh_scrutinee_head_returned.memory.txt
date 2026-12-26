@@ -27,9 +27,9 @@ Function: first
     drop:                 0
     uniqueness checks:    0
   representation [lambda_4]
-    conservative unknown: 3
+    conservative unknown: 5
     region:               1
-    runtime rc:           14
+    runtime rc:           10
 
 Function: pair
   ownership
@@ -44,9 +44,9 @@ Function: pair
     drop:                 0
     uniqueness checks:    0
   representation [lambda_1]
-    conservative unknown: 2
+    conservative unknown: 4
     region:               1
-    runtime rc:           8
+    runtime rc:           4
 
 Function: rebuilt
   ownership

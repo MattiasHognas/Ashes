@@ -111,6 +111,16 @@ Function: keepOrBump
     reuse tokens:         0
     copies:               6
 
+Function: keepOrBump [lambda_8$env_normalize]
+  Operations
+    dup:                  1
+    drop:                 0
+    uniqueness checks:    0
+    allocations:          0
+    reused allocations:   0
+    reuse tokens:         0
+    copies:               0
+
 Function: __rc_stage_release_11
   Operations
     dup:                  0
@@ -167,6 +177,16 @@ Function: bumpTimes
     drop:                 2
     uniqueness checks:    0
     allocations:          1
+    reused allocations:   0
+    reuse tokens:         0
+    copies:               0
+
+Function: bumpTimes [lambda_9$env_normalize]
+  Operations
+    dup:                  1
+    drop:                 0
+    uniqueness checks:    0
+    allocations:          0
     reused allocations:   0
     reuse tokens:         0
     copies:               0

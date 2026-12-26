@@ -30,7 +30,7 @@ Function: carry
     copy value:           10
   representation [lambda_7]
     conservative unknown: 2
-    runtime rc:           20
+    runtime rc:           19
     copy value:           1
   representation [lambda_6]
     region:               1

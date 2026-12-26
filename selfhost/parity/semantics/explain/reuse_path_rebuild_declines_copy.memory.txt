@@ -25,12 +25,12 @@ Function: fill
   reuse: entry copy omitted
   reuse: specialization candidate qualification rejected
   representation [lambda_2]
-    conservative unknown: 4
-    runtime rc:           4
+    conservative unknown: 5
+    runtime rc:           3
     copy value:           6
   representation [lambda_1]
     region:               1
-    runtime rc:           11
+    runtime rc:           10
     copy value:           1
 
 Function: insertLeft

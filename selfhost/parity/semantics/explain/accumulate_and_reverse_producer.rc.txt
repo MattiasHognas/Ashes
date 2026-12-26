@@ -71,6 +71,16 @@ Function: go [lambda_8]
     reuse tokens:         0
     copies:               0
 
+Function: go [lambda_8$env_normalize]
+  Operations
+    dup:                  4
+    drop:                 0
+    uniqueness checks:    0
+    allocations:          1
+    reused allocations:   0
+    reuse tokens:         0
+    copies:               1
+
 Function: go
   Operations
     dup:                  0

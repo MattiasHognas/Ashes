@@ -71,11 +71,11 @@ Function: run
     drop:                 0
     uniqueness checks:    0
   representation [lambda_6]
-    conservative unknown: 3
-    runtime rc:           21
+    conservative unknown: 5
+    runtime rc:           19
     copy value:           18
   representation [lambda_5]
     region:               1
-    runtime rc:           15
+    runtime rc:           13
     copy value:           1
 

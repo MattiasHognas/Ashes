@@ -31,9 +31,9 @@ Function: run
     drop:                 2
     uniqueness checks:    0
   representation [lambda_18]
-    conservative unknown: 10
+    conservative unknown: 11
     region:               6
-    runtime rc:           2
+    runtime rc:           1
 
 Function: validateAll
   ownership
@@ -66,17 +66,17 @@ Function: validateAll
     drop:                 0
     uniqueness checks:    0
   representation [lambda_7]
-    conservative unknown: 22
+    conservative unknown: 23
     region:               24
-    runtime rc:           57
+    runtime rc:           55
   representation [lambda_6]
-    conservative unknown: 1
+    conservative unknown: 2
     region:               2
-    runtime rc:           13
+    runtime rc:           9
   representation [lambda_5]
-    conservative unknown: 1
+    conservative unknown: 2
     region:               3
-    runtime rc:           8
+    runtime rc:           6
 
 Function: validateName
   ownership
@@ -105,13 +105,12 @@ Function: validateName
     drop:                 2
     uniqueness checks:    0
   representation [lambda_2]
-    conservative unknown: 3
+    conservative unknown: 6
     region:               4
-    runtime rc:           3
     copy value:           1
   representation [lambda_1]
     conservative unknown: 1
-    runtime rc:           17
+    runtime rc:           16
   representation [lambda_0]
     conservative unknown: 1
     runtime rc:           10
