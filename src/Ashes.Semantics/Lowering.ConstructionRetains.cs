@@ -284,6 +284,9 @@ public sealed partial class Lowering
     /// The arena cells built by this function whose value reaches <paramref name="valueTemp"/>: the
     /// cell itself, or one a borrow or a local slot (a `let` binding, the join of a `match`) carries
     /// there. A loop parameter's own slot is not followed, since its stores are other iterations'.
+    /// A fresh aggregate a value was built from carries its children through the construction's own
+    /// stores and its normalized duplicates back to the cells they were made of
+    /// (<c>GRC_NO_CONSTRUCTIONCARRIEDCELLRETAINS</c>).
     /// </summary>
     private List<int> ArenaCellsCarrying(int valueTemp, HashSet<int> parameterSlots)
     {
@@ -307,7 +310,11 @@ public sealed partial class Lowering
 
             int index = FindLastInstruction(instruction =>
                 instruction is IrInst.Borrow borrow && borrow.Target == temp
-                    || instruction is IrInst.LoadLocal load && load.Target == temp);
+                    || instruction is IrInst.LoadLocal load && load.Target == temp
+                    || ConstructionCarriedCellRetainsEnabled
+                        && (instruction is IrInst.Alloc alloc && alloc.Target == temp
+                            || instruction is IrInst.AllocAdt adt && adt.Target == temp
+                            || instruction is IrInst.RcDup duplicate && duplicate.Target == temp));
             switch (index >= 0 ? _inst[index] : null)
             {
                 case IrInst.Borrow borrow:
@@ -323,11 +330,44 @@ public sealed partial class Lowering
                     }
 
                     break;
+                case IrInst.RcDup duplicate when ConstructionCarriedCellRetainsEnabled:
+                    // A normalized copy carries the cell it was made of.
+                    pending.Push(duplicate.SourceTemp);
+                    break;
+                case IrInst.Alloc or IrInst.AllocAdt when ConstructionCarriedCellRetainsEnabled:
+                    PushConstructionChildren(temp, pending);
+                    break;
             }
         }
 
         return cells;
     }
+
+    // A fresh aggregate carries the cells its fields and words store.
+    private void PushConstructionChildren(int cellTemp, Stack<int> pending)
+    {
+        foreach (IrInst instruction in _inst)
+        {
+            if (instruction is IrInst.SetAdtField field && field.Ptr == cellTemp)
+            {
+                pending.Push(field.Source);
+            }
+            else if (instruction is IrInst.StoreMemOffset store && store.BasePtr == cellTemp)
+            {
+                pending.Push(store.Source);
+            }
+        }
+    }
+
+    // A value built as a fresh aggregate carries its arena children through the construction's own
+    // stores, so their loop-parameter retains are collected and withdrawn like a let-carried cell's.
+    private static bool ConstructionCarriedCellRetainsEnabled =>
+        RuleSwitches.CONSTRUCTIONCARRIEDCELLRETAINS;
+
+    // A constructed cell's counted field children are released where the cell is copied: once the
+    // copy carries its own references, the source's die with it (GRC_NO_CONSTRUCTEDFIELDCHILDRETAIN).
+    private static bool ConstructedFieldChildRetainEnabled =>
+        RuleSwitches.CONSTRUCTEDFIELDCHILDRETAIN;
 
     private void WithdrawLoopParameterRetainsOfCell(int cellTemp, HashSet<int> heldSlots, HashSet<int> visited, bool keepPendingRetains = false, HashSet<int>? carrierSlots = null)
     {
@@ -570,7 +610,8 @@ public sealed partial class Lowering
     // its own reference to every reference-counted child, and the arena cell never releases the
     // retains its construction took of loop-parameter reads, so they are withdrawn like a
     // borrowed scrutinee's. An arm whose value is itself a join (an `if` whose one arm builds the
-    // cell) hands over the cells that join carries the same way.
+    // cell) hands over the cells that join carries the same way, and so does an arm built inline as
+    // a fresh aggregate (`GRC_NO_CONSTRUCTIONCARRIEDCELLRETAINS`).
     private void RecordJoinCopiedArenaCell(int cellTemp)
     {
         if (_tcoCtx is TcoContext tco
@@ -583,7 +624,10 @@ public sealed partial class Lowering
 
     private bool CarriesJoinedArenaCell(int temp, TcoContext tco)
         => RuleSwitches.NESTEDJOINCOPYWITHDRAW
-            && FindLastInstruction(instruction => instruction is IrInst.LoadLocal load && load.Target == temp) >= 0
+            && (FindLastInstruction(instruction => instruction is IrInst.LoadLocal load && load.Target == temp) >= 0
+                || ConstructionCarriedCellRetainsEnabled
+                    && FindLastInstruction(instruction => instruction is IrInst.Alloc alloc && alloc.Target == temp
+                        || instruction is IrInst.AllocAdt adt && adt.Target == temp) >= 0)
             && ArenaCellsCarrying(temp, [.. LoopParametersOf(tco).Select(parameter => parameter.Slot)]).Count > 0;
 
     private void WithdrawBorrowedScrutineeRetains(TcoContext? tco)
