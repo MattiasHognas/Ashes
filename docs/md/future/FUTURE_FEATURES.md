@@ -114,6 +114,24 @@ Fixes that are correct today but pay a cost a better design would not, and the c
 open. Each entry records what was chosen, what it costs, and the design judged workable, so the
 analysis is not repeated.
 
+- **Stage release of a runtime-parameter callee root.** The intermediate-stage release resolves the
+  entry label from the callee's name, so in a higher-order body whose root is a parameter (a
+  `reduceGrained`-style combinator applying a passed closure such as `combine`) the curried call's
+  stages are counted but the gate reports `applies=False` and the settled stage closures survive to
+  the end of the run. What was chosen: release the chain the application itself records, independent
+  of resolving the root's name. The cost: the release covers the specialization paths that record a
+  chain (parallel-specialized calls and named-lambda curried calls) but not a passed closure applied
+  through a name the lowering never sees. The design judged workable: record the stage chain on the
+  closure cell itself (a label list beside the captures, or a per-application registry keyed by the
+  built temp), so the release decision never depends on a statically resolvable root.
+- **An empty capture word passed through, not tagged.** The closure-environment copy lets an empty
+  capture word stand as it is rather than normalizing a zero word as its type, and the synthesized
+  dropper skips releasing a zero word — correct for today's fill order (a slot may be read before it
+  is bound), but at runtime a passed-through zero is indistinguishable from an intentional zero
+  value, so a later binding of that slot cannot tell "never filled" from "filled with nothing". The
+  design judged workable: tag presence per capture slot at fill time (a bound bit beside the word, or
+  a sentinel outside the counted reservation), letting the copy normalize once and the dropper test
+  the tag instead of the value.
 - **A counted copy for a captured function value.** A closure-environment copy normalizes a
   function-typed capture through the closure's own normalizer — a fresh counted cell whose environment
   is normalized again, released by the copy's dropper. Each composition level of a staged factory
