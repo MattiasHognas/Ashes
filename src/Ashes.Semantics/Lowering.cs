@@ -2759,15 +2759,7 @@ public sealed partial class Lowering
                 EmitRcNormalizationCopy(resultTemp, sourceTemp, TcoRuntimeManagedCopySize(valueType));
                 break;
             case TypeRef.TList list:
-                if (TryGetRuntimeManagedListHeadCopy(list.Element, out IrInst.ListHeadCopyKind headCopy))
-                {
-                    Emit(new IrInst.CopyOutList(resultTemp, sourceTemp, headCopy, RuntimeManaged: true, IrInst.CopyOutPurpose.RcNormalization));
-                }
-                else
-                {
-                    return EmitRuntimeManagedTcoListDeepCopy(sourceTemp, list.Element);
-                }
-                break;
+                return EmitRuntimeManagedTcoListValueCopy(sourceTemp, list);
             case TypeRef.TTuple tuple:
                 EmitRuntimeManagedTcoTupleDeepCopy(resultTemp, sourceTemp, tuple);
                 break;
@@ -2809,6 +2801,21 @@ public sealed partial class Lowering
 
         MarkRuntimeManagedTemp(resultTemp);
         return resultTemp;
+    }
+
+    // A list's counted copy: a shallow head copy when the element shape admits one, otherwise the
+    // per-element deep copy that normalizes each cell behind it.
+    private int EmitRuntimeManagedTcoListValueCopy(int sourceTemp, TypeRef.TList list)
+    {
+        if (TryGetRuntimeManagedListHeadCopy(list.Element, out IrInst.ListHeadCopyKind headCopy))
+        {
+            int resultTemp = NewTemp();
+            Emit(new IrInst.CopyOutList(resultTemp, sourceTemp, headCopy, RuntimeManaged: true, IrInst.CopyOutPurpose.RcNormalization));
+            MarkRuntimeManagedTemp(resultTemp);
+            return resultTemp;
+        }
+
+        return EmitRuntimeManagedTcoListDeepCopy(sourceTemp, list.Element);
     }
 
     private void EmitRcNormalizationCopy(int resultTemp, int sourceTemp, int sizeBytes)
