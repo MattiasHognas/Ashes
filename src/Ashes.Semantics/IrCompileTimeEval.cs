@@ -163,7 +163,7 @@ public static class IrCompileTimeEval
             or IrInst.IntToFloat or IrInst.FloatToInt
             or IrInst.CmpIntGt or IrInst.CmpIntGe or IrInst.CmpIntLt or IrInst.CmpIntLe
             or IrInst.CmpUIntGt or IrInst.CmpUIntGe or IrInst.CmpUIntLt or IrInst.CmpUIntLe
-            or IrInst.CmpIntEq or IrInst.CmpIntNe
+            or IrInst.CmpIntEq or IrInst.CmpIntNe or IrInst.IsNull
             or IrInst.CmpFloatGt or IrInst.CmpFloatGe or IrInst.CmpFloatLt or IrInst.CmpFloatLe
             or IrInst.CmpFloatEq or IrInst.CmpFloatNe
             or IrInst.CmpStrEq or IrInst.CmpStrNe or IrInst.ConcatStr
@@ -621,6 +621,7 @@ public static class IrCompileTimeEval
                 case IrInst.CmpUIntLe c: Set(c.Target, new CtBool((ulong)ReadInt(c.Left) <= (ulong)ReadInt(c.Right))); return true;
                 case IrInst.CmpIntEq c: Set(c.Target, new CtBool(ReadInt(c.Left) == ReadInt(c.Right))); return true;
                 case IrInst.CmpIntNe c: Set(c.Target, new CtBool(ReadInt(c.Left) != ReadInt(c.Right))); return true;
+                case IrInst.IsNull n: Set(n.Target, new CtBool(ReadInt(n.SourceTemp) == 0)); return true;
                 default:
                     return ExecFloatCompares(inst);
             }

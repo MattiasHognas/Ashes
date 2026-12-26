@@ -242,7 +242,7 @@ internal static partial class PerceusLifetimePlacement
     private static bool HoldsNoPointerToOperand(IrInst instruction)
         => instruction is IrInst.AddInt or IrInst.SubInt or IrInst.MulInt or IrInst.DivInt or IrInst.DivUInt
             or IrInst.AddFloat or IrInst.SubFloat or IrInst.MulFloat or IrInst.DivFloat
-            or IrInst.CmpIntEq or IrInst.CmpIntNe or IrInst.GetAdtTag or IrInst.TextByteLength
+            or IrInst.CmpIntEq or IrInst.CmpIntNe or IrInst.IsNull or IrInst.GetAdtTag or IrInst.TextByteLength
             or IrInst.IsReferenceCounted or IrInst.RcIsUnique or IrInst.ConcatStr or IrInst.TextFromInt or IrInst.TextFromFloat
             or IrInst.JumpIfFalse or IrInst.SwitchTag or IrInst.RcDrop or IrInst.Return
             || IsReleaseCall(instruction);
@@ -353,7 +353,7 @@ internal static partial class PerceusLifetimePlacement
     private static bool OnlyReleased(List<IrInst> instructions, int temp, Dictionary<int, List<IrInst>> usesByTemp, bool followSlots)
         => usesByTemp.GetValueOrDefault(temp, []).TrueForAll(use => use switch
         {
-            IrInst.CmpIntNe or IrInst.CmpIntEq or IrInst.IsReferenceCounted or IrInst.RcDrop => true,
+            IrInst.CmpIntNe or IrInst.CmpIntEq or IrInst.IsNull or IrInst.IsReferenceCounted or IrInst.RcDrop => true,
             IrInst.CallKnown call => IsReleaseCall(call) && call.EnvTemp != temp,
             IrInst.StoreLocal store => followSlots
                 && instructions.OfType<IrInst.LoadLocal>().Where(load => load.Slot == store.Slot).All(load => OnlyReleased(instructions, load.Target, usesByTemp, followSlots: false)),

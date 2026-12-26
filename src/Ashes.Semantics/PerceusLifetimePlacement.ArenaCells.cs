@@ -527,7 +527,7 @@ internal static partial class PerceusLifetimePlacement
                     break;
                 case IrInst.GetAdtTag or IrInst.IsReferenceCounted or IrInst.RcDup or IrInst.CopyOutArena:
                     break;
-                case IrInst.CmpIntNe or IrInst.CmpIntEq or IrInst.CallKnown when IsPresenceTestOrDrop(instruction, cell):
+                case IrInst.CmpIntNe or IrInst.CmpIntEq or IrInst.IsNull or IrInst.CallKnown when IsPresenceTestOrDrop(instruction, cell):
                     break;
                 default:
                     return -1;
@@ -553,6 +553,7 @@ internal static partial class PerceusLifetimePlacement
         {
             IrInst.CmpIntNe test => cell.Contains(test.Left) != cell.Contains(test.Right),
             IrInst.CmpIntEq test => cell.Contains(test.Left) != cell.Contains(test.Right),
+            IrInst.IsNull test => cell.Contains(test.SourceTemp),
             IrInst.CallKnown call => cell.Contains(call.ArgTemp)
                 && !cell.Contains(call.EnvTemp)
                 && call.FuncLabel.StartsWith("__rcdrop", StringComparison.Ordinal),
