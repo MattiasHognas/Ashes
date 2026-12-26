@@ -4325,21 +4325,6 @@ public sealed partial class Lowering
     private readonly Dictionary<string, string> _runtimeManagedClosureDropperLabels = new(StringComparer.Ordinal);
     private readonly Dictionary<string, string> _runtimeManagedClosureNormalizerLabels = new(StringComparer.Ordinal);
 
-    // Each closure's label to the layout key of the normalizer synthesized for it.
-    private readonly Dictionary<string, string> _closureLabelNormalizerLayout = new(StringComparer.Ordinal);
-
-    // The signature a normalizer's body is a function of: every capture word's offset and type in
-    // order, then the shared words passed through by offset.
-    private string ClosureNormalizerLayoutKey(
-        IReadOnlyList<(int EnvOffset, TypeRef Type)> captures,
-        IReadOnlyList<int> sharedCaptureOffsets)
-        => string.Concat(
-            "caps[",
-            string.Join(",", captures.Select(capture => $"{capture.EnvOffset}:{Pretty(capture.Type)}")),
-            "]shared[",
-            string.Join(",", sharedCaptureOffsets),
-            "]");
-
     private enum ClosureNormalizerCapture
     {
         Normalized,
@@ -4656,26 +4641,13 @@ public sealed partial class Lowering
         List<(int EnvOffset, TypeRef Type)> captures,
         IReadOnlyList<int> sharedCaptureOffsets)
     {
-        // The normalizer's body is a function of the capture layout alone: every closure with the
-        // same layout shares one normalizer (and, through it, one dropper), so a program whose
-        // uses repeat a shape grows by each use site's own closure, not by a helper per closure.
-        string key = ClosureNormalizerLayoutKey(captures, sharedCaptureOffsets);
-        if (_closureLabelNormalizerLayout.TryGetValue(closureLabel, out string? alreadyRegistered))
-        {
-            return _runtimeManagedClosureNormalizerLabels[alreadyRegistered];
-        }
-
-        if (_runtimeManagedClosureNormalizerLabels.TryGetValue(key, out string? existing))
-        {
-            _closureLabelNormalizerLayout[closureLabel] = key;
-            _runtimeManagedClosureNormalizerLabels[closureLabel] = existing;
-            return existing;
-        }
-
+        // Every runtime-managed closure gets a normalizer under its own label: the backend matches
+        // a copy's code against the `<label>$env_normalize` function to dispatch its normalization,
+        // so one body named after a single closure would leave every other closure's copies taken
+        // word for word — sharing cells they do not own. The dropper stays shared by capture
+        // layout: two closures over the same shapes release with the same synthesized body.
         string? dropperLabel = SynthesizeDropperForNormalizerLayout(captures);
         string label = closureLabel + "$env_normalize";
-        _runtimeManagedClosureNormalizerLabels[key] = label;
-        _closureLabelNormalizerLayout[closureLabel] = key;
         _runtimeManagedClosureNormalizerLabels[closureLabel] = label;
         EmitRuntimeManagedClosureNormalizerBody(label, closureLabel, captures, sharedCaptureOffsets, dropperLabel);
         return label;
