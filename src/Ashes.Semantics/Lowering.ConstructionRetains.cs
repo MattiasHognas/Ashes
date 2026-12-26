@@ -497,7 +497,7 @@ public sealed partial class Lowering
 
         if (_inst[index] is IrInst.RcDup duplicate)
         {
-            if (duplicate.RuntimeManaged && !(keepPendingRetains && duplicate.MayBeEmpty && !IsLoopParameterAggregateRetain(storedTemp)) && (ReadsLoopParameter(duplicate.SourceTemp, heldSlots) || IsWithdrawablePatternOwnerDuplicate(storedTemp)) && TempUseCount(storedTemp, index) == 1)
+            if (duplicate.RuntimeManaged && !(keepPendingRetains && duplicate.MayBeEmpty && !IsLoopParameterAggregateRetain(storedTemp)) && (ReadsLoopParameter(duplicate.SourceTemp, heldSlots) || IsWithdrawablePatternOwnerDuplicate(storedTemp)) && TempUseCount(storedTemp, index) == 1 && !FeedsArenaListCellTail(storedTemp))
             {
                 _inst[index] = duplicate with { RuntimeManaged = false, MayBeEmpty = false };
             }
@@ -520,6 +520,50 @@ public sealed partial class Lowering
         }
 
         return true;
+    }
+
+    // True when the value's reads reach an arena list cell's tail word (directly or through the
+    // slot it is stored to): there the cell takes a reference of its own for the tail and
+    // releases it where the iteration ends, so the duplicate is not withdrawn — a bare tail read
+    // would leave the tail without any owner once the arena cell is reclaimed.
+    private bool FeedsArenaListCellTail(int valueTemp)
+    {
+        HashSet<int> values = [valueTemp];
+        HashSet<int> slots = [];
+        bool changed = true;
+        while (changed)
+        {
+            changed = false;
+            foreach (IrInst instruction in _inst)
+            {
+                switch (instruction)
+                {
+                    case IrInst.StoreLocal store when values.Contains(store.Source):
+                        changed |= slots.Add(store.Slot);
+                        break;
+                    case IrInst.LoadLocal load when slots.Contains(load.Slot):
+                        changed |= values.Add(load.Target);
+                        break;
+                    case IrInst.Borrow borrow when values.Contains(borrow.SourceTemp):
+                        changed |= values.Add(borrow.Target);
+                        break;
+                }
+            }
+        }
+
+        int tailOffset = HeapLayouts.List.PayloadWordOffsetBytes(HeapLayouts.ListTailIndex);
+        foreach (IrInst instruction in _inst)
+        {
+            if (instruction is IrInst.StoreMemOffset store
+                && store.OffsetBytes == tailOffset
+                && values.Contains(store.Source)
+                && IsArenaListCellAllocation(store.BasePtr))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>
