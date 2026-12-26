@@ -2852,7 +2852,7 @@ public sealed partial class Lowering
     private void EmitGeneralRuntimeManagedAdtDrop(int valueTemp, TypeRef.TNamedType named)
     {
         RequireRegularType(named, "reference-counted helper");
-        string key = Pretty(named);
+        string key = RuntimeManagedHelperKey(named);
         if (!_generalRcDropperLabels.TryGetValue(key, out string? label))
         {
             label = $"__rcdrop_general_{_nextLambdaId++}";
@@ -2961,7 +2961,7 @@ public sealed partial class Lowering
     private string SynthesizeRuntimeManagedAdtNormalizer(TypeRef.TNamedType named)
     {
         RequireRegularType(named, "reference-counted helper");
-        string key = Pretty(named);
+        string key = RuntimeManagedHelperKey(named);
         if (_runtimeManagedAdtNormalizerLabels.TryGetValue(key, out string? existing))
         {
             return existing;
