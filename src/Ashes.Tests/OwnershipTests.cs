@@ -381,8 +381,7 @@ public sealed class OwnershipTests
         {
             if (instructions[i] is IrInst.RcDup
                 && instructions[i + 1] is IrInst.StoreLocal
-                && instructions[i + 2] is IrInst.Jump jump
-                && jump.Target.StartsWith("endif", StringComparison.Ordinal))
+                && BranchEndsWithJumpEndif(instructions, i + 2))
             {
                 return true;
             }
@@ -400,14 +399,30 @@ public sealed class OwnershipTests
             if (instructions[i] is IrInst.RcDup
                 && instructions[i + 1] is IrInst.RcDrop { TypeName: "List", OwnerSlot: >= 0 }
                 && instructions[i + 2] is IrInst.StoreLocal
-                && instructions[i + 3] is IrInst.Jump jump
-                && jump.Target.StartsWith("endif", StringComparison.Ordinal))
+                && BranchEndsWithJumpEndif(instructions, i + 3))
             {
                 return true;
             }
         }
 
         return false;
+    }
+
+    // Whether the join store's follow-through reaches the branch jump directly or through the
+    // loop body's tail-if flag mark — a constant and a store into the flag slot.
+    private static bool BranchEndsWithJumpEndif(List<IrInst> instructions, int from)
+    {
+        int index = from;
+        if (index + 1 < instructions.Count
+            && instructions[index] is IrInst.LoadConstInt
+            && instructions[index + 1] is IrInst.StoreLocal)
+        {
+            index += 2;
+        }
+
+        return index < instructions.Count
+            && instructions[index] is IrInst.Jump jump
+            && jump.Target.StartsWith("endif", StringComparison.Ordinal);
     }
 
     // Whether an owner slot is loaded after a release of that slot with no store into it between,
