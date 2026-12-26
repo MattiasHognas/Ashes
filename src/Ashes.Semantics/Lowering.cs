@@ -13542,6 +13542,16 @@ public sealed partial class Lowering
         };
     }
 
+    // How a diagnostic names and numbers a call's arguments: the expression behind a synthesized
+    // applied-closure let (AppliedClosureLet) is the original callee, so a user-facing message never
+    // carries the internal generated binding name, and the arguments already folded into that let
+    // offset the numbering, keeping it relative to the call as written.
+    private (Expr Callee, int AppliedOffset) ResolveCallForDiagnostics(Expr rootExpr)
+        => rootExpr is Expr.Var variable
+            && _appliedClosureOrigins.TryGetValue(variable.Name, out (Expr Root, int Applied, int TotalArguments) origin)
+            ? (origin.Root, origin.Applied)
+            : (rootExpr, 0);
+
 
 
 
@@ -13648,7 +13658,7 @@ public sealed partial class Lowering
                     rootExpr, applied, new TypeRef.TFun(NewTypeVar(), NewTypeVar()), CopyOutKind.None, runtimeManagedResult: false))
             {
                 Expr.Let appliedLet = AppliedClosureLet(call, rootExpr, collectedArgs, applied);
-                _appliedClosureOrigins[appliedLet.Name] = (rootExpr, applied);
+                _appliedClosureOrigins[appliedLet.Name] = (rootExpr, applied, collectedArgs.Count);
                 return LowerExpr(appliedLet, request).AsPair();
             }
         }
@@ -14692,7 +14702,8 @@ public sealed partial class Lowering
         // return is still an open variable until the lambda chain finalizes — so the arrow is bound
         // to those same parameter types as it is walked, and an open return is bound to a fresh
         // open-row arrow, so a mismatch is reported once, at the argument.
-        string calleeName = TryGetCalleeDisplayName(rootExpression) ?? tco.SelfName;
+        (Expr diagCallee, int diagAppliedOffset) = ResolveCallForDiagnostics(rootExpression);
+        string calleeName = TryGetCalleeDisplayName(diagCallee) ?? tco.SelfName;
         var selfBinding = Lookup(tco.SelfName);
         var curType = selfBinding is not null ? Prune(selfBinding.Type) : null;
         for (int i = 0; i < collectedArgs.Count; i++)
@@ -14731,7 +14742,7 @@ public sealed partial class Lowering
             newArgTypes[i] = argType;
             if (parameterType is not null)
             {
-                using (PushDiagnosticContext($"in argument #{i + 1} of call to '{calleeName}'"))
+                using (PushDiagnosticContext($"in argument #{i + 1 + diagAppliedOffset} of call to '{calleeName}'"))
                 {
                     Unify(parameterType, argType);
                 }
@@ -16463,15 +16474,16 @@ public sealed partial class Lowering
 
     private string? _owningStageClosureReleaserLabel;
 
-    // The callee and applied-argument count behind each `__applied_closure` let (see AppliedClosureLet).
-    private readonly Dictionary<string, (Expr Root, int Applied)> _appliedClosureOrigins = new(StringComparer.Ordinal);
+    // The callee, the count of arguments already applied, and the full call's argument count behind
+    // each `__applied_closure` let (see AppliedClosureLet).
+    private readonly Dictionary<string, (Expr Root, int Applied, int TotalArguments)> _appliedClosureOrigins = new(StringComparer.Ordinal);
 
     // The label of the stage a call applies its first argument to: a known function's own label, or
     // for an applied-closure let, the known callee's label advanced by the stages already applied.
     private bool TryResolveStageEntryLabel(Expr rootExpr, out string label)
     {
         if (rootExpr is not Expr.Var variable
-            || !_appliedClosureOrigins.TryGetValue(variable.Name, out (Expr Root, int Applied) origin))
+            || !_appliedClosureOrigins.TryGetValue(variable.Name, out (Expr Root, int Applied, int TotalArguments) origin))
         {
             return TryResolveKnownFunctionLabel(rootExpr, out label) || TryResolveLocalStageEntryLabel(rootExpr, out label);
         }
@@ -17468,10 +17480,11 @@ public sealed partial class Lowering
             RetainBorrowedRuntimeOwnersOfAlias(collectedArgs[i], argTemp, keepOwned: RuleSwitches.CALLALIASOWNERSLOT, callResultType: CallResultType(funType, collectedArgs.Count - i));
         }
 
-        var calleeName = TryGetCalleeDisplayName(rootExpr);
+        (Expr diagCallee, int diagAppliedOffset) = ResolveCallForDiagnostics(rootExpr);
+        var calleeName = TryGetCalleeDisplayName(diagCallee);
         var callContext = calleeName is not null
-            ? $"in argument #{i + 1} of call to '{calleeName}'"
-            : $"in argument #{i + 1} of function call";
+            ? $"in argument #{i + 1 + diagAppliedOffset} of call to '{calleeName}'"
+            : $"in argument #{i + 1 + diagAppliedOffset} of function call";
         using (PushDiagnosticContext(callContext))
         {
             Unify(funType.Arg, argType);
