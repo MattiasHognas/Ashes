@@ -6313,21 +6313,6 @@ public sealed partial class Lowering
             {
                 return true;
             }
-
-            // A capture the call protocol hands over — a parameter, or any free name without an
-            // ownership record of its own — is taken over by the environment like an owned value
-            // when its type admits reference-counted data, so such a factory's result is placed on
-            // the counted heap too (GRC_NO_UNOWNEDCAPTUREPLACEMENT).
-            if (RuleSwitches.UNOWNEDCAPTUREPLACEMENT)
-            {
-                TypeRef? captureType = LookupOwnedValue(name)?.Type
-                    ?? (Lookup(name) is Binding { Type: { } boundType } ? boundType : null);
-                if (captureType is not null && !ContainsUnresolvedLayoutType(Prune(captureType), [])
-                    && (IsClosureDataAdmissible(Prune(captureType)) || CanRuntimeNormalizeClosureCapture(Prune(captureType))))
-                {
-                    return true;
-                }
-            }
         }
 
         return false;
@@ -6441,11 +6426,13 @@ public sealed partial class Lowering
         int copyStart = _inst.Count;
         int storedTemp = SuccessorClosureParameterCaptureType(capture, request) is { } parameterClosure
             ? RetainSuccessorClosureParameterCapture(captureTemp, parameterClosure)
-            : TryCopyArenaSuccessorCellCapture(lambda, capture, captureTemp, request, out int cellCopyTemp)
-                ? cellCopyTemp
-                : CountedClosurePartCaptureType(capture, request) is { } partType
-                    ? RetainCountedClosurePart(captureTemp, partType)
-                    : NormalizeArenaCapture(lambda, capture, captureTemp, request);
+            : UnownedFunctionCaptureType(capture, request) is { } unownedFunctionType
+                ? RetainSuccessorClosureParameterCapture(captureTemp, unownedFunctionType)
+                : TryCopyArenaSuccessorCellCapture(lambda, capture, captureTemp, request, out int cellCopyTemp)
+                    ? cellCopyTemp
+                    : CountedClosurePartCaptureType(capture, request) is { } partType
+                        ? RetainCountedClosurePart(captureTemp, partType)
+                        : NormalizeArenaCapture(lambda, capture, captureTemp, request);
         if (storedTemp == captureTemp)
         {
             NoteLoopExitClosureCapture(lambda, capture, captureTemp, request);
@@ -13375,10 +13362,8 @@ public sealed partial class Lowering
             }
             else if (owned is not null && (owned.IsResource || owned.IsResourceBearing))
             {
-                // The resource now lives inside this closure's environment. If the closure outlives
-                // the owning scope — directly, via an aggregate, or through a chain of closures — the
-                // scope must not close the resource at exit. Mark the owner so scope-exit drop
-                // transfers ownership to the closure instead (see OwnershipInfo.CapturedByClosure).
+                // The resource now lives in this closure's environment; mark the owner so scope-exit
+                // drop transfers ownership to the closure instead (OwnershipInfo.CapturedByClosure).
                 owned.CapturedByClosure = true;
                 if (owned.IsResource && owned.Type is not null)
                 {
@@ -13395,8 +13380,13 @@ public sealed partial class Lowering
             }
             else if (SuccessorClosureParameterCaptureType(captures[ci], request) is { } parameterClosureType)
             {
-                runtimeManagedCaptures.Add((ci * 8, parameterClosureType));
-                _guardedCaptureOffsets.Add(ci * 8);
+                NoteGuardedRuntimeManagedCapture(ci, parameterClosureType, runtimeManagedCaptures);
+            }
+            else if (UnownedFunctionCaptureType(captures[ci], request) is { } unownedFunctionType)
+            {
+                // A function capture with no owner of its own joins the environment's owned words as
+                // a guarded retain, so a wrapper handed on outlives the frame that built it.
+                NoteGuardedRuntimeManagedCapture(ci, unownedFunctionType, runtimeManagedCaptures);
             }
             else if (NormalizedArenaCaptureType(captures[ci], request) is { } arenaCaptureType)
             {
@@ -13418,6 +13408,14 @@ public sealed partial class Lowering
         }
 
         return (resourceCaptures, runtimeManagedCaptures);
+    }
+
+    // Records one guarded runtime-managed capture word: the environment retains the value when it
+    // is reference-counted at runtime and the closure's dropper releases that reference.
+    private void NoteGuardedRuntimeManagedCapture(int ci, TypeRef type, List<(int EnvOffset, TypeRef Type)> runtimeManagedCaptures)
+    {
+        runtimeManagedCaptures.Add((ci * 8, type));
+        _guardedCaptureOffsets.Add(ci * 8);
     }
 
     private void EmitLambdaClosureObject(
@@ -16391,7 +16389,7 @@ public sealed partial class Lowering
         }
 
         // The released stage closure runs its own dropper — the environment took over captured
-        // references of a reference-counting type (GRC_NO_UNOWNEDCAPTUREPLACEMENT), which only the
+        // references of a reference-counting type (GRC_NO_ESCAPINGCLOSUREUNOWNEDCAPTURE), which only the
         // dropper releases; GRC_NO_STAGEKEEPSDROPPER falls back to the dropper-free shape, which
         // zeroes the slot first and shares whatever the stage holds.
         string stageReleaser = SynthesizeStageClosureReleaser(RuleSwitches.STAGEKEEPSDROPPER);

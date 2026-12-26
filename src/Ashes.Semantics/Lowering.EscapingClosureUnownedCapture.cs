@@ -70,6 +70,20 @@ public sealed partial class Lowering
         => !ContainsUnresolvedLayoutType(type, [])
             && (type is TypeRef.TFun function ? IsClosureDataAdmissible(function) : CanRuntimeNormalizeClosureCapture(type));
 
+    // A function capture with no owner of its own — a loop's adopted argument the frame releases at
+    // the back edge while a wrapper built from it survives — is taken over by the environment as a
+    // guarded retain: a counted one keeps a reference of its own, released by the dropper, and an
+    // arena one is stored as it was. An unresolved function type is admitted too: the retain asks
+    // the value at runtime. Null when the takeover rule is off, the capture has an owner of its own,
+    // or the request emits no counted closure.
+    private TypeRef? UnownedFunctionCaptureType(string capture, LoweredValueRequest request)
+        => EscapingClosureUnownedCaptureEnabled
+            && request.EmitsRuntime(LoweredValueRuntimeRepresentation.Closure)
+            && IsUnownedHeapCapture(capture, out TypeRef type)
+            && Prune(type) is TypeRef.TFun or TypeRef.TVar or TypeRef.TTypeParam
+                ? Prune(type)
+                : null;
+
     private LoweredValueRequest WithEscapingOwnedCaptures(Expr.Lambda lambda, LoweredValueRequest request)
         => request.EmitsRuntime(LoweredValueRuntimeRepresentation.Closure)
             && _escapingClosureOwnedCaptures.TryGetValue(lambda, out IReadOnlySet<string>? owned)
