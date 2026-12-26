@@ -2587,6 +2587,13 @@ public sealed partial class Lowering
         return index >= 0 && _inst[index] is IrInst.Alloc { RuntimeManaged: false } or IrInst.AllocAdt { RuntimeManaged: false };
     }
 
+    // True when temp is the result of a call: the call's own contract settles that value, so a
+    // construction storing it owes the copy no release of its own
+    // (GRC_NO_CONSTRUCTEDFIELDCHILDRETAIN).
+    private bool IsCallResultStore(int temp)
+        => DefinitionOf(temp) is IrInst.CallClosure or IrInst.CallKnown
+            or IrInst.CallExternal or IrInst.CallLibm;
+
     private int TcoBackEdgeRetainRuntimeManagedArg(
         int sourceTemp,
         TypeRef argType,
@@ -3324,14 +3331,13 @@ public sealed partial class Lowering
         }
 
         // A child the construction stored as a bare read of a binding, behind a retain of its own
-        // (which that retain's release settles), or whose construction this site cannot see, owes
-        // the copy nothing: the copy's retain is the field's only reference
-        // (GRC_NO_CONSTRUCTEDFIELDCHILDRETAIN). A freshly built or materialized child moved into
-        // the cell is released here once the copy carries its own.
+        // (which that retain's release settles), a call's result (the call contract settles it), or
+        // whose construction this site cannot see, owes the copy nothing: the copy's retain is the
+        // field's only reference (GRC_NO_CONSTRUCTEDFIELDCHILDRETAIN). A freshly built or
+        // materialized child moved into the cell is released here once the copy carries its own.
         if (ConstructedFieldChildRetainEnabled
-            && (storedTemp is null
-                || IsBareBindingRead(storedTemp.Value)
-                || IsDefinedBy<IrInst.RcDup>(storedTemp.Value)))
+            && (storedTemp is null || IsBareBindingRead(storedTemp.Value)
+                || IsDefinedBy<IrInst.RcDup>(storedTemp.Value) || IsCallResultStore(storedTemp.Value)))
         {
             return;
         }
