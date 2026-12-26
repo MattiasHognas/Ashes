@@ -400,18 +400,39 @@
             Target: 2
           },
           {
+            Target: 3,
+            SourceTemp: 2
+          },
+          {
+            CondTemp: 3,
+            Target: rc_capture_word_normalized_0
+          },
+          {
             BasePtr: 1,
             Source: 2
           },
           {
-            Target: 3
+            Target: rc_capture_word_done_1
           },
           {
-            Source: 3
+            Name: rc_capture_word_normalized_0
+          },
+          {
+            BasePtr: 1,
+            Source: 2
+          },
+          {
+            Name: rc_capture_word_done_1
+          },
+          {
+            Target: 4
+          },
+          {
+            Source: 4
           }
         ],
         LocalCount: 2,
-        TempCount: 4,
+        TempCount: 5,
         HasEnvAndArgParams: true,
         Origin: {
           GeneratedLabel: lambda_1$env_normalize,
@@ -486,7 +507,7 @@
           },
           {
             CondTemp: 1,
-            Target: rc_stage_closure_arena_0
+            Target: rc_stage_closure_arena_2
           },
           {
             TypeName: Function,
@@ -495,7 +516,7 @@
             MayBeEmpty: false
           },
           {
-            Name: rc_stage_closure_arena_0
+            Name: rc_stage_closure_arena_2
           },
           {
             Target: 2

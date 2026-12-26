@@ -170,10 +170,12 @@ public sealed class TcoPromotionCostSignalTests
 
         (Lowering lowering, IrProgram ir) = LowerProgramAndIr(source);
         TcoParamPlacementTrace placement = GetPlacement(lowering, "rev", "acc");
+        // The curried declaration lowers to a SourceFunction wrapper (builds the closure) plus a
+        // ClosureHelper stage holding the match/loop. Both carry control flow now (the wrapper emits
+        // handover dispatch), so identify the loop function by its kind rather than by jumps.
         IrFunction function = ir.Functions.Single(candidate =>
             string.Equals(candidate.Origin?.Source?.SourceName, "rev", StringComparison.Ordinal)
-            && candidate.Origin?.Kind != IrFunctionOriginKind.ClosureEnvironmentNormalizer
-            && candidate.Instructions.Any(instruction => instruction is IrInst.TcoResetPending or IrInst.Jump));
+            && candidate.Origin?.Kind == IrFunctionOriginKind.ClosureHelper);
 
         placement.Current.Representation.ShouldBe(TcoPlacementRepresentation.RuntimeRc);
         placement.Current.Eligibility.Reason.ShouldBe(TcoRcEligibilityReason.AffineConsList);
@@ -218,10 +220,12 @@ public sealed class TcoPromotionCostSignalTests
 
         (Lowering lowering, IrProgram ir) = LowerProgramAndIr(source);
         TcoParamPlacementTrace placement = GetPlacement(lowering, "rev", "acc");
+        // The curried declaration lowers to a SourceFunction wrapper (builds the closure) plus a
+        // ClosureHelper stage holding the match/loop. Both carry control flow now (the wrapper emits
+        // handover dispatch), so identify the loop function by its kind rather than by jumps.
         IrFunction function = ir.Functions.Single(candidate =>
             string.Equals(candidate.Origin?.Source?.SourceName, "rev", StringComparison.Ordinal)
-            && candidate.Origin?.Kind != IrFunctionOriginKind.ClosureEnvironmentNormalizer
-            && candidate.Instructions.Any(instruction => instruction is IrInst.TcoResetPending or IrInst.Jump));
+            && candidate.Origin?.Kind == IrFunctionOriginKind.ClosureHelper);
 
         placement.Current.Representation.ShouldBe(TcoPlacementRepresentation.RuntimeRc);
         placement.Current.Eligibility.Reason.ShouldBe(TcoRcEligibilityReason.AffineConsList);

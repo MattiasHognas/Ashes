@@ -778,14 +778,17 @@ public sealed class ReuseTokenTests
             Ashes.IO.print(walk([Body(x = 1, mass = 2)])(0))
             """);
 
+        // A borrowed hand-off retains nothing structural: walk's functions release no owned value via
+        // a structural dropper. (Closure-capture normalization of the runtime-managed element copy is
+        // emitted regardless of the hand-off decision, so it is not the borrow/retain signal.)
         program.Functions
             .Where(function => string.Equals(
                 function.Origin?.Source?.SourceName,
                 "walk",
                 StringComparison.Ordinal))
             .Any(function => function.Instructions.Any(
-                instruction => instruction is IrInst.CopyOutArena { Purpose: IrInst.CopyOutPurpose.RcNormalization }))
-            .ShouldBeFalse("a hand-off to a provably inspect-only callee must borrow, not RC-normalize");
+                instruction => instruction is IrInst.RcDrop { StructuralDropperLabel: not null }))
+            .ShouldBeFalse("a hand-off to a provably inspect-only callee must borrow, retaining no structural owner");
     }
 
     [Test]
@@ -888,13 +891,16 @@ public sealed class ReuseTokenTests
             Ashes.IO.print(walk([Body(x = 1, mass = 2)])(0))
             """);
 
+        // Same borrow signal as the companion test: a guard hand-off to an inspect-only callee
+        // retains nothing structural, so walk's functions release no owned value via a structural
+        // dropper (closure-capture normalization is emitted regardless of the hand-off decision).
         program.Functions
             .Where(function => string.Equals(
                 function.Origin?.Source?.SourceName,
                 "walk",
                 StringComparison.Ordinal))
             .Any(function => function.Instructions.Any(
-                instruction => instruction is IrInst.CopyOutArena { Purpose: IrInst.CopyOutPurpose.RcNormalization }))
+                instruction => instruction is IrInst.RcDrop { StructuralDropperLabel: not null }))
             .ShouldBeFalse("a hand-off through a guard to a provably inspect-only callee must borrow");
     }
 
