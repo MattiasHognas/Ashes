@@ -1437,6 +1437,10 @@ public sealed partial class Lowering
         // on: true for one parked at the self call (Lowering.CallClosureBorrowBesideCopiedSuccessor.cs).
         public Dictionary<OwnershipInfo, bool> BorrowedByCallClosureHandedOn { get; init; } = [];
 
+        // The lists for owners of the round kept behind an answer left in the arena, placed at the
+        // self call (Lowering.ScopeOwnerParkedBehindArenaAnswer.cs).
+        public Dictionary<OwnershipInfo, int> ScopeOwnerParks { get; } = new(ReferenceEqualityComparer.Instance);
+
         public IReadOnlyList<OwnershipInfo> OwnersKeptForSuccessorClosures { get; init; } = [];
 
         // Per parameter with a kept-owner slot, per successor: whether the successor names a value
@@ -15777,7 +15781,7 @@ public sealed partial class Lowering
         RecordGeneralRcBackEdgeSlots(pendingId, tco, collectedArgs, newArgTemps, newArgTypes);
         PlaceOwnedClosureLoopParameters(tco, newArgTypes);
         KeepNamedSuccessors(tco, collectedArgs, newArgTemps, newArgTypes);
-        ParkOwnersBehindArenaCallSuccessors(tco, resetInfo);
+        ParkOwnersBehindArenaSuccessors(tco, resetInfo);
         Emit(PendingBackEdgeMarker(pendingId, resetInfo));
     }
 

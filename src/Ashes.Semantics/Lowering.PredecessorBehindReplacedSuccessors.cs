@@ -195,7 +195,20 @@ public sealed partial class Lowering
         Emit(new IrInst.LoadLocal(heldTemp, predecessorSlot));
         KeepOwnerBehindArenaValue(heldTemp, pruned, heldTemp);
         _generalRcOwnedSlots[^1] = _generalRcOwnedSlots[^1] with { KeptOf = ownedSlot, HandedOwnersOf = -1 };
+        _ = _overwrittenPredecessorLists.Add((_inst, _generalRcOwnedSlots[^1].Slot));
     }
+
+    private readonly HashSet<(List<IrInst> Body, int Slot)> _overwrittenPredecessorLists = [];
+
+    // A loop returning a closure of a declined type hands the caller that asks the slot of an
+    // argument parked behind a stage's result and its predecessor (`let s = tx(i) in let q = cl(s) in
+    // .. loop(i + 1)(n)(inner(0)(st))`, the answer reaching `q`), and kept the list of the values the
+    // predecessor slot held before: every round's text but the last two was left behind on each
+    // call. The list holds what those slots held in earlier rounds and nothing else, so it goes
+    // with them (GRC_NO_OVERWRITTENPREDECESSORLISTHANDED).
+    private bool IsOverwrittenPredecessorList(GeneralRcOwnedSlot owned)
+        => RuleSwitches.OVERWRITTENPREDECESSORLISTHANDED
+            && _overwrittenPredecessorLists.Contains((_inst, owned.Slot));
 
     // The same for the slot keeping the counted tail of an arena cell a loop hands on as its state
     // (`match box(i) with | Box(x, s) -> loop(i + 1)(s :: x)`, bare or bound by a let): no back edge

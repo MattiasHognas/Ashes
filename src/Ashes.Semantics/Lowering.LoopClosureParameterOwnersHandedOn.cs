@@ -41,5 +41,6 @@ public sealed partial class Lowering
             || IsOwnerBehindDeclinedClosure(owned, resultType)
             || IsReplacedCellOwner(owned)
             || IsParkedBorrowList(owned)
+            || IsOverwrittenPredecessorList(owned)
             || IsLoopClosureParameterOwner(owned);
 }
