@@ -1151,12 +1151,12 @@ public sealed class IrOptimizerTests
         // sharing and base cases, and by
         // Linux_backend_llvm_tail_modulo_constructor_result_release_memory_should_plateau.
         // `head` is an `Int`, so handing it to `f` takes no reference: a scalar bound out of a
-        // reference-counted list is rooted at that list without being counted itself. The factory's
-        // function-typed parameter is taken over by the stage environment as a reference of its own
-        // (a duplicate into the normalized environment, released by the closure's dropper), and the
+        // reference-counted list is rooted at that list without being counted itself. The stage
+        // environment borrows the factory's function-typed parameter: a program without async code
+        // resets no arena behind the closure, so the environment takes no reference of its own. The
         // partially applied call's intermediate stage closure is released through the structural
         // helper once the final result is settled.
-        CountRuntimeRcOperations(optimized).ShouldBe(10,
+        CountRuntimeRcOperations(optimized).ShouldBe(8,
             "The optimizer must retain the runtime-managed result list's lifetime operations.");
     }
 
