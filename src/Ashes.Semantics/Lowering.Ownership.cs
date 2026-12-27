@@ -4522,7 +4522,14 @@ public sealed partial class Lowering
             return ClosureNormalizerCapture.Shared;
         }
 
-        if (Prune(type) is TypeRef.TFun)
+        // The two rules below hold in a program with async code, where a closure's environment may be
+        // built in the arena a coroutine loop resets every round (in the loop's body or in a function
+        // it calls). A program without async code has no such reset and keeps the standing rule at
+        // the end: a copier over a capture of a type nothing admits (a function of an open type, an
+        // open variable, a list of closures, a non-regular state) makes copies whose captures no
+        // release follows (GRC_NO_COROUTINEHEAPCAPTURECOPY applies neither rule anywhere).
+        bool copiesHeapCaptures = RuleSwitches.COROUTINEHEAPCAPTURECOPY && _usesAsync;
+        if (copiesHeapCaptures && Prune(type) is TypeRef.TFun)
         {
             // A captured function value is normalized into a counted copy of the closure it names,
             // released by the copy's dropper: the captured value may itself live on the counted
@@ -4535,10 +4542,10 @@ public sealed partial class Lowering
                 : ClosureNormalizerCapture.Shared;
         }
 
-        if (!capturesSelf && !CanArenaReset(Prune(type)))
+        if (copiesHeapCaptures && !capturesSelf && !CanArenaReset(Prune(type)))
         {
             // A type that can hold a heap pointer is deep-copied into the copy's own value: a
-            // byte-copied environment would share the pointed-to cells with the source, which a
+            // byte-copied environment would share the pointed-to cells with the source, which the
             // per-round arena reset reclaims. Decided without the admission facts, so a record
             // with a closure field or an unadmitted aggregate normalizes like any other heap
             // capture.
@@ -4626,12 +4633,16 @@ public sealed partial class Lowering
             TypeRef.TList list => CanArenaReset(Prune(list.Element))
                 || ListCaptureNormalizeEnabled && IsRuntimeTcoListElementLayout(list.Element, new HashSet<TypeSymbol>()),
             TypeRef.TTuple tuple => CanRuntimeManageOwnedTupleType(tuple),
-            // An ADT is normalizable as a capture when it can be runtime-managed, or when every field
-            // is admitted to the general reference-counted contract — the latter admits function-typed
-            // fields the older predicates decline, so such a capture is deep-copied into the copy's own
-            // value instead of shared with the source the arena reclaims.
+            // An ADT is normalizable as a capture when it can be runtime-managed, or, in a program
+            // with async code, when every field is admitted to the general reference-counted contract —
+            // the latter admits function-typed fields the older predicates decline, so such a capture
+            // is deep-copied into the copy's own value instead of shared with the source a coroutine
+            // loop's arena reset reclaims. In a program without async code the cell stays shared with
+            // the let that stores it, which releases it once.
             TypeRef.TNamedType named => !BuiltinRegistry.IsResourceTypeName(named.Symbol.Name)
-                && (CanRuntimeManageAdt(named) || CanRuntimeManageOwnedChildAdt(named) || IsGeneralRcAdmissible(named)),
+                && (CanRuntimeManageAdt(named)
+                    || CanRuntimeManageOwnedChildAdt(named)
+                    || RuleSwitches.COROUTINEADMITTEDCAPTURECOPY && _usesAsync && IsGeneralRcAdmissible(named)),
             _ => false,
         };
     }
