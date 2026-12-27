@@ -4522,13 +4522,13 @@ public sealed partial class Lowering
             return ClosureNormalizerCapture.Shared;
         }
 
-        // The two rules below hold in a program with async code, where a closure's environment may be
-        // built in the arena a coroutine loop resets every round (in the loop's body or in a function
-        // it calls). A program without async code has no such reset and keeps the standing rule at
+        // The two rules below hold for a closure written inside a coroutine body (the body itself or
+        // a function nested in it), whose environment is built in the arena a coroutine loop resets
+        // every round. A closure written anywhere else has no such reset and keeps the standing rule at
         // the end: a copier over a capture of a type nothing admits (a function of an open type, an
         // open variable, a list of closures, a non-regular state) makes copies whose captures no
         // release follows (GRC_NO_COROUTINEHEAPCAPTURECOPY applies neither rule anywhere).
-        bool copiesHeapCaptures = RuleSwitches.COROUTINEHEAPCAPTURECOPY && _usesAsync;
+        bool copiesHeapCaptures = RuleSwitches.COROUTINEHEAPCAPTURECOPY && WrittenInsideCoroutineBody;
         if (copiesHeapCaptures && Prune(type) is TypeRef.TFun)
         {
             // A captured function value is normalized into a counted copy of the closure it names,
@@ -4633,16 +4633,16 @@ public sealed partial class Lowering
             TypeRef.TList list => CanArenaReset(Prune(list.Element))
                 || ListCaptureNormalizeEnabled && IsRuntimeTcoListElementLayout(list.Element, new HashSet<TypeSymbol>()),
             TypeRef.TTuple tuple => CanRuntimeManageOwnedTupleType(tuple),
-            // An ADT is normalizable as a capture when it can be runtime-managed, or, in a program
-            // with async code, when every field is admitted to the general reference-counted contract —
-            // the latter admits function-typed fields the older predicates decline, so such a capture
-            // is deep-copied into the copy's own value instead of shared with the source a coroutine
-            // loop's arena reset reclaims. In a program without async code the cell stays shared with
-            // the let that stores it, which releases it once.
+            // An ADT is normalizable as a capture when it can be runtime-managed, or, in code written
+            // inside a coroutine body, when every field is admitted to the general reference-counted
+            // contract — the latter admits function-typed fields the older predicates decline, so such
+            // a capture is deep-copied into the copy's own value instead of shared with the source a
+            // coroutine loop's arena reset reclaims. Anywhere else the cell stays shared with the let
+            // that stores it, which releases it once.
             TypeRef.TNamedType named => !BuiltinRegistry.IsResourceTypeName(named.Symbol.Name)
                 && (CanRuntimeManageAdt(named)
                     || CanRuntimeManageOwnedChildAdt(named)
-                    || RuleSwitches.COROUTINEADMITTEDCAPTURECOPY && _usesAsync && IsGeneralRcAdmissible(named)),
+                    || RuleSwitches.COROUTINEADMITTEDCAPTURECOPY && WrittenInsideCoroutineBody && IsGeneralRcAdmissible(named)),
             _ => false,
         };
     }

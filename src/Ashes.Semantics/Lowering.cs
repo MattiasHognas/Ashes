@@ -74,6 +74,14 @@ public sealed partial class Lowering
     // `await` still lowers to a blocking RunTask, preserving today's eager semantics.
     private bool _inCoroutineBody;
 
+    // How many enclosing functions of the code being lowered are written inside a coroutine body: a
+    // closure literal there, or one nested in it, is built by the coroutine's own code, in the arena
+    // a coroutine loop resets every round.
+    private int _lambdasInsideCoroutineBody;
+
+    private bool WrittenInsideCoroutineBody
+        => _inCoroutineBody || _lambdasInsideCoroutineBody > 0;
+
     // True only while lowering an operation arm closure's OWN top-level body (LowerHandleLowerArmClosures'
     // LowerExpr(armLambda, ...) call) — NOT while lowering any other function merely reachable from a
     // live handler post. AllowsOrdinaryRcPlacement stays conservative for the latter (an
@@ -11784,6 +11792,11 @@ public sealed partial class Lowering
         // `_inCoroutineBody` leaks from an enclosing async into nested lambdas, emitting AwaitTask into a
         // never-split function — which corrupts heap results across the un-split await (segfault).
         var savedInCoroutineBody = _inCoroutineBody;
+        if (savedInCoroutineBody)
+        {
+            _lambdasInsideCoroutineBody++;
+        }
+
         _inCoroutineBody = false;
 
         return LowerLambdaCoreTakeFrameCollections(savedInst, savedTemp, savedLocal, savedScopes, savedInCoroutineBody);
@@ -13323,6 +13336,10 @@ public sealed partial class Lowering
 
         _lambdaDepth--;
         _inCoroutineBody = frame.InCoroutineBody;
+        if (frame.InCoroutineBody)
+        {
+            _lambdasInsideCoroutineBody--;
+        }
 
         RestoreFunctionFrameCollections(frame);
     }
