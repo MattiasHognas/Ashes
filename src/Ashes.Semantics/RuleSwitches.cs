@@ -287,6 +287,7 @@ internal static class RuleSwitches
     internal static readonly bool CALLPARTEDGE = IsOn("GRC_NO_CALLPARTEDGE");
     internal static readonly bool CALLPARTREBUILD = IsOn("GRC_NO_CALLPARTREBUILD");
     internal static readonly bool CALLREACHFLOW = IsOn("GRC_NO_CALLREACHFLOW");
+    internal static readonly bool CALLRESULTCOPYLISTLINKS = IsOn("GRC_NO_CALLRESULTCOPYLISTLINKS");
     internal static readonly bool CALLRESULTCOPYRETAINS = IsOn("GRC_NO_CALLRESULTCOPYRETAINS");
     internal static readonly bool CALLRESULTCOUNTEDSUFFIX = IsOn("GRC_NO_CALLRESULTCOUNTEDSUFFIX");
     internal static readonly bool CALLRESULTOVERLOOPPARAMETER = IsOn("GRC_NO_CALLRESULTOVERLOOPPARAMETER");
