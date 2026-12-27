@@ -4382,7 +4382,7 @@ public sealed partial class Lowering
                     return;
                 case ClosureNormalizerCapture.Shared:
                     sharedCaptureOffsets.Add(index * 8);
-                    coversEveryCapture &= IsKeptResource(captures[index]);
+                    coversEveryCapture &= IsKeptResource(captures[index]) || IsTopLevelFunctionSharedByOwnedPost(captures[index], bindings[index], type);
                     continue;
                 case ClosureNormalizerCapture.NormalizedForResultCopy:
                     resultCopyOnly = true;
@@ -4485,12 +4485,13 @@ public sealed partial class Lowering
             return ClosureNormalizerCapture.Normalized;
         }
 
-        if (!capturesSelf && IsResultCopyOnlyCapture(name, binding, type))
+        bool sharedByOwnedPost = !capturesSelf && !capturesEvidence && IsTopLevelFunctionSharedByOwnedPost(name, binding, type);
+        if (!capturesSelf && !sharedByOwnedPost && IsResultCopyOnlyCapture(name, binding, type))
         {
             return ClosureNormalizerCapture.NormalizedForResultCopy;
         }
 
-        return ClassifyUnspecializedCapture(name, type, capturesSelf, capturesEvidence);
+        return sharedByOwnedPost ? ClosureNormalizerCapture.Shared : ClassifyUnspecializedCapture(name, type, capturesSelf, capturesEvidence);
     }
 
     // The classification of a capture no closure-specific branch claimed. A word-level foreign

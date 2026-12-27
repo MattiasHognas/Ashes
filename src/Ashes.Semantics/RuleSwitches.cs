@@ -1377,6 +1377,7 @@ internal static class RuleSwitches
     internal static readonly bool POSTFREEHANDLEFOLD = IsOn("GRC_NO_POSTFREEHANDLEFOLD");
     internal static readonly bool POSTFREEHANDLERGENERALRC = IsOn("GRC_NO_POSTFREEHANDLERGENERALRC");
     internal static readonly bool POSTOWNSCAPTURES = IsOn("GRC_NO_POSTOWNSCAPTURES");
+    internal static readonly bool POSTSHARESTOPLEVELFUNCTION = IsOn("GRC_NO_POSTSHARESTOPLEVELFUNCTION");
     internal static readonly bool PREDECESSOR = IsOn("GRC_NO_PREDECESSOR");
     internal static readonly bool PREDECESSORBEHINDREPLACEDSUCCESSORS = IsOn("GRC_NO_PREDECESSORBEHINDREPLACEDSUCCESSORS");
     internal static readonly bool PREDECESSORENTRYPARTS = IsOn("GRC_NO_PREDECESSORENTRYPARTS");

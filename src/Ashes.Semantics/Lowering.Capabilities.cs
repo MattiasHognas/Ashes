@@ -528,7 +528,10 @@ public sealed partial class Lowering
             _referenceCountedPostCount++;
         }
 
-        var (postTemp, postType) = LowerExpr(post.PostLambda, postRequest);
+        bool enclosingOwnedPostLambda = _loweringOwnedPostLambda;
+        _loweringOwnedPostLambda = _handleOwnsPosts;
+        (int postTemp, TypeRef postType) = LowerExpr(post.PostLambda, postRequest);
+        _loweringOwnedPostLambda = enclosingOwnedPostLambda;
 
         // The post runs after its handle exits, transforming the handle's result: R -> R. Its
         // capabilities belong to the enclosing context (the ambient row the arm is lowered under).
