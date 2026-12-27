@@ -60,11 +60,37 @@ public sealed partial class Lowering
     // from that variable's owner.
     private (int Temp, TypeRef Type) MarkValueThatIsBorrowedVariable(Expr expression, (int Temp, TypeRef Type) result)
     {
-        if (VariableBehindLetChain(expression) is not null && IsRuntimeManagedResultTemp(result.Temp) && IsSlotRead(result.Temp))
+        if (VariableBehindLetChain(expression) is not null && IsRuntimeManagedResultTemp(result.Temp) && IsSlotRead(result.Temp) && !IsGuardedScopeCopyRead(result.Temp))
         {
             MarkRuntimeManagedTemp(result.Temp, type: result.Type, ownership: LoweredTempOwnershipKind.Borrowed);
         }
 
         return result;
+    }
+
+    // Whether the temp reads the slot a scope's copied-out result goes through in a program with
+    // capabilities: the slot holds the counted copy unless a post is pending, so the read is the
+    // value the copy made, with a reference of its own, as the copy's temp is in a program without
+    // capabilities (GRC_NO_GUARDEDSCOPECOPYISOWNVALUE).
+    private bool IsGuardedScopeCopyRead(int temp)
+    {
+        if (!RuleSwitches.GUARDEDSCOPECOPYISOWNVALUE
+            || CapabilityGlobalCount == 0
+            || DefinitionOf(temp) is not IrInst.LoadLocal { Slot: int slot })
+        {
+            return false;
+        }
+
+        foreach (IrInst instruction in _inst)
+        {
+            if (instruction is IrInst.StoreLocal store
+                && store.Slot == slot
+                && DefinitionOf(store.Source) is IrInst.IRuntimeManagedDestinationResult { RuntimeManaged: true })
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 }
