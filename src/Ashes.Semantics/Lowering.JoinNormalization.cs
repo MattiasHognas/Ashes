@@ -1524,7 +1524,7 @@ public sealed partial class Lowering
             return arms;
         }
 
-        if (DemoteOwnedArmsBesideArenaJoin(resultTemp, arms, resultType))
+        if (DemoteOwnedArmsBesideArenaJoin(resultTemp, arms, resultType) || DemoteOwnedArmsBesideArenaJoinUnderPendingPost(resultTemp, arms, resultType))
         {
             return arms;
         }
