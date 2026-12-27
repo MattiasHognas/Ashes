@@ -7,18 +7,16 @@ namespace Ashes.Semantics;
 // arguments. A string bound by a `let` is released by its scope; one passed straight from a call
 // had no owner, so one text stayed live per perform. The perform site releases it once the arm's
 // result is settled and its post is collected. A result that cannot hold a string holds nothing of
-// it, and a string result is either a string of its own or the argument itself, which is then kept
-// (GRC_NO_PERFORMFRESHSTRINGARGUMENT).
+// it, a string result the site adopted is a reference of its own, and one it did not adopt is either
+// a string of its own or the argument itself, which is then kept
+// (GRC_NO_PERFORMFRESHSTRINGARGUMENT). Any other fresh argument goes to the heap-argument rule.
 public sealed partial class Lowering
 {
-    private void ReleaseFreshStringArgumentsOfPerform(List<int> argumentTemps, int resultTemp, TypeRef resultType)
+    private void ReleaseFreshArgumentsOfPerform(List<int> argumentTemps, int resultTemp, TypeRef resultType, bool resultAdopted)
     {
         TypeRef result = Prune(resultType);
         bool resultIsString = result is TypeRef.TStr;
-        if (!RuleSwitches.PERFORMFRESHSTRINGARGUMENT
-            || !GeneralRcEnabled
-            || _inCoroutineBody
-            || (!resultIsString && TypeMayHoldString(result, [])))
+        if (!GeneralRcEnabled || _inCoroutineBody)
         {
             return;
         }
@@ -30,13 +28,24 @@ public sealed partial class Lowering
                     Representation: LoweredTempRepresentation.RuntimeRc,
                     Ownership: LoweredTempOwnershipKind.NewlyProduced,
                     Type: { } argumentType,
-                }
-                || Prune(argumentType) is not TypeRef.TStr)
+                })
             {
                 continue;
             }
 
-            if (!resultIsString)
+            bool argumentIsString = Prune(argumentType) is TypeRef.TStr;
+            if (argumentIsString && !RuleSwitches.PERFORMFRESHSTRINGARGUMENT)
+            {
+                continue;
+            }
+
+            if (!argumentIsString || (!resultIsString && TypeMayHoldString(result, [])))
+            {
+                ReleaseFreshHeapArgumentOfPerform(argumentTemp, argumentType, resultTemp, result, resultAdopted);
+                continue;
+            }
+
+            if (!resultIsString || resultAdopted)
             {
                 ReleaseConsumedOwnedOperand(argumentTemp);
                 continue;
