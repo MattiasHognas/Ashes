@@ -8157,11 +8157,11 @@ public sealed partial class Lowering
         int abstractElementTmcDeclinesBefore = _abstractElementTmcDeclines, unroutedTypeCopyCallsBefore = _unroutedAbstractTypeCopyCalls;
         int abstractAccumulatorBackEdgesBefore = AbstractAccumulatorBackEdgeCount, abstractCallResultArgumentsBefore = AbstractCallResultArgumentCount;
         PushTraitConstraintScope();
-        (int valTemp, TypeRef valType) valueAndType = LowerSeeingEveryCall(letRecursive, () => LowerLetRecursiveValue(
+        (int valTemp, TypeRef valType) valueAndType = LowerSeeingEveryCall(letRecursive, () => LowerNotingParameterAnswer(letRecursive, () => LowerLetRecursiveValue(
             runtimeBinding,
             innerLambda,
             recursiveType,
-            request.WithoutExpectedType(), usesTraitDictionary ? signature : null));
+            request.WithoutExpectedType(), usesTraitDictionary ? signature : null)));
         IReadOnlyList<TraitConstraint> inferredRequirements = PopTraitConstraintScope(
             out bool needsLateTraitTypeHint);
         (inferredRequirements, needsLateTraitTypeHint) = NormalizeRecursiveTraitRequirements(
@@ -13037,6 +13037,8 @@ public sealed partial class Lowering
             EmitRuntimeManagedTcoExitParamDrop(tco, slot, sourceTemp, activeSlot);
             Emit(new IrInst.Label(doneLabel));
         }
+
+        NoteParameterAnswerExit(tco, bodyTemp, transferSelectedSlot >= 0);
     }
 
     // The parameter is the result: its reference goes with it, and no other parameter's does.
@@ -16301,7 +16303,7 @@ public sealed partial class Lowering
                 return earlyResult;
             }
             tailPosition.Restore();
-            result = OwnAnswerOfCapturedValue(rootExpr, WithFinishingCall(call, () => LowerCallFinish(
+            result = OwnParameterAnswer(rootExpr, OwnAnswerOfCapturedValue(rootExpr, WithFinishingCall(call, () => LowerCallFinish(
                 rootExpr,
                 collectedArgs,
                 request,
@@ -16311,7 +16313,7 @@ public sealed partial class Lowering
                 currentType,
                 consumedRuntimeArguments,
                 runtimeManagedResultFlagTemp,
-                _discardedResultCalls.Contains(call), WithRefreshLetNoted(call, ArenaSuccessorParametersNamingCallResult(call)))));
+                _discardedResultCalls.Contains(call), WithRefreshLetNoted(call, ArenaSuccessorParametersNamingCallResult(call))))));
             FinishCallStageClosures(rootExpr, stageClosures, (collectedArgs, rootType), ReceiveKeptOwners(result.Value));
             return CopyResultAheadOfTaskBodyKeptOwners(result.Value, CalleeCompiledResultVerifiedRuntimeManaged(rootExpr, collectedArgs.Count), consumedRuntimeArguments);
         }
