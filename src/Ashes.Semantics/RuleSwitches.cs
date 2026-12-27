@@ -72,6 +72,7 @@ internal static class RuleSwitches
     internal static readonly bool ARENACELLARMCOPY = IsOn("GRC_NO_ARENACELLARMCOPY");
     internal static readonly bool ARENACELLCLOSURECOPYDEMOTED = IsOn("GRC_NO_ARENACELLCLOSURECOPYDEMOTED");
     internal static readonly bool ARENACELLCOPY = IsOn("GRC_NO_ARENACELLCOPY");
+    internal static readonly bool ARENACELLCOUNTEDPARTUNDERPOST = IsOn("GRC_NO_ARENACELLCOUNTEDPARTUNDERPOST");
     internal static readonly bool ARENACELLFRESHBYTES = IsOn("GRC_NO_ARENACELLFRESHBYTES");
     internal static readonly bool ARENACELLFRESHCLOSUREHEAD = IsOn("GRC_NO_ARENACELLFRESHCLOSUREHEAD");
     internal static readonly bool ARENACELLFRESHCTORHEAD = IsOn("GRC_NO_ARENACELLFRESHCTORHEAD");
@@ -122,6 +123,7 @@ internal static class RuleSwitches
     internal static readonly bool ARENALOOPCALLKEEP = IsOn("GRC_NO_ARENALOOPCALLKEEP");
     internal static readonly bool ARENAPARAMCOPY = IsOn("GRC_NO_ARENAPARAMCOPY");
     internal static readonly bool ARENAPOSTKEEPSARGUMENTS = IsOn("GRC_NO_ARENAPOSTKEEPSARGUMENTS");
+    internal static readonly bool ARENAPOSTRESULTINDEPENDENT = IsOn("GRC_NO_ARENAPOSTRESULTINDEPENDENT");
     internal static readonly bool ARENARECORDCHILDMOVE = IsOn("GRC_NO_ARENARECORDCHILDMOVE");
     internal static readonly bool ARENARECORDDERIVEDJOIN = IsOn("GRC_NO_ARENARECORDDERIVEDJOIN");
     internal static readonly bool ARENARECORDJOINMOVE = IsOn("GRC_NO_ARENARECORDJOINMOVE");

@@ -8,8 +8,9 @@ namespace Ashes.Semantics;
 // runs at its handle's fold, after the performing function has released the arguments: a counted
 // list bound by a `let` around the perform was read after its scope freed it. The arm takes a
 // reference to each counted value the post reads that is no top-level value when it builds the
-// post, and the post gives it back once its body has run, unless its result may hold a part of the
-// value: that reference then stays with the result (GRC_NO_ARENAPOSTKEEPSARGUMENTS).
+// post, and the post gives it back once its body has run. A result that may hold a part of the
+// value is made independent of it first; where it cannot be, the reference stays with the result
+// (GRC_NO_ARENAPOSTKEEPSARGUMENTS).
 public sealed partial class Lowering
 {
     // Per arena post closure, by its body, the values it holds a reference to and gives back after it.
@@ -69,20 +70,28 @@ public sealed partial class Lowering
         }
     }
 
-    // Runs in the post, once its body's value is made and its type is known.
-    private void ReleaseValuesKeptByArenaPost(Expr.Lambda lambda, TypeRef bodyType)
+    // Runs in the post, once its body's value is made and its type is known. Answers the body's
+    // value, which is an arena copy of it when a kept value was released behind one.
+    private int ReleaseValuesKeptByArenaPost(Expr.Lambda lambda, int bodyTemp, TypeRef bodyType)
     {
         if (!_arenaPostKeptValues.TryGetValue(lambda.Body, out List<(string Name, TypeRef Type)>? kept))
         {
-            return;
+            return bodyTemp;
         }
 
         TypeRef resultType = Prune(bodyType);
+        int resultTemp = bodyTemp;
+        bool resultIndependent = false;
         foreach ((string name, TypeRef type) in kept)
         {
             if (!PerformResultHoldsNoHeapValue(resultType) && ResultTypeMayHoldPartOf(resultType, type))
             {
-                continue;
+                if (!resultIndependent && !TryMakeArenaPostResultIndependent(ref resultTemp, resultType))
+                {
+                    continue;
+                }
+
+                resultIndependent = true;
             }
 
             (int argumentTemp, _) = LowerExpr(new Expr.Var(name));
@@ -93,5 +102,7 @@ public sealed partial class Lowering
             EmitRuntimeManagedChildDrop(argumentTemp, type);
             Emit(new IrInst.Label(doneLabel));
         }
+
+        return resultTemp;
     }
 }
