@@ -664,12 +664,9 @@ public sealed partial class Lowering
                 || IsRuntimeTcoOwnedChildAdtLayout(child, path)
                 || IsRuntimePositionalAdtLayout(child, path),
             TypeRef.TFun => !ClosureFieldLayoutGateEnabled || IsClosureDataAdmissible(pruned),
-            // An unresolved field below a list or a constructor is admitted only in a copy of a
-            // function lowered at its caller's types: the function's own variables are fixed there, so
-            // one still open is a type inference has yet to reach. A shared generic body runs at
-            // every type its callers take, and the copy of such a field reads its word as a cell,
-            // which a scalar is not (GRC_NO_OPENFIELDINTYPECOPY admits none).
-            TypeRef.TVar or TypeRef.TTypeParam => RuleSwitches.OPENFIELDINTYPECOPY && _elementSpecializationDepth > 0,
+            // An unresolved field below a list or a constructor is not admitted: the copy and the
+            // release of such a field read its word as a cell, and the variable may stand for a
+            // scalar or for a cell of another layout at the type a caller takes.
             _ => false,
         };
     }
