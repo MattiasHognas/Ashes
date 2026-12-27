@@ -528,6 +528,7 @@ public sealed partial class Lowering
             _referenceCountedPostCount++;
         }
 
+        KeepValuesReadByArenaPost(post, postRequest.EmitsRuntime(LoweredValueRuntimeRepresentation.Closure));
         bool enclosingOwnedPostLambda = _loweringOwnedPostLambda;
         _loweringOwnedPostLambda = _handleOwnsPosts;
         (int postTemp, TypeRef postType) = LowerExpr(post.PostLambda, postRequest);
