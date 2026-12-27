@@ -46,7 +46,7 @@ public sealed partial class Lowering
 
             if (takesReference && CountNameOccurrences(body, name) > CountCalledOrReturnedOccurrences(body, name, tail: true))
             {
-                EmitStoredClosureLoopParameterEntryReference(slot, activeSlot, tco.ParamTypes[ordinal]);
+                EmitStoredClosureLoopParameterEntryReference(tco, slot, activeSlot, tco.ParamTypes[ordinal]);
             }
 
             List<IrInst> generated = _inst.GetRange(generatedStart, _inst.Count - generatedStart);
@@ -106,7 +106,7 @@ public sealed partial class Lowering
         return copyTemp;
     }
 
-    private void EmitStoredClosureLoopParameterEntryReference(int slot, int activeSlot, TypeRef closureType)
+    private void EmitStoredClosureLoopParameterEntryReference(TcoContext tco, int slot, int activeSlot, TypeRef closureType)
     {
         int activeTemp = NewTemp();
         Emit(new IrInst.LoadLocal(activeTemp, activeSlot));
@@ -119,8 +119,8 @@ public sealed partial class Lowering
         Emit(new IrInst.LoadLocal(sourceTemp, slot));
         // A parallel worker takes no reference to a closure another thread may own.
         int ownedTemp = CanTestRepresentation
-            ? EmitReferenceOrCopy(sourceTemp, () => EmitCountedClosureCopy(sourceTemp, closureType))
-            : EmitCountedClosureCopy(sourceTemp, closureType);
+            ? EmitReferenceOrCopy(sourceTemp, () => NoteClosureLoopEntryCopy(tco, slot, EmitCountedClosureCopy(sourceTemp, closureType)))
+            : NoteClosureLoopEntryCopy(tco, slot, EmitCountedClosureCopy(sourceTemp, closureType));
         Emit(new IrInst.StoreLocal(slot, ownedTemp));
         int oneTemp = NewTemp();
         Emit(new IrInst.LoadConstInt(oneTemp, 1));
