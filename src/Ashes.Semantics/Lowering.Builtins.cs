@@ -2789,6 +2789,24 @@ public sealed partial class Lowering
     /// </summary>
     private bool ContainsAsyncSpawn(Expr expr)
     {
+        // A program's declarations are one long chain of bindings, so the chain is walked in a loop.
+        while (expr is Expr.Let or Expr.LetResult or Expr.LetRecursive)
+        {
+            (Expr value, Expr body) = expr switch
+            {
+                Expr.Let x => (x.Value, x.Body),
+                Expr.LetResult x => (x.Value, x.Body),
+                Expr.LetRecursive x => (x.Value, x.Body),
+                _ => throw new InvalidOperationException("Expected a binding expression."),
+            };
+            if (ContainsAsyncSpawn(value))
+            {
+                return true;
+            }
+
+            expr = body;
+        }
+
         switch (expr)
         {
             case Expr.Var v:
@@ -2833,9 +2851,6 @@ public sealed partial class Lowering
             case Expr.Call x: return ContainsAsyncSpawn(x.Func) || ContainsAsyncSpawn(x.Arg);
             case Expr.If x: return ContainsAsyncSpawn(x.Cond) || ContainsAsyncSpawn(x.Then) || ContainsAsyncSpawn(x.Else);
             case Expr.Lambda x: return ContainsAsyncSpawn(x.Body);
-            case Expr.Let x: return ContainsAsyncSpawn(x.Value) || ContainsAsyncSpawn(x.Body);
-            case Expr.LetRecursive x: return ContainsAsyncSpawn(x.Value) || ContainsAsyncSpawn(x.Body);
-            case Expr.LetResult x: return ContainsAsyncSpawn(x.Value) || ContainsAsyncSpawn(x.Body);
             case Expr.TupleLit x: return x.Elements.Any(ContainsAsyncSpawn);
             case Expr.ListLit x: return x.Elements.Any(ContainsAsyncSpawn);
             case Expr.RecordLit x: return x.Fields.Any(f => ContainsAsyncSpawn(f.Value));
