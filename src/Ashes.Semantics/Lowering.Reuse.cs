@@ -2336,7 +2336,10 @@ public sealed partial class Lowering
             Emit(new IrInst.LoadConstInt(envPtr, 0));
             int closureTemp = NewTemp();
             Emit(new IrInst.MakeClosure(closureTemp, label, envPtr, 0));
-            (int, TypeRef) applied = ApplyParallelSpecializationArgs(closureTemp, argTemps, resultType, concreteParamTypes);
+            // A fresh list of inline elements is released once, by the list release below: the chain
+            // leaves that argument alone.
+            bool listReleasedHere = ReleasesParallelSpecializationScalarList(argTemps[^1], concreteParamTypes[^1]);
+            (int, TypeRef) applied = ApplyParallelSpecializationArgs(closureTemp, argTemps, resultType, concreteParamTypes, listReleasedHere);
             ReleaseParallelSpecializationScalarList(argTemps[^1], concreteParamTypes[^1]);
             return applied;
         }
@@ -2429,11 +2432,8 @@ public sealed partial class Lowering
     // inline elements leaves nothing of it in the result, so it is released once the call returns.
     private void ReleaseParallelSpecializationScalarList(int listTemp, TypeRef listType)
     {
-        if (!GeneralRcEnabled
-            || !RuleSwitches.PARALLELSPECLISTRELEASE
-            || Prune(listType) is not TypeRef.TList list
-            || !CanArenaReset(Prune(list.Element))
-            || !IsNewlyProducedRcTemp(listTemp))
+        if (!ReleasesParallelSpecializationScalarList(listTemp, listType)
+            || Prune(listType) is not TypeRef.TList list)
         {
             return;
         }
@@ -2442,18 +2442,29 @@ public sealed partial class Lowering
         MarkTempTransferred(listTemp);
     }
 
+    // Whether the list release above releases this argument: a list of inline elements the call's
+    // last argument just produced on the reference-counted heap.
+    private bool ReleasesParallelSpecializationScalarList(int listTemp, TypeRef listType)
+        => GeneralRcEnabled
+            && RuleSwitches.PARALLELSPECLISTRELEASE
+            && Prune(listType) is TypeRef.TList list
+            && CanArenaReset(Prune(list.Element))
+            && IsNewlyProducedRcTemp(listTemp);
+
     private static bool ParallelSpecializationArenaResultEnabled
         => RuleSwitches.PARALLELSPECARENARESULT;
 
     // The specialization's call is applied raw, so nothing takes its result over: a result its body
     // built on the reference-counted heap (the list `map` rebuilds) was never released by the caller.
     // The final call asks for an arena result instead, which the body deep-copies before releasing its
-    // own, as a call that cannot own its result does.
+    // own, as a call that cannot own its result does. A last argument the caller releases itself is
+    // not released here as well.
     private (int, TypeRef) ApplyParallelSpecializationArgs(
         int closureTemp,
         int[] argTemps,
         TypeRef resultType,
-        IReadOnlyList<TypeRef>? argTypes = null)
+        IReadOnlyList<TypeRef>? argTypes = null,
+        bool lastArgumentReleasedByCaller = false)
     {
         if (!ParallelSpecializationArenaResultEnabled
             || !GeneralRcEnabled
@@ -2461,7 +2472,7 @@ public sealed partial class Lowering
             || CanArenaReset(Prune(resultType))
             || !CanNormalizeRuntimeManagedResultIntoArena(resultType))
         {
-            return ApplyLoweredArgs(closureTemp, argTemps, resultType, argTypes);
+            return ApplyLoweredArgs(closureTemp, argTemps, resultType, argTypes, lastArgumentReleasedByCaller);
         }
 
         List<TypeRef>? leadingTypes = null;
@@ -2478,6 +2489,11 @@ public sealed partial class Lowering
         int resultTemp = NewTemp();
         Emit(new IrInst.CallClosure(resultTemp, stageTemp, argTemps[^1], EmitArenaResultRequestWord(-1)));
         ReleaseParallelSpecStages([stageTemp]);
+        if (lastArgumentReleasedByCaller)
+        {
+            return (resultTemp, resultType);
+        }
+
         if (argTypes is not null)
         {
             ReleaseParallelSpecArguments([argTemps[^1]], [argTypes[argTypes.Count - 1]]);
@@ -2549,11 +2565,14 @@ public sealed partial class Lowering
     // stage's capture dropper: a curried step's stage closure is what the next step builds on, and
     // the continuation — or a forked worker thunk — still references the words it holds, so the
     // dropper-free shape frees the chain's own cells and leaves the captured values to their owners.
+    // A last argument the caller releases itself (a fresh list of inline elements, released by the
+    // specialized call's list release) is left to the caller: one value has one release.
     private (int, TypeRef) ApplyLoweredArgs(
         int closureTemp,
         IReadOnlyList<int> argTemps,
         TypeRef resultType,
-        IReadOnlyList<TypeRef>? argTypes = null)
+        IReadOnlyList<TypeRef>? argTypes = null,
+        bool lastArgumentReleasedByCaller = false)
     {
         int current = closureTemp;
         string? stageLabel = ArenaCurryPlacementLabel(closureTemp);
@@ -2569,7 +2588,7 @@ public sealed partial class Lowering
         }
 
         ReleaseParallelSpecStages(settledStages);
-        ReleaseParallelSpecArguments(argTemps, argTypes);
+        ReleaseParallelSpecArguments(argTemps, argTypes, lastArgumentReleasedByCaller ? argTemps.Count - 1 : argTemps.Count);
         return (current, resultType);
     }
 
@@ -2608,15 +2627,17 @@ public sealed partial class Lowering
     // release path — a closure through its dropper, a list or tuple through its shape — while an
     // arena-placed one is reclaimed by the call's window. A type the caller did not supply is
     // released as a function value, which is what a combinator chain's arguments are: callables and
-    // factories (GRC_NO_PARALLELSPECCHAINRELEASE).
-    private void ReleaseParallelSpecArguments(IReadOnlyList<int> argTemps, IReadOnlyList<TypeRef>? argTypes)
+    // factories. Only the first `releasedCount` arguments are released when the caller releases the
+    // rest itself (GRC_NO_PARALLELSPECCHAINRELEASE).
+    private void ReleaseParallelSpecArguments(IReadOnlyList<int> argTemps, IReadOnlyList<TypeRef>? argTypes, int? releasedCount = null)
     {
         if (!RuleSwitches.PARALLELSPECCHAINRELEASE || argTemps.Count == 0)
         {
             return;
         }
 
-        for (int index = 0; index < argTemps.Count; index++)
+        int count = releasedCount ?? argTemps.Count;
+        for (int index = 0; index < count; index++)
         {
             // An argument the chain read by borrowing — an environment capture word, a parameter
             // slot — stays owned by the scope it came from: releasing the read would free memory

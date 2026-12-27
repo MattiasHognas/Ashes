@@ -73,14 +73,19 @@ public sealed partial class Lowering
     // A function capture with no owner of its own — a loop's adopted argument the frame releases at
     // the back edge while a wrapper built from it survives — is taken over by the environment as a
     // guarded retain: a counted one keeps a reference of its own, released by the dropper, and an
-    // arena one is stored as it was. An unresolved function type is admitted too: the retain asks
-    // the value at runtime. Null when the takeover rule is off, the capture has an owner of its own,
-    // or the request emits no counted closure.
+    // arena one is stored as it was. Only a capture typed as a function is taken: the retain and the
+    // dropper ask the word whether it lies in the counted region, and a capture of an unresolved
+    // type may hold a scalar or a resource handle whose value lies there without being a cell.
+    // Null when the takeover rule is off, the capture has an owner of its own,
+    // the request emits no counted closure, or the environment was already decided to own the
+    // capture: that one is retained or copied onto the counted heap, never stored as it was, since
+    // an arena closure the counted one outlives is reclaimed under it.
     private TypeRef? UnownedFunctionCaptureType(string capture, LoweredValueRequest request)
         => EscapingClosureUnownedCaptureEnabled
             && request.EmitsRuntime(LoweredValueRuntimeRepresentation.Closure)
+            && request.ClosureOwnedCaptures?.Contains(capture) != true
             && IsUnownedHeapCapture(capture, out TypeRef type)
-            && Prune(type) is TypeRef.TFun or TypeRef.TVar or TypeRef.TTypeParam
+            && Prune(type) is TypeRef.TFun
                 ? Prune(type)
                 : null;
 
