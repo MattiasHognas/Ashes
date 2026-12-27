@@ -19178,11 +19178,31 @@ public sealed partial class Lowering
     // reference; any other one is self-owning, and keeping the reference with it would leak it
     // whenever the result is not the argument itself.
     private int HandedOverArgumentResultFlag(TypeRef resultType, TypeRef argumentType, int resultCopyFlagTemp)
-        => CallResultMayContainArgumentType(resultType, Prune(argumentType), new HashSet<string>(StringComparer.Ordinal))
+        => !HandedOverArgumentIsElementOfCountedResult(resultType, Prune(argumentType))
+            && CallResultMayContainArgumentType(resultType, Prune(argumentType), new HashSet<string>(StringComparer.Ordinal))
             && CallResultMayContainArgumentType(resultType, new TypeRef.TNever(), new HashSet<string>(StringComparer.Ordinal))
             ? resultCopyFlagTemp
             : -1;
 
+    // A handed-over list the result's type holds only as an element of a list or tuple, never as
+    // the result itself (`loop(i - 1)(mk(i))` answering `[st]`, `st` a list of closures): the owned
+    // result's counted cell retained the list it stores, and a closure in a counted result retained
+    // what it captured when its environment was normalized, so the reference the callee did not
+    // adopt is released on the owned branch as on the copied one. Kept with the result, it was
+    // released by nothing.
+    private bool HandedOverArgumentIsElementOfCountedResult(TypeRef resultType, TypeRef argumentType)
+        => RuleSwitches.HANDEDOVERLISTINRESULTCELL
+            && argumentType is TypeRef.TList
+            && !ContainsUnresolvedLayoutType(argumentType, [])
+            && Prune(resultType) is TypeRef.TList or TypeRef.TTuple
+            && !TypesStructurallyEqual(Prune(resultType), argumentType)
+            && HoldsArgumentTypeInCells(Prune(resultType), argumentType);
+
+    private bool HoldsArgumentTypeInCells(TypeRef resultType, TypeRef argumentType)
+        => StructuralComponentTypes(resultType).Any(component =>
+            Prune(component) is TypeRef pruned
+            && (TypesStructurallyEqual(pruned, argumentType)
+                || (pruned is TypeRef.TList or TypeRef.TTuple && HoldsArgumentTypeInCells(pruned, argumentType))));
     // Whether a value of `argumentType` could be reachable inside a result of `resultType`. An
     // unresolved variable or a rigid type parameter stands for a type that could be anything, and a
     // function value can have captured anything, so both answer yes.

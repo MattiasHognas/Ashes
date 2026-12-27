@@ -814,6 +814,7 @@ internal static class RuleSwitches
     internal static readonly bool HANDEDOVERCLOSURESLOTTAKEN = IsOn("GRC_NO_HANDEDOVERCLOSURESLOTTAKEN");
     internal static readonly bool HANDEDOVERCLOSUREWINDOW = IsOn("GRC_NO_HANDEDOVERCLOSUREWINDOW");
     internal static readonly bool HANDEDOVERFRESHSOURCE = IsOn("GRC_NO_HANDEDOVERFRESHSOURCE");
+    internal static readonly bool HANDEDOVERLISTINRESULTCELL = IsOn("GRC_NO_HANDEDOVERLISTINRESULTCELL");
     internal static readonly bool HANDEDOVERLISTS = IsOn("GRC_NO_HANDEDOVERLISTS");
     internal static readonly bool HANDEDOVERRESOURCEVALUE = IsOn("GRC_NO_HANDEDOVERRESOURCEVALUE");
     internal static readonly bool HANDEDPARTSSLOT = IsOn("GRC_NO_HANDEDPARTSSLOT");
