@@ -487,7 +487,7 @@ public sealed partial class Lowering
         int zeroTemp = NewTemp();
         Emit(new IrInst.LoadConstInt(zeroTemp, 0));
         foreach (int other in consumedTemps
-                     .Where(candidate => !RuleSwitches.CONSUMEDWORDALIAS || !ConsumedTempCarriesCellWord(candidate, cellTemp))
+                     .Where(candidate => !ConsumedWordAliasLeavesGuard || !ConsumedTempCarriesCellWord(candidate, cellTemp))
                      .Prepend(zeroTemp))
         {
             int differsTemp = NewTemp();
@@ -512,6 +512,12 @@ public sealed partial class Lowering
 
         Emit(new IrInst.Label(doneLabel));
     }
+
+    // The alias rule answers a successor copy that leaves the cell's children to this release. A
+    // copy that keeps its move's own releases (GRC_NO_CALLERASKEDCHILDRELEASEKEPT) has released them,
+    // so the guard keeps comparing the cell against the word handed on.
+    private static bool ConsumedWordAliasLeavesGuard
+        => RuleSwitches.CONSUMEDWORDALIAS && !RuleSwitches.CALLERASKEDCHILDRELEASEKEPT;
 
     // Whether a consumed temp carries the cell's own word: a back-edge argument is handed on as a
     // borrow of the cell slot's load, so tracing its word back through borrows lands on a load of
