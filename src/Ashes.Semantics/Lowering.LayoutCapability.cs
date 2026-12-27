@@ -664,9 +664,12 @@ public sealed partial class Lowering
                 || IsRuntimeTcoOwnedChildAdtLayout(child, path)
                 || IsRuntimePositionalAdtLayout(child, path),
             TypeRef.TFun => !ClosureFieldLayoutGateEnabled || IsClosureDataAdmissible(pruned),
-            // An unresolved field (an inference variable or a rigid parameter) is admitted: the
-            // aggregate is a heap value, so its element can be owned however the field resolves.
-            TypeRef.TVar or TypeRef.TTypeParam => true,
+            // An unresolved field below a list or a constructor is admitted only in a copy of a
+            // function lowered at its caller's types: the function's own variables are fixed there, so
+            // one still open is a type inference has yet to reach. A shared generic body runs at
+            // every type its callers take, and the copy of such a field reads its word as a cell,
+            // which a scalar is not (GRC_NO_OPENFIELDINTYPECOPY admits none).
+            TypeRef.TVar or TypeRef.TTypeParam => RuleSwitches.OPENFIELDINTYPECOPY && _elementSpecializationDepth > 0,
             _ => false,
         };
     }
@@ -680,9 +683,16 @@ public sealed partial class Lowering
     // environment normalizer (or takes a reference to one already counted) and the tuple's release
     // releases it. A closure of a type that is not admitted keeps the tuple in the arena
     // (GRC_NO_CLOSURETUPLEELEMENT keeps every tuple holding a closure there).
+    // An element of an unresolved type (an inference variable or a rigid parameter) is admitted
+    // where it stands directly in the tuple: the tuple's copy transfers that word as it is and its
+    // release passes it, so the word is never read as a cell. Anywhere else (a list's element, a
+    // constructor's field) the copy reads the word as a heap cell, which a scalar the variable
+    // stands for at one of the function's uses is not, so an open type there is not admitted
+    // (GRC_NO_OPENTUPLEELEMENTWORD admits no open type at all).
     private bool IsRuntimeOwnedTupleElementLayout(TypeRef element, HashSet<TypeSymbol> path) =>
         (ClosureTupleElementEnabled || Prune(element) is not TypeRef.TFun)
-            && IsRuntimeOwnedFieldLayout(element, path);
+            && ((RuleSwitches.OPENTUPLEELEMENTWORD && Prune(element) is TypeRef.TVar or TypeRef.TTypeParam)
+                || IsRuntimeOwnedFieldLayout(element, path));
 
     private static bool ClosureTupleElementEnabled
         => RuleSwitches.CLOSURETUPLEELEMENT && ClosureFieldLayoutGateEnabled;
