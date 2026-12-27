@@ -149,12 +149,22 @@ public sealed partial class Lowering
         }
     }
 
-    // At the back edge: the retains of a cell the edge's path never captured.
+    // At the back edge: the retains of a cell the edge's path never captured. Those of a parked owner
+    // are noted for the release of the cell that follows on the same edge, which leaves those
+    // children out as it does after the release behind settled closures (`let q = Run(go = st.go, ..)
+    // in if i % 2 == 1 then loop(i + 1)(n)(st) else let recursive inner j a = .. q .. in ..`): released
+    // again there, the state lost the references it still holds
+    // (GRC_NO_UNCAPTUREDPARKEDRETAINSRELEASEDBEFORECELL).
     private bool EmitUncapturedArenaCellRetainReleases(PendingTcoReset info, OwnershipInfo owned)
     {
         if (!info.ArenaCellEdgeCaptures.UncapturedRetains.TryGetValue(owned, out (int Temp, TypeRef Type)[]? retains))
         {
             return false;
+        }
+
+        if (RuleSwitches.UNCAPTUREDPARKEDRETAINSRELEASEDBEFORECELL && IsParkedArenaCellRetainOwner(owned))
+        {
+            NoteParkedCellRetainsReleased(info, [.. retains]);
         }
 
         EmitRealRetainReleases([.. retains], "let_arena_cell_retain_absent");

@@ -23,26 +23,179 @@ public sealed partial class Lowering
             return;
         }
 
-        int headOffset = HeapLayouts.List.PayloadWordOffsetBytes(HeapLayouts.ListHeadIndex);
         int tailOffset = HeapLayouts.List.PayloadWordOffsetBytes(HeapLayouts.ListTailIndex);
-        for (int hops = 0; hops < ListHeadCellWalkLimit && listTemp is int cell; hops++)
+        List<IrInst.LoadLocal>? sharedHeadReads = null;
+        List<int>? otherArms = null;
+        for (int hops = 0; hops < ListHeadCellWalkLimit; hops++)
         {
-            if (SingleReadSource(cell) is not int listCell
-                || DefinitionOf(listCell) is not IrInst.Alloc { RuntimeManaged: false })
+            if (listTemp is not int cell)
             {
-                return;
+                if (otherArms is not { Count: > 0 })
+                {
+                    break;
+                }
+
+                listTemp = otherArms[^1];
+                otherArms.RemoveAt(otherArms.Count - 1);
+                continue;
             }
 
-            if (ConstructionWordSource(listCell, headOffset) is int stored
-                && IsMovedInChild(stored)
-                && SingleReadSource(stored) is int head
+            if (SingleReadSource(cell) is not int listCell)
+            {
+                listTemp = null;
+                if (ArmResultSources(cell) is { } arms)
+                {
+                    (otherArms ??= []).AddRange(arms);
+                }
+
+                continue;
+            }
+
+            if (DefinitionOf(listCell) is not IrInst.Alloc { RuntimeManaged: false })
+            {
+                listTemp = null;
+                continue;
+            }
+
+            NoteListCellHead(listCell, ref sharedHeadReads);
+            listTemp = ConstructionWordSource(listCell, tailOffset);
+        }
+
+        if (sharedHeadReads is not null)
+        {
+            NameLetBoundHeadsReadOnlyByTheList(sharedHeadReads);
+        }
+    }
+
+    // Names the arena record a list cell holds as its head, or keeps the slot read that heads it for
+    // the records a `let` binds.
+    private void NoteListCellHead(int listCell, ref List<IrInst.LoadLocal>? sharedHeadReads)
+    {
+        int headOffset = HeapLayouts.List.PayloadWordOffsetBytes(HeapLayouts.ListHeadIndex);
+        if (ConstructionWordSource(listCell, headOffset) is not int stored || !IsMovedInChild(stored))
+        {
+            return;
+        }
+
+        if (SingleReadSource(stored) is int head)
+        {
+            if (DefinitionOf(head) is IrInst.AllocAdt { RuntimeManaged: false })
+            {
+                NameCellCopiedWithoutRelease(head);
+            }
+        }
+        else if (RuleSwitches.LETBOUNDLISTHEADCELLCONSEDAGAIN
+            && DefinitionOf(stored) is IrInst.Borrow borrow
+            && IsMovedInChild(borrow.SourceTemp)
+            && DefinitionOf(borrow.SourceTemp) is IrInst.LoadLocal read)
+        {
+            (sharedHeadReads ??= []).Add(read);
+        }
+    }
+
+    // A record bound by a `let` and consed more than once into the list (`let b = Binding(name =
+    // name, ..) in b :: b :: state.bindings`): its slot is read once for every cell it heads. The
+    // list's copy takes its own references for each of those cells and releases none, exactly as for
+    // one cell, so the record is named when its slot is written once, with the arena record, and
+    // every read of the slot besides the `let`'s own scope-end release is the head of a cell of this
+    // list (GRC_NO_LETBOUNDLISTHEADCELLCONSEDAGAIN).
+    private void NameLetBoundHeadsReadOnlyByTheList(List<IrInst.LoadLocal> headReads)
+    {
+        foreach (IrInst.LoadLocal headRead in headReads)
+        {
+            int stores = 0;
+            int source = -1;
+            bool onlyHeads = true;
+            foreach (IrInst instruction in _inst)
+            {
+                if (instruction is IrInst.StoreLocal store && store.Slot == headRead.Slot)
+                {
+                    stores++;
+                    source = store.Source;
+                }
+                else if (instruction is IrInst.LoadLocal other
+                    && other.Slot == headRead.Slot
+                    && !IsLetOwnerReleaseRead(other)
+                    && !headReads.Contains(other)
+                    && !IsFieldProjectionRead(other))
+                {
+                    onlyHeads = false;
+                    break;
+                }
+            }
+
+            if (onlyHeads
+                && stores == 1
+                && SingleReadSource(source) is int head
                 && DefinitionOf(head) is IrInst.AllocAdt { RuntimeManaged: false })
             {
                 NameCellCopiedWithoutRelease(head);
             }
-
-            listTemp = ConstructionWordSource(listCell, tailOffset);
         }
+    }
+
+    // The values the arms of a `match` or `if` leave in the slot a temp reads (`(state with bindings =
+    // match .. with | .. -> state.bindings | .. -> Binding(..) :: state.bindings)`): a slot written
+    // once by each arm and read once, where the arms join. The list is the one of whichever arm ran,
+    // so the cells of every arm are cells of the field (GRC_NO_LISTHEADCELLBEHINDARMS).
+    private List<int>? ArmResultSources(int temp)
+    {
+        if (!RuleSwitches.LISTHEADCELLBEHINDARMS)
+        {
+            return null;
+        }
+
+        while (DefinitionOf(temp) is IrInst.Borrow borrow)
+        {
+            temp = borrow.SourceTemp;
+        }
+
+        if (DefinitionOf(temp) is not IrInst.LoadLocal load)
+        {
+            return null;
+        }
+
+        List<int> sources = [];
+        int loads = 0;
+        foreach (IrInst instruction in _inst)
+        {
+            if (instruction is IrInst.StoreLocal store && store.Slot == load.Slot)
+            {
+                sources.Add(store.Source);
+            }
+            else if (instruction is IrInst.LoadLocal other && other.Slot == load.Slot)
+            {
+                loads++;
+            }
+        }
+
+        return loads == 1 && sources.Count <= ListHeadCellWalkLimit ? sources : null;
+    }
+
+    // A read of a slot that only projects fields out of the record it holds (`b.name`): it takes the
+    // record nowhere, so the record is still handed to nothing but the list
+    // (GRC_NO_LETBOUNDLISTHEADCELLPROJECTED).
+    private bool IsFieldProjectionRead(IrInst.LoadLocal read)
+    {
+        if (!RuleSwitches.LETBOUNDLISTHEADCELLPROJECTED)
+        {
+            return false;
+        }
+
+        bool projected = false;
+        foreach (IrInst instruction in _inst)
+        {
+            if (instruction is IrInst.GetAdtField projection && projection.Ptr == read.Target)
+            {
+                projected = true;
+            }
+            else if (StateMachineTransform.GetUsedTemps(instruction).Contains(read.Target))
+            {
+                return false;
+            }
+        }
+
+        return projected;
     }
 
     // The value a temp reads: itself, or what a borrow or a slot written once and read once holds.
