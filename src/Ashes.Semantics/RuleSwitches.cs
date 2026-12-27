@@ -383,6 +383,7 @@ internal static class RuleSwitches
     internal static readonly bool CLOSUREHOLDERREQUESTFORWARD = IsOn("GRC_NO_CLOSUREHOLDERREQUESTFORWARD");
     internal static readonly bool CLOSUREHOLDERRESULT = IsOn("GRC_NO_CLOSUREHOLDERRESULT");
     internal static readonly bool CLOSUREHOLDERTUPLESIBLING = IsOn("GRC_NO_CLOSUREHOLDERTUPLESIBLING");
+    internal static readonly bool CLOSURELISTALIASOWNERKEPT = IsOn("GRC_NO_CLOSURELISTALIASOWNERKEPT");
     internal static readonly bool CLOSURELISTBEHINDMIXEDHOLDER = IsOn("GRC_NO_CLOSURELISTBEHINDMIXEDHOLDER");
     internal static readonly bool CLOSURELISTCALLCOPYHANDOVER = IsOn("GRC_NO_CLOSURELISTCALLCOPYHANDOVER");
     internal static readonly bool CLOSURELISTCALLRESULT = IsOn("GRC_NO_CLOSURELISTCALLRESULT");
@@ -816,6 +817,7 @@ internal static class RuleSwitches
     internal static readonly bool HANDEDOVERCLOSURESLOTTAKEN = IsOn("GRC_NO_HANDEDOVERCLOSURESLOTTAKEN");
     internal static readonly bool HANDEDOVERCLOSUREWINDOW = IsOn("GRC_NO_HANDEDOVERCLOSUREWINDOW");
     internal static readonly bool HANDEDOVERFRESHSOURCE = IsOn("GRC_NO_HANDEDOVERFRESHSOURCE");
+    internal static readonly bool HANDEDOVERLISTINRESULTCELL = IsOn("GRC_NO_HANDEDOVERLISTINRESULTCELL");
     internal static readonly bool HANDEDOVERLISTS = IsOn("GRC_NO_HANDEDOVERLISTS");
     internal static readonly bool HANDEDOVERRESOURCEVALUE = IsOn("GRC_NO_HANDEDOVERRESOURCEVALUE");
     internal static readonly bool HANDEDPARTSSLOT = IsOn("GRC_NO_HANDEDPARTSSLOT");

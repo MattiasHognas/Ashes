@@ -113,10 +113,19 @@ public sealed partial class Lowering
             && _tcoCtx is { TmcShapePresent: false }
             && !_inCoroutineBody
             && LookupOwnedValue(aliasName)?.Type is { } aliasType
-            && (RequestsClosureHolderResult(aliasType) || KeepsOwnerBehindPartOfHolder(aliasType) || CallAnswersDeclinedClosure(callResultType))
+            && (RequestsClosureHolderResult(aliasType) || KeepsOwnerBehindPartOfHolder(aliasType) || CallAnswersDeclinedClosure(callResultType) || IsClosureListAlias(aliasType))
             && !IsGeneralRcValueType(ownerType)
             && !RequestsClosureHolderResult(ownerType)
             && !ReachesNonRegularType(ownerType);
+
+    // The name is a list or tuple with closures in sight read out of the round's own value (`match
+    // mks(i) with | x :: _ -> let a = x in let nx = (if c then a else st) in loop(i + 1)(n)(nx)(nx ::
+    // acc)`): the successor stays in the arena beside the parameter it may be, so the back edge leaves
+    // the reference taken of the round's value to it, and the next round stored over its predecessor
+    // (GRC_NO_CLOSURELISTALIASOWNERKEPT).
+    private bool IsClosureListAlias(TypeRef aliasType)
+        => RuleSwitches.CLOSURELISTALIASOWNERKEPT
+            && HoldsClosuresInSight(aliasType);
 
     // The name is an argument of a call answering a closure that stays in the arena (`let o = Some(t) in
     // go(n - 1)((Some(mkSome(o)), n) :: acc)`): the closure reads the cell for as long as the loop's
