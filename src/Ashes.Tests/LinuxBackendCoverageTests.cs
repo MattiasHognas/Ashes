@@ -9846,6 +9846,35 @@ public sealed class LinuxBackendCoverageTests
             return;
         }
 
+        await ServeTlsEchoAsync(static _ => { }).ConfigureAwait(false);
+    }
+
+    [Test]
+    public async Task Linux_backend_llvm_should_serve_tls_with_pem_texts_that_fill_whole_words()
+    {
+        // A text whose length is a multiple of eight fills its last word, so no padding byte
+        // follows it. The PEM parsers need a zero byte after the text, which the server has to
+        // supply itself. Trailing newlines bring both files to such a length.
+        if (!OperatingSystem.IsLinux())
+        {
+            return;
+        }
+
+        await ServeTlsEchoAsync(static directory =>
+        {
+            foreach (string fileName in new[] { "cert.pem", "key.pem" })
+            {
+                string path = Path.Combine(directory, fileName);
+                string text = File.ReadAllText(path);
+                string padded = text + new string('\n', (8 - (text.Length % 8)) % 8);
+                (padded.Length % 8).ShouldBe(0);
+                File.WriteAllText(path, padded);
+            }
+        }).ConfigureAwait(false);
+    }
+
+    private static async Task ServeTlsEchoAsync(Action<string> adjustPems)
+    {
         using LoopbackPortLease portLease = LoopbackPortLease.Create();
         int port = portLease.Port;
         var source = $$"""
@@ -9872,6 +9901,7 @@ public sealed class LinuxBackendCoverageTests
         try
         {
             WriteSelfSignedServerPems(tmpDir);
+            adjustPems(tmpDir);
             proc = await StartServerProcessAsync(exePath, tmpDir, elfBytes).ConfigureAwait(false);
 
             foreach (var payload in new[] { "tls-one", "tls-two" })

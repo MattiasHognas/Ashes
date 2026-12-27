@@ -2227,10 +2227,8 @@ internal static partial class LlvmCodegen
         LlvmApi.BuildStore(builder, LlvmApi.ConstNull(state.I8Ptr), certifiedKeySlot);
         LlvmValueHandle keyBuildStatus = EmitTlsCertifiedKeyBuild(
             state,
-            GetStringBytesPointer(state, certStr, "step_tls_handshake_cert_bytes"),
-            LoadStringLength(state, certStr, "step_tls_handshake_cert_len"),
-            GetStringBytesPointer(state, keyStr, "step_tls_handshake_key_bytes"),
-            LoadStringLength(state, keyStr, "step_tls_handshake_key_len"),
+            certStr,
+            keyStr,
             certifiedKeySlot,
             "step_tls_handshake_certified_key_build");
         LlvmApi.BuildStore(builder, keyBuildStatus, createStatusSlot);

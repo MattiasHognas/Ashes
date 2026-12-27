@@ -3630,7 +3630,7 @@ must add cycle handling or be explicitly excluded from RC admission.
 
 | Value | Payload addressed by the value pointer |
 |---|---|
-| String / Bytes | `[length_and_view_flag:i64][bytes...]`, or for a view `[length_and_view_flag:i64][pointer_to_bytes:i64]`: every reader of a text the program supplies finds the bytes through the flag, the socket send and the file write included |
+| String / Bytes | `[length_and_view_flag:i64][bytes...]`, or for a view `[length_and_view_flag:i64][pointer_to_bytes:i64]`: every reader of a text the program supplies finds the bytes through the flag, the socket send and the file write included. No zero byte is promised after the bytes: a text whose length is a multiple of eight has no padding, and a view ends inside another text. A builtin that hands text to code expecting a terminator (a path, a host name, the PEM texts of `serveTls`) copies it into a buffer one byte longer that ends in zero |
 | String / Bytes | `[length_and_view_flag:i64][bytes...]` |
 | BigInt | `[sign_and_limb_count:i64][limb0:i64]...` |
 | List cons | `[head:i64][tail:i64]`; nil is zero |
