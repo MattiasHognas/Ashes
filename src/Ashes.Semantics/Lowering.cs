@@ -3189,8 +3189,8 @@ public sealed partial class Lowering
 
                 // Under the releasing rule an aggregate child is settled by its own copy machinery,
                 // so the arena tuple/list release paths yield to the field-child decision.
-                bool arenaHandled = !_fieldChildReleaseAddedByCopy
                 NoteListHeadCellsCopiedWithoutRelease(ConstructionFieldSource(sourceTemp, index), childType);
+                bool arenaHandled = !_fieldChildReleaseAddedByCopy
                     && (TryEmitArenaTupleChildRelease(sourceTemp, constructor, index, childTemp, childType, fieldExpressions is null)
                         || TryEmitArenaListChildRelease(sourceTemp, constructor, index, childTemp, childType, fieldExpressions is null));
                 if (!arenaHandled)
