@@ -1213,6 +1213,7 @@ internal static class RuleSwitches
     internal static readonly bool OPENRESULTTYPECOPIES = IsOn("GRC_NO_OPENRESULTTYPECOPIES");
     internal static readonly bool OPENTUPLEELEMENTWORD = IsOn("GRC_NO_OPENTUPLEELEMENTWORD");
     internal static readonly bool OPENTUPLEWORDBINDINGBORROWED = IsOn("GRC_NO_OPENTUPLEWORDBINDINGBORROWED");
+    internal static readonly bool OPERATIONCALLSCRUTINEE = IsOn("GRC_NO_OPERATIONCALLSCRUTINEE");
     internal static readonly bool OPERATIONTASKKEEPSTEXT = IsOn("GRC_NO_OPERATIONTASKKEEPSTEXT");
     internal static readonly bool OPERATIONTASKRETAINSTEXT = IsOn("GRC_NO_OPERATIONTASKRETAINSTEXT");
     internal static readonly bool OPERATORCOPYARENASTRING = IsOn("GRC_NO_OPERATORCOPYARENASTRING");

@@ -1905,7 +1905,7 @@ public sealed partial class Lowering
         }
 
         if (!PerformScrutineeOwnerRuleEnabled
-            || match.Value is not Expr.Perform
+            || !IsPerformScrutinee(match.Value)
             || !AllowsAsyncIndependentRcPlacement
             || AllowsOrdinaryRcPlacement)
         {
@@ -1917,6 +1917,26 @@ public sealed partial class Lowering
         string name = $"$perform_scrutinee_{_nextCapabilitySiteId}";
         Expr.Let binding = new(name, match.Value, match with { Value = new Expr.Var(name) });
         return LowerExpr(binding, request).AsPair();
+    }
+
+    // A perform written with the keyword, or the operation call alone (`match Op.op(x) with`), which
+    // lowers to the same perform site (GRC_NO_OPERATIONCALLSCRUTINEE).
+    private bool IsPerformScrutinee(Expr value)
+    {
+        if (value is Expr.Perform)
+        {
+            return true;
+        }
+
+        if (!RuleSwitches.OPERATIONCALLSCRUTINEE || value is not Expr.Call)
+        {
+            return false;
+        }
+
+        List<Expr> arguments = [];
+        return CollectCallArgs(value, arguments) is Expr.QualifiedVar operation
+            && _capabilitySymbols.ContainsKey(operation.Module)
+            && arguments.Count > 0;
     }
 
     /// <summary>
