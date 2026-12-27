@@ -325,7 +325,10 @@ public sealed partial class Lowering
 
     // A function returning a closure it retained in one branch and a call's own counted closure in
     // another (`if n == 1 then held else make(n)`) returns a reference its caller owns, and a caller
-    // naming it releases that reference. One that asks is told the same.
+    // naming it releases that reference. One that asks is told the same. A generic caller asking for an
+    // arena value with a list of owners (`f(1) :: walk(rest)(acc)`, `f` of an unknown type) gets no
+    // arena copy of a closure the function did not make, and is given an owner of the reference
+    // (GRC_NO_OWNEDCLOSURERESULTTOUNKNOWNCALLER).
     private void AnswerCallerWithOwnedClosureJoin(int bodyTemp, TypeRef bodyType)
     {
         if (!GeneralRcEnabled || Prune(bodyType) is not TypeRef.TFun || !IsJoinOfOwnedClosures(bodyTemp))
@@ -337,6 +340,10 @@ public sealed partial class Lowering
         EmitSkipUnlessReferenceCounted(bodyTemp, skipLabel);
         AnswerCallerWithClosureCopy();
         Emit(new IrInst.Label(skipLabel));
+        if (OwnedClosureResultToUnknownCallerEnabled)
+        {
+            PushOwnedResultToUnknownCaller(bodyTemp, bodyType);
+        }
     }
 
     // A closure the function reads and returns as it is (`given (_z) -> own`) is retained for the

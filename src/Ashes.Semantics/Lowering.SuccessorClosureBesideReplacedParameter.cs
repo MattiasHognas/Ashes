@@ -126,7 +126,40 @@ public sealed partial class Lowering
         => RuleSwitches.CLOSUREOFREPLACEDPARAMETERRETAINED
             && _successorClosuresOverReplacedParameters.TryGetValue(successorTemp, out (int MadeSlot, int OriginalTemp) copy)
             && DefinitionOf(copy.OriginalTemp) is IrInst.CallKnown or IrInst.CallClosure
-            && !IsRuntimeManagedResultTemp(copy.OriginalTemp);
+            && !IsRuntimeManagedResultTemp(copy.OriginalTemp)
+            && !IsCallOfFunctionAnsweringItsOwnCountedResult(copy.OriginalTemp);
+
+    // A call of a known function whose closure says that its result, when counted, is its caller's
+    // (`part(x)` with `let part (x: Unit -> Str) = cl(x(Unit))`): the call made the closure and
+    // brings its reference, where one read out of the argument brings none. The result's type may
+    // be one the program keeps out of counted data, so its temp does not say so itself; retained
+    // as well, the closure kept a reference nothing released, one closure a round
+    // (GRC_NO_KNOWNCALLEEANSWERSOWNCLOSURE).
+    private bool IsCallOfFunctionAnsweringItsOwnCountedResult(int resultTemp)
+        => RuleSwitches.KNOWNCALLEEANSWERSOWNCLOSURE
+            && CalleeOfClosureResult(resultTemp) is { } label
+            && _bodyRuntimeManagedByLabel.GetValueOrDefault(label);
+
+    // The callee noted for the call, in this body or in the list the body was lowered into before
+    // its instructions were moved here: the call instruction itself is the same in both.
+    private string? CalleeOfClosureResult(int resultTemp)
+    {
+        if (_closureResultCallees.TryGetValue((_inst, resultTemp), out string? label))
+        {
+            return label;
+        }
+
+        IrInst? call = DefinitionOf(resultTemp);
+        foreach (((List<IrInst> body, int temp), string callee) in _closureResultCallees)
+        {
+            if (temp == resultTemp && call is not null && body.Exists(instruction => ReferenceEquals(instruction, call)))
+            {
+                return callee;
+            }
+        }
+
+        return null;
+    }
 
     private int SuccessorBeforeItsCopyOverReplacedParameter(int successorTemp)
         => _successorClosuresOverReplacedParameters.TryGetValue(successorTemp, out (int MadeSlot, int OriginalTemp) copy) ? copy.OriginalTemp : successorTemp;

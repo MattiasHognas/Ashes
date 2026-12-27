@@ -135,3 +135,67 @@ public sealed partial class Lowering
         Emit(new IrInst.Label(skipLabel));
     }
 }
+
+// A function returning a counted closure it owns and did not make: the result of a call it names
+// (`let one x = mk(x)`), a closure it retained, or the value an owned slot holds, as the argument a
+// callee returned (`given (x) -> step(n + x)(st)`, `step` answering `st`). It tells a caller asking
+// for the whole result, and has no arena copy for a generic caller that asks for an arena value with
+// a list of owners (`f(1) :: walk(rest)(acc)`, `f` of a type counted data does not hold): the
+// reference left with the result and nobody released it. Such a caller is given an owner of it
+// (GRC_NO_OWNEDCLOSURERESULTTOUNKNOWNCALLER).
+public sealed partial class Lowering
+{
+    private static bool OwnedClosureResultToUnknownCallerEnabled
+        => OwnedResultToUnknownCallerEnabled
+            && RuleSwitches.OWNEDCLOSURERESULTTOUNKNOWNCALLER;
+
+    // Where an unasked function keeps the owned slots its closure result may be: the slot whose value
+    // the result is gives its reference to an owner on the caller's list. The other owned closures
+    // are released behind it as they are behind a result handed over whole.
+    private void PushOwnedSlotResultToUnknownCaller(int resultTemp, TypeRef resultType, List<GeneralRcOwnedSlot> candidates, bool inLoop)
+    {
+        if (!OwnedClosureResultToUnknownCallerEnabled
+            || inLoop
+            || _inCoroutineBody
+            || Prune(resultType) is not TypeRef.TFun
+            || ContainsUnresolvedLayoutType(Prune(resultType), []))
+        {
+            return;
+        }
+
+        List<GeneralRcOwnedSlot> closures = [.. candidates.Where(candidate => Prune(candidate.Type) is TypeRef.TFun && !candidate.Predecessor)];
+        if (closures.Count == 0)
+        {
+            return;
+        }
+
+        string skipLabel = NewLabel("owned_slot_result_not_pushed");
+        int wordTemp = NewTemp();
+        Emit(new IrInst.LoadArgumentOwnership(wordTemp));
+        EmitJumpUnlessMaskBit(wordTemp, UnknownStageOwnersRequestBit, skipLabel);
+        EmitJumpUnlessMaskBit(wordTemp, ArenaResultRequestBit, skipLabel);
+        string askedLabel = NewLabel("owned_slot_result_asked");
+        EmitJumpUnlessMaskBit(wordTemp, TupleResultPartsRequestBit, askedLabel);
+        Emit(new IrInst.Jump(skipLabel));
+        Emit(new IrInst.Label(askedLabel));
+        EmitSkipUnlessReferenceCounted(resultTemp, skipLabel);
+        foreach (GeneralRcOwnedSlot owned in closures)
+        {
+            string otherLabel = NewLabel("owned_slot_result_other");
+            int valueTemp = NewTemp();
+            Emit(new IrInst.LoadLocal(valueTemp, owned.Slot));
+            int sameTemp = NewTemp();
+            Emit(new IrInst.CmpIntEq(sameTemp, valueTemp, resultTemp));
+            Emit(new IrInst.JumpIfFalse(sameTemp, otherLabel));
+            EmitUnknownOwnerPush(EmitOwningClosure(valueTemp, owned.Type));
+            int zeroTemp = NewTemp();
+            Emit(new IrInst.LoadConstInt(zeroTemp, 0));
+            Emit(new IrInst.StoreLocal(owned.Slot, zeroTemp));
+            EmitOtherClosureCandidateDrops(resultTemp, resultType, owned, candidates);
+            Emit(new IrInst.Jump(skipLabel));
+            Emit(new IrInst.Label(otherLabel));
+        }
+
+        Emit(new IrInst.Label(skipLabel));
+    }
+}
