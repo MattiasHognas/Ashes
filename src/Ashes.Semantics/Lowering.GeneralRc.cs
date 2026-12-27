@@ -2161,8 +2161,20 @@ public sealed partial class Lowering
             {
                 _resultIndependentArgumentCalls.CallResultCopies.Add(copy);
             }
+            else if (IsCopiedListLink(_inst[index]))
+            {
+                _resultIndependentArgumentCalls.CallResultCopies.Add(_inst[index]);
+            }
         }
     }
+
+    // The store that links a cell into the list such a copy builds for a list child: the cell is a
+    // counted one the copy made, or a counted one of the answer it took a reference of its own to,
+    // so the store hands on nothing a closure captured (GRC_NO_CALLRESULTCOPYLISTLINKS).
+    private bool IsCopiedListLink(IrInst instruction)
+        => RuleSwitches.CALLRESULTCOPYLISTLINKS
+            && instruction is IrInst.StoreMemOffset link
+            && DefinitionOf(link.Source) is IrInst.Alloc { RuntimeManaged: true } or IrInst.RcDup { RuntimeManaged: true };
 
     // The read just emitted gives a call's result behind that copy: owned on every path.
     private void NoteOwnedCallResultRead()

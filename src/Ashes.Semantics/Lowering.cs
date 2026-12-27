@@ -3204,7 +3204,8 @@ public sealed partial class Lowering
                 if (!arenaHandled)
                 {
                     EmitSuccessorChildRelease(sourceTemp, index, () =>
-                        EmitRuntimeManagedTcoSourceChildRelease(childTemp, childType, fieldExpressions?[index], ConstructionFieldSource(sourceTemp, index)));
+                        EmitRuntimeManagedTcoSourceChildRelease(childTemp, childType, fieldExpressions?[index], ConstructionFieldSource(sourceTemp, index)),
+                        IsBuiltWithAnotherConstructor(sourceTemp, constructor));
                 }
             }
 

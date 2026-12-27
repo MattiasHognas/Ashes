@@ -287,6 +287,7 @@ internal static class RuleSwitches
     internal static readonly bool CALLPARTEDGE = IsOn("GRC_NO_CALLPARTEDGE");
     internal static readonly bool CALLPARTREBUILD = IsOn("GRC_NO_CALLPARTREBUILD");
     internal static readonly bool CALLREACHFLOW = IsOn("GRC_NO_CALLREACHFLOW");
+    internal static readonly bool CALLRESULTCOPYLISTLINKS = IsOn("GRC_NO_CALLRESULTCOPYLISTLINKS");
     internal static readonly bool CALLRESULTCOPYRETAINS = IsOn("GRC_NO_CALLRESULTCOPYRETAINS");
     internal static readonly bool CALLRESULTCOUNTEDSUFFIX = IsOn("GRC_NO_CALLRESULTCOUNTEDSUFFIX");
     internal static readonly bool CALLRESULTOVERLOOPPARAMETER = IsOn("GRC_NO_CALLRESULTOVERLOOPPARAMETER");
@@ -509,6 +510,7 @@ internal static class RuleSwitches
     internal static readonly bool COROUTINEFUNCCAPTUREDROP = IsOn("GRC_NO_COROUTINEFUNCCAPTUREDROP");
     internal static readonly bool COROUTINEHEAPCAPTURECOPY = IsOn("GRC_NO_COROUTINEHEAPCAPTURECOPY");
     internal static readonly bool COROUTINELOOPPARKREPLACEDCLOSURE = IsOn("GRC_NO_COROUTINELOOPPARKREPLACEDCLOSURE");
+    internal static readonly bool COROUTINELOOPREBUILTLIST = IsOn("GRC_NO_COROUTINELOOPREBUILTLIST");
     internal static readonly bool COROUTINERESULTJOINDEMOTE = IsOn("GRC_NO_COROUTINERESULTJOINDEMOTE");
     internal static readonly bool COROUTINETURNBORROWEDOWNER = IsOn("GRC_NO_COROUTINETURNBORROWEDOWNER");
     internal static readonly bool COUNTEDAGGREGATERESULTOWNS = IsOn("GRC_NO_COUNTEDAGGREGATERESULTOWNS");
@@ -1212,6 +1214,7 @@ internal static class RuleSwitches
     internal static readonly bool OPERATORFLOW = IsOn("GRC_NO_OPERATORFLOW");
     internal static readonly bool OPERATOROPERANDREAD = IsOn("GRC_NO_OPERATOROPERANDREAD");
     internal static readonly bool OTHERCLOSURECANDIDATERELEASE = IsOn("GRC_NO_OTHERCLOSURECANDIDATERELEASE");
+    internal static readonly bool OTHERCONSTRUCTORRELEASEUNNOTED = IsOn("GRC_NO_OTHERCONSTRUCTORRELEASEUNNOTED");
     internal static readonly bool OTHERRESULTVALUERELEASE = IsOn("GRC_NO_OTHERRESULTVALUERELEASE");
     internal static readonly bool OUTERFRAMECAPTURERETAIN = IsOn("GRC_NO_OUTERFRAMECAPTURERETAIN");
     internal static readonly bool OUTERFRAMECLOSUREHOLDERRETAIN = IsOn("GRC_NO_OUTERFRAMECLOSUREHOLDERRETAIN");
