@@ -61,6 +61,40 @@ public sealed partial class Lowering
         }
     }
 
+    // The parked retains of captured cells the back edge being emitted has released, once every
+    // closure over the cell was settled (`let q = Run(go = st.go, ..) in let recursive inner j a = ..
+    // q .. in loop(i + 1)(n)(inner(0)(st))`). The release of the cell that follows on the same edge
+    // leaves those children out as it does the retains of an owner without a closure: released
+    // again there, the state lost the references it still holds
+    // (GRC_NO_PARKEDRETAINSRELEASEDBEFORECELL).
+    private (PendingTcoReset Edge, HashSet<int> Retains)? _parkedCellRetainsReleasedOnBackEdge;
+
+    private void NoteParkedCellRetainsReleased(PendingTcoReset info, List<(int Temp, TypeRef Type)> retains)
+    {
+        if (!RuleSwitches.PARKEDRETAINSRELEASEDBEFORECELL || !SuccessorLetCellRetainsOfOwnerEnabled)
+        {
+            return;
+        }
+
+        if (_parkedCellRetainsReleasedOnBackEdge is not { } noted || !ReferenceEquals(noted.Edge, info))
+        {
+            noted = (info, []);
+            _parkedCellRetainsReleasedOnBackEdge = noted;
+        }
+
+        foreach ((int temp, TypeRef _) in retains)
+        {
+            noted.Retains.Add(CellRetainOf(temp));
+        }
+    }
+
+    private HashSet<int> TakeParkedCellRetainsReleased(PendingTcoReset info)
+    {
+        HashSet<int> retains = _parkedCellRetainsReleasedOnBackEdge is { } noted && ReferenceEquals(noted.Edge, info) ? noted.Retains : [];
+        _parkedCellRetainsReleasedOnBackEdge = null;
+        return retains;
+    }
+
     // An owner with retains of its own binds the one cell they were noted for.
     private bool IsCellChildReleasedByOwner(int cellTemp, int fieldIndex)
     {

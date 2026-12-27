@@ -450,6 +450,7 @@ public sealed partial class Lowering
         }
 
         _cellRetainsReleasedOnBackEdge = CellRetainsReleasedByOwners(info, IsArenaCellRetainOwner);
+        _cellRetainsReleasedOnBackEdge.UnionWith(TakeParkedCellRetainsReleased(info));
         foreach (SuccessorLetCell cell in info.SuccessorLetCells)
         {
             if (!IsSuccessorLetCellType(cell.Type))

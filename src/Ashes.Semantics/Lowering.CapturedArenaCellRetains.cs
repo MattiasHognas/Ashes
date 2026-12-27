@@ -200,6 +200,7 @@ public sealed partial class Lowering
             return;
         }
 
+        NoteParkedCellRetainsReleased(info, retains);
         EmitRealRetainReleases(retains, "let_arena_cell_retain_absent");
     }
 
