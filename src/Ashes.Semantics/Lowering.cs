@@ -8868,17 +8868,20 @@ public sealed partial class Lowering
 
         var releaseKindsAtIf = SnapshotForClosureBranches(iff, request);
         int slot = NewLocal();
-        int? branchFlagSlot = _tcoCtx is not null && savedTailPos ? NewLocal() : null;
         EnterGeneralRcBranch(endLabel, 0, settlesMoves: releaseKindsAtIf is not null);
-        var (tTemp, thenType) = LowerIfBranchIntoSlot(iff.Then, iff.Else, request, null, normalizeStaticStringBranches, slot, branchFlagSlot, out IrInst.StoreLocal thenStore);
+        var (tTemp, thenType) = LowerIfBranchIntoSlot(iff.Then, iff.Else, request, null, normalizeStaticStringBranches, slot, out IrInst.StoreLocal thenStore);
         LeaveGeneralRcBranch();
 
         EmitArmEnd(thenStore, new IrInst.Jump(endLabel), resources);
         Emit(new IrInst.Label(elseLabel));
 
-        ClosureBranchMoves? closureMoves = RestoreLoopBranchContextForElse(reuseTokensAtIf, resources, releaseKindsAtIf, savedTailPos);
+        _reuseTokens.Clear();
+        _reuseTokens.AddRange(reuseTokensAtIf);
+        ClosureBranchMoves? closureMoves = resources.EndBranchBefore(() => UndoClosureMovesForElse(releaseKindsAtIf, _inst.Count - 2));
+
+        if (_tcoCtx is not null) _tcoCtx.InTailPosition = savedTailPos;
         EnterGeneralRcBranch(endLabel, 1, settlesMoves: releaseKindsAtIf is not null);
-        var (eTemp, elseType) = LowerIfBranchIntoSlot(iff.Else, iff.Then, request, thenType, normalizeStaticStringBranches, slot, branchFlagSlot, out IrInst.StoreLocal elseStore);
+        var (eTemp, elseType) = LowerIfBranchIntoSlot(iff.Else, iff.Then, request, thenType, normalizeStaticStringBranches, slot, out IrInst.StoreLocal elseStore);
         LeaveGeneralRcBranch();
         resources.JoinBefore(() => SettleClosureBranchMoves(closureMoves, endLabel));
 
@@ -8890,27 +8893,9 @@ public sealed partial class Lowering
         if (_tcoCtx is not null) _tcoCtx.InTailPosition = false;
 
         var resultType = JoinIfBranchTypes(thenType, elseType);
-        if (branchFlagSlot is int flag) RegisterLoopBodyBranchResultSlot(slot, flag, Prune(resultType));
         JoinArm[] joinArms = JudgedAsLoopAnswer(savedTailPos, () => MarkIfJoinResult(target, iff, (tTemp, thenType, thenStore), (eTemp, elseType, elseStore), Prune(resultType)));
         target = DemoteScalarTupleJoin(target, joinArms, resultType);
         return (target, Prune(resultType));
-    }
-
-    // Restores the state the then branch set aside before the else branch lowers: the in-place reuse
-    // tokens and the tail position both branches are judged under, closing the then branch's resource
-    // releases at its move.
-    private ClosureBranchMoves? RestoreLoopBranchContextForElse(
-        List<ReuseToken> reuseTokensAtIf,
-        ResourceBranches resources,
-        List<(OwnershipInfo Info, ResourceReleaseKind ReleaseKind)>? releaseKindsAtIf,
-        bool savedTailPos)
-    {
-        _reuseTokens.Clear();
-        _reuseTokens.AddRange(reuseTokensAtIf);
-        ClosureBranchMoves? closureMoves = resources.EndBranchBefore(() => UndoClosureMovesForElse(releaseKindsAtIf, _inst.Count - 2));
-
-        if (_tcoCtx is not null) _tcoCtx.InTailPosition = savedTailPos;
-        return closureMoves;
     }
 
     // Whether a branch of a control-flow join contributes a runtime-managed value even though its
@@ -9179,7 +9164,6 @@ public sealed partial class Lowering
         TypeRef? expectedType,
         bool normalizeStaticString,
         int slot,
-        int? branchFlagSlot,
         out IrInst.StoreLocal store)
     {
         var credits = BeginExclusiveBranch([sibling]);
@@ -9197,15 +9181,6 @@ public sealed partial class Lowering
         _declinedBranchSibling = outerSibling;
         Emit(new IrInst.StoreLocal(slot, temp));
         store = (IrInst.StoreLocal)_inst[^1];
-        if (branchFlagSlot is int flag)
-        {
-            // The branch that falls through marks whether the slot holds a freshly produced value the
-            // loop's exit must release, or a reference owned elsewhere that only passes through.
-            int flagValueTemp = NewTemp();
-            Emit(new IrInst.LoadConstInt(flagValueTemp, IsNewlyProducedRcTemp(temp) ? 1 : 0));
-            Emit(new IrInst.StoreLocal(flag, flagValueTemp));
-        }
-
         return (temp, Prune(type));
     }
 
@@ -9308,7 +9283,7 @@ public sealed partial class Lowering
         if (isChainLambda) _tcoCtx!.DescendingChain = isChainLambda;
 
         bodyTemp = WithdrawMovedTailCellRetains(savedTcoCtx) is { TmcActivated: true } tmc ? LowerLambdaCoreCloseTmcChain(tmc, bodyTemp) : bodyTemp;
-        bodyTemp = LowerLoopBodyResultRepresentation(lam, label, savedTcoCtx, isChainLambda, argSlot, paramTy, bodyTemp, bodyType, retTy);
+        bodyTemp = WithBorrowedResultFunction(lam, savedTcoCtx, () => FinishLoopFunctionResult(label, ReleaseNormalizedParameterBehindResult(lam, label, argSlot, paramTy, KeepPredictedRuntimeManagedResult(label, FinalizeLambdaBodyOwnership(lam.Body, bodyTemp, bodyType, retTy), bodyType), bodyType, savedTcoCtx is null && !isChainLambda), bodyType, savedTcoCtx is { TmcActivated: true }, savedTcoCtx));
         RecordReturnedClosureLabel(label, bodyTemp);
         // Accurate regardless of *why* the result is RuntimeManaged (fresh construction, TCO accumulator
         // representation, closure capture — see _bodyRuntimeManagedByLabel's own doc). Threaded to this
