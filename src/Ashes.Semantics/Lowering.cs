@@ -10101,7 +10101,7 @@ public sealed partial class Lowering
         {
             if (_inst[i] is IrInst.LoadLocal { Target: int target, Slot: int slot } && target == bodyTemp)
             {
-                return slot == argumentSlot;
+                return slot == argumentSlot || JoinSlotHoldsOnlyParameter(slot, argumentSlot);
             }
         }
 

@@ -904,6 +904,7 @@ internal static class RuleSwitches
     internal static readonly bool JOINEDLISTREBUILD = IsOn("GRC_NO_JOINEDLISTREBUILD");
     internal static readonly bool JOINEDMATCHEDTAIL = IsOn("GRC_NO_JOINEDMATCHEDTAIL");
     internal static readonly bool JOINEDOWNERREQUESTKEPT = IsOn("GRC_NO_JOINEDOWNERREQUESTKEPT");
+    internal static readonly bool JOINEDPARAMETERRESULT = IsOn("GRC_NO_JOINEDPARAMETERRESULT");
     internal static readonly bool JOINEDPARTRETAINS = IsOn("GRC_NO_JOINEDPARTRETAINS");
     internal static readonly bool JOINEDRETAINRESULT = IsOn("GRC_NO_JOINEDRETAINRESULT");
     internal static readonly bool JOINEDTUPLESUCCESSORELEMENT = IsOn("GRC_NO_JOINEDTUPLESUCCESSORELEMENT");
