@@ -18,11 +18,12 @@ public sealed partial class Lowering
         => RuleSwitches.APPLIEDCLOSURECAPTUREBORROW;
 
     // At the end of a let: its owner outlives it where the scope's value reads it, as a closure
-    // that captured it or as the result of applying it.
+    // that captured it, as the result of applying it, or as a cell over a part of it in a task body.
     private void KeepOwnerBorrowedByScopeResult(Expr.Let let, (int Temp, TypeRef Type) result)
     {
         KeepOwnerBorrowedByEscapingArenaClosure(let.Name, result);
         KeepAppliedClosureBehindBorrowingResult(let, result);
+        KeepLetOwnerOfCompletedTask(let, result);
     }
 
     private void KeepAppliedClosureBehindBorrowingResult(Expr.Let let, (int Temp, TypeRef Type) result)

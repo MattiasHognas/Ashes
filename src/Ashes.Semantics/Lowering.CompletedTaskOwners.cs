@@ -34,6 +34,9 @@ public sealed partial class Lowering
     }
 
     private void KeepOwnerOfCompletedTask(int valueTemp, TypeRef type)
+        => _ = TryKeepOwnerOfCompletedTask(valueTemp, type);
+
+    private bool TryKeepOwnerOfCompletedTask(int valueTemp, TypeRef type)
     {
         if (_completedTaskOwners is not { } owners
             || !ReferenceEquals(owners.Body, _inst)
@@ -43,7 +46,7 @@ public sealed partial class Lowering
             || HasFreeTypeVariables(type)
             || TypeHoldsResource(type, 0))
         {
-            return;
+            return false;
         }
 
         int slot = NewLocal();
@@ -51,6 +54,48 @@ public sealed partial class Lowering
         InsertBehindRecorded(TaskJoinFlagClearingIndex(), [new IrInst.LoadConstInt(clearedTemp, 0), new IrInst.StoreLocal(slot, clearedTemp)]);
         Emit(new IrInst.StoreLocal(slot, valueTemp));
         owners.Slots.Add((slot, type));
+        return true;
+    }
+
+    // `async(let js = [text(i)] in match js with | h :: _ -> Error(h) | [] -> st)`: a value a `let`
+    // binds only to be taken apart is built counted and owned by the `let`, also in a body that
+    // otherwise owns nothing. The arm's cell is an arena cell over the matched part, without a
+    // reference of its own, and the end of the `let` released the value under it, ahead of the copy
+    // made for the task. Where the `let` answers a value that is not counted, its owner waits with
+    // the matched values and is released behind that copy (GRC_NO_COMPLETEDTASKLETOWNER).
+    private void KeepLetOwnerOfCompletedTask(Expr.Let let, (int Temp, TypeRef Type) result)
+    {
+        if (!RuleSwitches.COMPLETEDTASKLETOWNER
+            || _completedTaskOwners is not { } owners
+            || !ReferenceEquals(owners.Body, _inst)
+            || _asyncBodyContract
+            || _collectInferredTraitElaboration
+            || _ownershipScopes.Count == 0
+            || LookupOwnedValue(let.Name) is not
+            {
+                RuntimeManaged: true,
+                IsResource: false,
+                IsResourceBearing: false,
+                IsDropped: false,
+                PerceusPatternOwner: false,
+                PlacedPatternOwnerRelease: null,
+                Type: { } type,
+            } owner
+            || owner.FrameDepth != _lambdaDepth
+            || !_ownershipScopes.Peek().Values.Any(scoped => ReferenceEquals(scoped, owner))
+            || CanArenaReset(Prune(result.Type))
+            || IsRuntimeManagedResultTemp(result.Temp)
+            || !ExprReferencesName(let.Body, let.Name, shadowed: false))
+        {
+            return;
+        }
+
+        int ownerTemp = NewTemp();
+        Emit(new IrInst.LoadLocal(ownerTemp, owner.Slot));
+        if (TryKeepOwnerOfCompletedTask(ownerTemp, Prune(type)))
+        {
+            owner.ReleaseKind = ResourceReleaseKind.Moved;
+        }
     }
 
     // Behind a body value that shares nothing with the matched values. `closureTemp` is the body's

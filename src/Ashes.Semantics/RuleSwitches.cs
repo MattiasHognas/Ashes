@@ -432,6 +432,7 @@ internal static class RuleSwitches
     internal static readonly bool COMPLETEDTASKCLOSURECOPY = IsOn("GRC_NO_COMPLETEDTASKCLOSURECOPY");
     internal static readonly bool COMPLETEDTASKHOLDERCOPY = IsOn("GRC_NO_COMPLETEDTASKHOLDERCOPY");
     internal static readonly bool COMPLETEDTASKJOINDEMOTE = IsOn("GRC_NO_COMPLETEDTASKJOINDEMOTE");
+    internal static readonly bool COMPLETEDTASKLETOWNER = IsOn("GRC_NO_COMPLETEDTASKLETOWNER");
     internal static readonly bool COMPLETEDTASKMATCHEDOWNER = IsOn("GRC_NO_COMPLETEDTASKMATCHEDOWNER");
     internal static readonly bool COMPLETEDTASKRESULTCOPY = IsOn("GRC_NO_COMPLETEDTASKRESULTCOPY");
     internal static readonly bool COMPLETEDWAITERSKIP = IsOn("GRC_NO_COMPLETEDWAITERSKIP");
