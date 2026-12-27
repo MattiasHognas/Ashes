@@ -123,6 +123,7 @@ internal static class RuleSwitches
     internal static readonly bool ARENALOOPCALLKEEP = IsOn("GRC_NO_ARENALOOPCALLKEEP");
     internal static readonly bool ARENAPARAMCOPY = IsOn("GRC_NO_ARENAPARAMCOPY");
     internal static readonly bool ARENAPOSTKEEPSARGUMENTS = IsOn("GRC_NO_ARENAPOSTKEEPSARGUMENTS");
+    internal static readonly bool ARENAPOSTRESULTINDEPENDENT = IsOn("GRC_NO_ARENAPOSTRESULTINDEPENDENT");
     internal static readonly bool ARENARECORDCHILDMOVE = IsOn("GRC_NO_ARENARECORDCHILDMOVE");
     internal static readonly bool ARENARECORDDERIVEDJOIN = IsOn("GRC_NO_ARENARECORDDERIVEDJOIN");
     internal static readonly bool ARENARECORDJOINMOVE = IsOn("GRC_NO_ARENARECORDJOINMOVE");

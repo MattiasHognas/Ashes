@@ -12750,7 +12750,7 @@ public sealed partial class Lowering
             : LowerExpr(lam.Body, bodyRequest).AsPair();
         LeaveFunctionResultCalls(outerResultCalls);
         ReleaseFunctionCurryStageArgumentOwners(lam, bodyTemp, bodyType);
-        ReleaseValuesKeptByArenaPost(lam, bodyType);
+        bodyTemp = ReleaseValuesKeptByArenaPost(lam, bodyTemp, bodyType);
         _selfProducer = savedSelfProducer;
         _ambientRow = savedAmbientRow;
         PopDictFnShadow(lam.ParamName, pushedDictShadow);
