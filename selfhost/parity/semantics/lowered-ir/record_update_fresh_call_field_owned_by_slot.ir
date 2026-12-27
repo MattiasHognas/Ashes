@@ -119,44 +119,44 @@ function lambda_3  [ClosureHelper from count]
     StoreLocal            Slot=2 Source=15   (record_update_fresh_call_field_owned_by_slot.ash:19:24)
     StoreLocal            Slot=1 Source=14   (record_update_fresh_call_field_owned_by_slot.ash:19:24)
     LoadLocal             Target=38 Slot=8
-    JumpIfFalse           CondTemp=38 Target=rc_tco_drop_inactive_131
+    JumpIfFalse           CondTemp=38 Target=rc_tco_drop_inactive_110
     StoreLocal            Slot=25 Source=18
-  rcdrop_list_132:
+  rcdrop_list_111:
     LoadLocal             Target=39 Slot=25
     LoadConstInt          Target=40 Value=0
     CmpIntNe              Target=41 Left=39 Right=40
-    JumpIfFalse           CondTemp=41 Target=rcdrop_list_end_134
+    JumpIfFalse           CondTemp=41 Target=rcdrop_list_end_113
     RcIsUnique            Target=42 SourceTemp=39
-    JumpIfFalse           CondTemp=42 Target=rcdrop_list_shared_133
+    JumpIfFalse           CondTemp=42 Target=rcdrop_list_shared_112
     LoadMemOffset         Target=43 BasePtr=39 OffsetBytes=0
     RcDrop                SourceTemp=43 TypeName=String RuntimeManaged=true
     LoadMemOffset         Target=44 BasePtr=39 OffsetBytes=8
     RcDrop                SourceTemp=39 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=25 Source=44
-    Jump                  Target=rcdrop_list_132
-  rcdrop_list_shared_133:
+    Jump                  Target=rcdrop_list_111
+  rcdrop_list_shared_112:
     RcDrop                SourceTemp=39 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_134
-  rcdrop_list_end_134:
-  rc_tco_drop_inactive_131:
+    Jump                  Target=rcdrop_list_end_113
+  rcdrop_list_end_113:
+  rc_tco_drop_inactive_110:
     StoreLocal            Slot=26 Source=16
-  rcdrop_list_135:
+  rcdrop_list_114:
     LoadLocal             Target=45 Slot=26
     LoadConstInt          Target=46 Value=0
     CmpIntNe              Target=47 Left=45 Right=46
-    JumpIfFalse           CondTemp=47 Target=rcdrop_list_end_137
+    JumpIfFalse           CondTemp=47 Target=rcdrop_list_end_116
     RcIsUnique            Target=48 SourceTemp=45
-    JumpIfFalse           CondTemp=48 Target=rcdrop_list_shared_136
+    JumpIfFalse           CondTemp=48 Target=rcdrop_list_shared_115
     LoadMemOffset         Target=49 BasePtr=45 OffsetBytes=0
     RcDrop                SourceTemp=49 TypeName=String RuntimeManaged=true
     LoadMemOffset         Target=50 BasePtr=45 OffsetBytes=8
     RcDrop                SourceTemp=45 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=26 Source=50
-    Jump                  Target=rcdrop_list_135
-  rcdrop_list_shared_136:
+    Jump                  Target=rcdrop_list_114
+  rcdrop_list_shared_115:
     RcDrop                SourceTemp=45 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_137
-  rcdrop_list_end_137:
+    Jump                  Target=rcdrop_list_end_116
+  rcdrop_list_end_116:
     RestoreArenaState     CursorLocalSlot=3 EndLocalSlot=4 PreRestoreEndSlot=24
     LoadConstInt          Target=51 Value=0
     StoreLocal            Slot=6 Source=51
@@ -278,140 +278,105 @@ function __rc_stage_release_7  [StructuralOwnerDropper]
     LoadConstInt          Target=2 Value=0   (record_update_fresh_call_field_owned_by_slot.ash:23:33)
     Return                Source=2   (record_update_fresh_call_field_owned_by_slot.ash:23:33)
 
-function __rcdrop_record_8  [RuntimeManagedAdtDropper]
+function __rcnorm_8  [RuntimeManagedAdtNormalizer]
+  locals=5 temps=16
+    LoadLocal             Target=0 Slot=1   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    IsReferenceCounted    Target=1 SourceTemp=0
+    JumpIfFalse           CondTemp=1 Target=rc_representation_copy_42   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    RcDup                 Target=2 SourceTemp=0 RuntimeManaged=true
+    StoreLocal            Slot=2 Source=2   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    Jump                  Target=rc_representation_done_43   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+  rc_representation_copy_42:
+    CopyOutArena          DestTemp=3 SrcTemp=0 StaticSizeBytes=24 RuntimeManaged=true Purpose=RcNormalization
+    GetAdtField           Target=4 Ptr=0 FieldIndex=0 Tagless=true   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    IsReferenceCounted    Target=5 SourceTemp=4
+    JumpIfFalse           CondTemp=5 Target=rc_representation_copy_44   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    RcDup                 Target=6 SourceTemp=4 RuntimeManaged=true
+    StoreLocal            Slot=3 Source=6   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    Jump                  Target=rc_representation_done_45   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+  rc_representation_copy_44:
+    CopyOutList           DestTemp=8 SrcTemp=4 HeadCopy=String RuntimeManaged=true Purpose=RcNormalization   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    StoreLocal            Slot=3 Source=8   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+  rc_representation_done_45:
+    LoadLocal             Target=9 Slot=3   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    SetAdtField           Ptr=3 FieldIndex=0 Source=9 Tagless=true   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    GetAdtField           Target=10 Ptr=0 FieldIndex=1 Tagless=true   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    IsReferenceCounted    Target=11 SourceTemp=10
+    JumpIfFalse           CondTemp=11 Target=rc_representation_copy_46   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    RcDup                 Target=12 SourceTemp=10 RuntimeManaged=true
+    StoreLocal            Slot=4 Source=12   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    Jump                  Target=rc_representation_done_47   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+  rc_representation_copy_46:
+    CopyOutArena          DestTemp=13 SrcTemp=10 RuntimeManaged=true Purpose=RcNormalization
+    StoreLocal            Slot=4 Source=13   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+  rc_representation_done_47:
+    LoadLocal             Target=14 Slot=4   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    SetAdtField           Ptr=3 FieldIndex=1 Source=14 Tagless=true   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    StoreLocal            Slot=2 Source=3   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+  rc_representation_done_43:
+    LoadLocal             Target=15 Slot=2   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    Return                Source=15   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+
+function __rcdrop_record_9  [RuntimeManagedAdtDropper]
   locals=3 temps=11
     LoadLocal             Target=0 Slot=1   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
     RcIsUnique            Target=1 SourceTemp=0
-    JumpIfFalse           CondTemp=1 Target=rc_drop_shared_78   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    JumpIfFalse           CondTemp=1 Target=rc_drop_shared_71   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
     GetAdtField           Target=2 Ptr=0 FieldIndex=0 Tagless=true   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
     StoreLocal            Slot=2 Source=2   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-  rcdrop_list_79:
+  rcdrop_list_72:
     LoadLocal             Target=3 Slot=2   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
     LoadConstInt          Target=4 Value=0   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
     CmpIntNe              Target=5 Left=3 Right=4   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    JumpIfFalse           CondTemp=5 Target=rcdrop_list_end_81   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    JumpIfFalse           CondTemp=5 Target=rcdrop_list_end_74   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
     RcIsUnique            Target=6 SourceTemp=3
-    JumpIfFalse           CondTemp=6 Target=rcdrop_list_shared_80   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    JumpIfFalse           CondTemp=6 Target=rcdrop_list_shared_73   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
     LoadMemOffset         Target=7 BasePtr=3 OffsetBytes=0   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
     RcDrop                SourceTemp=7 TypeName=String RuntimeManaged=true
     LoadMemOffset         Target=8 BasePtr=3 OffsetBytes=8   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
     RcDrop                SourceTemp=3 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=2 Source=8   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    Jump                  Target=rcdrop_list_79   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-  rcdrop_list_shared_80:
+    Jump                  Target=rcdrop_list_72   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+  rcdrop_list_shared_73:
     RcDrop                SourceTemp=3 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_81   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-  rcdrop_list_end_81:
+    Jump                  Target=rcdrop_list_end_74   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+  rcdrop_list_end_74:
     GetAdtField           Target=9 Ptr=0 FieldIndex=1 Tagless=true   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
     RcDrop                SourceTemp=9 TypeName=String RuntimeManaged=true
-  rc_drop_shared_78:
+  rc_drop_shared_71:
     RcDrop                SourceTemp=0 TypeName=State RuntimeManaged=true
     LoadConstInt          Target=10 Value=0   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
     Return                Source=10   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
 
 function lambda_6  [ClosureHelper from lowerItems]
-  locals=87 temps=389
+  locals=80 temps=360
     LoadEnv               Target=0 Index=0   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
     StoreLocal            Slot=2 Source=0   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    LoadLocal             Target=105 Slot=1   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    LoadArgumentOwnership Target=106   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    LoadConstInt          Target=107 Value=1   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    AndInt                Target=108 Left=106 Right=107   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    JumpIfFalse           CondTemp=108 Target=rc_arg_normalize_copy_38   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    StoreLocal            Slot=40 Source=105   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    LoadLocal             Target=103 Slot=1   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    LoadArgumentOwnership Target=104   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    LoadConstInt          Target=105 Value=1   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    AndInt                Target=106 Left=104 Right=105   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    JumpIfFalse           CondTemp=106 Target=rc_arg_normalize_copy_38   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    StoreLocal            Slot=39 Source=103   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
     Jump                  Target=rc_arg_normalize_done_39   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
   rc_arg_normalize_copy_38:
-    IsReferenceCounted    Target=109 SourceTemp=105
-    JumpIfFalse           CondTemp=109 Target=rc_representation_copy_40   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    RcDup                 Target=110 SourceTemp=105 RuntimeManaged=true
-    StoreLocal            Slot=41 Source=110   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    IsReferenceCounted    Target=107 SourceTemp=103
+    JumpIfFalse           CondTemp=107 Target=rc_representation_copy_40   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    RcDup                 Target=108 SourceTemp=103 RuntimeManaged=true
+    StoreLocal            Slot=40 Source=108   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
     Jump                  Target=rc_representation_done_41   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
   rc_representation_copy_40:
-    CopyOutArena          DestTemp=113 SrcTemp=105 StaticSizeBytes=24 RuntimeManaged=true Purpose=RcNormalization
-    GetAdtField           Target=114 Ptr=105 FieldIndex=0 Tagless=true   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    IsReferenceCounted    Target=115 SourceTemp=114
-    JumpIfFalse           CondTemp=115 Target=rc_representation_copy_42   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    RcDup                 Target=116 SourceTemp=114 RuntimeManaged=true
-    StoreLocal            Slot=42 Source=116   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    Jump                  Target=rc_representation_done_43   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-  rc_representation_copy_42:
-    LoadConstInt          Target=117 Value=0   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    StoreLocal            Slot=43 Source=114   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    StoreLocal            Slot=44 Source=117   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    StoreLocal            Slot=45 Source=117   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-  rc_normalize_list_44:
-    LoadLocal             Target=118 Slot=43   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    CmpIntNe              Target=119 Left=118 Right=117   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    JumpIfFalse           CondTemp=119 Target=rc_normalize_list_end_45   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    IsReferenceCounted    Target=120 SourceTemp=118
-    JumpIfFalse           CondTemp=120 Target=rc_normalize_list_cell_46   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    RcDup                 Target=121 SourceTemp=118 RuntimeManaged=true
-    LoadLocal             Target=122 Slot=44   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    CmpIntNe              Target=123 Left=122 Right=117   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    JumpIfFalse           CondTemp=123 Target=rc_normalize_list_first_47   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    LoadLocal             Target=124 Slot=45   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    StoreMemOffset        BasePtr=124 OffsetBytes=8 Source=121   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    Jump                  Target=rc_normalize_list_linked_48   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-  rc_normalize_list_first_47:
-    StoreLocal            Slot=44 Source=121   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-  rc_normalize_list_linked_48:
-    StoreLocal            Slot=45 Source=121   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    Jump                  Target=rc_normalize_list_end_45   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-  rc_normalize_list_cell_46:
-    LoadMemOffset         Target=125 BasePtr=118 OffsetBytes=0   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    LoadMemOffset         Target=126 BasePtr=118 OffsetBytes=8   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    IsReferenceCounted    Target=127 SourceTemp=125
-    JumpIfFalse           CondTemp=127 Target=rc_representation_copy_49   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    RcDup                 Target=128 SourceTemp=125 RuntimeManaged=true
-    StoreLocal            Slot=46 Source=128   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    Jump                  Target=rc_representation_done_50   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-  rc_representation_copy_49:
-    CopyOutArena          DestTemp=129 SrcTemp=125 RuntimeManaged=true Purpose=RcNormalization
-    StoreLocal            Slot=46 Source=129   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-  rc_representation_done_50:
-    LoadLocal             Target=130 Slot=46   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    Alloc                 Target=131 SizeBytes=16 RuntimeManaged=true   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    StoreMemOffset        BasePtr=131 OffsetBytes=0 Source=130   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    StoreMemOffset        BasePtr=131 OffsetBytes=8 Source=117   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    LoadLocal             Target=132 Slot=44   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    CmpIntNe              Target=133 Left=132 Right=117   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    JumpIfFalse           CondTemp=133 Target=rc_normalize_list_first_51   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    LoadLocal             Target=134 Slot=45   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    StoreMemOffset        BasePtr=134 OffsetBytes=8 Source=131   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    Jump                  Target=rc_normalize_list_linked_52   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-  rc_normalize_list_first_51:
-    StoreLocal            Slot=44 Source=131   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-  rc_normalize_list_linked_52:
-    StoreLocal            Slot=45 Source=131   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    StoreLocal            Slot=43 Source=126   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    Jump                  Target=rc_normalize_list_44   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-  rc_normalize_list_end_45:
-    LoadLocal             Target=135 Slot=44   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    StoreLocal            Slot=42 Source=135   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-  rc_representation_done_43:
-    LoadLocal             Target=136 Slot=42   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    SetAdtField           Ptr=113 FieldIndex=0 Source=136 Tagless=true   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    GetAdtField           Target=137 Ptr=105 FieldIndex=1 Tagless=true   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    IsReferenceCounted    Target=138 SourceTemp=137
-    JumpIfFalse           CondTemp=138 Target=rc_representation_copy_53   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    RcDup                 Target=139 SourceTemp=137 RuntimeManaged=true
-    StoreLocal            Slot=47 Source=139   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    Jump                  Target=rc_representation_done_54   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-  rc_representation_copy_53:
-    CopyOutArena          DestTemp=140 SrcTemp=137 RuntimeManaged=true Purpose=RcNormalization
-    StoreLocal            Slot=47 Source=140   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-  rc_representation_done_54:
-    LoadLocal             Target=141 Slot=47   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    SetAdtField           Ptr=113 FieldIndex=1 Source=141 Tagless=true   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    StoreLocal            Slot=41 Source=113   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    LoadConstInt          Target=111 Value=0   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    CallKnown             Target=112 FuncLabel=__rcnorm_8 EnvTemp=111 ArgTemp=103   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    StoreLocal            Slot=40 Source=112   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
   rc_representation_done_41:
-    LoadLocal             Target=142 Slot=41   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    StoreLocal            Slot=40 Source=142   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    LoadLocal             Target=113 Slot=40   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    StoreLocal            Slot=39 Source=113   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
   rc_arg_normalize_done_39:
-    LoadLocal             Target=143 Slot=40   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    StoreLocal            Slot=1 Source=143   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    LoadConstInt          Target=144 Value=1   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    StoreLocal            Slot=6 Source=144   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    LoadLocal             Target=114 Slot=39   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    StoreLocal            Slot=1 Source=114   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    LoadConstInt          Target=115 Value=1   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    StoreLocal            Slot=6 Source=115   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
     SaveArenaState        CursorLocalSlot=3 EndLocalSlot=4
     LoadConstInt          Target=1 Value=0   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
     StoreLocal            Slot=5 Source=1   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
@@ -464,7 +429,7 @@ function lambda_6  [ClosureHelper from lowerItems]
     LoadLocal             Target=25 Slot=21   (record_update_fresh_call_field_owned_by_slot.ash:26:29)
     Borrow                Target=26 SourceTemp=25
     LoadLocal             Target=27 Slot=1   (record_update_fresh_call_field_owned_by_slot.ash:26:36)
-    SaveArenaState        CursorLocalSlot=24 EndLocalSlot=25
+    SaveArenaState        CursorLocalSlot=23 EndLocalSlot=24
     LoadEnv               Target=28 Index=2   (record_update_fresh_call_field_owned_by_slot.ash:26:58)
     Borrow                Target=29 SourceTemp=28
     LoadLocal             Target=30 Slot=20   (record_update_fresh_call_field_owned_by_slot.ash:26:63)
@@ -480,32 +445,32 @@ function lambda_6  [ClosureHelper from lowerItems]
     LoadConstInt          Target=40 Value=63   (record_update_fresh_call_field_owned_by_slot.ash:26:58)
     ShrInt                Target=41 Left=39 Right=40   (record_update_fresh_call_field_owned_by_slot.ash:26:58)
     CallClosure           Target=42 ClosureTemp=36 ArgTemp=38   (record_update_fresh_call_field_owned_by_slot.ash:26:58)
-    StoreLocal            Slot=27 Source=42   (record_update_fresh_call_field_owned_by_slot.ash:26:58)
-    RestoreArenaState     CursorLocalSlot=24 EndLocalSlot=25 PreRestoreEndSlot=26
+    StoreLocal            Slot=26 Source=42   (record_update_fresh_call_field_owned_by_slot.ash:26:58)
+    RestoreArenaState     CursorLocalSlot=23 EndLocalSlot=24 PreRestoreEndSlot=25
     JumpIfFalse           CondTemp=41 Target=call_copy_arena_result_32   (record_update_fresh_call_field_owned_by_slot.ash:26:58)
     Jump                  Target=call_reclaim_owned_result_33   (record_update_fresh_call_field_owned_by_slot.ash:26:58)
   call_copy_arena_result_32:
     CopyOutList           DestTemp=43 SrcTemp=42 HeadCopy=String RuntimeManaged=true Purpose=RcNormalization   (record_update_fresh_call_field_owned_by_slot.ash:26:58)
-    StoreLocal            Slot=27 Source=43   (record_update_fresh_call_field_owned_by_slot.ash:26:58)
+    StoreLocal            Slot=26 Source=43   (record_update_fresh_call_field_owned_by_slot.ash:26:58)
   call_reclaim_owned_result_33:
-    ReclaimArenaChunks    SavedEndSlot=25 PreRestoreEndSlot=26
-    LoadLocal             Target=44 Slot=27   (record_update_fresh_call_field_owned_by_slot.ash:26:58)
+    ReclaimArenaChunks    SavedEndSlot=24 PreRestoreEndSlot=25
+    LoadLocal             Target=44 Slot=26   (record_update_fresh_call_field_owned_by_slot.ash:26:58)
     RcDrop                SourceTemp=36 TypeName=Function RuntimeManaged=true StructuralDropperLabel=__rc_stage_release_7
-    LoadLocal             Target=45 Slot=28   (record_update_fresh_call_field_owned_by_slot.ash:26:36)
+    LoadLocal             Target=45 Slot=27   (record_update_fresh_call_field_owned_by_slot.ash:26:36)
     LoadConstInt          Target=46 Value=0   (record_update_fresh_call_field_owned_by_slot.ash:26:36)
     CmpIntNe              Target=47 Left=45 Right=46   (record_update_fresh_call_field_owned_by_slot.ash:26:36)
     JumpIfFalse           CondTemp=47 Target=owner_behind_arena_value_none_34   (record_update_fresh_call_field_owned_by_slot.ash:26:36)
     IsReferenceCounted    Target=48 SourceTemp=45
     JumpIfFalse           CondTemp=48 Target=owner_behind_arena_value_none_34   (record_update_fresh_call_field_owned_by_slot.ash:26:36)
-    LoadLocal             Target=49 Slot=29   (record_update_fresh_call_field_owned_by_slot.ash:26:36)
+    LoadLocal             Target=49 Slot=28   (record_update_fresh_call_field_owned_by_slot.ash:26:36)
     Alloc                 Target=50 SizeBytes=16 RuntimeManaged=true   (record_update_fresh_call_field_owned_by_slot.ash:26:36)
     StoreMemOffset        BasePtr=50 OffsetBytes=0 Source=45   (record_update_fresh_call_field_owned_by_slot.ash:26:36)
     StoreMemOffset        BasePtr=50 OffsetBytes=8 Source=49   (record_update_fresh_call_field_owned_by_slot.ash:26:36)
-    StoreLocal            Slot=29 Source=50   (record_update_fresh_call_field_owned_by_slot.ash:26:36)
+    StoreLocal            Slot=28 Source=50   (record_update_fresh_call_field_owned_by_slot.ash:26:36)
   owner_behind_arena_value_none_34:
-    StoreLocal            Slot=28 Source=44   (record_update_fresh_call_field_owned_by_slot.ash:26:36)
+    StoreLocal            Slot=27 Source=44   (record_update_fresh_call_field_owned_by_slot.ash:26:36)
     LoadConstInt          Target=51 Value=1   (record_update_fresh_call_field_owned_by_slot.ash:26:36)
-    StoreLocal            Slot=30 Source=51   (record_update_fresh_call_field_owned_by_slot.ash:26:36)
+    StoreLocal            Slot=29 Source=51   (record_update_fresh_call_field_owned_by_slot.ash:26:36)
     GetAdtField           Target=52 Ptr=27 FieldIndex=1 Tagless=true   (record_update_fresh_call_field_owned_by_slot.ash:26:36)
     RcDup                 Target=53 SourceTemp=52
     LoadLocal             Target=54 Slot=1   (record_update_fresh_call_field_owned_by_slot.ash:26:97)
@@ -521,751 +486,747 @@ function lambda_6  [ClosureHelper from lowerItems]
     StoreLocal            Slot=2 Source=26   (record_update_fresh_call_field_owned_by_slot.ash:26:18)
     RcDrop                SourceTemp=17 TypeName=List OwnerSlot=21
     StoreLocal            Slot=1 Source=58   (record_update_fresh_call_field_owned_by_slot.ash:26:18)
-    LoadLocal             Target=201 Slot=54
-    LoadConstInt          Target=202 Value=0
-    CmpIntNe              Target=203 Left=201 Right=202
-    JumpIfFalse           CondTemp=203 Target=parked_beyond_reach_none_138
-    LoadMemOffset         Target=204 BasePtr=201 OffsetBytes=8
-    LoadConstInt          Target=205 Value=0
-    StoreMemOffset        BasePtr=201 OffsetBytes=8 Source=205
-    StoreLocal            Slot=55 Source=204
-    LoadLocal             Target=206 Slot=55
-    LoadConstInt          Target=207 Value=0
-    CmpIntNe              Target=208 Left=206 Right=207
-    JumpIfFalse           CondTemp=208 Target=general_rc_owned_absent_139
-    IsReferenceCounted    Target=209 SourceTemp=206
-    JumpIfFalse           CondTemp=209 Target=general_rc_owned_absent_139
-    StoreLocal            Slot=56 Source=206
-  rcdrop_list_140:
-    LoadLocal             Target=210 Slot=56
-    LoadConstInt          Target=211 Value=0
-    CmpIntNe              Target=212 Left=210 Right=211
-    JumpIfFalse           CondTemp=212 Target=rcdrop_list_end_142
-    RcIsUnique            Target=213 SourceTemp=210
-    JumpIfFalse           CondTemp=213 Target=rcdrop_list_shared_141
-    LoadMemOffset         Target=214 BasePtr=210 OffsetBytes=0
-    StoreLocal            Slot=57 Source=214
-  rcdrop_list_143:
-    LoadLocal             Target=215 Slot=57
-    LoadConstInt          Target=216 Value=0
-    CmpIntNe              Target=217 Left=215 Right=216
-    JumpIfFalse           CondTemp=217 Target=rcdrop_list_end_145
-    RcIsUnique            Target=218 SourceTemp=215
-    JumpIfFalse           CondTemp=218 Target=rcdrop_list_shared_144
-    LoadMemOffset         Target=219 BasePtr=215 OffsetBytes=0
-    RcDrop                SourceTemp=219 TypeName=String RuntimeManaged=true
-    LoadMemOffset         Target=220 BasePtr=215 OffsetBytes=8
-    RcDrop                SourceTemp=215 TypeName=List RuntimeManaged=true
+    LoadLocal             Target=172 Slot=47
+    LoadConstInt          Target=173 Value=0
+    CmpIntNe              Target=174 Left=172 Right=173
+    JumpIfFalse           CondTemp=174 Target=parked_beyond_reach_none_117
+    LoadMemOffset         Target=175 BasePtr=172 OffsetBytes=8
+    LoadConstInt          Target=176 Value=0
+    StoreMemOffset        BasePtr=172 OffsetBytes=8 Source=176
+    StoreLocal            Slot=48 Source=175
+    LoadLocal             Target=177 Slot=48
+    LoadConstInt          Target=178 Value=0
+    CmpIntNe              Target=179 Left=177 Right=178
+    JumpIfFalse           CondTemp=179 Target=general_rc_owned_absent_118
+    IsReferenceCounted    Target=180 SourceTemp=177
+    JumpIfFalse           CondTemp=180 Target=general_rc_owned_absent_118
+    StoreLocal            Slot=49 Source=177
+  rcdrop_list_119:
+    LoadLocal             Target=181 Slot=49
+    LoadConstInt          Target=182 Value=0
+    CmpIntNe              Target=183 Left=181 Right=182
+    JumpIfFalse           CondTemp=183 Target=rcdrop_list_end_121
+    RcIsUnique            Target=184 SourceTemp=181
+    JumpIfFalse           CondTemp=184 Target=rcdrop_list_shared_120
+    LoadMemOffset         Target=185 BasePtr=181 OffsetBytes=0
+    StoreLocal            Slot=50 Source=185
+  rcdrop_list_122:
+    LoadLocal             Target=186 Slot=50
+    LoadConstInt          Target=187 Value=0
+    CmpIntNe              Target=188 Left=186 Right=187
+    JumpIfFalse           CondTemp=188 Target=rcdrop_list_end_124
+    RcIsUnique            Target=189 SourceTemp=186
+    JumpIfFalse           CondTemp=189 Target=rcdrop_list_shared_123
+    LoadMemOffset         Target=190 BasePtr=186 OffsetBytes=0
+    RcDrop                SourceTemp=190 TypeName=String RuntimeManaged=true
+    LoadMemOffset         Target=191 BasePtr=186 OffsetBytes=8
+    RcDrop                SourceTemp=186 TypeName=List RuntimeManaged=true
+    StoreLocal            Slot=50 Source=191
+    Jump                  Target=rcdrop_list_122
+  rcdrop_list_shared_123:
+    RcDrop                SourceTemp=186 TypeName=List RuntimeManaged=true
+    Jump                  Target=rcdrop_list_end_124
+  rcdrop_list_end_124:
+    LoadMemOffset         Target=192 BasePtr=181 OffsetBytes=8
+    RcDrop                SourceTemp=181 TypeName=List RuntimeManaged=true
+    StoreLocal            Slot=49 Source=192
+    Jump                  Target=rcdrop_list_119
+  rcdrop_list_shared_120:
+    RcDrop                SourceTemp=181 TypeName=List RuntimeManaged=true
+    Jump                  Target=rcdrop_list_end_121
+  rcdrop_list_end_121:
+    StoreLocal            Slot=48 Source=178
+  general_rc_owned_absent_118:
+  parked_beyond_reach_none_117:
+    LoadLocal             Target=193 Slot=28
+    StoreLocal            Slot=47 Source=193
+    LoadLocal             Target=194 Slot=51
+    LoadConstInt          Target=195 Value=0
+    CmpIntNe              Target=196 Left=194 Right=195
+    JumpIfFalse           CondTemp=196 Target=parked_beyond_reach_none_125
+    LoadMemOffset         Target=197 BasePtr=194 OffsetBytes=8
+    LoadConstInt          Target=198 Value=0
+    StoreMemOffset        BasePtr=194 OffsetBytes=8 Source=198
+    StoreLocal            Slot=52 Source=197
+    LoadLocal             Target=199 Slot=52
+    LoadConstInt          Target=200 Value=0
+    CmpIntNe              Target=201 Left=199 Right=200
+    JumpIfFalse           CondTemp=201 Target=general_rc_owned_absent_126
+    IsReferenceCounted    Target=202 SourceTemp=199
+    JumpIfFalse           CondTemp=202 Target=general_rc_owned_absent_126
+    StoreLocal            Slot=53 Source=199
+  rcdrop_list_127:
+    LoadLocal             Target=203 Slot=53
+    LoadConstInt          Target=204 Value=0
+    CmpIntNe              Target=205 Left=203 Right=204
+    JumpIfFalse           CondTemp=205 Target=rcdrop_list_end_129
+    RcIsUnique            Target=206 SourceTemp=203
+    JumpIfFalse           CondTemp=206 Target=rcdrop_list_shared_128
+    LoadMemOffset         Target=207 BasePtr=203 OffsetBytes=0
+    StoreLocal            Slot=54 Source=207
+  rcdrop_list_130:
+    LoadLocal             Target=208 Slot=54
+    LoadConstInt          Target=209 Value=0
+    CmpIntNe              Target=210 Left=208 Right=209
+    JumpIfFalse           CondTemp=210 Target=rcdrop_list_end_132
+    RcIsUnique            Target=211 SourceTemp=208
+    JumpIfFalse           CondTemp=211 Target=rcdrop_list_shared_131
+    LoadMemOffset         Target=212 BasePtr=208 OffsetBytes=0
+    RcDrop                SourceTemp=212 TypeName=String RuntimeManaged=true
+    LoadMemOffset         Target=213 BasePtr=208 OffsetBytes=8
+    RcDrop                SourceTemp=208 TypeName=List RuntimeManaged=true
+    StoreLocal            Slot=54 Source=213
+    Jump                  Target=rcdrop_list_130
+  rcdrop_list_shared_131:
+    RcDrop                SourceTemp=208 TypeName=List RuntimeManaged=true
+    Jump                  Target=rcdrop_list_end_132
+  rcdrop_list_end_132:
+    LoadMemOffset         Target=214 BasePtr=203 OffsetBytes=8
+    RcDrop                SourceTemp=203 TypeName=List RuntimeManaged=true
+    StoreLocal            Slot=53 Source=214
+    Jump                  Target=rcdrop_list_127
+  rcdrop_list_shared_128:
+    RcDrop                SourceTemp=203 TypeName=List RuntimeManaged=true
+    Jump                  Target=rcdrop_list_end_129
+  rcdrop_list_end_129:
+    StoreLocal            Slot=52 Source=200
+  general_rc_owned_absent_126:
+  parked_beyond_reach_none_125:
+    LoadLocal             Target=215 Slot=35
+    StoreLocal            Slot=51 Source=215
+    IsReferenceCounted    Target=216 SourceTemp=58
+    JumpIfFalse           CondTemp=216 Target=rc_representation_copy_133
+    RcDup                 Target=217 SourceTemp=58 RuntimeManaged=true
+    StoreLocal            Slot=56 Source=217
+    Jump                  Target=rc_representation_done_134
+  rc_representation_copy_133:
+    IsReferenceCounted    Target=219 SourceTemp=58
+    JumpIfFalse           CondTemp=219 Target=rc_representation_copy_135
+    RcDup                 Target=220 SourceTemp=58 RuntimeManaged=true
     StoreLocal            Slot=57 Source=220
-    Jump                  Target=rcdrop_list_143
-  rcdrop_list_shared_144:
-    RcDrop                SourceTemp=215 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_145
-  rcdrop_list_end_145:
-    LoadMemOffset         Target=221 BasePtr=210 OffsetBytes=8
-    RcDrop                SourceTemp=210 TypeName=List RuntimeManaged=true
-    StoreLocal            Slot=56 Source=221
-    Jump                  Target=rcdrop_list_140
-  rcdrop_list_shared_141:
-    RcDrop                SourceTemp=210 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_142
-  rcdrop_list_end_142:
-    StoreLocal            Slot=55 Source=207
-  general_rc_owned_absent_139:
-  parked_beyond_reach_none_138:
-    LoadLocal             Target=222 Slot=29
-    StoreLocal            Slot=54 Source=222
-    LoadLocal             Target=223 Slot=58
-    LoadConstInt          Target=224 Value=0
-    CmpIntNe              Target=225 Left=223 Right=224
-    JumpIfFalse           CondTemp=225 Target=parked_beyond_reach_none_146
-    LoadMemOffset         Target=226 BasePtr=223 OffsetBytes=8
-    LoadConstInt          Target=227 Value=0
-    StoreMemOffset        BasePtr=223 OffsetBytes=8 Source=227
-    StoreLocal            Slot=59 Source=226
-    LoadLocal             Target=228 Slot=59
-    LoadConstInt          Target=229 Value=0
-    CmpIntNe              Target=230 Left=228 Right=229
-    JumpIfFalse           CondTemp=230 Target=general_rc_owned_absent_147
-    IsReferenceCounted    Target=231 SourceTemp=228
-    JumpIfFalse           CondTemp=231 Target=general_rc_owned_absent_147
-    StoreLocal            Slot=60 Source=228
-  rcdrop_list_148:
-    LoadLocal             Target=232 Slot=60
-    LoadConstInt          Target=233 Value=0
-    CmpIntNe              Target=234 Left=232 Right=233
-    JumpIfFalse           CondTemp=234 Target=rcdrop_list_end_150
-    RcIsUnique            Target=235 SourceTemp=232
-    JumpIfFalse           CondTemp=235 Target=rcdrop_list_shared_149
-    LoadMemOffset         Target=236 BasePtr=232 OffsetBytes=0
-    StoreLocal            Slot=61 Source=236
-  rcdrop_list_151:
-    LoadLocal             Target=237 Slot=61
-    LoadConstInt          Target=238 Value=0
-    CmpIntNe              Target=239 Left=237 Right=238
-    JumpIfFalse           CondTemp=239 Target=rcdrop_list_end_153
-    RcIsUnique            Target=240 SourceTemp=237
-    JumpIfFalse           CondTemp=240 Target=rcdrop_list_shared_152
-    LoadMemOffset         Target=241 BasePtr=237 OffsetBytes=0
-    RcDrop                SourceTemp=241 TypeName=String RuntimeManaged=true
-    LoadMemOffset         Target=242 BasePtr=237 OffsetBytes=8
-    RcDrop                SourceTemp=237 TypeName=List RuntimeManaged=true
-    StoreLocal            Slot=61 Source=242
-    Jump                  Target=rcdrop_list_151
-  rcdrop_list_shared_152:
-    RcDrop                SourceTemp=237 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_153
-  rcdrop_list_end_153:
-    LoadMemOffset         Target=243 BasePtr=232 OffsetBytes=8
-    RcDrop                SourceTemp=232 TypeName=List RuntimeManaged=true
-    StoreLocal            Slot=60 Source=243
-    Jump                  Target=rcdrop_list_148
-  rcdrop_list_shared_149:
-    RcDrop                SourceTemp=232 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_150
-  rcdrop_list_end_150:
-    StoreLocal            Slot=59 Source=229
-  general_rc_owned_absent_147:
-  parked_beyond_reach_none_146:
-    LoadLocal             Target=244 Slot=36
+    Jump                  Target=rc_representation_done_136
+  rc_representation_copy_135:
+    CopyOutArena          DestTemp=222 SrcTemp=58 StaticSizeBytes=24 RuntimeManaged=true Purpose=RcNormalization
+    GetAdtField           Target=223 Ptr=58 FieldIndex=0 Tagless=true
+    IsReferenceCounted    Target=224 SourceTemp=223
+    JumpIfFalse           CondTemp=224 Target=rc_representation_copy_137
+    RcDup                 Target=225 SourceTemp=223 RuntimeManaged=true
+    StoreLocal            Slot=58 Source=225
+    Jump                  Target=rc_representation_done_138
+  rc_representation_copy_137:
+    LoadConstInt          Target=226 Value=0
+    StoreLocal            Slot=59 Source=223
+    StoreLocal            Slot=60 Source=226
+    StoreLocal            Slot=61 Source=226
+  rc_normalize_list_139:
+    LoadLocal             Target=227 Slot=59
+    CmpIntNe              Target=228 Left=227 Right=226
+    JumpIfFalse           CondTemp=228 Target=rc_normalize_list_end_140
+    IsReferenceCounted    Target=229 SourceTemp=227
+    JumpIfFalse           CondTemp=229 Target=rc_normalize_list_cell_141
+    RcDup                 Target=230 SourceTemp=227 RuntimeManaged=true
+    LoadLocal             Target=231 Slot=60
+    CmpIntNe              Target=232 Left=231 Right=226
+    JumpIfFalse           CondTemp=232 Target=rc_normalize_list_first_142
+    LoadLocal             Target=233 Slot=61
+    StoreMemOffset        BasePtr=233 OffsetBytes=8 Source=230
+    Jump                  Target=rc_normalize_list_linked_143
+  rc_normalize_list_first_142:
+    StoreLocal            Slot=60 Source=230
+  rc_normalize_list_linked_143:
+    StoreLocal            Slot=61 Source=230
+    Jump                  Target=rc_normalize_list_end_140
+  rc_normalize_list_cell_141:
+    LoadMemOffset         Target=234 BasePtr=227 OffsetBytes=0
+    LoadMemOffset         Target=235 BasePtr=227 OffsetBytes=8
+    IsReferenceCounted    Target=236 SourceTemp=234
+    JumpIfFalse           CondTemp=236 Target=rc_representation_copy_144
+    RcDup                 Target=237 SourceTemp=234 RuntimeManaged=true
+    StoreLocal            Slot=62 Source=237
+    Jump                  Target=rc_representation_done_145
+  rc_representation_copy_144:
+    CopyOutArena          DestTemp=238 SrcTemp=234 RuntimeManaged=true Purpose=RcNormalization
+    StoreLocal            Slot=62 Source=238
+  rc_representation_done_145:
+    LoadLocal             Target=239 Slot=62
+    Alloc                 Target=240 SizeBytes=16 RuntimeManaged=true
+    StoreMemOffset        BasePtr=240 OffsetBytes=0 Source=239
+    StoreMemOffset        BasePtr=240 OffsetBytes=8 Source=226
+    LoadLocal             Target=241 Slot=60
+    CmpIntNe              Target=242 Left=241 Right=226
+    JumpIfFalse           CondTemp=242 Target=rc_normalize_list_first_146
+    LoadLocal             Target=243 Slot=61
+    StoreMemOffset        BasePtr=243 OffsetBytes=8 Source=240
+    Jump                  Target=rc_normalize_list_linked_147
+  rc_normalize_list_first_146:
+    StoreLocal            Slot=60 Source=240
+  rc_normalize_list_linked_147:
+    StoreLocal            Slot=61 Source=240
+    StoreLocal            Slot=59 Source=235
+    Jump                  Target=rc_normalize_list_139
+  rc_normalize_list_end_140:
+    LoadLocal             Target=244 Slot=60
     StoreLocal            Slot=58 Source=244
-    IsReferenceCounted    Target=245 SourceTemp=58
-    JumpIfFalse           CondTemp=245 Target=rc_representation_copy_154
-    RcDup                 Target=246 SourceTemp=58 RuntimeManaged=true
-    StoreLocal            Slot=63 Source=246
-    Jump                  Target=rc_representation_done_155
-  rc_representation_copy_154:
-    IsReferenceCounted    Target=248 SourceTemp=58
-    JumpIfFalse           CondTemp=248 Target=rc_representation_copy_156
-    RcDup                 Target=249 SourceTemp=58 RuntimeManaged=true
-    StoreLocal            Slot=64 Source=249
-    Jump                  Target=rc_representation_done_157
-  rc_representation_copy_156:
-    CopyOutArena          DestTemp=251 SrcTemp=58 StaticSizeBytes=24 RuntimeManaged=true Purpose=RcNormalization
-    GetAdtField           Target=252 Ptr=58 FieldIndex=0 Tagless=true
-    IsReferenceCounted    Target=253 SourceTemp=252
-    JumpIfFalse           CondTemp=253 Target=rc_representation_copy_158
-    RcDup                 Target=254 SourceTemp=252 RuntimeManaged=true
-    StoreLocal            Slot=65 Source=254
-    Jump                  Target=rc_representation_done_159
-  rc_representation_copy_158:
-    LoadConstInt          Target=255 Value=0
-    StoreLocal            Slot=66 Source=252
-    StoreLocal            Slot=67 Source=255
-    StoreLocal            Slot=68 Source=255
-  rc_normalize_list_160:
-    LoadLocal             Target=256 Slot=66
-    CmpIntNe              Target=257 Left=256 Right=255
-    JumpIfFalse           CondTemp=257 Target=rc_normalize_list_end_161
-    IsReferenceCounted    Target=258 SourceTemp=256
-    JumpIfFalse           CondTemp=258 Target=rc_normalize_list_cell_162
-    RcDup                 Target=259 SourceTemp=256 RuntimeManaged=true
-    LoadLocal             Target=260 Slot=67
-    CmpIntNe              Target=261 Left=260 Right=255
-    JumpIfFalse           CondTemp=261 Target=rc_normalize_list_first_163
-    LoadLocal             Target=262 Slot=68
-    StoreMemOffset        BasePtr=262 OffsetBytes=8 Source=259
-    Jump                  Target=rc_normalize_list_linked_164
-  rc_normalize_list_first_163:
-    StoreLocal            Slot=67 Source=259
-  rc_normalize_list_linked_164:
-    StoreLocal            Slot=68 Source=259
-    Jump                  Target=rc_normalize_list_end_161
-  rc_normalize_list_cell_162:
-    LoadMemOffset         Target=263 BasePtr=256 OffsetBytes=0
-    LoadMemOffset         Target=264 BasePtr=256 OffsetBytes=8
-    IsReferenceCounted    Target=265 SourceTemp=263
-    JumpIfFalse           CondTemp=265 Target=rc_representation_copy_165
-    RcDup                 Target=266 SourceTemp=263 RuntimeManaged=true
-    StoreLocal            Slot=69 Source=266
-    Jump                  Target=rc_representation_done_166
-  rc_representation_copy_165:
-    CopyOutArena          DestTemp=267 SrcTemp=263 RuntimeManaged=true Purpose=RcNormalization
-    StoreLocal            Slot=69 Source=267
-  rc_representation_done_166:
-    LoadLocal             Target=268 Slot=69
-    Alloc                 Target=269 SizeBytes=16 RuntimeManaged=true
-    StoreMemOffset        BasePtr=269 OffsetBytes=0 Source=268
-    StoreMemOffset        BasePtr=269 OffsetBytes=8 Source=255
-    LoadLocal             Target=270 Slot=67
-    CmpIntNe              Target=271 Left=270 Right=255
-    JumpIfFalse           CondTemp=271 Target=rc_normalize_list_first_167
-    LoadLocal             Target=272 Slot=68
-    StoreMemOffset        BasePtr=272 OffsetBytes=8 Source=269
-    Jump                  Target=rc_normalize_list_linked_168
-  rc_normalize_list_first_167:
-    StoreLocal            Slot=67 Source=269
-  rc_normalize_list_linked_168:
-    StoreLocal            Slot=68 Source=269
-    StoreLocal            Slot=66 Source=264
-    Jump                  Target=rc_normalize_list_160
-  rc_normalize_list_end_161:
-    LoadLocal             Target=273 Slot=67
-    StoreLocal            Slot=65 Source=273
-  rc_representation_done_159:
-    LoadLocal             Target=274 Slot=65
-    SetAdtField           Ptr=251 FieldIndex=0 Source=274 Tagless=true
-    GetAdtField           Target=275 Ptr=58 FieldIndex=1 Tagless=true
-    IsReferenceCounted    Target=276 SourceTemp=275
-    JumpIfFalse           CondTemp=276 Target=rc_representation_copy_169
-    RcDup                 Target=277 SourceTemp=275 RuntimeManaged=true
-    StoreLocal            Slot=70 Source=277
-    Jump                  Target=rc_representation_done_170
-  rc_representation_copy_169:
-    CopyOutArena          DestTemp=278 SrcTemp=275 RuntimeManaged=true Purpose=RcNormalization
-    StoreLocal            Slot=70 Source=278
-  rc_representation_done_170:
-    LoadLocal             Target=279 Slot=70
-    SetAdtField           Ptr=251 FieldIndex=1 Source=279 Tagless=true
-    StoreLocal            Slot=64 Source=251
-  rc_representation_done_157:
-    LoadLocal             Target=280 Slot=64
-    StoreLocal            Slot=63 Source=280
-  rc_representation_done_155:
-    LoadLocal             Target=281 Slot=63
-    LoadLocal             Target=282 Slot=6
-    JumpIfFalse           CondTemp=282 Target=rc_tco_drop_inactive_171
-    LoadConstInt          Target=283 Value=0
-    CallKnown             Target=284 FuncLabel=__rcdrop_record_8 EnvTemp=283 ArgTemp=60
-  rc_tco_drop_inactive_171:
-    LoadLocal             Target=285 Slot=28
-    LoadConstInt          Target=286 Value=0
-    CmpIntNe              Target=287 Left=285 Right=286
-    JumpIfFalse           CondTemp=287 Target=general_rc_owned_absent_172
-    IsReferenceCounted    Target=288 SourceTemp=285
-    JumpIfFalse           CondTemp=288 Target=general_rc_owned_absent_172
-    StoreLocal            Slot=71 Source=285
-  rcdrop_list_173:
-    LoadLocal             Target=289 Slot=71
-    LoadConstInt          Target=290 Value=0
-    CmpIntNe              Target=291 Left=289 Right=290
-    JumpIfFalse           CondTemp=291 Target=rcdrop_list_end_175
-    RcIsUnique            Target=292 SourceTemp=289
-    JumpIfFalse           CondTemp=292 Target=rcdrop_list_shared_174
-    LoadMemOffset         Target=293 BasePtr=289 OffsetBytes=0
-    RcDrop                SourceTemp=293 TypeName=String RuntimeManaged=true
-    LoadMemOffset         Target=294 BasePtr=289 OffsetBytes=8
-    RcDrop                SourceTemp=289 TypeName=List RuntimeManaged=true
-    StoreLocal            Slot=71 Source=294
-    Jump                  Target=rcdrop_list_173
-  rcdrop_list_shared_174:
-    RcDrop                SourceTemp=289 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_175
-  rcdrop_list_end_175:
-    StoreLocal            Slot=28 Source=286
-  general_rc_owned_absent_172:
-    RestoreArenaState     CursorLocalSlot=3 EndLocalSlot=4 PreRestoreEndSlot=62
-    StoreLocal            Slot=1 Source=281
-    LoadConstInt          Target=295 Value=1
-    StoreLocal            Slot=6 Source=295
-    ReclaimArenaChunks    SavedEndSlot=4 PreRestoreEndSlot=62
+  rc_representation_done_138:
+    LoadLocal             Target=245 Slot=58
+    SetAdtField           Ptr=222 FieldIndex=0 Source=245 Tagless=true
+    GetAdtField           Target=246 Ptr=58 FieldIndex=1 Tagless=true
+    IsReferenceCounted    Target=247 SourceTemp=246
+    JumpIfFalse           CondTemp=247 Target=rc_representation_copy_148
+    RcDup                 Target=248 SourceTemp=246 RuntimeManaged=true
+    StoreLocal            Slot=63 Source=248
+    Jump                  Target=rc_representation_done_149
+  rc_representation_copy_148:
+    CopyOutArena          DestTemp=249 SrcTemp=246 RuntimeManaged=true Purpose=RcNormalization
+    StoreLocal            Slot=63 Source=249
+  rc_representation_done_149:
+    LoadLocal             Target=250 Slot=63
+    SetAdtField           Ptr=222 FieldIndex=1 Source=250 Tagless=true
+    StoreLocal            Slot=57 Source=222
+  rc_representation_done_136:
+    LoadLocal             Target=251 Slot=57
+    StoreLocal            Slot=56 Source=251
+  rc_representation_done_134:
+    LoadLocal             Target=252 Slot=56
+    LoadLocal             Target=253 Slot=6
+    JumpIfFalse           CondTemp=253 Target=rc_tco_drop_inactive_150
+    LoadConstInt          Target=254 Value=0
+    CallKnown             Target=255 FuncLabel=__rcdrop_record_9 EnvTemp=254 ArgTemp=60
+  rc_tco_drop_inactive_150:
+    LoadLocal             Target=256 Slot=27
+    LoadConstInt          Target=257 Value=0
+    CmpIntNe              Target=258 Left=256 Right=257
+    JumpIfFalse           CondTemp=258 Target=general_rc_owned_absent_151
+    IsReferenceCounted    Target=259 SourceTemp=256
+    JumpIfFalse           CondTemp=259 Target=general_rc_owned_absent_151
+    StoreLocal            Slot=64 Source=256
+  rcdrop_list_152:
+    LoadLocal             Target=260 Slot=64
+    LoadConstInt          Target=261 Value=0
+    CmpIntNe              Target=262 Left=260 Right=261
+    JumpIfFalse           CondTemp=262 Target=rcdrop_list_end_154
+    RcIsUnique            Target=263 SourceTemp=260
+    JumpIfFalse           CondTemp=263 Target=rcdrop_list_shared_153
+    LoadMemOffset         Target=264 BasePtr=260 OffsetBytes=0
+    RcDrop                SourceTemp=264 TypeName=String RuntimeManaged=true
+    LoadMemOffset         Target=265 BasePtr=260 OffsetBytes=8
+    RcDrop                SourceTemp=260 TypeName=List RuntimeManaged=true
+    StoreLocal            Slot=64 Source=265
+    Jump                  Target=rcdrop_list_152
+  rcdrop_list_shared_153:
+    RcDrop                SourceTemp=260 TypeName=List RuntimeManaged=true
+    Jump                  Target=rcdrop_list_end_154
+  rcdrop_list_end_154:
+    StoreLocal            Slot=27 Source=257
+  general_rc_owned_absent_151:
+    RestoreArenaState     CursorLocalSlot=3 EndLocalSlot=4 PreRestoreEndSlot=55
+    StoreLocal            Slot=1 Source=252
+    LoadConstInt          Target=266 Value=1
+    StoreLocal            Slot=6 Source=266
+    ReclaimArenaChunks    SavedEndSlot=4 PreRestoreEndSlot=55
     RestoreStackPointer   Slot=9   (record_update_fresh_call_field_owned_by_slot.ash:26:18)
     Jump                  Target=lambda_6_body   (record_update_fresh_call_field_owned_by_slot.ash:26:18)
     LoadConstInt          Target=61 Value=0   (record_update_fresh_call_field_owned_by_slot.ash:26:18)
     StoreLocal            Slot=22 Source=61   (record_update_fresh_call_field_owned_by_slot.ash:25:13)
-    LoadConstInt          Target=62 Value=1   (record_update_fresh_call_field_owned_by_slot.ash:25:13)
-    StoreLocal            Slot=23 Source=62   (record_update_fresh_call_field_owned_by_slot.ash:25:13)
     Jump                  Target=endif_31   (record_update_fresh_call_field_owned_by_slot.ash:25:13)
   else_30:
-    LoadLocal             Target=63 Slot=21   (record_update_fresh_call_field_owned_by_slot.ash:27:29)
-    Borrow                Target=64 SourceTemp=63
-    SaveArenaState        CursorLocalSlot=31 EndLocalSlot=32
-    LoadEnv               Target=65 Index=2   (record_update_fresh_call_field_owned_by_slot.ash:27:52)
-    Borrow                Target=66 SourceTemp=65
-    LoadLocal             Target=67 Slot=20   (record_update_fresh_call_field_owned_by_slot.ash:27:57)
-    LoadMemOffset         Target=68 BasePtr=66 OffsetBytes=16   (record_update_fresh_call_field_owned_by_slot.ash:27:52)
-    LoadConstInt          Target=69 Value=62   (record_update_fresh_call_field_owned_by_slot.ash:27:52)
-    ShrInt                Target=70 Left=68 Right=69   (record_update_fresh_call_field_owned_by_slot.ash:27:52)
-    LoadConstInt          Target=71 Value=1   (record_update_fresh_call_field_owned_by_slot.ash:27:52)
-    LoadConstInt          Target=72 Value=0   (record_update_fresh_call_field_owned_by_slot.ash:27:52)
-    CallClosure           Target=73 ClosureTemp=66 ArgTemp=67 RuntimeManagedArgumentFlagTemp=72   (record_update_fresh_call_field_owned_by_slot.ash:27:52)
-    LoadLocal             Target=74 Slot=1   (record_update_fresh_call_field_owned_by_slot.ash:27:64)
-    GetAdtField           Target=75 Ptr=74 FieldIndex=0 Tagless=true   (record_update_fresh_call_field_owned_by_slot.ash:27:64)
-    LoadMemOffset         Target=76 BasePtr=73 OffsetBytes=16   (record_update_fresh_call_field_owned_by_slot.ash:27:52)
-    LoadConstInt          Target=77 Value=63   (record_update_fresh_call_field_owned_by_slot.ash:27:52)
-    ShrInt                Target=78 Left=76 Right=77   (record_update_fresh_call_field_owned_by_slot.ash:27:52)
-    CallClosure           Target=79 ClosureTemp=73 ArgTemp=75   (record_update_fresh_call_field_owned_by_slot.ash:27:52)
-    StoreLocal            Slot=34 Source=79   (record_update_fresh_call_field_owned_by_slot.ash:27:52)
-    RestoreArenaState     CursorLocalSlot=31 EndLocalSlot=32 PreRestoreEndSlot=33
-    JumpIfFalse           CondTemp=78 Target=call_copy_arena_result_35   (record_update_fresh_call_field_owned_by_slot.ash:27:52)
+    LoadLocal             Target=62 Slot=21   (record_update_fresh_call_field_owned_by_slot.ash:27:29)
+    Borrow                Target=63 SourceTemp=62
+    SaveArenaState        CursorLocalSlot=30 EndLocalSlot=31
+    LoadEnv               Target=64 Index=2   (record_update_fresh_call_field_owned_by_slot.ash:27:52)
+    Borrow                Target=65 SourceTemp=64
+    LoadLocal             Target=66 Slot=20   (record_update_fresh_call_field_owned_by_slot.ash:27:57)
+    LoadMemOffset         Target=67 BasePtr=65 OffsetBytes=16   (record_update_fresh_call_field_owned_by_slot.ash:27:52)
+    LoadConstInt          Target=68 Value=62   (record_update_fresh_call_field_owned_by_slot.ash:27:52)
+    ShrInt                Target=69 Left=67 Right=68   (record_update_fresh_call_field_owned_by_slot.ash:27:52)
+    LoadConstInt          Target=70 Value=1   (record_update_fresh_call_field_owned_by_slot.ash:27:52)
+    LoadConstInt          Target=71 Value=0   (record_update_fresh_call_field_owned_by_slot.ash:27:52)
+    CallClosure           Target=72 ClosureTemp=65 ArgTemp=66 RuntimeManagedArgumentFlagTemp=71   (record_update_fresh_call_field_owned_by_slot.ash:27:52)
+    LoadLocal             Target=73 Slot=1   (record_update_fresh_call_field_owned_by_slot.ash:27:64)
+    GetAdtField           Target=74 Ptr=73 FieldIndex=0 Tagless=true   (record_update_fresh_call_field_owned_by_slot.ash:27:64)
+    LoadMemOffset         Target=75 BasePtr=72 OffsetBytes=16   (record_update_fresh_call_field_owned_by_slot.ash:27:52)
+    LoadConstInt          Target=76 Value=63   (record_update_fresh_call_field_owned_by_slot.ash:27:52)
+    ShrInt                Target=77 Left=75 Right=76   (record_update_fresh_call_field_owned_by_slot.ash:27:52)
+    CallClosure           Target=78 ClosureTemp=72 ArgTemp=74   (record_update_fresh_call_field_owned_by_slot.ash:27:52)
+    StoreLocal            Slot=33 Source=78   (record_update_fresh_call_field_owned_by_slot.ash:27:52)
+    RestoreArenaState     CursorLocalSlot=30 EndLocalSlot=31 PreRestoreEndSlot=32
+    JumpIfFalse           CondTemp=77 Target=call_copy_arena_result_35   (record_update_fresh_call_field_owned_by_slot.ash:27:52)
     Jump                  Target=call_reclaim_owned_result_36   (record_update_fresh_call_field_owned_by_slot.ash:27:52)
   call_copy_arena_result_35:
-    CopyOutList           DestTemp=80 SrcTemp=79 HeadCopy=String RuntimeManaged=true Purpose=RcNormalization   (record_update_fresh_call_field_owned_by_slot.ash:27:52)
-    StoreLocal            Slot=34 Source=80   (record_update_fresh_call_field_owned_by_slot.ash:27:52)
+    CopyOutList           DestTemp=79 SrcTemp=78 HeadCopy=String RuntimeManaged=true Purpose=RcNormalization   (record_update_fresh_call_field_owned_by_slot.ash:27:52)
+    StoreLocal            Slot=33 Source=79   (record_update_fresh_call_field_owned_by_slot.ash:27:52)
   call_reclaim_owned_result_36:
-    ReclaimArenaChunks    SavedEndSlot=32 PreRestoreEndSlot=33
-    LoadLocal             Target=81 Slot=34   (record_update_fresh_call_field_owned_by_slot.ash:27:52)
-    RcDrop                SourceTemp=73 TypeName=Function RuntimeManaged=true StructuralDropperLabel=__rc_stage_release_7
-    LoadLocal             Target=82 Slot=1   (record_update_fresh_call_field_owned_by_slot.ash:27:89)
-    GetAdtField           Target=83 Ptr=82 FieldIndex=1 Tagless=true   (record_update_fresh_call_field_owned_by_slot.ash:27:89)
-    LoadLocal             Target=84 Slot=1   (record_update_fresh_call_field_owned_by_slot.ash:27:112)
-    GetAdtField           Target=85 Ptr=84 FieldIndex=2 Tagless=true   (record_update_fresh_call_field_owned_by_slot.ash:27:112)
-    LoadConstInt          Target=86 Value=1   (record_update_fresh_call_field_owned_by_slot.ash:27:128)
-    AddInt                Target=87 Left=85 Right=86   (record_update_fresh_call_field_owned_by_slot.ash:27:112)
-    LoadLocal             Target=88 Slot=35   (record_update_fresh_call_field_owned_by_slot.ash:27:35)
-    LoadConstInt          Target=89 Value=0   (record_update_fresh_call_field_owned_by_slot.ash:27:35)
-    CmpIntNe              Target=90 Left=88 Right=89   (record_update_fresh_call_field_owned_by_slot.ash:27:35)
+    ReclaimArenaChunks    SavedEndSlot=31 PreRestoreEndSlot=32
+    LoadLocal             Target=80 Slot=33   (record_update_fresh_call_field_owned_by_slot.ash:27:52)
+    RcDrop                SourceTemp=72 TypeName=Function RuntimeManaged=true StructuralDropperLabel=__rc_stage_release_7
+    LoadLocal             Target=81 Slot=1   (record_update_fresh_call_field_owned_by_slot.ash:27:89)
+    GetAdtField           Target=82 Ptr=81 FieldIndex=1 Tagless=true   (record_update_fresh_call_field_owned_by_slot.ash:27:89)
+    LoadLocal             Target=83 Slot=1   (record_update_fresh_call_field_owned_by_slot.ash:27:112)
+    GetAdtField           Target=84 Ptr=83 FieldIndex=2 Tagless=true   (record_update_fresh_call_field_owned_by_slot.ash:27:112)
+    LoadConstInt          Target=85 Value=1   (record_update_fresh_call_field_owned_by_slot.ash:27:128)
+    AddInt                Target=86 Left=84 Right=85   (record_update_fresh_call_field_owned_by_slot.ash:27:112)
+    LoadLocal             Target=87 Slot=34   (record_update_fresh_call_field_owned_by_slot.ash:27:35)
+    LoadConstInt          Target=88 Value=0   (record_update_fresh_call_field_owned_by_slot.ash:27:35)
+    CmpIntNe              Target=89 Left=87 Right=88   (record_update_fresh_call_field_owned_by_slot.ash:27:35)
+    JumpIfFalse           CondTemp=89 Target=owner_behind_arena_value_none_37   (record_update_fresh_call_field_owned_by_slot.ash:27:35)
+    IsReferenceCounted    Target=90 SourceTemp=87
     JumpIfFalse           CondTemp=90 Target=owner_behind_arena_value_none_37   (record_update_fresh_call_field_owned_by_slot.ash:27:35)
-    IsReferenceCounted    Target=91 SourceTemp=88
-    JumpIfFalse           CondTemp=91 Target=owner_behind_arena_value_none_37   (record_update_fresh_call_field_owned_by_slot.ash:27:35)
-    LoadLocal             Target=92 Slot=36   (record_update_fresh_call_field_owned_by_slot.ash:27:35)
-    Alloc                 Target=93 SizeBytes=16 RuntimeManaged=true   (record_update_fresh_call_field_owned_by_slot.ash:27:35)
-    StoreMemOffset        BasePtr=93 OffsetBytes=0 Source=88   (record_update_fresh_call_field_owned_by_slot.ash:27:35)
-    StoreMemOffset        BasePtr=93 OffsetBytes=8 Source=92   (record_update_fresh_call_field_owned_by_slot.ash:27:35)
-    StoreLocal            Slot=36 Source=93   (record_update_fresh_call_field_owned_by_slot.ash:27:35)
+    LoadLocal             Target=91 Slot=35   (record_update_fresh_call_field_owned_by_slot.ash:27:35)
+    Alloc                 Target=92 SizeBytes=16 RuntimeManaged=true   (record_update_fresh_call_field_owned_by_slot.ash:27:35)
+    StoreMemOffset        BasePtr=92 OffsetBytes=0 Source=87   (record_update_fresh_call_field_owned_by_slot.ash:27:35)
+    StoreMemOffset        BasePtr=92 OffsetBytes=8 Source=91   (record_update_fresh_call_field_owned_by_slot.ash:27:35)
+    StoreLocal            Slot=35 Source=92   (record_update_fresh_call_field_owned_by_slot.ash:27:35)
   owner_behind_arena_value_none_37:
-    StoreLocal            Slot=35 Source=81   (record_update_fresh_call_field_owned_by_slot.ash:27:35)
-    LoadConstInt          Target=94 Value=1   (record_update_fresh_call_field_owned_by_slot.ash:27:35)
-    StoreLocal            Slot=37 Source=94   (record_update_fresh_call_field_owned_by_slot.ash:27:35)
-    RcDup                 Target=95 SourceTemp=83 RuntimeManaged=true
-    AllocAdt              Target=96 Tag=0 FieldCount=3 Tagless=true   (record_update_fresh_call_field_owned_by_slot.ash:27:35)
-    SetAdtField           Ptr=96 FieldIndex=0 Source=81 Tagless=true   (record_update_fresh_call_field_owned_by_slot.ash:27:35)
-    SetAdtField           Ptr=96 FieldIndex=1 Source=95 Tagless=true   (record_update_fresh_call_field_owned_by_slot.ash:27:35)
-    SetAdtField           Ptr=96 FieldIndex=2 Source=87 Tagless=true   (record_update_fresh_call_field_owned_by_slot.ash:27:35)
-    LoadLocal             Target=97 Slot=2   (record_update_fresh_call_field_owned_by_slot.ash:27:18)
-    LoadLocal             Target=98 Slot=1   (record_update_fresh_call_field_owned_by_slot.ash:27:18)
-    StoreLocal            Slot=2 Source=64   (record_update_fresh_call_field_owned_by_slot.ash:27:18)
+    StoreLocal            Slot=34 Source=80   (record_update_fresh_call_field_owned_by_slot.ash:27:35)
+    LoadConstInt          Target=93 Value=1   (record_update_fresh_call_field_owned_by_slot.ash:27:35)
+    StoreLocal            Slot=36 Source=93   (record_update_fresh_call_field_owned_by_slot.ash:27:35)
+    RcDup                 Target=94 SourceTemp=82 RuntimeManaged=true
+    AllocAdt              Target=95 Tag=0 FieldCount=3 Tagless=true   (record_update_fresh_call_field_owned_by_slot.ash:27:35)
+    SetAdtField           Ptr=95 FieldIndex=0 Source=80 Tagless=true   (record_update_fresh_call_field_owned_by_slot.ash:27:35)
+    SetAdtField           Ptr=95 FieldIndex=1 Source=94 Tagless=true   (record_update_fresh_call_field_owned_by_slot.ash:27:35)
+    SetAdtField           Ptr=95 FieldIndex=2 Source=86 Tagless=true   (record_update_fresh_call_field_owned_by_slot.ash:27:35)
+    LoadLocal             Target=96 Slot=2   (record_update_fresh_call_field_owned_by_slot.ash:27:18)
+    LoadLocal             Target=97 Slot=1   (record_update_fresh_call_field_owned_by_slot.ash:27:18)
+    StoreLocal            Slot=2 Source=63   (record_update_fresh_call_field_owned_by_slot.ash:27:18)
     RcDrop                SourceTemp=17 TypeName=List OwnerSlot=21
-    StoreLocal            Slot=1 Source=96   (record_update_fresh_call_field_owned_by_slot.ash:27:18)
-    LoadLocal             Target=296 Slot=54
-    LoadConstInt          Target=297 Value=0
-    CmpIntNe              Target=298 Left=296 Right=297
-    JumpIfFalse           CondTemp=298 Target=parked_beyond_reach_none_176
-    LoadMemOffset         Target=299 BasePtr=296 OffsetBytes=8
-    LoadConstInt          Target=300 Value=0
-    StoreMemOffset        BasePtr=296 OffsetBytes=8 Source=300
-    StoreLocal            Slot=72 Source=299
-    LoadLocal             Target=301 Slot=72
-    LoadConstInt          Target=302 Value=0
-    CmpIntNe              Target=303 Left=301 Right=302
-    JumpIfFalse           CondTemp=303 Target=general_rc_owned_absent_177
-    IsReferenceCounted    Target=304 SourceTemp=301
-    JumpIfFalse           CondTemp=304 Target=general_rc_owned_absent_177
-    StoreLocal            Slot=73 Source=301
-  rcdrop_list_178:
-    LoadLocal             Target=305 Slot=73
-    LoadConstInt          Target=306 Value=0
-    CmpIntNe              Target=307 Left=305 Right=306
-    JumpIfFalse           CondTemp=307 Target=rcdrop_list_end_180
-    RcIsUnique            Target=308 SourceTemp=305
-    JumpIfFalse           CondTemp=308 Target=rcdrop_list_shared_179
-    LoadMemOffset         Target=309 BasePtr=305 OffsetBytes=0
-    StoreLocal            Slot=74 Source=309
-  rcdrop_list_181:
-    LoadLocal             Target=310 Slot=74
-    LoadConstInt          Target=311 Value=0
-    CmpIntNe              Target=312 Left=310 Right=311
-    JumpIfFalse           CondTemp=312 Target=rcdrop_list_end_183
-    RcIsUnique            Target=313 SourceTemp=310
-    JumpIfFalse           CondTemp=313 Target=rcdrop_list_shared_182
-    LoadMemOffset         Target=314 BasePtr=310 OffsetBytes=0
-    RcDrop                SourceTemp=314 TypeName=String RuntimeManaged=true
-    LoadMemOffset         Target=315 BasePtr=310 OffsetBytes=8
-    RcDrop                SourceTemp=310 TypeName=List RuntimeManaged=true
-    StoreLocal            Slot=74 Source=315
-    Jump                  Target=rcdrop_list_181
-  rcdrop_list_shared_182:
-    RcDrop                SourceTemp=310 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_183
-  rcdrop_list_end_183:
-    LoadMemOffset         Target=316 BasePtr=305 OffsetBytes=8
-    RcDrop                SourceTemp=305 TypeName=List RuntimeManaged=true
-    StoreLocal            Slot=73 Source=316
-    Jump                  Target=rcdrop_list_178
-  rcdrop_list_shared_179:
-    RcDrop                SourceTemp=305 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_180
-  rcdrop_list_end_180:
-    StoreLocal            Slot=72 Source=302
-  general_rc_owned_absent_177:
-  parked_beyond_reach_none_176:
-    LoadLocal             Target=317 Slot=29
-    StoreLocal            Slot=54 Source=317
-    LoadLocal             Target=318 Slot=58
+    StoreLocal            Slot=1 Source=95   (record_update_fresh_call_field_owned_by_slot.ash:27:18)
+    LoadLocal             Target=267 Slot=47
+    LoadConstInt          Target=268 Value=0
+    CmpIntNe              Target=269 Left=267 Right=268
+    JumpIfFalse           CondTemp=269 Target=parked_beyond_reach_none_155
+    LoadMemOffset         Target=270 BasePtr=267 OffsetBytes=8
+    LoadConstInt          Target=271 Value=0
+    StoreMemOffset        BasePtr=267 OffsetBytes=8 Source=271
+    StoreLocal            Slot=65 Source=270
+    LoadLocal             Target=272 Slot=65
+    LoadConstInt          Target=273 Value=0
+    CmpIntNe              Target=274 Left=272 Right=273
+    JumpIfFalse           CondTemp=274 Target=general_rc_owned_absent_156
+    IsReferenceCounted    Target=275 SourceTemp=272
+    JumpIfFalse           CondTemp=275 Target=general_rc_owned_absent_156
+    StoreLocal            Slot=66 Source=272
+  rcdrop_list_157:
+    LoadLocal             Target=276 Slot=66
+    LoadConstInt          Target=277 Value=0
+    CmpIntNe              Target=278 Left=276 Right=277
+    JumpIfFalse           CondTemp=278 Target=rcdrop_list_end_159
+    RcIsUnique            Target=279 SourceTemp=276
+    JumpIfFalse           CondTemp=279 Target=rcdrop_list_shared_158
+    LoadMemOffset         Target=280 BasePtr=276 OffsetBytes=0
+    StoreLocal            Slot=67 Source=280
+  rcdrop_list_160:
+    LoadLocal             Target=281 Slot=67
+    LoadConstInt          Target=282 Value=0
+    CmpIntNe              Target=283 Left=281 Right=282
+    JumpIfFalse           CondTemp=283 Target=rcdrop_list_end_162
+    RcIsUnique            Target=284 SourceTemp=281
+    JumpIfFalse           CondTemp=284 Target=rcdrop_list_shared_161
+    LoadMemOffset         Target=285 BasePtr=281 OffsetBytes=0
+    RcDrop                SourceTemp=285 TypeName=String RuntimeManaged=true
+    LoadMemOffset         Target=286 BasePtr=281 OffsetBytes=8
+    RcDrop                SourceTemp=281 TypeName=List RuntimeManaged=true
+    StoreLocal            Slot=67 Source=286
+    Jump                  Target=rcdrop_list_160
+  rcdrop_list_shared_161:
+    RcDrop                SourceTemp=281 TypeName=List RuntimeManaged=true
+    Jump                  Target=rcdrop_list_end_162
+  rcdrop_list_end_162:
+    LoadMemOffset         Target=287 BasePtr=276 OffsetBytes=8
+    RcDrop                SourceTemp=276 TypeName=List RuntimeManaged=true
+    StoreLocal            Slot=66 Source=287
+    Jump                  Target=rcdrop_list_157
+  rcdrop_list_shared_158:
+    RcDrop                SourceTemp=276 TypeName=List RuntimeManaged=true
+    Jump                  Target=rcdrop_list_end_159
+  rcdrop_list_end_159:
+    StoreLocal            Slot=65 Source=273
+  general_rc_owned_absent_156:
+  parked_beyond_reach_none_155:
+    LoadLocal             Target=288 Slot=28
+    StoreLocal            Slot=47 Source=288
+    LoadLocal             Target=289 Slot=51
+    LoadConstInt          Target=290 Value=0
+    CmpIntNe              Target=291 Left=289 Right=290
+    JumpIfFalse           CondTemp=291 Target=parked_beyond_reach_none_163
+    LoadMemOffset         Target=292 BasePtr=289 OffsetBytes=8
+    LoadConstInt          Target=293 Value=0
+    StoreMemOffset        BasePtr=289 OffsetBytes=8 Source=293
+    StoreLocal            Slot=68 Source=292
+    LoadLocal             Target=294 Slot=68
+    LoadConstInt          Target=295 Value=0
+    CmpIntNe              Target=296 Left=294 Right=295
+    JumpIfFalse           CondTemp=296 Target=general_rc_owned_absent_164
+    IsReferenceCounted    Target=297 SourceTemp=294
+    JumpIfFalse           CondTemp=297 Target=general_rc_owned_absent_164
+    StoreLocal            Slot=69 Source=294
+  rcdrop_list_165:
+    LoadLocal             Target=298 Slot=69
+    LoadConstInt          Target=299 Value=0
+    CmpIntNe              Target=300 Left=298 Right=299
+    JumpIfFalse           CondTemp=300 Target=rcdrop_list_end_167
+    RcIsUnique            Target=301 SourceTemp=298
+    JumpIfFalse           CondTemp=301 Target=rcdrop_list_shared_166
+    LoadMemOffset         Target=302 BasePtr=298 OffsetBytes=0
+    StoreLocal            Slot=70 Source=302
+  rcdrop_list_168:
+    LoadLocal             Target=303 Slot=70
+    LoadConstInt          Target=304 Value=0
+    CmpIntNe              Target=305 Left=303 Right=304
+    JumpIfFalse           CondTemp=305 Target=rcdrop_list_end_170
+    RcIsUnique            Target=306 SourceTemp=303
+    JumpIfFalse           CondTemp=306 Target=rcdrop_list_shared_169
+    LoadMemOffset         Target=307 BasePtr=303 OffsetBytes=0
+    RcDrop                SourceTemp=307 TypeName=String RuntimeManaged=true
+    LoadMemOffset         Target=308 BasePtr=303 OffsetBytes=8
+    RcDrop                SourceTemp=303 TypeName=List RuntimeManaged=true
+    StoreLocal            Slot=70 Source=308
+    Jump                  Target=rcdrop_list_168
+  rcdrop_list_shared_169:
+    RcDrop                SourceTemp=303 TypeName=List RuntimeManaged=true
+    Jump                  Target=rcdrop_list_end_170
+  rcdrop_list_end_170:
+    LoadMemOffset         Target=309 BasePtr=298 OffsetBytes=8
+    RcDrop                SourceTemp=298 TypeName=List RuntimeManaged=true
+    StoreLocal            Slot=69 Source=309
+    Jump                  Target=rcdrop_list_165
+  rcdrop_list_shared_166:
+    RcDrop                SourceTemp=298 TypeName=List RuntimeManaged=true
+    Jump                  Target=rcdrop_list_end_167
+  rcdrop_list_end_167:
+    StoreLocal            Slot=68 Source=295
+  general_rc_owned_absent_164:
+  parked_beyond_reach_none_163:
+    LoadLocal             Target=310 Slot=35
+    StoreLocal            Slot=51 Source=310
+    IsReferenceCounted    Target=311 SourceTemp=95
+    JumpIfFalse           CondTemp=311 Target=rc_representation_copy_171
+    RcDup                 Target=312 SourceTemp=95 RuntimeManaged=true
+    StoreLocal            Slot=72 Source=312
+    Jump                  Target=rc_representation_done_172
+  rc_representation_copy_171:
+    CopyOutArena          DestTemp=315 SrcTemp=95 StaticSizeBytes=24 RuntimeManaged=true Purpose=RcNormalization
+    GetAdtField           Target=316 Ptr=95 FieldIndex=0 Tagless=true
+    IsReferenceCounted    Target=317 SourceTemp=316
+    JumpIfFalse           CondTemp=317 Target=rc_representation_copy_173
+    RcDup                 Target=318 SourceTemp=316 RuntimeManaged=true
+    StoreLocal            Slot=73 Source=318
+    Jump                  Target=rc_representation_done_174
+  rc_representation_copy_173:
     LoadConstInt          Target=319 Value=0
-    CmpIntNe              Target=320 Left=318 Right=319
-    JumpIfFalse           CondTemp=320 Target=parked_beyond_reach_none_184
-    LoadMemOffset         Target=321 BasePtr=318 OffsetBytes=8
-    LoadConstInt          Target=322 Value=0
-    StoreMemOffset        BasePtr=318 OffsetBytes=8 Source=322
-    StoreLocal            Slot=75 Source=321
-    LoadLocal             Target=323 Slot=75
-    LoadConstInt          Target=324 Value=0
-    CmpIntNe              Target=325 Left=323 Right=324
-    JumpIfFalse           CondTemp=325 Target=general_rc_owned_absent_185
-    IsReferenceCounted    Target=326 SourceTemp=323
-    JumpIfFalse           CondTemp=326 Target=general_rc_owned_absent_185
+    StoreLocal            Slot=74 Source=316
+    StoreLocal            Slot=75 Source=319
+    StoreLocal            Slot=76 Source=319
+  rc_normalize_list_175:
+    LoadLocal             Target=320 Slot=74
+    CmpIntNe              Target=321 Left=320 Right=319
+    JumpIfFalse           CondTemp=321 Target=rc_normalize_list_end_176
+    IsReferenceCounted    Target=322 SourceTemp=320
+    JumpIfFalse           CondTemp=322 Target=rc_normalize_list_cell_177
+    RcDup                 Target=323 SourceTemp=320 RuntimeManaged=true
+    LoadLocal             Target=324 Slot=75
+    CmpIntNe              Target=325 Left=324 Right=319
+    JumpIfFalse           CondTemp=325 Target=rc_normalize_list_first_178
+    LoadLocal             Target=326 Slot=76
+    StoreMemOffset        BasePtr=326 OffsetBytes=8 Source=323
+    Jump                  Target=rc_normalize_list_linked_179
+  rc_normalize_list_first_178:
+    StoreLocal            Slot=75 Source=323
+  rc_normalize_list_linked_179:
     StoreLocal            Slot=76 Source=323
-  rcdrop_list_186:
-    LoadLocal             Target=327 Slot=76
-    LoadConstInt          Target=328 Value=0
-    CmpIntNe              Target=329 Left=327 Right=328
-    JumpIfFalse           CondTemp=329 Target=rcdrop_list_end_188
-    RcIsUnique            Target=330 SourceTemp=327
-    JumpIfFalse           CondTemp=330 Target=rcdrop_list_shared_187
-    LoadMemOffset         Target=331 BasePtr=327 OffsetBytes=0
+    Jump                  Target=rc_normalize_list_end_176
+  rc_normalize_list_cell_177:
+    LoadMemOffset         Target=327 BasePtr=320 OffsetBytes=0
+    LoadMemOffset         Target=328 BasePtr=320 OffsetBytes=8
+    IsReferenceCounted    Target=329 SourceTemp=327
+    JumpIfFalse           CondTemp=329 Target=rc_representation_copy_180
+    RcDup                 Target=330 SourceTemp=327 RuntimeManaged=true
+    StoreLocal            Slot=77 Source=330
+    Jump                  Target=rc_representation_done_181
+  rc_representation_copy_180:
+    CopyOutArena          DestTemp=331 SrcTemp=327 RuntimeManaged=true Purpose=RcNormalization
     StoreLocal            Slot=77 Source=331
-  rcdrop_list_189:
+  rc_representation_done_181:
     LoadLocal             Target=332 Slot=77
-    LoadConstInt          Target=333 Value=0
-    CmpIntNe              Target=334 Left=332 Right=333
-    JumpIfFalse           CondTemp=334 Target=rcdrop_list_end_191
-    RcIsUnique            Target=335 SourceTemp=332
-    JumpIfFalse           CondTemp=335 Target=rcdrop_list_shared_190
-    LoadMemOffset         Target=336 BasePtr=332 OffsetBytes=0
-    RcDrop                SourceTemp=336 TypeName=String RuntimeManaged=true
-    LoadMemOffset         Target=337 BasePtr=332 OffsetBytes=8
-    RcDrop                SourceTemp=332 TypeName=List RuntimeManaged=true
-    StoreLocal            Slot=77 Source=337
+    Alloc                 Target=333 SizeBytes=16 RuntimeManaged=true
+    StoreMemOffset        BasePtr=333 OffsetBytes=0 Source=332
+    StoreMemOffset        BasePtr=333 OffsetBytes=8 Source=319
+    LoadLocal             Target=334 Slot=75
+    CmpIntNe              Target=335 Left=334 Right=319
+    JumpIfFalse           CondTemp=335 Target=rc_normalize_list_first_182
+    LoadLocal             Target=336 Slot=76
+    StoreMemOffset        BasePtr=336 OffsetBytes=8 Source=333
+    Jump                  Target=rc_normalize_list_linked_183
+  rc_normalize_list_first_182:
+    StoreLocal            Slot=75 Source=333
+  rc_normalize_list_linked_183:
+    StoreLocal            Slot=76 Source=333
+    StoreLocal            Slot=74 Source=328
+    Jump                  Target=rc_normalize_list_175
+  rc_normalize_list_end_176:
+    LoadLocal             Target=337 Slot=75
+    StoreLocal            Slot=73 Source=337
+  rc_representation_done_174:
+    LoadLocal             Target=338 Slot=73
+    SetAdtField           Ptr=315 FieldIndex=0 Source=338 Tagless=true
+    GetAdtField           Target=339 Ptr=95 FieldIndex=1 Tagless=true
+    IsReferenceCounted    Target=340 SourceTemp=339
+    JumpIfFalse           CondTemp=340 Target=rc_representation_copy_184
+    RcDup                 Target=341 SourceTemp=339 RuntimeManaged=true
+    StoreLocal            Slot=78 Source=341
+    Jump                  Target=rc_representation_done_185
+  rc_representation_copy_184:
+    CopyOutArena          DestTemp=342 SrcTemp=339 RuntimeManaged=true Purpose=RcNormalization
+    StoreLocal            Slot=78 Source=342
+  rc_representation_done_185:
+    LoadLocal             Target=343 Slot=78
+    SetAdtField           Ptr=315 FieldIndex=1 Source=343 Tagless=true
+    IsReferenceCounted    Target=344 SourceTemp=339
+    JumpIfFalse           CondTemp=344 Target=rc_source_child_in_arena_186
+    RcDrop                SourceTemp=339 TypeName=String RuntimeManaged=true
+  rc_source_child_in_arena_186:
+    StoreLocal            Slot=72 Source=315
+  rc_representation_done_172:
+    LoadLocal             Target=345 Slot=72
+    LoadLocal             Target=346 Slot=6
+    JumpIfFalse           CondTemp=346 Target=rc_tco_drop_inactive_187
+    LoadConstInt          Target=347 Value=0
+    CallKnown             Target=348 FuncLabel=__rcdrop_record_9 EnvTemp=347 ArgTemp=97
+  rc_tco_drop_inactive_187:
+    LoadLocal             Target=349 Slot=34
+    LoadConstInt          Target=350 Value=0
+    CmpIntNe              Target=351 Left=349 Right=350
+    JumpIfFalse           CondTemp=351 Target=general_rc_owned_absent_188
+    IsReferenceCounted    Target=352 SourceTemp=349
+    JumpIfFalse           CondTemp=352 Target=general_rc_owned_absent_188
+    StoreLocal            Slot=79 Source=349
+  rcdrop_list_189:
+    LoadLocal             Target=353 Slot=79
+    LoadConstInt          Target=354 Value=0
+    CmpIntNe              Target=355 Left=353 Right=354
+    JumpIfFalse           CondTemp=355 Target=rcdrop_list_end_191
+    RcIsUnique            Target=356 SourceTemp=353
+    JumpIfFalse           CondTemp=356 Target=rcdrop_list_shared_190
+    LoadMemOffset         Target=357 BasePtr=353 OffsetBytes=0
+    RcDrop                SourceTemp=357 TypeName=String RuntimeManaged=true
+    LoadMemOffset         Target=358 BasePtr=353 OffsetBytes=8
+    RcDrop                SourceTemp=353 TypeName=List RuntimeManaged=true
+    StoreLocal            Slot=79 Source=358
     Jump                  Target=rcdrop_list_189
   rcdrop_list_shared_190:
-    RcDrop                SourceTemp=332 TypeName=List RuntimeManaged=true
+    RcDrop                SourceTemp=353 TypeName=List RuntimeManaged=true
     Jump                  Target=rcdrop_list_end_191
   rcdrop_list_end_191:
-    LoadMemOffset         Target=338 BasePtr=327 OffsetBytes=8
-    RcDrop                SourceTemp=327 TypeName=List RuntimeManaged=true
-    StoreLocal            Slot=76 Source=338
-    Jump                  Target=rcdrop_list_186
-  rcdrop_list_shared_187:
-    RcDrop                SourceTemp=327 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_188
-  rcdrop_list_end_188:
-    StoreLocal            Slot=75 Source=324
-  general_rc_owned_absent_185:
-  parked_beyond_reach_none_184:
-    LoadLocal             Target=339 Slot=36
-    StoreLocal            Slot=58 Source=339
-    IsReferenceCounted    Target=340 SourceTemp=96
-    JumpIfFalse           CondTemp=340 Target=rc_representation_copy_192
-    RcDup                 Target=341 SourceTemp=96 RuntimeManaged=true
-    StoreLocal            Slot=79 Source=341
-    Jump                  Target=rc_representation_done_193
-  rc_representation_copy_192:
-    CopyOutArena          DestTemp=344 SrcTemp=96 StaticSizeBytes=24 RuntimeManaged=true Purpose=RcNormalization
-    GetAdtField           Target=345 Ptr=96 FieldIndex=0 Tagless=true
-    IsReferenceCounted    Target=346 SourceTemp=345
-    JumpIfFalse           CondTemp=346 Target=rc_representation_copy_194
-    RcDup                 Target=347 SourceTemp=345 RuntimeManaged=true
-    StoreLocal            Slot=80 Source=347
-    Jump                  Target=rc_representation_done_195
-  rc_representation_copy_194:
-    LoadConstInt          Target=348 Value=0
-    StoreLocal            Slot=81 Source=345
-    StoreLocal            Slot=82 Source=348
-    StoreLocal            Slot=83 Source=348
-  rc_normalize_list_196:
-    LoadLocal             Target=349 Slot=81
-    CmpIntNe              Target=350 Left=349 Right=348
-    JumpIfFalse           CondTemp=350 Target=rc_normalize_list_end_197
-    IsReferenceCounted    Target=351 SourceTemp=349
-    JumpIfFalse           CondTemp=351 Target=rc_normalize_list_cell_198
-    RcDup                 Target=352 SourceTemp=349 RuntimeManaged=true
-    LoadLocal             Target=353 Slot=82
-    CmpIntNe              Target=354 Left=353 Right=348
-    JumpIfFalse           CondTemp=354 Target=rc_normalize_list_first_199
-    LoadLocal             Target=355 Slot=83
-    StoreMemOffset        BasePtr=355 OffsetBytes=8 Source=352
-    Jump                  Target=rc_normalize_list_linked_200
-  rc_normalize_list_first_199:
-    StoreLocal            Slot=82 Source=352
-  rc_normalize_list_linked_200:
-    StoreLocal            Slot=83 Source=352
-    Jump                  Target=rc_normalize_list_end_197
-  rc_normalize_list_cell_198:
-    LoadMemOffset         Target=356 BasePtr=349 OffsetBytes=0
-    LoadMemOffset         Target=357 BasePtr=349 OffsetBytes=8
-    IsReferenceCounted    Target=358 SourceTemp=356
-    JumpIfFalse           CondTemp=358 Target=rc_representation_copy_201
-    RcDup                 Target=359 SourceTemp=356 RuntimeManaged=true
-    StoreLocal            Slot=84 Source=359
-    Jump                  Target=rc_representation_done_202
-  rc_representation_copy_201:
-    CopyOutArena          DestTemp=360 SrcTemp=356 RuntimeManaged=true Purpose=RcNormalization
-    StoreLocal            Slot=84 Source=360
-  rc_representation_done_202:
-    LoadLocal             Target=361 Slot=84
-    Alloc                 Target=362 SizeBytes=16 RuntimeManaged=true
-    StoreMemOffset        BasePtr=362 OffsetBytes=0 Source=361
-    StoreMemOffset        BasePtr=362 OffsetBytes=8 Source=348
-    LoadLocal             Target=363 Slot=82
-    CmpIntNe              Target=364 Left=363 Right=348
-    JumpIfFalse           CondTemp=364 Target=rc_normalize_list_first_203
-    LoadLocal             Target=365 Slot=83
-    StoreMemOffset        BasePtr=365 OffsetBytes=8 Source=362
-    Jump                  Target=rc_normalize_list_linked_204
-  rc_normalize_list_first_203:
-    StoreLocal            Slot=82 Source=362
-  rc_normalize_list_linked_204:
-    StoreLocal            Slot=83 Source=362
-    StoreLocal            Slot=81 Source=357
-    Jump                  Target=rc_normalize_list_196
-  rc_normalize_list_end_197:
-    LoadLocal             Target=366 Slot=82
-    StoreLocal            Slot=80 Source=366
-  rc_representation_done_195:
-    LoadLocal             Target=367 Slot=80
-    SetAdtField           Ptr=344 FieldIndex=0 Source=367 Tagless=true
-    GetAdtField           Target=368 Ptr=96 FieldIndex=1 Tagless=true
-    IsReferenceCounted    Target=369 SourceTemp=368
-    JumpIfFalse           CondTemp=369 Target=rc_representation_copy_205
-    RcDup                 Target=370 SourceTemp=368 RuntimeManaged=true
-    StoreLocal            Slot=85 Source=370
-    Jump                  Target=rc_representation_done_206
-  rc_representation_copy_205:
-    CopyOutArena          DestTemp=371 SrcTemp=368 RuntimeManaged=true Purpose=RcNormalization
-    StoreLocal            Slot=85 Source=371
-  rc_representation_done_206:
-    LoadLocal             Target=372 Slot=85
-    SetAdtField           Ptr=344 FieldIndex=1 Source=372 Tagless=true
-    IsReferenceCounted    Target=373 SourceTemp=368
-    JumpIfFalse           CondTemp=373 Target=rc_source_child_in_arena_207
-    RcDrop                SourceTemp=368 TypeName=String RuntimeManaged=true
-  rc_source_child_in_arena_207:
-    StoreLocal            Slot=79 Source=344
-  rc_representation_done_193:
-    LoadLocal             Target=374 Slot=79
-    LoadLocal             Target=375 Slot=6
-    JumpIfFalse           CondTemp=375 Target=rc_tco_drop_inactive_208
-    LoadConstInt          Target=376 Value=0
-    CallKnown             Target=377 FuncLabel=__rcdrop_record_8 EnvTemp=376 ArgTemp=98
-  rc_tco_drop_inactive_208:
-    LoadLocal             Target=378 Slot=35
-    LoadConstInt          Target=379 Value=0
-    CmpIntNe              Target=380 Left=378 Right=379
-    JumpIfFalse           CondTemp=380 Target=general_rc_owned_absent_209
-    IsReferenceCounted    Target=381 SourceTemp=378
-    JumpIfFalse           CondTemp=381 Target=general_rc_owned_absent_209
-    StoreLocal            Slot=86 Source=378
-  rcdrop_list_210:
-    LoadLocal             Target=382 Slot=86
-    LoadConstInt          Target=383 Value=0
-    CmpIntNe              Target=384 Left=382 Right=383
-    JumpIfFalse           CondTemp=384 Target=rcdrop_list_end_212
-    RcIsUnique            Target=385 SourceTemp=382
-    JumpIfFalse           CondTemp=385 Target=rcdrop_list_shared_211
-    LoadMemOffset         Target=386 BasePtr=382 OffsetBytes=0
-    RcDrop                SourceTemp=386 TypeName=String RuntimeManaged=true
-    LoadMemOffset         Target=387 BasePtr=382 OffsetBytes=8
-    RcDrop                SourceTemp=382 TypeName=List RuntimeManaged=true
-    StoreLocal            Slot=86 Source=387
-    Jump                  Target=rcdrop_list_210
-  rcdrop_list_shared_211:
-    RcDrop                SourceTemp=382 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_212
-  rcdrop_list_end_212:
-    StoreLocal            Slot=35 Source=379
-  general_rc_owned_absent_209:
-    RestoreArenaState     CursorLocalSlot=3 EndLocalSlot=4 PreRestoreEndSlot=78
-    StoreLocal            Slot=1 Source=374
-    LoadConstInt          Target=388 Value=1
-    StoreLocal            Slot=6 Source=388
-    ReclaimArenaChunks    SavedEndSlot=4 PreRestoreEndSlot=78
+    StoreLocal            Slot=34 Source=350
+  general_rc_owned_absent_188:
+    RestoreArenaState     CursorLocalSlot=3 EndLocalSlot=4 PreRestoreEndSlot=71
+    StoreLocal            Slot=1 Source=345
+    LoadConstInt          Target=359 Value=1
+    StoreLocal            Slot=6 Source=359
+    ReclaimArenaChunks    SavedEndSlot=4 PreRestoreEndSlot=71
     RestoreStackPointer   Slot=9   (record_update_fresh_call_field_owned_by_slot.ash:27:18)
     Jump                  Target=lambda_6_body   (record_update_fresh_call_field_owned_by_slot.ash:27:18)
-    LoadConstInt          Target=99 Value=0   (record_update_fresh_call_field_owned_by_slot.ash:27:18)
-    StoreLocal            Slot=22 Source=99   (record_update_fresh_call_field_owned_by_slot.ash:25:13)
-    LoadConstInt          Target=100 Value=1   (record_update_fresh_call_field_owned_by_slot.ash:25:13)
-    StoreLocal            Slot=23 Source=100   (record_update_fresh_call_field_owned_by_slot.ash:25:13)
+    LoadConstInt          Target=98 Value=0   (record_update_fresh_call_field_owned_by_slot.ash:27:18)
+    StoreLocal            Slot=22 Source=98   (record_update_fresh_call_field_owned_by_slot.ash:25:13)
   endif_31:
-    LoadLocal             Target=101 Slot=22   (record_update_fresh_call_field_owned_by_slot.ash:25:13)
-    StoreLocal            Slot=10 Source=101   (record_update_fresh_call_field_owned_by_slot.ash:22:5)
-    RestoreArenaState     CursorLocalSlot=18 EndLocalSlot=19 PreRestoreEndSlot=38
-    ReclaimArenaChunks    SavedEndSlot=19 PreRestoreEndSlot=38
+    LoadLocal             Target=99 Slot=22   (record_update_fresh_call_field_owned_by_slot.ash:25:13)
+    StoreLocal            Slot=10 Source=99   (record_update_fresh_call_field_owned_by_slot.ash:22:5)
+    RestoreArenaState     CursorLocalSlot=18 EndLocalSlot=19 PreRestoreEndSlot=37
+    ReclaimArenaChunks    SavedEndSlot=19 PreRestoreEndSlot=37
     Jump                  Target=match_end_24   (record_update_fresh_call_field_owned_by_slot.ash:22:5)
   match_arm_cleanup_29:
-    RestoreArenaState     CursorLocalSlot=18 EndLocalSlot=19 PreRestoreEndSlot=39
-    ReclaimArenaChunks    SavedEndSlot=19 PreRestoreEndSlot=39
+    RestoreArenaState     CursorLocalSlot=18 EndLocalSlot=19 PreRestoreEndSlot=38
+    ReclaimArenaChunks    SavedEndSlot=19 PreRestoreEndSlot=38
     Jump                  Target=match_none_25   (record_update_fresh_call_field_owned_by_slot.ash:22:5)
   match_none_25:
-    LoadConstInt          Target=103 Value=0   (record_update_fresh_call_field_owned_by_slot.ash:22:5)
-    StoreLocal            Slot=10 Source=103   (record_update_fresh_call_field_owned_by_slot.ash:22:5)
+    LoadConstInt          Target=101 Value=0   (record_update_fresh_call_field_owned_by_slot.ash:22:5)
+    StoreLocal            Slot=10 Source=101   (record_update_fresh_call_field_owned_by_slot.ash:22:5)
   match_end_24:
-    LoadLocal             Target=104 Slot=10   (record_update_fresh_call_field_owned_by_slot.ash:22:5)
-    LoadLocal             Target=145 Slot=29   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    LoadConstInt          Target=146 Value=0   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    CmpIntNe              Target=147 Left=145 Right=146   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    JumpIfFalse           CondTemp=147 Target=general_rc_owned_absent_55   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    IsReferenceCounted    Target=148 SourceTemp=145
-    JumpIfFalse           CondTemp=148 Target=general_rc_owned_absent_55   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    StoreLocal            Slot=48 Source=145   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    LoadLocal             Target=102 Slot=10   (record_update_fresh_call_field_owned_by_slot.ash:22:5)
+    LoadLocal             Target=116 Slot=28   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    LoadConstInt          Target=117 Value=0   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    CmpIntNe              Target=118 Left=116 Right=117   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    JumpIfFalse           CondTemp=118 Target=general_rc_owned_absent_48   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    IsReferenceCounted    Target=119 SourceTemp=116
+    JumpIfFalse           CondTemp=119 Target=general_rc_owned_absent_48   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    StoreLocal            Slot=41 Source=116   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+  rcdrop_list_49:
+    LoadLocal             Target=120 Slot=41   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    LoadConstInt          Target=121 Value=0   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    CmpIntNe              Target=122 Left=120 Right=121   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    JumpIfFalse           CondTemp=122 Target=rcdrop_list_end_51   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    RcIsUnique            Target=123 SourceTemp=120
+    JumpIfFalse           CondTemp=123 Target=rcdrop_list_shared_50   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    LoadMemOffset         Target=124 BasePtr=120 OffsetBytes=0   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    StoreLocal            Slot=42 Source=124   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+  rcdrop_list_52:
+    LoadLocal             Target=125 Slot=42   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    LoadConstInt          Target=126 Value=0   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    CmpIntNe              Target=127 Left=125 Right=126   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    JumpIfFalse           CondTemp=127 Target=rcdrop_list_end_54   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    RcIsUnique            Target=128 SourceTemp=125
+    JumpIfFalse           CondTemp=128 Target=rcdrop_list_shared_53   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    LoadMemOffset         Target=129 BasePtr=125 OffsetBytes=0   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    RcDrop                SourceTemp=129 TypeName=String RuntimeManaged=true
+    LoadMemOffset         Target=130 BasePtr=125 OffsetBytes=8   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    RcDrop                SourceTemp=125 TypeName=List RuntimeManaged=true
+    StoreLocal            Slot=42 Source=130   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    Jump                  Target=rcdrop_list_52   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+  rcdrop_list_shared_53:
+    RcDrop                SourceTemp=125 TypeName=List RuntimeManaged=true
+    Jump                  Target=rcdrop_list_end_54   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+  rcdrop_list_end_54:
+    LoadMemOffset         Target=131 BasePtr=120 OffsetBytes=8   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    RcDrop                SourceTemp=120 TypeName=List RuntimeManaged=true
+    StoreLocal            Slot=41 Source=131   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    Jump                  Target=rcdrop_list_49   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+  rcdrop_list_shared_50:
+    RcDrop                SourceTemp=120 TypeName=List RuntimeManaged=true
+    Jump                  Target=rcdrop_list_end_51   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+  rcdrop_list_end_51:
+    StoreLocal            Slot=28 Source=117   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+  general_rc_owned_absent_48:
+    LoadLocal             Target=132 Slot=27   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    LoadConstInt          Target=133 Value=0   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    CmpIntNe              Target=134 Left=132 Right=133   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    JumpIfFalse           CondTemp=134 Target=general_rc_owned_absent_55   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    IsReferenceCounted    Target=135 SourceTemp=132
+    JumpIfFalse           CondTemp=135 Target=general_rc_owned_absent_55   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    StoreLocal            Slot=43 Source=132   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
   rcdrop_list_56:
-    LoadLocal             Target=149 Slot=48   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    LoadConstInt          Target=150 Value=0   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    CmpIntNe              Target=151 Left=149 Right=150   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    JumpIfFalse           CondTemp=151 Target=rcdrop_list_end_58   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    RcIsUnique            Target=152 SourceTemp=149
-    JumpIfFalse           CondTemp=152 Target=rcdrop_list_shared_57   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    LoadMemOffset         Target=153 BasePtr=149 OffsetBytes=0   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    StoreLocal            Slot=49 Source=153   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-  rcdrop_list_59:
-    LoadLocal             Target=154 Slot=49   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    LoadConstInt          Target=155 Value=0   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    CmpIntNe              Target=156 Left=154 Right=155   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    JumpIfFalse           CondTemp=156 Target=rcdrop_list_end_61   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    RcIsUnique            Target=157 SourceTemp=154
-    JumpIfFalse           CondTemp=157 Target=rcdrop_list_shared_60   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    LoadMemOffset         Target=158 BasePtr=154 OffsetBytes=0   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    RcDrop                SourceTemp=158 TypeName=String RuntimeManaged=true
-    LoadMemOffset         Target=159 BasePtr=154 OffsetBytes=8   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    RcDrop                SourceTemp=154 TypeName=List RuntimeManaged=true
-    StoreLocal            Slot=49 Source=159   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    Jump                  Target=rcdrop_list_59   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-  rcdrop_list_shared_60:
-    RcDrop                SourceTemp=154 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_61   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-  rcdrop_list_end_61:
-    LoadMemOffset         Target=160 BasePtr=149 OffsetBytes=8   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    RcDrop                SourceTemp=149 TypeName=List RuntimeManaged=true
-    StoreLocal            Slot=48 Source=160   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    LoadLocal             Target=136 Slot=43   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    LoadConstInt          Target=137 Value=0   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    CmpIntNe              Target=138 Left=136 Right=137   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    JumpIfFalse           CondTemp=138 Target=rcdrop_list_end_58   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    RcIsUnique            Target=139 SourceTemp=136
+    JumpIfFalse           CondTemp=139 Target=rcdrop_list_shared_57   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    LoadMemOffset         Target=140 BasePtr=136 OffsetBytes=0   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    RcDrop                SourceTemp=140 TypeName=String RuntimeManaged=true
+    LoadMemOffset         Target=141 BasePtr=136 OffsetBytes=8   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    RcDrop                SourceTemp=136 TypeName=List RuntimeManaged=true
+    StoreLocal            Slot=43 Source=141   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
     Jump                  Target=rcdrop_list_56   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
   rcdrop_list_shared_57:
-    RcDrop                SourceTemp=149 TypeName=List RuntimeManaged=true
+    RcDrop                SourceTemp=136 TypeName=List RuntimeManaged=true
     Jump                  Target=rcdrop_list_end_58   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
   rcdrop_list_end_58:
-    StoreLocal            Slot=29 Source=146   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    StoreLocal            Slot=27 Source=133   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
   general_rc_owned_absent_55:
-    LoadLocal             Target=161 Slot=28   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    LoadConstInt          Target=162 Value=0   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    CmpIntNe              Target=163 Left=161 Right=162   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    JumpIfFalse           CondTemp=163 Target=general_rc_owned_absent_62   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    IsReferenceCounted    Target=164 SourceTemp=161
-    JumpIfFalse           CondTemp=164 Target=general_rc_owned_absent_62   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    StoreLocal            Slot=50 Source=161   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    LoadLocal             Target=142 Slot=35   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    LoadConstInt          Target=143 Value=0   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    CmpIntNe              Target=144 Left=142 Right=143   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    JumpIfFalse           CondTemp=144 Target=general_rc_owned_absent_59   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    IsReferenceCounted    Target=145 SourceTemp=142
+    JumpIfFalse           CondTemp=145 Target=general_rc_owned_absent_59   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    StoreLocal            Slot=44 Source=142   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+  rcdrop_list_60:
+    LoadLocal             Target=146 Slot=44   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    LoadConstInt          Target=147 Value=0   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    CmpIntNe              Target=148 Left=146 Right=147   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    JumpIfFalse           CondTemp=148 Target=rcdrop_list_end_62   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    RcIsUnique            Target=149 SourceTemp=146
+    JumpIfFalse           CondTemp=149 Target=rcdrop_list_shared_61   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    LoadMemOffset         Target=150 BasePtr=146 OffsetBytes=0   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    StoreLocal            Slot=45 Source=150   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
   rcdrop_list_63:
-    LoadLocal             Target=165 Slot=50   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    LoadConstInt          Target=166 Value=0   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    CmpIntNe              Target=167 Left=165 Right=166   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    JumpIfFalse           CondTemp=167 Target=rcdrop_list_end_65   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    RcIsUnique            Target=168 SourceTemp=165
-    JumpIfFalse           CondTemp=168 Target=rcdrop_list_shared_64   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    LoadMemOffset         Target=169 BasePtr=165 OffsetBytes=0   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    RcDrop                SourceTemp=169 TypeName=String RuntimeManaged=true
-    LoadMemOffset         Target=170 BasePtr=165 OffsetBytes=8   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    RcDrop                SourceTemp=165 TypeName=List RuntimeManaged=true
-    StoreLocal            Slot=50 Source=170   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    LoadLocal             Target=151 Slot=45   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    LoadConstInt          Target=152 Value=0   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    CmpIntNe              Target=153 Left=151 Right=152   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    JumpIfFalse           CondTemp=153 Target=rcdrop_list_end_65   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    RcIsUnique            Target=154 SourceTemp=151
+    JumpIfFalse           CondTemp=154 Target=rcdrop_list_shared_64   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    LoadMemOffset         Target=155 BasePtr=151 OffsetBytes=0   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    RcDrop                SourceTemp=155 TypeName=String RuntimeManaged=true
+    LoadMemOffset         Target=156 BasePtr=151 OffsetBytes=8   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    RcDrop                SourceTemp=151 TypeName=List RuntimeManaged=true
+    StoreLocal            Slot=45 Source=156   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
     Jump                  Target=rcdrop_list_63   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
   rcdrop_list_shared_64:
-    RcDrop                SourceTemp=165 TypeName=List RuntimeManaged=true
+    RcDrop                SourceTemp=151 TypeName=List RuntimeManaged=true
     Jump                  Target=rcdrop_list_end_65   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
   rcdrop_list_end_65:
-    StoreLocal            Slot=28 Source=162   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-  general_rc_owned_absent_62:
-    LoadLocal             Target=171 Slot=36   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    LoadConstInt          Target=172 Value=0   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    CmpIntNe              Target=173 Left=171 Right=172   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    JumpIfFalse           CondTemp=173 Target=general_rc_owned_absent_66   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    IsReferenceCounted    Target=174 SourceTemp=171
-    JumpIfFalse           CondTemp=174 Target=general_rc_owned_absent_66   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    StoreLocal            Slot=51 Source=171   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    LoadMemOffset         Target=157 BasePtr=146 OffsetBytes=8   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    RcDrop                SourceTemp=146 TypeName=List RuntimeManaged=true
+    StoreLocal            Slot=44 Source=157   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    Jump                  Target=rcdrop_list_60   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+  rcdrop_list_shared_61:
+    RcDrop                SourceTemp=146 TypeName=List RuntimeManaged=true
+    Jump                  Target=rcdrop_list_end_62   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+  rcdrop_list_end_62:
+    StoreLocal            Slot=35 Source=143   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+  general_rc_owned_absent_59:
+    LoadLocal             Target=158 Slot=34   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    LoadConstInt          Target=159 Value=0   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    CmpIntNe              Target=160 Left=158 Right=159   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    JumpIfFalse           CondTemp=160 Target=general_rc_owned_absent_66   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    IsReferenceCounted    Target=161 SourceTemp=158
+    JumpIfFalse           CondTemp=161 Target=general_rc_owned_absent_66   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    StoreLocal            Slot=46 Source=158   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
   rcdrop_list_67:
-    LoadLocal             Target=175 Slot=51   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    LoadConstInt          Target=176 Value=0   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    CmpIntNe              Target=177 Left=175 Right=176   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    JumpIfFalse           CondTemp=177 Target=rcdrop_list_end_69   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    RcIsUnique            Target=178 SourceTemp=175
-    JumpIfFalse           CondTemp=178 Target=rcdrop_list_shared_68   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    LoadMemOffset         Target=179 BasePtr=175 OffsetBytes=0   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    StoreLocal            Slot=52 Source=179   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-  rcdrop_list_70:
-    LoadLocal             Target=180 Slot=52   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    LoadConstInt          Target=181 Value=0   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    CmpIntNe              Target=182 Left=180 Right=181   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    JumpIfFalse           CondTemp=182 Target=rcdrop_list_end_72   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    RcIsUnique            Target=183 SourceTemp=180
-    JumpIfFalse           CondTemp=183 Target=rcdrop_list_shared_71   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    LoadMemOffset         Target=184 BasePtr=180 OffsetBytes=0   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    RcDrop                SourceTemp=184 TypeName=String RuntimeManaged=true
-    LoadMemOffset         Target=185 BasePtr=180 OffsetBytes=8   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    RcDrop                SourceTemp=180 TypeName=List RuntimeManaged=true
-    StoreLocal            Slot=52 Source=185   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    Jump                  Target=rcdrop_list_70   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-  rcdrop_list_shared_71:
-    RcDrop                SourceTemp=180 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_72   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-  rcdrop_list_end_72:
-    LoadMemOffset         Target=186 BasePtr=175 OffsetBytes=8   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    RcDrop                SourceTemp=175 TypeName=List RuntimeManaged=true
-    StoreLocal            Slot=51 Source=186   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    LoadLocal             Target=162 Slot=46   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    LoadConstInt          Target=163 Value=0   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    CmpIntNe              Target=164 Left=162 Right=163   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    JumpIfFalse           CondTemp=164 Target=rcdrop_list_end_69   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    RcIsUnique            Target=165 SourceTemp=162
+    JumpIfFalse           CondTemp=165 Target=rcdrop_list_shared_68   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    LoadMemOffset         Target=166 BasePtr=162 OffsetBytes=0   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    RcDrop                SourceTemp=166 TypeName=String RuntimeManaged=true
+    LoadMemOffset         Target=167 BasePtr=162 OffsetBytes=8   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    RcDrop                SourceTemp=162 TypeName=List RuntimeManaged=true
+    StoreLocal            Slot=46 Source=167   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
     Jump                  Target=rcdrop_list_67   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
   rcdrop_list_shared_68:
-    RcDrop                SourceTemp=175 TypeName=List RuntimeManaged=true
+    RcDrop                SourceTemp=162 TypeName=List RuntimeManaged=true
     Jump                  Target=rcdrop_list_end_69   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
   rcdrop_list_end_69:
-    StoreLocal            Slot=36 Source=172   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    StoreLocal            Slot=34 Source=159   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
   general_rc_owned_absent_66:
-    LoadLocal             Target=187 Slot=35   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    LoadConstInt          Target=188 Value=0   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    CmpIntNe              Target=189 Left=187 Right=188   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    JumpIfFalse           CondTemp=189 Target=general_rc_owned_absent_73   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    IsReferenceCounted    Target=190 SourceTemp=187
-    JumpIfFalse           CondTemp=190 Target=general_rc_owned_absent_73   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    StoreLocal            Slot=53 Source=187   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-  rcdrop_list_74:
-    LoadLocal             Target=191 Slot=53   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    LoadConstInt          Target=192 Value=0   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    CmpIntNe              Target=193 Left=191 Right=192   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    JumpIfFalse           CondTemp=193 Target=rcdrop_list_end_76   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    RcIsUnique            Target=194 SourceTemp=191
-    JumpIfFalse           CondTemp=194 Target=rcdrop_list_shared_75   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    LoadMemOffset         Target=195 BasePtr=191 OffsetBytes=0   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    RcDrop                SourceTemp=195 TypeName=String RuntimeManaged=true
-    LoadMemOffset         Target=196 BasePtr=191 OffsetBytes=8   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    RcDrop                SourceTemp=191 TypeName=List RuntimeManaged=true
-    StoreLocal            Slot=53 Source=196   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    Jump                  Target=rcdrop_list_74   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-  rcdrop_list_shared_75:
-    RcDrop                SourceTemp=191 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_76   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-  rcdrop_list_end_76:
-    StoreLocal            Slot=35 Source=188   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-  general_rc_owned_absent_73:
-    LoadLocal             Target=197 Slot=1   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    LoadLocal             Target=198 Slot=6   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    JumpIfFalse           CondTemp=198 Target=rc_tco_exit_drop_inactive_77   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    LoadConstInt          Target=199 Value=0   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    CallKnown             Target=200 FuncLabel=__rcdrop_record_8 EnvTemp=199 ArgTemp=197   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-  rc_tco_exit_drop_inactive_77:
-    Return                Source=104   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    LoadLocal             Target=168 Slot=1   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    LoadLocal             Target=169 Slot=6   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    JumpIfFalse           CondTemp=169 Target=rc_tco_exit_drop_inactive_70   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    LoadConstInt          Target=170 Value=0   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    CallKnown             Target=171 FuncLabel=__rcdrop_record_9 EnvTemp=170 ArgTemp=168   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+  rc_tco_exit_drop_inactive_70:
+    Return                Source=102   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
 
-function __rc_cdrop_9  [RuntimeManagedClosureDropper]
+function __rc_cdrop_10  [RuntimeManagedClosureDropper]
   locals=3 temps=13
     LoadLocal             Target=0 Slot=1   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
     LoadMemOffset         Target=1 BasePtr=0 OffsetBytes=0   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
     IsNull                Target=2 SourceTemp=1   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    JumpIfFalse           CondTemp=2 Target=rc_capture_released_82   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    Jump                  Target=rc_capture_release_skipped_83   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-  rc_capture_released_82:
+    JumpIfFalse           CondTemp=2 Target=rc_capture_released_75   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    Jump                  Target=rc_capture_release_skipped_76   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+  rc_capture_released_75:
     StoreLocal            Slot=2 Source=1   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-  rcdrop_list_84:
+  rcdrop_list_77:
     LoadLocal             Target=3 Slot=2   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
     LoadConstInt          Target=4 Value=0   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
     CmpIntNe              Target=5 Left=3 Right=4   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    JumpIfFalse           CondTemp=5 Target=rcdrop_list_end_86   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    JumpIfFalse           CondTemp=5 Target=rcdrop_list_end_79   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
     RcIsUnique            Target=6 SourceTemp=3
-    JumpIfFalse           CondTemp=6 Target=rcdrop_list_shared_85   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    JumpIfFalse           CondTemp=6 Target=rcdrop_list_shared_78   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
     LoadMemOffset         Target=7 BasePtr=3 OffsetBytes=8   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
     RcDrop                SourceTemp=3 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=2 Source=7   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    Jump                  Target=rcdrop_list_84   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-  rcdrop_list_shared_85:
+    Jump                  Target=rcdrop_list_77   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+  rcdrop_list_shared_78:
     RcDrop                SourceTemp=3 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_86   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-  rcdrop_list_end_86:
-  rc_capture_release_skipped_83:
+    Jump                  Target=rcdrop_list_end_79   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+  rcdrop_list_end_79:
+  rc_capture_release_skipped_76:
     LoadMemOffset         Target=8 BasePtr=0 OffsetBytes=8   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
     IsNull                Target=9 SourceTemp=8   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    JumpIfFalse           CondTemp=9 Target=rc_capture_released_87   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    Jump                  Target=rc_capture_release_skipped_88   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-  rc_capture_released_87:
+    JumpIfFalse           CondTemp=9 Target=rc_capture_released_80   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    Jump                  Target=rc_capture_release_skipped_81   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+  rc_capture_released_80:
     RcDrop                SourceTemp=8 TypeName=Function RuntimeManaged=true
-  rc_capture_release_skipped_88:
+  rc_capture_release_skipped_81:
     LoadMemOffset         Target=10 BasePtr=0 OffsetBytes=16   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
     IsNull                Target=11 SourceTemp=10   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    JumpIfFalse           CondTemp=11 Target=rc_capture_released_89   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    Jump                  Target=rc_capture_release_skipped_90   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-  rc_capture_released_89:
+    JumpIfFalse           CondTemp=11 Target=rc_capture_released_82   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    Jump                  Target=rc_capture_release_skipped_83   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+  rc_capture_released_82:
     RcDrop                SourceTemp=10 TypeName=Function RuntimeManaged=true
-  rc_capture_release_skipped_90:
+  rc_capture_release_skipped_83:
     LoadConstInt          Target=12 Value=0   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
     Return                Source=12   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
 
@@ -1275,59 +1236,59 @@ function lambda_6$env_normalize  [ClosureEnvironmentNormalizer from lowerItems]
     LoadLocal             Target=1 Slot=1   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
     LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
     IsNull                Target=3 SourceTemp=2   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    JumpIfFalse           CondTemp=3 Target=rc_capture_word_normalized_91   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    JumpIfFalse           CondTemp=3 Target=rc_capture_word_normalized_84   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=2   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    Jump                  Target=rc_capture_word_done_92   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-  rc_capture_word_normalized_91:
+    Jump                  Target=rc_capture_word_done_85   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+  rc_capture_word_normalized_84:
     IsReferenceCounted    Target=4 SourceTemp=2
-    JumpIfFalse           CondTemp=4 Target=rc_representation_copy_93   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    JumpIfFalse           CondTemp=4 Target=rc_representation_copy_86   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
     RcDup                 Target=5 SourceTemp=2 RuntimeManaged=true
     StoreLocal            Slot=2 Source=5   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    Jump                  Target=rc_representation_done_94   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-  rc_representation_copy_93:
+    Jump                  Target=rc_representation_done_87   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+  rc_representation_copy_86:
     CopyOutList           DestTemp=7 SrcTemp=2 HeadCopy=Inline RuntimeManaged=true Purpose=RcNormalization   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
     StoreLocal            Slot=2 Source=7   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-  rc_representation_done_94:
+  rc_representation_done_87:
     LoadLocal             Target=8 Slot=2   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=8   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-  rc_capture_word_done_92:
+  rc_capture_word_done_85:
     LoadMemOffset         Target=9 BasePtr=0 OffsetBytes=8   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
     IsNull                Target=10 SourceTemp=9   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    JumpIfFalse           CondTemp=10 Target=rc_capture_word_normalized_95   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    JumpIfFalse           CondTemp=10 Target=rc_capture_word_normalized_88   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=9   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    Jump                  Target=rc_capture_word_done_96   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-  rc_capture_word_normalized_95:
+    Jump                  Target=rc_capture_word_done_89   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+  rc_capture_word_normalized_88:
     IsReferenceCounted    Target=11 SourceTemp=9
-    JumpIfFalse           CondTemp=11 Target=rc_representation_copy_97   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    JumpIfFalse           CondTemp=11 Target=rc_representation_copy_90   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
     RcDup                 Target=12 SourceTemp=9 RuntimeManaged=true
     StoreLocal            Slot=3 Source=12   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    Jump                  Target=rc_representation_done_98   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-  rc_representation_copy_97:
+    Jump                  Target=rc_representation_done_91   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+  rc_representation_copy_90:
     CopyOutClosure        DestTemp=13 SrcTemp=9 RuntimeManaged=true Purpose=RcNormalization   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
     StoreLocal            Slot=3 Source=13   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-  rc_representation_done_98:
+  rc_representation_done_91:
     LoadLocal             Target=14 Slot=3   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=14   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-  rc_capture_word_done_96:
+  rc_capture_word_done_89:
     LoadMemOffset         Target=15 BasePtr=0 OffsetBytes=16   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
     IsNull                Target=16 SourceTemp=15   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    JumpIfFalse           CondTemp=16 Target=rc_capture_word_normalized_99   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    JumpIfFalse           CondTemp=16 Target=rc_capture_word_normalized_92   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=16 Source=15   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    Jump                  Target=rc_capture_word_done_100   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-  rc_capture_word_normalized_99:
+    Jump                  Target=rc_capture_word_done_93   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+  rc_capture_word_normalized_92:
     IsReferenceCounted    Target=17 SourceTemp=15
-    JumpIfFalse           CondTemp=17 Target=rc_representation_copy_101   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    JumpIfFalse           CondTemp=17 Target=rc_representation_copy_94   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
     RcDup                 Target=18 SourceTemp=15 RuntimeManaged=true
     StoreLocal            Slot=4 Source=18   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    Jump                  Target=rc_representation_done_102   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-  rc_representation_copy_101:
+    Jump                  Target=rc_representation_done_95   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+  rc_representation_copy_94:
     CopyOutClosure        DestTemp=19 SrcTemp=15 RuntimeManaged=true Purpose=RcNormalization   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
     StoreLocal            Slot=4 Source=19   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-  rc_representation_done_102:
+  rc_representation_done_95:
     LoadLocal             Target=20 Slot=4   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=16 Source=20   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-  rc_capture_word_done_100:
-    LoadFuncAddr          Target=21 FuncLabel=__rc_cdrop_9   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+  rc_capture_word_done_93:
+    LoadFuncAddr          Target=21 FuncLabel=__rc_cdrop_10   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
     Return                Source=21   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
 
 function lambda_5  [SourceFunction from lowerItems]
@@ -1343,23 +1304,23 @@ function lambda_5  [SourceFunction from lowerItems]
     MakeClosure           Target=7 FuncLabel=lambda_6 EnvPtrTemp=0 EnvSizeBytes=24 AcceptsRuntimeManagedArgument=true   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
     Return                Source=7   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
 
-function __rc_cdrop_10  [RuntimeManagedClosureDropper]
+function __rc_cdrop_11  [RuntimeManagedClosureDropper]
   locals=2 temps=6
     LoadLocal             Target=0 Slot=1   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
     LoadMemOffset         Target=1 BasePtr=0 OffsetBytes=0   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
     IsNull                Target=2 SourceTemp=1   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    JumpIfFalse           CondTemp=2 Target=rc_capture_released_103   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    Jump                  Target=rc_capture_release_skipped_104   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-  rc_capture_released_103:
+    JumpIfFalse           CondTemp=2 Target=rc_capture_released_96   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    Jump                  Target=rc_capture_release_skipped_97   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+  rc_capture_released_96:
     RcDrop                SourceTemp=1 TypeName=Function RuntimeManaged=true
-  rc_capture_release_skipped_104:
+  rc_capture_release_skipped_97:
     LoadMemOffset         Target=3 BasePtr=0 OffsetBytes=8   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
     IsNull                Target=4 SourceTemp=3   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    JumpIfFalse           CondTemp=4 Target=rc_capture_released_105   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    Jump                  Target=rc_capture_release_skipped_106   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-  rc_capture_released_105:
+    JumpIfFalse           CondTemp=4 Target=rc_capture_released_98   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    Jump                  Target=rc_capture_release_skipped_99   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+  rc_capture_released_98:
     RcDrop                SourceTemp=3 TypeName=Function RuntimeManaged=true
-  rc_capture_release_skipped_106:
+  rc_capture_release_skipped_99:
     LoadConstInt          Target=5 Value=0   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
     Return                Source=5   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
 
@@ -1369,45 +1330,45 @@ function lambda_5$env_normalize  [ClosureEnvironmentNormalizer from lowerItems]
     LoadLocal             Target=1 Slot=1   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
     LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
     IsNull                Target=3 SourceTemp=2   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    JumpIfFalse           CondTemp=3 Target=rc_capture_word_normalized_107   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    JumpIfFalse           CondTemp=3 Target=rc_capture_word_normalized_100   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=2   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    Jump                  Target=rc_capture_word_done_108   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-  rc_capture_word_normalized_107:
+    Jump                  Target=rc_capture_word_done_101   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+  rc_capture_word_normalized_100:
     IsReferenceCounted    Target=4 SourceTemp=2
-    JumpIfFalse           CondTemp=4 Target=rc_representation_copy_109   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    JumpIfFalse           CondTemp=4 Target=rc_representation_copy_102   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
     RcDup                 Target=5 SourceTemp=2 RuntimeManaged=true
     StoreLocal            Slot=2 Source=5   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    Jump                  Target=rc_representation_done_110   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-  rc_representation_copy_109:
+    Jump                  Target=rc_representation_done_103   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+  rc_representation_copy_102:
     CopyOutClosure        DestTemp=6 SrcTemp=2 RuntimeManaged=true Purpose=RcNormalization   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
     StoreLocal            Slot=2 Source=6   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-  rc_representation_done_110:
+  rc_representation_done_103:
     LoadLocal             Target=7 Slot=2   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=7   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-  rc_capture_word_done_108:
+  rc_capture_word_done_101:
     LoadMemOffset         Target=8 BasePtr=0 OffsetBytes=8   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
     IsNull                Target=9 SourceTemp=8   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    JumpIfFalse           CondTemp=9 Target=rc_capture_word_normalized_111   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    JumpIfFalse           CondTemp=9 Target=rc_capture_word_normalized_104   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=8   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    Jump                  Target=rc_capture_word_done_112   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-  rc_capture_word_normalized_111:
+    Jump                  Target=rc_capture_word_done_105   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+  rc_capture_word_normalized_104:
     IsReferenceCounted    Target=10 SourceTemp=8
-    JumpIfFalse           CondTemp=10 Target=rc_representation_copy_113   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+    JumpIfFalse           CondTemp=10 Target=rc_representation_copy_106   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
     RcDup                 Target=11 SourceTemp=8 RuntimeManaged=true
     StoreLocal            Slot=3 Source=11   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-    Jump                  Target=rc_representation_done_114   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-  rc_representation_copy_113:
+    Jump                  Target=rc_representation_done_107   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+  rc_representation_copy_106:
     CopyOutClosure        DestTemp=12 SrcTemp=8 RuntimeManaged=true Purpose=RcNormalization   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
     StoreLocal            Slot=3 Source=12   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-  rc_representation_done_114:
+  rc_representation_done_107:
     LoadLocal             Target=13 Slot=3   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=13   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
-  rc_capture_word_done_112:
-    LoadFuncAddr          Target=14 FuncLabel=__rc_cdrop_10   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
+  rc_capture_word_done_105:
+    LoadFuncAddr          Target=14 FuncLabel=__rc_cdrop_11   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
     Return                Source=14   (record_update_fresh_call_field_owned_by_slot.ash:21:1)
 
-function lambda_12  [ClosureHelper from rounds]
-  locals=17 temps=41
+function lambda_13  [ClosureHelper from rounds]
+  locals=16 temps=39
     LoadEnv               Target=0 Index=0   (record_update_fresh_call_field_owned_by_slot.ash:29:1)
     StoreLocal            Slot=2 Source=0   (record_update_fresh_call_field_owned_by_slot.ash:29:1)
     SaveArenaState        CursorLocalSlot=3 EndLocalSlot=4
@@ -1415,180 +1376,92 @@ function lambda_12  [ClosureHelper from rounds]
     StoreLocal            Slot=5 Source=1   (record_update_fresh_call_field_owned_by_slot.ash:29:1)
     StoreLocal            Slot=6 Source=1   (record_update_fresh_call_field_owned_by_slot.ash:29:1)
     StoreLocal            Slot=7 Source=1   (record_update_fresh_call_field_owned_by_slot.ash:29:1)
-  lambda_12_body:
+  lambda_13_body:
     SaveArenaState        CursorLocalSlot=8 EndLocalSlot=9
     SaveStackPointer      Slot=10   (record_update_fresh_call_field_owned_by_slot.ash:29:1)
     LoadLocal             Target=2 Slot=2   (record_update_fresh_call_field_owned_by_slot.ash:30:8)
     LoadConstInt          Target=3 Value=0   (record_update_fresh_call_field_owned_by_slot.ash:30:13)
     CmpIntEq              Target=4 Left=2 Right=3   (record_update_fresh_call_field_owned_by_slot.ash:30:8)
-    JumpIfFalse           CondTemp=4 Target=else_115   (record_update_fresh_call_field_owned_by_slot.ash:30:5)
+    JumpIfFalse           CondTemp=4 Target=else_108   (record_update_fresh_call_field_owned_by_slot.ash:30:5)
     LoadLocal             Target=5 Slot=1   (record_update_fresh_call_field_owned_by_slot.ash:31:10)
     StoreLocal            Slot=11 Source=5   (record_update_fresh_call_field_owned_by_slot.ash:30:5)
-    LoadConstInt          Target=6 Value=0   (record_update_fresh_call_field_owned_by_slot.ash:30:5)
-    StoreLocal            Slot=12 Source=6   (record_update_fresh_call_field_owned_by_slot.ash:30:5)
-    Jump                  Target=endif_116   (record_update_fresh_call_field_owned_by_slot.ash:30:5)
-  else_115:
-    LoadLocal             Target=7 Slot=2   (record_update_fresh_call_field_owned_by_slot.ash:32:17)
-    LoadConstInt          Target=8 Value=1   (record_update_fresh_call_field_owned_by_slot.ash:32:21)
-    SubInt                Target=9 Left=7 Right=8   (record_update_fresh_call_field_owned_by_slot.ash:32:17)
-    LoadLocal             Target=10 Slot=1   (record_update_fresh_call_field_owned_by_slot.ash:32:24)
-    SaveArenaState        CursorLocalSlot=13 EndLocalSlot=14
-    LoadEnv               Target=11 Index=1   (record_update_fresh_call_field_owned_by_slot.ash:32:32)
-    LoadConstInt          Target=12 Value=0   (record_update_fresh_call_field_owned_by_slot.ash:32:43)
-    LoadConstInt          Target=13 Value=6   (record_update_fresh_call_field_owned_by_slot.ash:32:59)
-    Alloc                 Target=14 SizeBytes=16   (record_update_fresh_call_field_owned_by_slot.ash:32:43)
-    StoreMemOffset        BasePtr=14 OffsetBytes=0 Source=13   (record_update_fresh_call_field_owned_by_slot.ash:32:43)
-    StoreMemOffset        BasePtr=14 OffsetBytes=8 Source=12   (record_update_fresh_call_field_owned_by_slot.ash:32:43)
-    LoadConstInt          Target=15 Value=5   (record_update_fresh_call_field_owned_by_slot.ash:32:56)
-    Alloc                 Target=16 SizeBytes=16   (record_update_fresh_call_field_owned_by_slot.ash:32:43)
-    StoreMemOffset        BasePtr=16 OffsetBytes=0 Source=15   (record_update_fresh_call_field_owned_by_slot.ash:32:43)
-    StoreMemOffset        BasePtr=16 OffsetBytes=8 Source=14   (record_update_fresh_call_field_owned_by_slot.ash:32:43)
-    LoadConstInt          Target=17 Value=4   (record_update_fresh_call_field_owned_by_slot.ash:32:53)
-    Alloc                 Target=18 SizeBytes=16   (record_update_fresh_call_field_owned_by_slot.ash:32:43)
-    StoreMemOffset        BasePtr=18 OffsetBytes=0 Source=17   (record_update_fresh_call_field_owned_by_slot.ash:32:43)
-    StoreMemOffset        BasePtr=18 OffsetBytes=8 Source=16   (record_update_fresh_call_field_owned_by_slot.ash:32:43)
-    LoadConstInt          Target=19 Value=3   (record_update_fresh_call_field_owned_by_slot.ash:32:50)
-    Alloc                 Target=20 SizeBytes=16   (record_update_fresh_call_field_owned_by_slot.ash:32:43)
-    StoreMemOffset        BasePtr=20 OffsetBytes=0 Source=19   (record_update_fresh_call_field_owned_by_slot.ash:32:43)
-    StoreMemOffset        BasePtr=20 OffsetBytes=8 Source=18   (record_update_fresh_call_field_owned_by_slot.ash:32:43)
-    LoadConstInt          Target=21 Value=2   (record_update_fresh_call_field_owned_by_slot.ash:32:47)
-    Alloc                 Target=22 SizeBytes=16   (record_update_fresh_call_field_owned_by_slot.ash:32:43)
-    StoreMemOffset        BasePtr=22 OffsetBytes=0 Source=21   (record_update_fresh_call_field_owned_by_slot.ash:32:43)
-    StoreMemOffset        BasePtr=22 OffsetBytes=8 Source=20   (record_update_fresh_call_field_owned_by_slot.ash:32:43)
-    LoadConstInt          Target=23 Value=1   (record_update_fresh_call_field_owned_by_slot.ash:32:44)
-    Alloc                 Target=24 SizeBytes=16   (record_update_fresh_call_field_owned_by_slot.ash:32:43)
-    StoreMemOffset        BasePtr=24 OffsetBytes=0 Source=23   (record_update_fresh_call_field_owned_by_slot.ash:32:43)
-    StoreMemOffset        BasePtr=24 OffsetBytes=8 Source=22   (record_update_fresh_call_field_owned_by_slot.ash:32:43)
-    CallClosure           Target=25 ClosureTemp=11 ArgTemp=24   (record_update_fresh_call_field_owned_by_slot.ash:32:32)
-    LoadConstInt          Target=26 Value=0   (record_update_fresh_call_field_owned_by_slot.ash:32:80)
-    LoadConstStr          Target=27 StrLabel=str_3   (record_update_fresh_call_field_owned_by_slot.ash:32:86)
-    Alloc                 Target=28 SizeBytes=16   (record_update_fresh_call_field_owned_by_slot.ash:32:80)
-    StoreMemOffset        BasePtr=28 OffsetBytes=0 Source=27   (record_update_fresh_call_field_owned_by_slot.ash:32:80)
-    StoreMemOffset        BasePtr=28 OffsetBytes=8 Source=26   (record_update_fresh_call_field_owned_by_slot.ash:32:80)
-    LoadConstStr          Target=29 StrLabel=str_4   (record_update_fresh_call_field_owned_by_slot.ash:32:81)
-    Alloc                 Target=30 SizeBytes=16   (record_update_fresh_call_field_owned_by_slot.ash:32:80)
-    StoreMemOffset        BasePtr=30 OffsetBytes=0 Source=29   (record_update_fresh_call_field_owned_by_slot.ash:32:80)
-    StoreMemOffset        BasePtr=30 OffsetBytes=8 Source=28   (record_update_fresh_call_field_owned_by_slot.ash:32:80)
-    LoadConstStr          Target=31 StrLabel=str_5   (record_update_fresh_call_field_owned_by_slot.ash:32:100)
-    LoadConstInt          Target=32 Value=0   (record_update_fresh_call_field_owned_by_slot.ash:32:115)
-    AllocAdt              Target=33 Tag=0 FieldCount=3 Tagless=true   (record_update_fresh_call_field_owned_by_slot.ash:32:63)
-    SetAdtField           Ptr=33 FieldIndex=0 Source=30 Tagless=true   (record_update_fresh_call_field_owned_by_slot.ash:32:63)
-    SetAdtField           Ptr=33 FieldIndex=1 Source=31 Tagless=true   (record_update_fresh_call_field_owned_by_slot.ash:32:63)
-    SetAdtField           Ptr=33 FieldIndex=2 Source=32 Tagless=true   (record_update_fresh_call_field_owned_by_slot.ash:32:63)
-    CallClosure           Target=34 ClosureTemp=25 ArgTemp=33   (record_update_fresh_call_field_owned_by_slot.ash:32:32)
-    RestoreArenaState     CursorLocalSlot=13 EndLocalSlot=14 PreRestoreEndSlot=15
-    ReclaimArenaChunks    SavedEndSlot=14 PreRestoreEndSlot=15
-    RcDrop                SourceTemp=25 TypeName=Function RuntimeManaged=true StructuralDropperLabel=__rc_stage_release_7
-    AddInt                Target=35 Left=10 Right=34   (record_update_fresh_call_field_owned_by_slot.ash:32:24)
-    LoadLocal             Target=36 Slot=2   (record_update_fresh_call_field_owned_by_slot.ash:32:10)
-    LoadLocal             Target=37 Slot=1   (record_update_fresh_call_field_owned_by_slot.ash:32:10)
-    StoreLocal            Slot=2 Source=9   (record_update_fresh_call_field_owned_by_slot.ash:32:10)
-    StoreLocal            Slot=1 Source=35   (record_update_fresh_call_field_owned_by_slot.ash:32:10)
-    RestoreArenaState     CursorLocalSlot=8 EndLocalSlot=9 PreRestoreEndSlot=16
-    ReclaimArenaChunks    SavedEndSlot=9 PreRestoreEndSlot=16
+    Jump                  Target=endif_109   (record_update_fresh_call_field_owned_by_slot.ash:30:5)
+  else_108:
+    LoadLocal             Target=6 Slot=2   (record_update_fresh_call_field_owned_by_slot.ash:32:17)
+    LoadConstInt          Target=7 Value=1   (record_update_fresh_call_field_owned_by_slot.ash:32:21)
+    SubInt                Target=8 Left=6 Right=7   (record_update_fresh_call_field_owned_by_slot.ash:32:17)
+    LoadLocal             Target=9 Slot=1   (record_update_fresh_call_field_owned_by_slot.ash:32:24)
+    SaveArenaState        CursorLocalSlot=12 EndLocalSlot=13
+    LoadEnv               Target=10 Index=1   (record_update_fresh_call_field_owned_by_slot.ash:32:32)
+    LoadConstInt          Target=11 Value=0   (record_update_fresh_call_field_owned_by_slot.ash:32:43)
+    LoadConstInt          Target=12 Value=6   (record_update_fresh_call_field_owned_by_slot.ash:32:59)
+    Alloc                 Target=13 SizeBytes=16   (record_update_fresh_call_field_owned_by_slot.ash:32:43)
+    StoreMemOffset        BasePtr=13 OffsetBytes=0 Source=12   (record_update_fresh_call_field_owned_by_slot.ash:32:43)
+    StoreMemOffset        BasePtr=13 OffsetBytes=8 Source=11   (record_update_fresh_call_field_owned_by_slot.ash:32:43)
+    LoadConstInt          Target=14 Value=5   (record_update_fresh_call_field_owned_by_slot.ash:32:56)
+    Alloc                 Target=15 SizeBytes=16   (record_update_fresh_call_field_owned_by_slot.ash:32:43)
+    StoreMemOffset        BasePtr=15 OffsetBytes=0 Source=14   (record_update_fresh_call_field_owned_by_slot.ash:32:43)
+    StoreMemOffset        BasePtr=15 OffsetBytes=8 Source=13   (record_update_fresh_call_field_owned_by_slot.ash:32:43)
+    LoadConstInt          Target=16 Value=4   (record_update_fresh_call_field_owned_by_slot.ash:32:53)
+    Alloc                 Target=17 SizeBytes=16   (record_update_fresh_call_field_owned_by_slot.ash:32:43)
+    StoreMemOffset        BasePtr=17 OffsetBytes=0 Source=16   (record_update_fresh_call_field_owned_by_slot.ash:32:43)
+    StoreMemOffset        BasePtr=17 OffsetBytes=8 Source=15   (record_update_fresh_call_field_owned_by_slot.ash:32:43)
+    LoadConstInt          Target=18 Value=3   (record_update_fresh_call_field_owned_by_slot.ash:32:50)
+    Alloc                 Target=19 SizeBytes=16   (record_update_fresh_call_field_owned_by_slot.ash:32:43)
+    StoreMemOffset        BasePtr=19 OffsetBytes=0 Source=18   (record_update_fresh_call_field_owned_by_slot.ash:32:43)
+    StoreMemOffset        BasePtr=19 OffsetBytes=8 Source=17   (record_update_fresh_call_field_owned_by_slot.ash:32:43)
+    LoadConstInt          Target=20 Value=2   (record_update_fresh_call_field_owned_by_slot.ash:32:47)
+    Alloc                 Target=21 SizeBytes=16   (record_update_fresh_call_field_owned_by_slot.ash:32:43)
+    StoreMemOffset        BasePtr=21 OffsetBytes=0 Source=20   (record_update_fresh_call_field_owned_by_slot.ash:32:43)
+    StoreMemOffset        BasePtr=21 OffsetBytes=8 Source=19   (record_update_fresh_call_field_owned_by_slot.ash:32:43)
+    LoadConstInt          Target=22 Value=1   (record_update_fresh_call_field_owned_by_slot.ash:32:44)
+    Alloc                 Target=23 SizeBytes=16   (record_update_fresh_call_field_owned_by_slot.ash:32:43)
+    StoreMemOffset        BasePtr=23 OffsetBytes=0 Source=22   (record_update_fresh_call_field_owned_by_slot.ash:32:43)
+    StoreMemOffset        BasePtr=23 OffsetBytes=8 Source=21   (record_update_fresh_call_field_owned_by_slot.ash:32:43)
+    CallClosure           Target=24 ClosureTemp=10 ArgTemp=23   (record_update_fresh_call_field_owned_by_slot.ash:32:32)
+    LoadConstInt          Target=25 Value=0   (record_update_fresh_call_field_owned_by_slot.ash:32:80)
+    LoadConstStr          Target=26 StrLabel=str_3   (record_update_fresh_call_field_owned_by_slot.ash:32:86)
+    Alloc                 Target=27 SizeBytes=16   (record_update_fresh_call_field_owned_by_slot.ash:32:80)
+    StoreMemOffset        BasePtr=27 OffsetBytes=0 Source=26   (record_update_fresh_call_field_owned_by_slot.ash:32:80)
+    StoreMemOffset        BasePtr=27 OffsetBytes=8 Source=25   (record_update_fresh_call_field_owned_by_slot.ash:32:80)
+    LoadConstStr          Target=28 StrLabel=str_4   (record_update_fresh_call_field_owned_by_slot.ash:32:81)
+    Alloc                 Target=29 SizeBytes=16   (record_update_fresh_call_field_owned_by_slot.ash:32:80)
+    StoreMemOffset        BasePtr=29 OffsetBytes=0 Source=28   (record_update_fresh_call_field_owned_by_slot.ash:32:80)
+    StoreMemOffset        BasePtr=29 OffsetBytes=8 Source=27   (record_update_fresh_call_field_owned_by_slot.ash:32:80)
+    LoadConstStr          Target=30 StrLabel=str_5   (record_update_fresh_call_field_owned_by_slot.ash:32:100)
+    LoadConstInt          Target=31 Value=0   (record_update_fresh_call_field_owned_by_slot.ash:32:115)
+    AllocAdt              Target=32 Tag=0 FieldCount=3 Tagless=true   (record_update_fresh_call_field_owned_by_slot.ash:32:63)
+    SetAdtField           Ptr=32 FieldIndex=0 Source=29 Tagless=true   (record_update_fresh_call_field_owned_by_slot.ash:32:63)
+    SetAdtField           Ptr=32 FieldIndex=1 Source=30 Tagless=true   (record_update_fresh_call_field_owned_by_slot.ash:32:63)
+    SetAdtField           Ptr=32 FieldIndex=2 Source=31 Tagless=true   (record_update_fresh_call_field_owned_by_slot.ash:32:63)
+    CallClosure           Target=33 ClosureTemp=24 ArgTemp=32   (record_update_fresh_call_field_owned_by_slot.ash:32:32)
+    RestoreArenaState     CursorLocalSlot=12 EndLocalSlot=13 PreRestoreEndSlot=14
+    ReclaimArenaChunks    SavedEndSlot=13 PreRestoreEndSlot=14
+    RcDrop                SourceTemp=24 TypeName=Function RuntimeManaged=true StructuralDropperLabel=__rc_stage_release_7
+    AddInt                Target=34 Left=9 Right=33   (record_update_fresh_call_field_owned_by_slot.ash:32:24)
+    LoadLocal             Target=35 Slot=2   (record_update_fresh_call_field_owned_by_slot.ash:32:10)
+    LoadLocal             Target=36 Slot=1   (record_update_fresh_call_field_owned_by_slot.ash:32:10)
+    StoreLocal            Slot=2 Source=8   (record_update_fresh_call_field_owned_by_slot.ash:32:10)
+    StoreLocal            Slot=1 Source=34   (record_update_fresh_call_field_owned_by_slot.ash:32:10)
+    RestoreArenaState     CursorLocalSlot=8 EndLocalSlot=9 PreRestoreEndSlot=15
+    ReclaimArenaChunks    SavedEndSlot=9 PreRestoreEndSlot=15
     RestoreStackPointer   Slot=10   (record_update_fresh_call_field_owned_by_slot.ash:32:10)
-    Jump                  Target=lambda_12_body   (record_update_fresh_call_field_owned_by_slot.ash:32:10)
-    LoadConstInt          Target=38 Value=0   (record_update_fresh_call_field_owned_by_slot.ash:32:10)
-    StoreLocal            Slot=11 Source=38   (record_update_fresh_call_field_owned_by_slot.ash:30:5)
-    LoadConstInt          Target=39 Value=1   (record_update_fresh_call_field_owned_by_slot.ash:30:5)
-    StoreLocal            Slot=12 Source=39   (record_update_fresh_call_field_owned_by_slot.ash:30:5)
-  endif_116:
-    LoadLocal             Target=40 Slot=11   (record_update_fresh_call_field_owned_by_slot.ash:30:5)
-    Return                Source=40   (record_update_fresh_call_field_owned_by_slot.ash:29:1)
+    Jump                  Target=lambda_13_body   (record_update_fresh_call_field_owned_by_slot.ash:32:10)
+    LoadConstInt          Target=37 Value=0   (record_update_fresh_call_field_owned_by_slot.ash:32:10)
+    StoreLocal            Slot=11 Source=37   (record_update_fresh_call_field_owned_by_slot.ash:30:5)
+  endif_109:
+    LoadLocal             Target=38 Slot=11   (record_update_fresh_call_field_owned_by_slot.ash:30:5)
+    Return                Source=38   (record_update_fresh_call_field_owned_by_slot.ash:29:1)
 
-function __rc_cdrop_13  [RuntimeManagedClosureDropper]
-  locals=2 temps=4
-    LoadLocal             Target=0 Slot=1   (record_update_fresh_call_field_owned_by_slot.ash:29:1)
-    LoadMemOffset         Target=1 BasePtr=0 OffsetBytes=8   (record_update_fresh_call_field_owned_by_slot.ash:29:1)
-    IsNull                Target=2 SourceTemp=1   (record_update_fresh_call_field_owned_by_slot.ash:29:1)
-    JumpIfFalse           CondTemp=2 Target=rc_capture_released_117   (record_update_fresh_call_field_owned_by_slot.ash:29:1)
-    Jump                  Target=rc_capture_release_skipped_118   (record_update_fresh_call_field_owned_by_slot.ash:29:1)
-  rc_capture_released_117:
-    RcDrop                SourceTemp=1 TypeName=Function RuntimeManaged=true
-  rc_capture_release_skipped_118:
-    LoadConstInt          Target=3 Value=0   (record_update_fresh_call_field_owned_by_slot.ash:29:1)
-    Return                Source=3   (record_update_fresh_call_field_owned_by_slot.ash:29:1)
-
-function lambda_12$env_normalize  [ClosureEnvironmentNormalizer from rounds]
-  locals=3 temps=11
-    LoadLocal             Target=0 Slot=0   (record_update_fresh_call_field_owned_by_slot.ash:29:1)
-    LoadLocal             Target=1 Slot=1   (record_update_fresh_call_field_owned_by_slot.ash:29:1)
-    LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (record_update_fresh_call_field_owned_by_slot.ash:29:1)
-    IsNull                Target=3 SourceTemp=2   (record_update_fresh_call_field_owned_by_slot.ash:29:1)
-    JumpIfFalse           CondTemp=3 Target=rc_capture_word_normalized_119   (record_update_fresh_call_field_owned_by_slot.ash:29:1)
-    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=2   (record_update_fresh_call_field_owned_by_slot.ash:29:1)
-    Jump                  Target=rc_capture_word_done_120   (record_update_fresh_call_field_owned_by_slot.ash:29:1)
-  rc_capture_word_normalized_119:
-    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=2   (record_update_fresh_call_field_owned_by_slot.ash:29:1)
-  rc_capture_word_done_120:
-    LoadMemOffset         Target=4 BasePtr=0 OffsetBytes=8   (record_update_fresh_call_field_owned_by_slot.ash:29:1)
-    IsNull                Target=5 SourceTemp=4   (record_update_fresh_call_field_owned_by_slot.ash:29:1)
-    JumpIfFalse           CondTemp=5 Target=rc_capture_word_normalized_121   (record_update_fresh_call_field_owned_by_slot.ash:29:1)
-    StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=4   (record_update_fresh_call_field_owned_by_slot.ash:29:1)
-    Jump                  Target=rc_capture_word_done_122   (record_update_fresh_call_field_owned_by_slot.ash:29:1)
-  rc_capture_word_normalized_121:
-    IsReferenceCounted    Target=6 SourceTemp=4
-    JumpIfFalse           CondTemp=6 Target=rc_representation_copy_123   (record_update_fresh_call_field_owned_by_slot.ash:29:1)
-    RcDup                 Target=7 SourceTemp=4 RuntimeManaged=true
-    StoreLocal            Slot=2 Source=7   (record_update_fresh_call_field_owned_by_slot.ash:29:1)
-    Jump                  Target=rc_representation_done_124   (record_update_fresh_call_field_owned_by_slot.ash:29:1)
-  rc_representation_copy_123:
-    CopyOutClosure        DestTemp=8 SrcTemp=4 RuntimeManaged=true Purpose=RcNormalization   (record_update_fresh_call_field_owned_by_slot.ash:29:1)
-    StoreLocal            Slot=2 Source=8   (record_update_fresh_call_field_owned_by_slot.ash:29:1)
-  rc_representation_done_124:
-    LoadLocal             Target=9 Slot=2   (record_update_fresh_call_field_owned_by_slot.ash:29:1)
-    StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=9   (record_update_fresh_call_field_owned_by_slot.ash:29:1)
-  rc_capture_word_done_122:
-    LoadFuncAddr          Target=10 FuncLabel=__rc_cdrop_13   (record_update_fresh_call_field_owned_by_slot.ash:29:1)
-    Return                Source=10   (record_update_fresh_call_field_owned_by_slot.ash:29:1)
-
-function lambda_11  [SourceFunction from rounds]
+function lambda_12  [SourceFunction from rounds]
   locals=2 temps=6
     Alloc                 Target=0 SizeBytes=16   (record_update_fresh_call_field_owned_by_slot.ash:29:1)
     LoadLocal             Target=1 Slot=1   (record_update_fresh_call_field_owned_by_slot.ash:29:1)
     StoreMemOffset        BasePtr=0 OffsetBytes=0 Source=1   (record_update_fresh_call_field_owned_by_slot.ash:29:1)
     LoadEnv               Target=4 Index=0   (record_update_fresh_call_field_owned_by_slot.ash:29:1)
     StoreMemOffset        BasePtr=0 OffsetBytes=8 Source=4   (record_update_fresh_call_field_owned_by_slot.ash:29:1)
-    MakeClosure           Target=5 FuncLabel=lambda_12 EnvPtrTemp=0 EnvSizeBytes=16   (record_update_fresh_call_field_owned_by_slot.ash:29:1)
+    MakeClosure           Target=5 FuncLabel=lambda_13 EnvPtrTemp=0 EnvSizeBytes=16   (record_update_fresh_call_field_owned_by_slot.ash:29:1)
     Return                Source=5   (record_update_fresh_call_field_owned_by_slot.ash:29:1)
-
-function __rc_cdrop_14  [RuntimeManagedClosureDropper]
-  locals=2 temps=4
-    LoadLocal             Target=0 Slot=1   (record_update_fresh_call_field_owned_by_slot.ash:29:1)
-    LoadMemOffset         Target=1 BasePtr=0 OffsetBytes=0   (record_update_fresh_call_field_owned_by_slot.ash:29:1)
-    IsNull                Target=2 SourceTemp=1   (record_update_fresh_call_field_owned_by_slot.ash:29:1)
-    JumpIfFalse           CondTemp=2 Target=rc_capture_released_125   (record_update_fresh_call_field_owned_by_slot.ash:29:1)
-    Jump                  Target=rc_capture_release_skipped_126   (record_update_fresh_call_field_owned_by_slot.ash:29:1)
-  rc_capture_released_125:
-    RcDrop                SourceTemp=1 TypeName=Function RuntimeManaged=true
-  rc_capture_release_skipped_126:
-    LoadConstInt          Target=3 Value=0   (record_update_fresh_call_field_owned_by_slot.ash:29:1)
-    Return                Source=3   (record_update_fresh_call_field_owned_by_slot.ash:29:1)
-
-function lambda_11$env_normalize  [ClosureEnvironmentNormalizer from rounds]
-  locals=3 temps=9
-    LoadLocal             Target=0 Slot=0   (record_update_fresh_call_field_owned_by_slot.ash:29:1)
-    LoadLocal             Target=1 Slot=1   (record_update_fresh_call_field_owned_by_slot.ash:29:1)
-    LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (record_update_fresh_call_field_owned_by_slot.ash:29:1)
-    IsNull                Target=3 SourceTemp=2   (record_update_fresh_call_field_owned_by_slot.ash:29:1)
-    JumpIfFalse           CondTemp=3 Target=rc_capture_word_normalized_127   (record_update_fresh_call_field_owned_by_slot.ash:29:1)
-    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=2   (record_update_fresh_call_field_owned_by_slot.ash:29:1)
-    Jump                  Target=rc_capture_word_done_128   (record_update_fresh_call_field_owned_by_slot.ash:29:1)
-  rc_capture_word_normalized_127:
-    IsReferenceCounted    Target=4 SourceTemp=2
-    JumpIfFalse           CondTemp=4 Target=rc_representation_copy_129   (record_update_fresh_call_field_owned_by_slot.ash:29:1)
-    RcDup                 Target=5 SourceTemp=2 RuntimeManaged=true
-    StoreLocal            Slot=2 Source=5   (record_update_fresh_call_field_owned_by_slot.ash:29:1)
-    Jump                  Target=rc_representation_done_130   (record_update_fresh_call_field_owned_by_slot.ash:29:1)
-  rc_representation_copy_129:
-    CopyOutClosure        DestTemp=6 SrcTemp=2 RuntimeManaged=true Purpose=RcNormalization   (record_update_fresh_call_field_owned_by_slot.ash:29:1)
-    StoreLocal            Slot=2 Source=6   (record_update_fresh_call_field_owned_by_slot.ash:29:1)
-  rc_representation_done_130:
-    LoadLocal             Target=7 Slot=2   (record_update_fresh_call_field_owned_by_slot.ash:29:1)
-    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=7   (record_update_fresh_call_field_owned_by_slot.ash:29:1)
-  rc_capture_word_done_128:
-    LoadFuncAddr          Target=8 FuncLabel=__rc_cdrop_14   (record_update_fresh_call_field_owned_by_slot.ash:29:1)
-    Return                Source=8   (record_update_fresh_call_field_owned_by_slot.ash:29:1)
 
 function _start_main  [ProgramEntry]
   locals=11 temps=20
@@ -1610,7 +1483,7 @@ function _start_main  [ProgramEntry]
     Alloc                 Target=9 SizeBytes=8   (record_update_fresh_call_field_owned_by_slot.ash:29:1)
     LoadLocal             Target=10 Slot=4   (record_update_fresh_call_field_owned_by_slot.ash:29:1)
     StoreMemOffset        BasePtr=9 OffsetBytes=0 Source=10   (record_update_fresh_call_field_owned_by_slot.ash:29:1)
-    MakeClosure           Target=11 FuncLabel=lambda_11 EnvPtrTemp=9 EnvSizeBytes=8   (record_update_fresh_call_field_owned_by_slot.ash:29:1)
+    MakeClosure           Target=11 FuncLabel=lambda_12 EnvPtrTemp=9 EnvSizeBytes=8   (record_update_fresh_call_field_owned_by_slot.ash:29:1)
     StoreLocal            Slot=5 Source=11   (record_update_fresh_call_field_owned_by_slot.ash:29:1)
     SaveArenaState        CursorLocalSlot=6 EndLocalSlot=7
     LoadLocal             Target=12 Slot=5   (record_update_fresh_call_field_owned_by_slot.ash:35:4)

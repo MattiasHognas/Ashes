@@ -1,13 +1,66 @@
 IR (lowered)
 ============
 
-function __deepcopy_2  [AdtDeepCopier]
+function __rcnorm_2  [RuntimeManagedAdtNormalizer]
+  locals=4 temps=11
+    LoadLocal             Target=0 Slot=1   (phantom_result_variable_recursive_loop_exit.ash:8:1)
+    IsReferenceCounted    Target=1 SourceTemp=0
+    JumpIfFalse           CondTemp=1 Target=rc_representation_copy_9   (phantom_result_variable_recursive_loop_exit.ash:8:1)
+    RcDup                 Target=2 SourceTemp=0 RuntimeManaged=true
+    StoreLocal            Slot=2 Source=2   (phantom_result_variable_recursive_loop_exit.ash:8:1)
+    Jump                  Target=rc_representation_done_10   (phantom_result_variable_recursive_loop_exit.ash:8:1)
+  rc_representation_copy_9:
+    CopyOutArena          DestTemp=3 SrcTemp=0 StaticSizeBytes=16 RuntimeManaged=true Purpose=RcNormalization
+    GetAdtField           Target=4 Ptr=0 FieldIndex=1 Tagless=true   (phantom_result_variable_recursive_loop_exit.ash:8:1)
+    IsReferenceCounted    Target=5 SourceTemp=4
+    JumpIfFalse           CondTemp=5 Target=rc_representation_copy_11   (phantom_result_variable_recursive_loop_exit.ash:8:1)
+    RcDup                 Target=6 SourceTemp=4 RuntimeManaged=true
+    StoreLocal            Slot=3 Source=6   (phantom_result_variable_recursive_loop_exit.ash:8:1)
+    Jump                  Target=rc_representation_done_12   (phantom_result_variable_recursive_loop_exit.ash:8:1)
+  rc_representation_copy_11:
+    CopyOutList           DestTemp=8 SrcTemp=4 HeadCopy=Inline RuntimeManaged=true Purpose=RcNormalization   (phantom_result_variable_recursive_loop_exit.ash:8:1)
+    StoreLocal            Slot=3 Source=8   (phantom_result_variable_recursive_loop_exit.ash:8:1)
+  rc_representation_done_12:
+    LoadLocal             Target=9 Slot=3   (phantom_result_variable_recursive_loop_exit.ash:8:1)
+    SetAdtField           Ptr=3 FieldIndex=1 Source=9 Tagless=true   (phantom_result_variable_recursive_loop_exit.ash:8:1)
+    StoreLocal            Slot=2 Source=3   (phantom_result_variable_recursive_loop_exit.ash:8:1)
+  rc_representation_done_10:
+    LoadLocal             Target=10 Slot=2   (phantom_result_variable_recursive_loop_exit.ash:8:1)
+    Return                Source=10   (phantom_result_variable_recursive_loop_exit.ash:8:1)
+
+function __rcnorm_3  [RuntimeManagedAdtNormalizer]
+  locals=4 temps=8
+    LoadLocal             Target=0 Slot=1   (phantom_result_variable_recursive_loop_exit.ash:8:1)
+    IsReferenceCounted    Target=1 SourceTemp=0
+    JumpIfFalse           CondTemp=1 Target=rc_representation_copy_15   (phantom_result_variable_recursive_loop_exit.ash:8:1)
+    RcDup                 Target=2 SourceTemp=0 RuntimeManaged=true
+    StoreLocal            Slot=2 Source=2   (phantom_result_variable_recursive_loop_exit.ash:8:1)
+    Jump                  Target=rc_representation_done_16   (phantom_result_variable_recursive_loop_exit.ash:8:1)
+  rc_representation_copy_15:
+    GetAdtTag             Target=3 Ptr=0   (phantom_result_variable_recursive_loop_exit.ash:8:1)
+    SwitchTag             TagTemp=3 Cases=[2] DefaultLabel=rcnorm_ctor_17   (phantom_result_variable_recursive_loop_exit.ash:8:1)
+  rcnorm_ctor_17:
+    CopyOutArena          DestTemp=4 SrcTemp=0 StaticSizeBytes=8 RuntimeManaged=true Purpose=RcNormalization
+    StoreLocal            Slot=3 Source=4   (phantom_result_variable_recursive_loop_exit.ash:8:1)
+    Jump                  Target=rcnorm_end_19   (phantom_result_variable_recursive_loop_exit.ash:8:1)
+  rcnorm_ctor_18:
+    CopyOutArena          DestTemp=5 SrcTemp=0 StaticSizeBytes=16 RuntimeManaged=true Purpose=RcNormalization
+    StoreLocal            Slot=3 Source=5   (phantom_result_variable_recursive_loop_exit.ash:8:1)
+    Jump                  Target=rcnorm_end_19   (phantom_result_variable_recursive_loop_exit.ash:8:1)
+  rcnorm_end_19:
+    LoadLocal             Target=6 Slot=3   (phantom_result_variable_recursive_loop_exit.ash:8:1)
+    StoreLocal            Slot=2 Source=6   (phantom_result_variable_recursive_loop_exit.ash:8:1)
+  rc_representation_done_16:
+    LoadLocal             Target=7 Slot=2   (phantom_result_variable_recursive_loop_exit.ash:8:1)
+    Return                Source=7   (phantom_result_variable_recursive_loop_exit.ash:8:1)
+
+function __deepcopy_4  [AdtDeepCopier]
   locals=2 temps=7
     LoadLocal             Target=0 Slot=1   (phantom_result_variable_recursive_loop_exit.ash:8:1)
     LoadEnv               Target=1 Index=0   (phantom_result_variable_recursive_loop_exit.ash:8:1)
     LoadConstInt          Target=2 Value=0   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-    SwitchTag             TagTemp=2 Cases=[1] DefaultLabel=__deepcopy_2_default   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-  __deepcopy_2_c0:
+    SwitchTag             TagTemp=2 Cases=[1] DefaultLabel=__deepcopy_4_default   (phantom_result_variable_recursive_loop_exit.ash:8:1)
+  __deepcopy_4_c0:
     AllocAdt              Target=3 Tag=0 FieldCount=2 Tagless=true   (phantom_result_variable_recursive_loop_exit.ash:8:1)
     LoadMemOffset         Target=4 BasePtr=0 OffsetBytes=0   (phantom_result_variable_recursive_loop_exit.ash:8:1)
     StoreMemOffset        BasePtr=3 OffsetBytes=0 Source=4   (phantom_result_variable_recursive_loop_exit.ash:8:1)
@@ -15,71 +68,71 @@ function __deepcopy_2  [AdtDeepCopier]
     CopyOutList           DestTemp=6 SrcTemp=5 HeadCopy=Inline Purpose=IndependentClone   (phantom_result_variable_recursive_loop_exit.ash:8:1)
     StoreMemOffset        BasePtr=3 OffsetBytes=8 Source=6   (phantom_result_variable_recursive_loop_exit.ash:8:1)
     Return                Source=3   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-  __deepcopy_2_default:
+  __deepcopy_4_default:
     Return                Source=0   (phantom_result_variable_recursive_loop_exit.ash:8:1)
 
-function __deepcopy_3  [AdtDeepCopier]
+function __deepcopy_5  [AdtDeepCopier]
   locals=2 temps=6
     LoadLocal             Target=0 Slot=1   (phantom_result_variable_recursive_loop_exit.ash:8:1)
     LoadEnv               Target=1 Index=0   (phantom_result_variable_recursive_loop_exit.ash:8:1)
     GetAdtTag             Target=2 Ptr=0   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-    SwitchTag             TagTemp=2 Cases=[2] DefaultLabel=__deepcopy_3_default   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-  __deepcopy_3_c0:
+    SwitchTag             TagTemp=2 Cases=[2] DefaultLabel=__deepcopy_5_default   (phantom_result_variable_recursive_loop_exit.ash:8:1)
+  __deepcopy_5_c0:
     AllocAdt              Target=3 Tag=0 FieldCount=0   (phantom_result_variable_recursive_loop_exit.ash:8:1)
     Return                Source=3   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-  __deepcopy_3_c1:
+  __deepcopy_5_c1:
     AllocAdt              Target=4 Tag=1 FieldCount=1   (phantom_result_variable_recursive_loop_exit.ash:8:1)
     LoadMemOffset         Target=5 BasePtr=0 OffsetBytes=8   (phantom_result_variable_recursive_loop_exit.ash:8:1)
     StoreMemOffset        BasePtr=4 OffsetBytes=8 Source=5   (phantom_result_variable_recursive_loop_exit.ash:8:1)
     Return                Source=4   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-  __deepcopy_3_default:
+  __deepcopy_5_default:
     Return                Source=0   (phantom_result_variable_recursive_loop_exit.ash:8:1)
 
-function __rcdrop_record_4  [RuntimeManagedAdtDropper]
+function __rcdrop_record_6  [RuntimeManagedAdtDropper]
   locals=3 temps=9
     LoadLocal             Target=0 Slot=1   (phantom_result_variable_recursive_loop_exit.ash:8:1)
     RcIsUnique            Target=1 SourceTemp=0
-    JumpIfFalse           CondTemp=1 Target=rc_drop_shared_27   (phantom_result_variable_recursive_loop_exit.ash:8:1)
+    JumpIfFalse           CondTemp=1 Target=rc_drop_shared_24   (phantom_result_variable_recursive_loop_exit.ash:8:1)
     GetAdtField           Target=2 Ptr=0 FieldIndex=1 Tagless=true   (phantom_result_variable_recursive_loop_exit.ash:8:1)
     StoreLocal            Slot=2 Source=2   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-  rcdrop_list_28:
+  rcdrop_list_25:
     LoadLocal             Target=3 Slot=2   (phantom_result_variable_recursive_loop_exit.ash:8:1)
     LoadConstInt          Target=4 Value=0   (phantom_result_variable_recursive_loop_exit.ash:8:1)
     CmpIntNe              Target=5 Left=3 Right=4   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-    JumpIfFalse           CondTemp=5 Target=rcdrop_list_end_30   (phantom_result_variable_recursive_loop_exit.ash:8:1)
+    JumpIfFalse           CondTemp=5 Target=rcdrop_list_end_27   (phantom_result_variable_recursive_loop_exit.ash:8:1)
     RcIsUnique            Target=6 SourceTemp=3
-    JumpIfFalse           CondTemp=6 Target=rcdrop_list_shared_29   (phantom_result_variable_recursive_loop_exit.ash:8:1)
+    JumpIfFalse           CondTemp=6 Target=rcdrop_list_shared_26   (phantom_result_variable_recursive_loop_exit.ash:8:1)
     LoadMemOffset         Target=7 BasePtr=3 OffsetBytes=8   (phantom_result_variable_recursive_loop_exit.ash:8:1)
     RcDrop                SourceTemp=3 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=2 Source=7   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-    Jump                  Target=rcdrop_list_28   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-  rcdrop_list_shared_29:
+    Jump                  Target=rcdrop_list_25   (phantom_result_variable_recursive_loop_exit.ash:8:1)
+  rcdrop_list_shared_26:
     RcDrop                SourceTemp=3 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_30   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-  rcdrop_list_end_30:
-  rc_drop_shared_27:
+    Jump                  Target=rcdrop_list_end_27   (phantom_result_variable_recursive_loop_exit.ash:8:1)
+  rcdrop_list_end_27:
+  rc_drop_shared_24:
     RcDrop                SourceTemp=0 TypeName=State RuntimeManaged=true
     LoadConstInt          Target=8 Value=0   (phantom_result_variable_recursive_loop_exit.ash:8:1)
     Return                Source=8   (phantom_result_variable_recursive_loop_exit.ash:8:1)
 
-function __rcdrop_general_5  [RuntimeManagedAdtDropper]
+function __rcdrop_general_7  [RuntimeManagedAdtDropper]
   locals=2 temps=4
     LoadLocal             Target=0 Slot=1   (phantom_result_variable_recursive_loop_exit.ash:8:1)
     RcIsUnique            Target=1 SourceTemp=0
-    JumpIfFalse           CondTemp=1 Target=rcdrop_general_shared_31   (phantom_result_variable_recursive_loop_exit.ash:8:1)
+    JumpIfFalse           CondTemp=1 Target=rcdrop_general_shared_28   (phantom_result_variable_recursive_loop_exit.ash:8:1)
     GetAdtTag             Target=2 Ptr=0   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-    SwitchTag             TagTemp=2 Cases=[2] DefaultLabel=rcdrop_general_shared_31   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-  rcdrop_general_ctor_32:
-    Jump                  Target=rcdrop_general_shared_31   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-  rcdrop_general_ctor_33:
-    Jump                  Target=rcdrop_general_shared_31   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-  rcdrop_general_shared_31:
+    SwitchTag             TagTemp=2 Cases=[2] DefaultLabel=rcdrop_general_shared_28   (phantom_result_variable_recursive_loop_exit.ash:8:1)
+  rcdrop_general_ctor_29:
+    Jump                  Target=rcdrop_general_shared_28   (phantom_result_variable_recursive_loop_exit.ash:8:1)
+  rcdrop_general_ctor_30:
+    Jump                  Target=rcdrop_general_shared_28   (phantom_result_variable_recursive_loop_exit.ash:8:1)
+  rcdrop_general_shared_28:
     RcDrop                SourceTemp=0 TypeName=Maybe RuntimeManaged=true
     LoadConstInt          Target=3 Value=0   (phantom_result_variable_recursive_loop_exit.ash:8:1)
     Return                Source=3   (phantom_result_variable_recursive_loop_exit.ash:8:1)
 
 function lambda_1  [ClosureHelper from build]
-  locals=25 temps=107
+  locals=19 temps=85
     LoadEnv               Target=0 Index=0   (phantom_result_variable_recursive_loop_exit.ash:8:1)
     StoreLocal            Slot=2 Source=0   (phantom_result_variable_recursive_loop_exit.ash:8:1)
     SaveArenaState        CursorLocalSlot=3 EndLocalSlot=4
@@ -108,12 +161,12 @@ function lambda_1  [ClosureHelper from build]
     StoreMemOffset        BasePtr=13 OffsetBytes=0 Source=12   (phantom_result_variable_recursive_loop_exit.ash:10:40)
     StoreMemOffset        BasePtr=13 OffsetBytes=8 Source=10   (phantom_result_variable_recursive_loop_exit.ash:10:40)
     LoadConstInt          Target=14 Value=0   (phantom_result_variable_recursive_loop_exit.ash:10:11)
-    StoreLocal            Slot=13 Source=5   (phantom_result_variable_recursive_loop_exit.ash:10:11)
+    StoreLocal            Slot=12 Source=5   (phantom_result_variable_recursive_loop_exit.ash:10:11)
     JumpIfFalse           CondTemp=14 Target=rc_constructor_field_not_retained_2   (phantom_result_variable_recursive_loop_exit.ash:10:11)
     RcDup                 Target=15 SourceTemp=5 RuntimeManaged=true MayBeEmpty=true
-    StoreLocal            Slot=13 Source=15   (phantom_result_variable_recursive_loop_exit.ash:10:11)
+    StoreLocal            Slot=12 Source=15   (phantom_result_variable_recursive_loop_exit.ash:10:11)
   rc_constructor_field_not_retained_2:
-    LoadLocal             Target=16 Slot=13   (phantom_result_variable_recursive_loop_exit.ash:10:11)
+    LoadLocal             Target=16 Slot=12   (phantom_result_variable_recursive_loop_exit.ash:10:11)
     AllocAdt              Target=17 Tag=0 FieldCount=2 RuntimeManaged=true Tagless=true   (phantom_result_variable_recursive_loop_exit.ash:10:11)
     SetAdtField           Ptr=17 FieldIndex=0 Source=16 Tagless=true   (phantom_result_variable_recursive_loop_exit.ash:10:11)
     SetAdtField           Ptr=17 FieldIndex=1 Source=13 Tagless=true   (phantom_result_variable_recursive_loop_exit.ash:10:11)
@@ -126,188 +179,122 @@ function lambda_1  [ClosureHelper from build]
     StoreMemOffset        BasePtr=22 OffsetBytes=8 Source=20   (phantom_result_variable_recursive_loop_exit.ash:10:10)
     StoreMemOffset        BasePtr=22 OffsetBytes=16 Source=21   (phantom_result_variable_recursive_loop_exit.ash:10:10)
     StoreLocal            Slot=11 Source=22   (phantom_result_variable_recursive_loop_exit.ash:9:5)
-    LoadConstInt          Target=23 Value=1   (phantom_result_variable_recursive_loop_exit.ash:9:5)
-    StoreLocal            Slot=12 Source=23   (phantom_result_variable_recursive_loop_exit.ash:9:5)
     Jump                  Target=endif_1   (phantom_result_variable_recursive_loop_exit.ash:9:5)
   else_0:
-    LoadLocal             Target=24 Slot=2   (phantom_result_variable_recursive_loop_exit.ash:11:16)
-    LoadConstInt          Target=25 Value=1   (phantom_result_variable_recursive_loop_exit.ash:11:20)
-    SubInt                Target=26 Left=24 Right=25   (phantom_result_variable_recursive_loop_exit.ash:11:16)
-    LoadLocal             Target=27 Slot=1   (phantom_result_variable_recursive_loop_exit.ash:11:23)
-    LoadLocal             Target=28 Slot=2   (phantom_result_variable_recursive_loop_exit.ash:11:29)
-    AddInt                Target=29 Left=27 Right=28   (phantom_result_variable_recursive_loop_exit.ash:11:23)
-    LoadLocal             Target=30 Slot=2   (phantom_result_variable_recursive_loop_exit.ash:11:10)
-    LoadLocal             Target=31 Slot=1   (phantom_result_variable_recursive_loop_exit.ash:11:10)
-    StoreLocal            Slot=2 Source=26   (phantom_result_variable_recursive_loop_exit.ash:11:10)
-    StoreLocal            Slot=1 Source=29   (phantom_result_variable_recursive_loop_exit.ash:11:10)
-    RestoreArenaState     CursorLocalSlot=8 EndLocalSlot=9 PreRestoreEndSlot=24
-    ReclaimArenaChunks    SavedEndSlot=9 PreRestoreEndSlot=24
+    LoadLocal             Target=23 Slot=2   (phantom_result_variable_recursive_loop_exit.ash:11:16)
+    LoadConstInt          Target=24 Value=1   (phantom_result_variable_recursive_loop_exit.ash:11:20)
+    SubInt                Target=25 Left=23 Right=24   (phantom_result_variable_recursive_loop_exit.ash:11:16)
+    LoadLocal             Target=26 Slot=1   (phantom_result_variable_recursive_loop_exit.ash:11:23)
+    LoadLocal             Target=27 Slot=2   (phantom_result_variable_recursive_loop_exit.ash:11:29)
+    AddInt                Target=28 Left=26 Right=27   (phantom_result_variable_recursive_loop_exit.ash:11:23)
+    LoadLocal             Target=29 Slot=2   (phantom_result_variable_recursive_loop_exit.ash:11:10)
+    LoadLocal             Target=30 Slot=1   (phantom_result_variable_recursive_loop_exit.ash:11:10)
+    StoreLocal            Slot=2 Source=25   (phantom_result_variable_recursive_loop_exit.ash:11:10)
+    StoreLocal            Slot=1 Source=28   (phantom_result_variable_recursive_loop_exit.ash:11:10)
+    RestoreArenaState     CursorLocalSlot=8 EndLocalSlot=9 PreRestoreEndSlot=18
+    ReclaimArenaChunks    SavedEndSlot=9 PreRestoreEndSlot=18
     RestoreStackPointer   Slot=10   (phantom_result_variable_recursive_loop_exit.ash:11:10)
     Jump                  Target=lambda_1_body   (phantom_result_variable_recursive_loop_exit.ash:11:10)
-    LoadConstInt          Target=32 Value=0   (phantom_result_variable_recursive_loop_exit.ash:11:10)
-    StoreLocal            Slot=11 Source=32   (phantom_result_variable_recursive_loop_exit.ash:9:5)
-    LoadConstInt          Target=33 Value=1   (phantom_result_variable_recursive_loop_exit.ash:9:5)
-    StoreLocal            Slot=12 Source=33   (phantom_result_variable_recursive_loop_exit.ash:9:5)
+    LoadConstInt          Target=31 Value=0   (phantom_result_variable_recursive_loop_exit.ash:11:10)
+    StoreLocal            Slot=11 Source=31   (phantom_result_variable_recursive_loop_exit.ash:9:5)
   endif_1:
-    LoadLocal             Target=34 Slot=11   (phantom_result_variable_recursive_loop_exit.ash:9:5)
-    StoreLocal            Slot=14 Source=34   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-    IsReferenceCounted    Target=35 SourceTemp=34
-    JumpIfFalse           CondTemp=35 Target=general_rc_result_arena_copy_3   (phantom_result_variable_recursive_loop_exit.ash:8:1)
+    LoadLocal             Target=32 Slot=11   (phantom_result_variable_recursive_loop_exit.ash:9:5)
+    StoreLocal            Slot=13 Source=32   (phantom_result_variable_recursive_loop_exit.ash:8:1)
+    IsReferenceCounted    Target=33 SourceTemp=32
+    JumpIfFalse           CondTemp=33 Target=general_rc_result_arena_copy_3   (phantom_result_variable_recursive_loop_exit.ash:8:1)
     Jump                  Target=general_rc_result_already_owned_4   (phantom_result_variable_recursive_loop_exit.ash:8:1)
   general_rc_result_arena_copy_3:
-    IsReferenceCounted    Target=36 SourceTemp=34
-    JumpIfFalse           CondTemp=36 Target=rc_representation_copy_5   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-    RcDup                 Target=37 SourceTemp=34 RuntimeManaged=true
-    StoreLocal            Slot=15 Source=37   (phantom_result_variable_recursive_loop_exit.ash:8:1)
+    IsReferenceCounted    Target=34 SourceTemp=32
+    JumpIfFalse           CondTemp=34 Target=rc_representation_copy_5   (phantom_result_variable_recursive_loop_exit.ash:8:1)
+    RcDup                 Target=35 SourceTemp=32 RuntimeManaged=true
+    StoreLocal            Slot=14 Source=35   (phantom_result_variable_recursive_loop_exit.ash:8:1)
     Jump                  Target=rc_representation_done_6   (phantom_result_variable_recursive_loop_exit.ash:8:1)
   rc_representation_copy_5:
-    Alloc                 Target=38 SizeBytes=24 RuntimeManaged=true   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-    LoadMemOffset         Target=39 BasePtr=34 OffsetBytes=0   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-    IsReferenceCounted    Target=40 SourceTemp=39
-    JumpIfFalse           CondTemp=40 Target=rc_representation_copy_7   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-    RcDup                 Target=41 SourceTemp=39 RuntimeManaged=true
-    StoreLocal            Slot=16 Source=41   (phantom_result_variable_recursive_loop_exit.ash:8:1)
+    Alloc                 Target=36 SizeBytes=24 RuntimeManaged=true   (phantom_result_variable_recursive_loop_exit.ash:8:1)
+    LoadMemOffset         Target=37 BasePtr=32 OffsetBytes=0   (phantom_result_variable_recursive_loop_exit.ash:8:1)
+    IsReferenceCounted    Target=38 SourceTemp=37
+    JumpIfFalse           CondTemp=38 Target=rc_representation_copy_7   (phantom_result_variable_recursive_loop_exit.ash:8:1)
+    RcDup                 Target=39 SourceTemp=37 RuntimeManaged=true
+    StoreLocal            Slot=15 Source=39   (phantom_result_variable_recursive_loop_exit.ash:8:1)
     Jump                  Target=rc_representation_done_8   (phantom_result_variable_recursive_loop_exit.ash:8:1)
   rc_representation_copy_7:
-    CopyOutArena          DestTemp=43 SrcTemp=39 StaticSizeBytes=16 RuntimeManaged=true Purpose=RcNormalization
-    GetAdtField           Target=44 Ptr=39 FieldIndex=1 Tagless=true   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-    IsReferenceCounted    Target=45 SourceTemp=44
-    JumpIfFalse           CondTemp=45 Target=rc_representation_copy_9   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-    RcDup                 Target=46 SourceTemp=44 RuntimeManaged=true
-    StoreLocal            Slot=17 Source=46   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-    Jump                  Target=rc_representation_done_10   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-  rc_representation_copy_9:
-    LoadConstInt          Target=47 Value=0   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-    StoreLocal            Slot=18 Source=44   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-    StoreLocal            Slot=19 Source=47   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-    StoreLocal            Slot=20 Source=47   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-  rc_normalize_list_11:
-    LoadLocal             Target=48 Slot=18   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-    CmpIntNe              Target=49 Left=48 Right=47   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-    JumpIfFalse           CondTemp=49 Target=rc_normalize_list_end_12   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-    IsReferenceCounted    Target=50 SourceTemp=48
-    JumpIfFalse           CondTemp=50 Target=rc_normalize_list_cell_13   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-    RcDup                 Target=51 SourceTemp=48 RuntimeManaged=true
-    LoadLocal             Target=52 Slot=19   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-    CmpIntNe              Target=53 Left=52 Right=47   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-    JumpIfFalse           CondTemp=53 Target=rc_normalize_list_first_14   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-    LoadLocal             Target=54 Slot=20   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-    StoreMemOffset        BasePtr=54 OffsetBytes=8 Source=51   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-    Jump                  Target=rc_normalize_list_linked_15   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-  rc_normalize_list_first_14:
-    StoreLocal            Slot=19 Source=51   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-  rc_normalize_list_linked_15:
-    StoreLocal            Slot=20 Source=51   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-    Jump                  Target=rc_normalize_list_end_12   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-  rc_normalize_list_cell_13:
-    LoadMemOffset         Target=55 BasePtr=48 OffsetBytes=0   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-    LoadMemOffset         Target=56 BasePtr=48 OffsetBytes=8   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-    Alloc                 Target=57 SizeBytes=16 RuntimeManaged=true   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-    StoreMemOffset        BasePtr=57 OffsetBytes=0 Source=55   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-    StoreMemOffset        BasePtr=57 OffsetBytes=8 Source=47   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-    LoadLocal             Target=58 Slot=19   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-    CmpIntNe              Target=59 Left=58 Right=47   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-    JumpIfFalse           CondTemp=59 Target=rc_normalize_list_first_16   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-    LoadLocal             Target=60 Slot=20   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-    StoreMemOffset        BasePtr=60 OffsetBytes=8 Source=57   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-    Jump                  Target=rc_normalize_list_linked_17   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-  rc_normalize_list_first_16:
-    StoreLocal            Slot=19 Source=57   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-  rc_normalize_list_linked_17:
-    StoreLocal            Slot=20 Source=57   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-    StoreLocal            Slot=18 Source=56   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-    Jump                  Target=rc_normalize_list_11   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-  rc_normalize_list_end_12:
-    LoadLocal             Target=61 Slot=19   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-    StoreLocal            Slot=17 Source=61   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-  rc_representation_done_10:
-    LoadLocal             Target=62 Slot=17   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-    SetAdtField           Ptr=43 FieldIndex=1 Source=62 Tagless=true   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-    StoreLocal            Slot=16 Source=43   (phantom_result_variable_recursive_loop_exit.ash:8:1)
+    LoadConstInt          Target=41 Value=0   (phantom_result_variable_recursive_loop_exit.ash:8:1)
+    CallKnown             Target=42 FuncLabel=__rcnorm_2 EnvTemp=41 ArgTemp=37   (phantom_result_variable_recursive_loop_exit.ash:8:1)
+    StoreLocal            Slot=15 Source=42   (phantom_result_variable_recursive_loop_exit.ash:8:1)
   rc_representation_done_8:
-    LoadLocal             Target=63 Slot=16   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-    StoreMemOffset        BasePtr=38 OffsetBytes=0 Source=63   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-    LoadMemOffset         Target=64 BasePtr=34 OffsetBytes=8   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-    StoreMemOffset        BasePtr=38 OffsetBytes=8 Source=64   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-    LoadMemOffset         Target=65 BasePtr=34 OffsetBytes=16   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-    IsReferenceCounted    Target=66 SourceTemp=65
-    JumpIfFalse           CondTemp=66 Target=rc_representation_copy_18   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-    RcDup                 Target=67 SourceTemp=65 RuntimeManaged=true
-    StoreLocal            Slot=21 Source=67   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-    Jump                  Target=rc_representation_done_19   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-  rc_representation_copy_18:
-    GetAdtTag             Target=69 Ptr=65   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-    SwitchTag             TagTemp=69 Cases=[2] DefaultLabel=rc_normalize_adt_20   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-  rc_normalize_adt_20:
-    CopyOutArena          DestTemp=70 SrcTemp=65 StaticSizeBytes=8 RuntimeManaged=true Purpose=RcNormalization
-    StoreLocal            Slot=22 Source=70   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-    Jump                  Target=rc_normalize_adt_end_22   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-  rc_normalize_adt_21:
-    CopyOutArena          DestTemp=71 SrcTemp=65 StaticSizeBytes=16 RuntimeManaged=true Purpose=RcNormalization
-    StoreLocal            Slot=22 Source=71   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-    Jump                  Target=rc_normalize_adt_end_22   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-  rc_normalize_adt_end_22:
-    LoadLocal             Target=72 Slot=22   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-    StoreLocal            Slot=21 Source=72   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-  rc_representation_done_19:
-    LoadLocal             Target=73 Slot=21   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-    StoreMemOffset        BasePtr=38 OffsetBytes=16 Source=73   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-    StoreLocal            Slot=15 Source=38   (phantom_result_variable_recursive_loop_exit.ash:8:1)
+    LoadLocal             Target=43 Slot=15   (phantom_result_variable_recursive_loop_exit.ash:8:1)
+    StoreMemOffset        BasePtr=36 OffsetBytes=0 Source=43   (phantom_result_variable_recursive_loop_exit.ash:8:1)
+    LoadMemOffset         Target=44 BasePtr=32 OffsetBytes=8   (phantom_result_variable_recursive_loop_exit.ash:8:1)
+    StoreMemOffset        BasePtr=36 OffsetBytes=8 Source=44   (phantom_result_variable_recursive_loop_exit.ash:8:1)
+    LoadMemOffset         Target=45 BasePtr=32 OffsetBytes=16   (phantom_result_variable_recursive_loop_exit.ash:8:1)
+    IsReferenceCounted    Target=46 SourceTemp=45
+    JumpIfFalse           CondTemp=46 Target=rc_representation_copy_13   (phantom_result_variable_recursive_loop_exit.ash:8:1)
+    RcDup                 Target=47 SourceTemp=45 RuntimeManaged=true
+    StoreLocal            Slot=16 Source=47   (phantom_result_variable_recursive_loop_exit.ash:8:1)
+    Jump                  Target=rc_representation_done_14   (phantom_result_variable_recursive_loop_exit.ash:8:1)
+  rc_representation_copy_13:
+    LoadConstInt          Target=49 Value=0   (phantom_result_variable_recursive_loop_exit.ash:8:1)
+    CallKnown             Target=50 FuncLabel=__rcnorm_3 EnvTemp=49 ArgTemp=45   (phantom_result_variable_recursive_loop_exit.ash:8:1)
+    StoreLocal            Slot=16 Source=50   (phantom_result_variable_recursive_loop_exit.ash:8:1)
+  rc_representation_done_14:
+    LoadLocal             Target=51 Slot=16   (phantom_result_variable_recursive_loop_exit.ash:8:1)
+    StoreMemOffset        BasePtr=36 OffsetBytes=16 Source=51   (phantom_result_variable_recursive_loop_exit.ash:8:1)
+    StoreLocal            Slot=14 Source=36   (phantom_result_variable_recursive_loop_exit.ash:8:1)
   rc_representation_done_6:
-    LoadLocal             Target=74 Slot=15   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-    StoreLocal            Slot=14 Source=74   (phantom_result_variable_recursive_loop_exit.ash:8:1)
+    LoadLocal             Target=52 Slot=14   (phantom_result_variable_recursive_loop_exit.ash:8:1)
+    StoreLocal            Slot=13 Source=52   (phantom_result_variable_recursive_loop_exit.ash:8:1)
   general_rc_result_already_owned_4:
-    LoadLocal             Target=75 Slot=14   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-    LoadArgumentOwnership Target=76   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-    LoadConstInt          Target=77 Value=2   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-    ShrInt                Target=78 Left=76 Right=77   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-    LoadConstInt          Target=79 Value=1   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-    AndInt                Target=80 Left=78 Right=79   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-    JumpIfFalse           CondTemp=80 Target=independent_result_not_requested_23   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-    LoadArgumentOwnership Target=81   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-    LoadConstInt          Target=82 Value=72057594037927928   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-    AndInt                Target=83 Left=81 Right=82   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-    LoadConstInt          Target=84 Value=2305843009213693952   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-    StoreMemOffset        BasePtr=83 OffsetBytes=0 Source=84   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-  independent_result_not_requested_23:
-    LoadArgumentOwnership Target=85   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-    LoadConstInt          Target=86 Value=1   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-    ShrInt                Target=87 Left=85 Right=86   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-    AndInt                Target=88 Left=87 Right=86   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-    JumpIfFalse           CondTemp=88 Target=rc_result_owned_24   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-    Alloc                 Target=89 SizeBytes=24   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-    LoadMemOffset         Target=90 BasePtr=75 OffsetBytes=0   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-    Alloc                 Target=91 SizeBytes=8   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-    MakeClosure           Target=92 FuncLabel=__deepcopy_2 EnvPtrTemp=91 EnvSizeBytes=8   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-    StoreMemOffset        BasePtr=91 OffsetBytes=0 Source=92   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-    CallClosure           Target=93 ClosureTemp=92 ArgTemp=90   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-    StoreMemOffset        BasePtr=89 OffsetBytes=0 Source=93   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-    LoadMemOffset         Target=94 BasePtr=75 OffsetBytes=8   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-    StoreMemOffset        BasePtr=89 OffsetBytes=8 Source=94   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-    LoadMemOffset         Target=95 BasePtr=75 OffsetBytes=16   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-    Alloc                 Target=96 SizeBytes=8   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-    MakeClosure           Target=97 FuncLabel=__deepcopy_3 EnvPtrTemp=96 EnvSizeBytes=8   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-    StoreMemOffset        BasePtr=96 OffsetBytes=0 Source=97   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-    CallClosure           Target=98 ClosureTemp=97 ArgTemp=95   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-    StoreMemOffset        BasePtr=89 OffsetBytes=16 Source=98   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-    RcIsUnique            Target=99 SourceTemp=75
-    JumpIfFalse           CondTemp=99 Target=rc_drop_tuple_shared_26   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-    LoadMemOffset         Target=100 BasePtr=75 OffsetBytes=0   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-    LoadConstInt          Target=101 Value=0   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-    CallKnown             Target=102 FuncLabel=__rcdrop_record_4 EnvTemp=101 ArgTemp=100   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-    LoadMemOffset         Target=103 BasePtr=75 OffsetBytes=16   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-    LoadConstInt          Target=104 Value=0   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-    CallKnown             Target=105 FuncLabel=__rcdrop_general_5 EnvTemp=104 ArgTemp=103   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-  rcdrop_general_child_done_34:
-  rc_drop_tuple_shared_26:
-    RcDrop                SourceTemp=75 TypeName=Tuple RuntimeManaged=true
-    StoreLocal            Slot=23 Source=89   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-    Jump                  Target=rc_result_done_25   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-  rc_result_owned_24:
-    StoreLocal            Slot=23 Source=75   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-  rc_result_done_25:
-    LoadLocal             Target=106 Slot=23   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-    Return                Source=106   (phantom_result_variable_recursive_loop_exit.ash:8:1)
+    LoadLocal             Target=53 Slot=13   (phantom_result_variable_recursive_loop_exit.ash:8:1)
+    LoadArgumentOwnership Target=54   (phantom_result_variable_recursive_loop_exit.ash:8:1)
+    LoadConstInt          Target=55 Value=2   (phantom_result_variable_recursive_loop_exit.ash:8:1)
+    ShrInt                Target=56 Left=54 Right=55   (phantom_result_variable_recursive_loop_exit.ash:8:1)
+    LoadConstInt          Target=57 Value=1   (phantom_result_variable_recursive_loop_exit.ash:8:1)
+    AndInt                Target=58 Left=56 Right=57   (phantom_result_variable_recursive_loop_exit.ash:8:1)
+    JumpIfFalse           CondTemp=58 Target=independent_result_not_requested_20   (phantom_result_variable_recursive_loop_exit.ash:8:1)
+    LoadArgumentOwnership Target=59   (phantom_result_variable_recursive_loop_exit.ash:8:1)
+    LoadConstInt          Target=60 Value=72057594037927928   (phantom_result_variable_recursive_loop_exit.ash:8:1)
+    AndInt                Target=61 Left=59 Right=60   (phantom_result_variable_recursive_loop_exit.ash:8:1)
+    LoadConstInt          Target=62 Value=2305843009213693952   (phantom_result_variable_recursive_loop_exit.ash:8:1)
+    StoreMemOffset        BasePtr=61 OffsetBytes=0 Source=62   (phantom_result_variable_recursive_loop_exit.ash:8:1)
+  independent_result_not_requested_20:
+    LoadArgumentOwnership Target=63   (phantom_result_variable_recursive_loop_exit.ash:8:1)
+    LoadConstInt          Target=64 Value=1   (phantom_result_variable_recursive_loop_exit.ash:8:1)
+    ShrInt                Target=65 Left=63 Right=64   (phantom_result_variable_recursive_loop_exit.ash:8:1)
+    AndInt                Target=66 Left=65 Right=64   (phantom_result_variable_recursive_loop_exit.ash:8:1)
+    JumpIfFalse           CondTemp=66 Target=rc_result_owned_21   (phantom_result_variable_recursive_loop_exit.ash:8:1)
+    Alloc                 Target=67 SizeBytes=24   (phantom_result_variable_recursive_loop_exit.ash:8:1)
+    LoadMemOffset         Target=68 BasePtr=53 OffsetBytes=0   (phantom_result_variable_recursive_loop_exit.ash:8:1)
+    Alloc                 Target=69 SizeBytes=8   (phantom_result_variable_recursive_loop_exit.ash:8:1)
+    MakeClosure           Target=70 FuncLabel=__deepcopy_4 EnvPtrTemp=69 EnvSizeBytes=8   (phantom_result_variable_recursive_loop_exit.ash:8:1)
+    StoreMemOffset        BasePtr=69 OffsetBytes=0 Source=70   (phantom_result_variable_recursive_loop_exit.ash:8:1)
+    CallClosure           Target=71 ClosureTemp=70 ArgTemp=68   (phantom_result_variable_recursive_loop_exit.ash:8:1)
+    StoreMemOffset        BasePtr=67 OffsetBytes=0 Source=71   (phantom_result_variable_recursive_loop_exit.ash:8:1)
+    LoadMemOffset         Target=72 BasePtr=53 OffsetBytes=8   (phantom_result_variable_recursive_loop_exit.ash:8:1)
+    StoreMemOffset        BasePtr=67 OffsetBytes=8 Source=72   (phantom_result_variable_recursive_loop_exit.ash:8:1)
+    LoadMemOffset         Target=73 BasePtr=53 OffsetBytes=16   (phantom_result_variable_recursive_loop_exit.ash:8:1)
+    Alloc                 Target=74 SizeBytes=8   (phantom_result_variable_recursive_loop_exit.ash:8:1)
+    MakeClosure           Target=75 FuncLabel=__deepcopy_5 EnvPtrTemp=74 EnvSizeBytes=8   (phantom_result_variable_recursive_loop_exit.ash:8:1)
+    StoreMemOffset        BasePtr=74 OffsetBytes=0 Source=75   (phantom_result_variable_recursive_loop_exit.ash:8:1)
+    CallClosure           Target=76 ClosureTemp=75 ArgTemp=73   (phantom_result_variable_recursive_loop_exit.ash:8:1)
+    StoreMemOffset        BasePtr=67 OffsetBytes=16 Source=76   (phantom_result_variable_recursive_loop_exit.ash:8:1)
+    RcIsUnique            Target=77 SourceTemp=53
+    JumpIfFalse           CondTemp=77 Target=rc_drop_tuple_shared_23   (phantom_result_variable_recursive_loop_exit.ash:8:1)
+    LoadMemOffset         Target=78 BasePtr=53 OffsetBytes=0   (phantom_result_variable_recursive_loop_exit.ash:8:1)
+    LoadConstInt          Target=79 Value=0   (phantom_result_variable_recursive_loop_exit.ash:8:1)
+    CallKnown             Target=80 FuncLabel=__rcdrop_record_6 EnvTemp=79 ArgTemp=78   (phantom_result_variable_recursive_loop_exit.ash:8:1)
+    LoadMemOffset         Target=81 BasePtr=53 OffsetBytes=16   (phantom_result_variable_recursive_loop_exit.ash:8:1)
+    LoadConstInt          Target=82 Value=0   (phantom_result_variable_recursive_loop_exit.ash:8:1)
+    CallKnown             Target=83 FuncLabel=__rcdrop_general_7 EnvTemp=82 ArgTemp=81   (phantom_result_variable_recursive_loop_exit.ash:8:1)
+  rcdrop_general_child_done_31:
+  rc_drop_tuple_shared_23:
+    RcDrop                SourceTemp=53 TypeName=Tuple RuntimeManaged=true
+    StoreLocal            Slot=17 Source=67   (phantom_result_variable_recursive_loop_exit.ash:8:1)
+    Jump                  Target=rc_result_done_22   (phantom_result_variable_recursive_loop_exit.ash:8:1)
+  rc_result_owned_21:
+    StoreLocal            Slot=17 Source=53   (phantom_result_variable_recursive_loop_exit.ash:8:1)
+  rc_result_done_22:
+    LoadLocal             Target=84 Slot=17   (phantom_result_variable_recursive_loop_exit.ash:8:1)
+    Return                Source=84   (phantom_result_variable_recursive_loop_exit.ash:8:1)
 
 function lambda_1$env_normalize  [ClosureEnvironmentNormalizer from build]
   locals=2 temps=5
@@ -315,12 +302,12 @@ function lambda_1$env_normalize  [ClosureEnvironmentNormalizer from build]
     LoadLocal             Target=1 Slot=1   (phantom_result_variable_recursive_loop_exit.ash:8:1)
     LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (phantom_result_variable_recursive_loop_exit.ash:8:1)
     IsNull                Target=3 SourceTemp=2   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-    JumpIfFalse           CondTemp=3 Target=rc_capture_word_normalized_35   (phantom_result_variable_recursive_loop_exit.ash:8:1)
+    JumpIfFalse           CondTemp=3 Target=rc_capture_word_normalized_32   (phantom_result_variable_recursive_loop_exit.ash:8:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=2   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-    Jump                  Target=rc_capture_word_done_36   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-  rc_capture_word_normalized_35:
+    Jump                  Target=rc_capture_word_done_33   (phantom_result_variable_recursive_loop_exit.ash:8:1)
+  rc_capture_word_normalized_32:
     StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=2   (phantom_result_variable_recursive_loop_exit.ash:8:1)
-  rc_capture_word_done_36:
+  rc_capture_word_done_33:
     LoadConstInt          Target=4 Value=0   (phantom_result_variable_recursive_loop_exit.ash:8:1)
     Return                Source=4   (phantom_result_variable_recursive_loop_exit.ash:8:1)
 
@@ -332,18 +319,18 @@ function lambda_0  [SourceFunction from build]
     MakeClosure           Target=4 FuncLabel=lambda_1 EnvPtrTemp=0 EnvSizeBytes=8 ReturnsRuntimeManaged=true ReturnsGeneralRcOwned=true   (phantom_result_variable_recursive_loop_exit.ash:8:1)
     Return                Source=4   (phantom_result_variable_recursive_loop_exit.ash:8:1)
 
-function __rc_stage_release_8  [StructuralOwnerDropper]
+function __rc_stage_release_10  [StructuralOwnerDropper]
   locals=2 temps=3
     LoadLocal             Target=0 Slot=1   (phantom_result_variable_recursive_loop_exit.ash:17:15)
     IsReferenceCounted    Target=1 SourceTemp=0
-    JumpIfFalse           CondTemp=1 Target=rc_stage_closure_arena_39   (phantom_result_variable_recursive_loop_exit.ash:17:15)
+    JumpIfFalse           CondTemp=1 Target=rc_stage_closure_arena_36   (phantom_result_variable_recursive_loop_exit.ash:17:15)
     RcDrop                SourceTemp=0 TypeName=Function RuntimeManaged=true
-  rc_stage_closure_arena_39:
+  rc_stage_closure_arena_36:
     LoadConstInt          Target=2 Value=0   (phantom_result_variable_recursive_loop_exit.ash:17:15)
     Return                Source=2   (phantom_result_variable_recursive_loop_exit.ash:17:15)
 
-function lambda_7  [ClosureHelper from rounds]
-  locals=28 temps=87
+function lambda_9  [ClosureHelper from rounds]
+  locals=27 temps=85
     LoadEnv               Target=0 Index=0   (phantom_result_variable_recursive_loop_exit.ash:13:1)
     StoreLocal            Slot=2 Source=0   (phantom_result_variable_recursive_loop_exit.ash:13:1)
     SaveArenaState        CursorLocalSlot=3 EndLocalSlot=4
@@ -351,172 +338,168 @@ function lambda_7  [ClosureHelper from rounds]
     StoreLocal            Slot=5 Source=1   (phantom_result_variable_recursive_loop_exit.ash:13:1)
     StoreLocal            Slot=6 Source=1   (phantom_result_variable_recursive_loop_exit.ash:13:1)
     StoreLocal            Slot=7 Source=1   (phantom_result_variable_recursive_loop_exit.ash:13:1)
-  lambda_7_body:
+  lambda_9_body:
     SaveArenaState        CursorLocalSlot=8 EndLocalSlot=9
     SaveStackPointer      Slot=10   (phantom_result_variable_recursive_loop_exit.ash:13:1)
     LoadLocal             Target=2 Slot=2   (phantom_result_variable_recursive_loop_exit.ash:14:8)
     LoadConstInt          Target=3 Value=0   (phantom_result_variable_recursive_loop_exit.ash:14:13)
     CmpIntEq              Target=4 Left=2 Right=3   (phantom_result_variable_recursive_loop_exit.ash:14:8)
-    JumpIfFalse           CondTemp=4 Target=else_37   (phantom_result_variable_recursive_loop_exit.ash:14:5)
+    JumpIfFalse           CondTemp=4 Target=else_34   (phantom_result_variable_recursive_loop_exit.ash:14:5)
     LoadLocal             Target=5 Slot=1   (phantom_result_variable_recursive_loop_exit.ash:15:10)
     StoreLocal            Slot=11 Source=5   (phantom_result_variable_recursive_loop_exit.ash:14:5)
-    LoadConstInt          Target=6 Value=0   (phantom_result_variable_recursive_loop_exit.ash:14:5)
-    StoreLocal            Slot=12 Source=6   (phantom_result_variable_recursive_loop_exit.ash:14:5)
-    Jump                  Target=endif_38   (phantom_result_variable_recursive_loop_exit.ash:14:5)
-  else_37:
-    SaveArenaState        CursorLocalSlot=13 EndLocalSlot=14
-    LoadEnv               Target=7 Index=1   (phantom_result_variable_recursive_loop_exit.ash:17:15)
-    LoadConstInt          Target=8 Value=3   (phantom_result_variable_recursive_loop_exit.ash:17:21)
-    CallClosure           Target=9 ClosureTemp=7 ArgTemp=8   (phantom_result_variable_recursive_loop_exit.ash:17:15)
-    LoadLocal             Target=10 Slot=2   (phantom_result_variable_recursive_loop_exit.ash:17:24)
-    LoadMemOffset         Target=11 BasePtr=9 OffsetBytes=16   (phantom_result_variable_recursive_loop_exit.ash:17:15)
-    LoadConstInt          Target=12 Value=62   (phantom_result_variable_recursive_loop_exit.ash:17:15)
-    ShrInt                Target=13 Left=11 Right=12   (phantom_result_variable_recursive_loop_exit.ash:17:15)
-    LoadConstInt          Target=14 Value=1   (phantom_result_variable_recursive_loop_exit.ash:17:15)
-    LoadConstInt          Target=15 Value=0   (phantom_result_variable_recursive_loop_exit.ash:17:15)
-    LoadConstInt          Target=17 Value=0   (phantom_result_variable_recursive_loop_exit.ash:17:15)
-    OrInt                 Target=18 Left=15 Right=17   (phantom_result_variable_recursive_loop_exit.ash:17:15)
-    CallClosure           Target=16 ClosureTemp=9 ArgTemp=10 RuntimeManagedArgumentFlagTemp=18   (phantom_result_variable_recursive_loop_exit.ash:17:15)
-    LoadLocal             Target=19 Slot=16   (phantom_result_variable_recursive_loop_exit.ash:17:15)
+    Jump                  Target=endif_35   (phantom_result_variable_recursive_loop_exit.ash:14:5)
+  else_34:
+    SaveArenaState        CursorLocalSlot=12 EndLocalSlot=13
+    LoadEnv               Target=6 Index=1   (phantom_result_variable_recursive_loop_exit.ash:17:15)
+    LoadConstInt          Target=7 Value=3   (phantom_result_variable_recursive_loop_exit.ash:17:21)
+    CallClosure           Target=8 ClosureTemp=6 ArgTemp=7   (phantom_result_variable_recursive_loop_exit.ash:17:15)
+    LoadLocal             Target=9 Slot=2   (phantom_result_variable_recursive_loop_exit.ash:17:24)
+    LoadMemOffset         Target=10 BasePtr=8 OffsetBytes=16   (phantom_result_variable_recursive_loop_exit.ash:17:15)
+    LoadConstInt          Target=11 Value=62   (phantom_result_variable_recursive_loop_exit.ash:17:15)
+    ShrInt                Target=12 Left=10 Right=11   (phantom_result_variable_recursive_loop_exit.ash:17:15)
+    LoadConstInt          Target=13 Value=1   (phantom_result_variable_recursive_loop_exit.ash:17:15)
+    LoadConstInt          Target=14 Value=0   (phantom_result_variable_recursive_loop_exit.ash:17:15)
+    LoadConstInt          Target=16 Value=0   (phantom_result_variable_recursive_loop_exit.ash:17:15)
+    OrInt                 Target=17 Left=14 Right=16   (phantom_result_variable_recursive_loop_exit.ash:17:15)
+    CallClosure           Target=15 ClosureTemp=8 ArgTemp=9 RuntimeManagedArgumentFlagTemp=17   (phantom_result_variable_recursive_loop_exit.ash:17:15)
+    LoadLocal             Target=18 Slot=15   (phantom_result_variable_recursive_loop_exit.ash:17:15)
+    StoreLocal            Slot=16 Source=18   (phantom_result_variable_recursive_loop_exit.ash:17:15)
+    StoreLocal            Slot=15 Source=15   (phantom_result_variable_recursive_loop_exit.ash:17:15)
+    RestoreArenaState     CursorLocalSlot=12 EndLocalSlot=13 PreRestoreEndSlot=14
+    ReclaimArenaChunks    SavedEndSlot=13 PreRestoreEndSlot=14
+    LoadConstInt          Target=19 Value=1   (phantom_result_variable_recursive_loop_exit.ash:17:15)
     StoreLocal            Slot=17 Source=19   (phantom_result_variable_recursive_loop_exit.ash:17:15)
-    StoreLocal            Slot=16 Source=16   (phantom_result_variable_recursive_loop_exit.ash:17:15)
-    RestoreArenaState     CursorLocalSlot=13 EndLocalSlot=14 PreRestoreEndSlot=15
-    ReclaimArenaChunks    SavedEndSlot=14 PreRestoreEndSlot=15
-    LoadConstInt          Target=20 Value=1   (phantom_result_variable_recursive_loop_exit.ash:17:15)
-    StoreLocal            Slot=18 Source=20   (phantom_result_variable_recursive_loop_exit.ash:17:15)
-    LoadLocal             Target=21 Slot=16   (phantom_result_variable_recursive_loop_exit.ash:17:15)
-    RcDrop                SourceTemp=9 TypeName=Function RuntimeManaged=true StructuralDropperLabel=__rc_stage_release_8
-    SaveArenaState        CursorLocalSlot=20 EndLocalSlot=21
-    LoadMemOffset         Target=22 BasePtr=21 OffsetBytes=0   (phantom_result_variable_recursive_loop_exit.ash:17:9)
+    LoadLocal             Target=20 Slot=15   (phantom_result_variable_recursive_loop_exit.ash:17:15)
+    RcDrop                SourceTemp=8 TypeName=Function RuntimeManaged=true StructuralDropperLabel=__rc_stage_release_10
+    SaveArenaState        CursorLocalSlot=19 EndLocalSlot=20
+    LoadMemOffset         Target=21 BasePtr=20 OffsetBytes=0   (phantom_result_variable_recursive_loop_exit.ash:17:9)
+    StoreLocal            Slot=21 Source=21   (phantom_result_variable_recursive_loop_exit.ash:17:9)
+    LoadMemOffset         Target=22 BasePtr=20 OffsetBytes=8   (phantom_result_variable_recursive_loop_exit.ash:17:9)
     StoreLocal            Slot=22 Source=22   (phantom_result_variable_recursive_loop_exit.ash:17:9)
-    LoadMemOffset         Target=23 BasePtr=21 OffsetBytes=8   (phantom_result_variable_recursive_loop_exit.ash:17:9)
+    LoadMemOffset         Target=23 BasePtr=20 OffsetBytes=16   (phantom_result_variable_recursive_loop_exit.ash:17:9)
     StoreLocal            Slot=23 Source=23   (phantom_result_variable_recursive_loop_exit.ash:17:9)
-    LoadMemOffset         Target=24 BasePtr=21 OffsetBytes=16   (phantom_result_variable_recursive_loop_exit.ash:17:9)
-    StoreLocal            Slot=24 Source=24   (phantom_result_variable_recursive_loop_exit.ash:17:9)
-    RcDrop                SourceTemp=24 TypeName=Maybe OwnerSlot=24
-    LoadLocal             Target=25 Slot=2   (phantom_result_variable_recursive_loop_exit.ash:18:40)
-    LoadConstInt          Target=26 Value=1   (phantom_result_variable_recursive_loop_exit.ash:18:44)
-    SubInt                Target=27 Left=25 Right=26   (phantom_result_variable_recursive_loop_exit.ash:18:40)
-    LoadLocal             Target=28 Slot=1   (phantom_result_variable_recursive_loop_exit.ash:18:47)
-    LoadLocal             Target=29 Slot=22   (phantom_result_variable_recursive_loop_exit.ash:18:55)
-    GetAdtField           Target=30 Ptr=29 FieldIndex=0 Tagless=true   (phantom_result_variable_recursive_loop_exit.ash:18:55)
-    RcDrop                SourceTemp=22 TypeName=State OwnerSlot=22
-    AddInt                Target=31 Left=28 Right=30   (phantom_result_variable_recursive_loop_exit.ash:18:47)
-    LoadLocal             Target=32 Slot=23   (phantom_result_variable_recursive_loop_exit.ash:18:71)
-    AddInt                Target=33 Left=31 Right=32   (phantom_result_variable_recursive_loop_exit.ash:18:47)
-    LoadLocal             Target=34 Slot=2   (phantom_result_variable_recursive_loop_exit.ash:18:33)
-    LoadLocal             Target=35 Slot=1   (phantom_result_variable_recursive_loop_exit.ash:18:33)
-    StoreLocal            Slot=2 Source=27   (phantom_result_variable_recursive_loop_exit.ash:18:33)
-    StoreLocal            Slot=1 Source=33   (phantom_result_variable_recursive_loop_exit.ash:18:33)
-    LoadLocal             Target=65 Slot=17
-    LoadConstInt          Target=66 Value=0
-    CmpIntNe              Target=67 Left=65 Right=66
-    JumpIfFalse           CondTemp=67 Target=general_rc_owned_absent_49
-    IsReferenceCounted    Target=68 SourceTemp=65
-    JumpIfFalse           CondTemp=68 Target=general_rc_owned_absent_49
-    RcIsUnique            Target=69 SourceTemp=65
-    JumpIfFalse           CondTemp=69 Target=rc_drop_tuple_shared_50
-    LoadMemOffset         Target=70 BasePtr=65 OffsetBytes=0
-    LoadConstInt          Target=71 Value=0
-    CallKnown             Target=72 FuncLabel=__rcdrop_record_4 EnvTemp=71 ArgTemp=70
-    LoadMemOffset         Target=73 BasePtr=65 OffsetBytes=16
-    LoadConstInt          Target=74 Value=0
-    CallKnown             Target=75 FuncLabel=__rcdrop_general_5 EnvTemp=74 ArgTemp=73
-  rcdrop_general_child_done_51:
-  rc_drop_tuple_shared_50:
-    RcDrop                SourceTemp=65 TypeName=Tuple RuntimeManaged=true
-    StoreLocal            Slot=17 Source=66
-  general_rc_owned_absent_49:
-    LoadLocal             Target=76 Slot=16
-    LoadConstInt          Target=77 Value=0
-    CmpIntNe              Target=78 Left=76 Right=77
-    JumpIfFalse           CondTemp=78 Target=general_rc_owned_absent_52
-    IsReferenceCounted    Target=79 SourceTemp=76
-    JumpIfFalse           CondTemp=79 Target=general_rc_owned_absent_52
-    RcIsUnique            Target=80 SourceTemp=76
-    JumpIfFalse           CondTemp=80 Target=rc_drop_tuple_shared_53
-    LoadMemOffset         Target=81 BasePtr=76 OffsetBytes=0
-    LoadConstInt          Target=82 Value=0
-    CallKnown             Target=83 FuncLabel=__rcdrop_record_4 EnvTemp=82 ArgTemp=81
-    LoadMemOffset         Target=84 BasePtr=76 OffsetBytes=16
-    LoadConstInt          Target=85 Value=0
-    CallKnown             Target=86 FuncLabel=__rcdrop_general_5 EnvTemp=85 ArgTemp=84
-  rcdrop_general_child_done_54:
-  rc_drop_tuple_shared_53:
-    RcDrop                SourceTemp=76 TypeName=Tuple RuntimeManaged=true
-    StoreLocal            Slot=16 Source=77
-  general_rc_owned_absent_52:
-    RestoreArenaState     CursorLocalSlot=8 EndLocalSlot=9 PreRestoreEndSlot=27
-    ReclaimArenaChunks    SavedEndSlot=9 PreRestoreEndSlot=27
-    RestoreStackPointer   Slot=10   (phantom_result_variable_recursive_loop_exit.ash:18:33)
-    Jump                  Target=lambda_7_body   (phantom_result_variable_recursive_loop_exit.ash:18:33)
-    LoadConstInt          Target=36 Value=0   (phantom_result_variable_recursive_loop_exit.ash:18:33)
-    StoreLocal            Slot=19 Source=36   (phantom_result_variable_recursive_loop_exit.ash:17:9)
-    RestoreArenaState     CursorLocalSlot=20 EndLocalSlot=21 PreRestoreEndSlot=25
-    ReclaimArenaChunks    SavedEndSlot=21 PreRestoreEndSlot=25
-    Jump                  Target=match_end_40   (phantom_result_variable_recursive_loop_exit.ash:17:9)
-  match_arm_cleanup_42:
-    RestoreArenaState     CursorLocalSlot=20 EndLocalSlot=21 PreRestoreEndSlot=26
-    ReclaimArenaChunks    SavedEndSlot=21 PreRestoreEndSlot=26
-    Jump                  Target=match_none_41   (phantom_result_variable_recursive_loop_exit.ash:17:9)
-  match_none_41:
-    LoadConstInt          Target=39 Value=0   (phantom_result_variable_recursive_loop_exit.ash:17:9)
-    StoreLocal            Slot=19 Source=39   (phantom_result_variable_recursive_loop_exit.ash:17:9)
-  match_end_40:
-    LoadLocal             Target=40 Slot=19   (phantom_result_variable_recursive_loop_exit.ash:17:9)
-    StoreLocal            Slot=11 Source=40   (phantom_result_variable_recursive_loop_exit.ash:14:5)
-    LoadConstInt          Target=41 Value=1   (phantom_result_variable_recursive_loop_exit.ash:14:5)
-    StoreLocal            Slot=12 Source=41   (phantom_result_variable_recursive_loop_exit.ash:14:5)
-  endif_38:
-    LoadLocal             Target=42 Slot=11   (phantom_result_variable_recursive_loop_exit.ash:14:5)
-    LoadLocal             Target=43 Slot=16   (phantom_result_variable_recursive_loop_exit.ash:13:1)
-    LoadConstInt          Target=44 Value=0   (phantom_result_variable_recursive_loop_exit.ash:13:1)
-    CmpIntNe              Target=45 Left=43 Right=44   (phantom_result_variable_recursive_loop_exit.ash:13:1)
-    JumpIfFalse           CondTemp=45 Target=general_rc_owned_absent_43   (phantom_result_variable_recursive_loop_exit.ash:13:1)
-    IsReferenceCounted    Target=46 SourceTemp=43
-    JumpIfFalse           CondTemp=46 Target=general_rc_owned_absent_43   (phantom_result_variable_recursive_loop_exit.ash:13:1)
-    RcIsUnique            Target=47 SourceTemp=43
-    JumpIfFalse           CondTemp=47 Target=rc_drop_tuple_shared_44   (phantom_result_variable_recursive_loop_exit.ash:13:1)
-    LoadMemOffset         Target=48 BasePtr=43 OffsetBytes=0   (phantom_result_variable_recursive_loop_exit.ash:13:1)
-    LoadConstInt          Target=49 Value=0   (phantom_result_variable_recursive_loop_exit.ash:13:1)
-    CallKnown             Target=50 FuncLabel=__rcdrop_record_4 EnvTemp=49 ArgTemp=48   (phantom_result_variable_recursive_loop_exit.ash:13:1)
-    LoadMemOffset         Target=51 BasePtr=43 OffsetBytes=16   (phantom_result_variable_recursive_loop_exit.ash:13:1)
-    LoadConstInt          Target=52 Value=0   (phantom_result_variable_recursive_loop_exit.ash:13:1)
-    CallKnown             Target=53 FuncLabel=__rcdrop_general_5 EnvTemp=52 ArgTemp=51   (phantom_result_variable_recursive_loop_exit.ash:13:1)
-  rcdrop_general_child_done_45:
-  rc_drop_tuple_shared_44:
-    RcDrop                SourceTemp=43 TypeName=Tuple RuntimeManaged=true
-    StoreLocal            Slot=16 Source=44   (phantom_result_variable_recursive_loop_exit.ash:13:1)
-  general_rc_owned_absent_43:
-    LoadLocal             Target=54 Slot=17   (phantom_result_variable_recursive_loop_exit.ash:13:1)
-    LoadConstInt          Target=55 Value=0   (phantom_result_variable_recursive_loop_exit.ash:13:1)
-    CmpIntNe              Target=56 Left=54 Right=55   (phantom_result_variable_recursive_loop_exit.ash:13:1)
-    JumpIfFalse           CondTemp=56 Target=general_rc_owned_absent_46   (phantom_result_variable_recursive_loop_exit.ash:13:1)
-    IsReferenceCounted    Target=57 SourceTemp=54
-    JumpIfFalse           CondTemp=57 Target=general_rc_owned_absent_46   (phantom_result_variable_recursive_loop_exit.ash:13:1)
-    RcIsUnique            Target=58 SourceTemp=54
-    JumpIfFalse           CondTemp=58 Target=rc_drop_tuple_shared_47   (phantom_result_variable_recursive_loop_exit.ash:13:1)
-    LoadMemOffset         Target=59 BasePtr=54 OffsetBytes=0   (phantom_result_variable_recursive_loop_exit.ash:13:1)
-    LoadConstInt          Target=60 Value=0   (phantom_result_variable_recursive_loop_exit.ash:13:1)
-    CallKnown             Target=61 FuncLabel=__rcdrop_record_4 EnvTemp=60 ArgTemp=59   (phantom_result_variable_recursive_loop_exit.ash:13:1)
-    LoadMemOffset         Target=62 BasePtr=54 OffsetBytes=16   (phantom_result_variable_recursive_loop_exit.ash:13:1)
-    LoadConstInt          Target=63 Value=0   (phantom_result_variable_recursive_loop_exit.ash:13:1)
-    CallKnown             Target=64 FuncLabel=__rcdrop_general_5 EnvTemp=63 ArgTemp=62   (phantom_result_variable_recursive_loop_exit.ash:13:1)
+    RcDrop                SourceTemp=23 TypeName=Maybe OwnerSlot=23
+    LoadLocal             Target=24 Slot=2   (phantom_result_variable_recursive_loop_exit.ash:18:40)
+    LoadConstInt          Target=25 Value=1   (phantom_result_variable_recursive_loop_exit.ash:18:44)
+    SubInt                Target=26 Left=24 Right=25   (phantom_result_variable_recursive_loop_exit.ash:18:40)
+    LoadLocal             Target=27 Slot=1   (phantom_result_variable_recursive_loop_exit.ash:18:47)
+    LoadLocal             Target=28 Slot=21   (phantom_result_variable_recursive_loop_exit.ash:18:55)
+    GetAdtField           Target=29 Ptr=28 FieldIndex=0 Tagless=true   (phantom_result_variable_recursive_loop_exit.ash:18:55)
+    RcDrop                SourceTemp=21 TypeName=State OwnerSlot=21
+    AddInt                Target=30 Left=27 Right=29   (phantom_result_variable_recursive_loop_exit.ash:18:47)
+    LoadLocal             Target=31 Slot=22   (phantom_result_variable_recursive_loop_exit.ash:18:71)
+    AddInt                Target=32 Left=30 Right=31   (phantom_result_variable_recursive_loop_exit.ash:18:47)
+    LoadLocal             Target=33 Slot=2   (phantom_result_variable_recursive_loop_exit.ash:18:33)
+    LoadLocal             Target=34 Slot=1   (phantom_result_variable_recursive_loop_exit.ash:18:33)
+    StoreLocal            Slot=2 Source=26   (phantom_result_variable_recursive_loop_exit.ash:18:33)
+    StoreLocal            Slot=1 Source=32   (phantom_result_variable_recursive_loop_exit.ash:18:33)
+    LoadLocal             Target=63 Slot=16
+    LoadConstInt          Target=64 Value=0
+    CmpIntNe              Target=65 Left=63 Right=64
+    JumpIfFalse           CondTemp=65 Target=general_rc_owned_absent_46
+    IsReferenceCounted    Target=66 SourceTemp=63
+    JumpIfFalse           CondTemp=66 Target=general_rc_owned_absent_46
+    RcIsUnique            Target=67 SourceTemp=63
+    JumpIfFalse           CondTemp=67 Target=rc_drop_tuple_shared_47
+    LoadMemOffset         Target=68 BasePtr=63 OffsetBytes=0
+    LoadConstInt          Target=69 Value=0
+    CallKnown             Target=70 FuncLabel=__rcdrop_record_6 EnvTemp=69 ArgTemp=68
+    LoadMemOffset         Target=71 BasePtr=63 OffsetBytes=16
+    LoadConstInt          Target=72 Value=0
+    CallKnown             Target=73 FuncLabel=__rcdrop_general_7 EnvTemp=72 ArgTemp=71
   rcdrop_general_child_done_48:
   rc_drop_tuple_shared_47:
-    RcDrop                SourceTemp=54 TypeName=Tuple RuntimeManaged=true
-    StoreLocal            Slot=17 Source=55   (phantom_result_variable_recursive_loop_exit.ash:13:1)
+    RcDrop                SourceTemp=63 TypeName=Tuple RuntimeManaged=true
+    StoreLocal            Slot=16 Source=64
   general_rc_owned_absent_46:
-    Return                Source=42   (phantom_result_variable_recursive_loop_exit.ash:13:1)
+    LoadLocal             Target=74 Slot=15
+    LoadConstInt          Target=75 Value=0
+    CmpIntNe              Target=76 Left=74 Right=75
+    JumpIfFalse           CondTemp=76 Target=general_rc_owned_absent_49
+    IsReferenceCounted    Target=77 SourceTemp=74
+    JumpIfFalse           CondTemp=77 Target=general_rc_owned_absent_49
+    RcIsUnique            Target=78 SourceTemp=74
+    JumpIfFalse           CondTemp=78 Target=rc_drop_tuple_shared_50
+    LoadMemOffset         Target=79 BasePtr=74 OffsetBytes=0
+    LoadConstInt          Target=80 Value=0
+    CallKnown             Target=81 FuncLabel=__rcdrop_record_6 EnvTemp=80 ArgTemp=79
+    LoadMemOffset         Target=82 BasePtr=74 OffsetBytes=16
+    LoadConstInt          Target=83 Value=0
+    CallKnown             Target=84 FuncLabel=__rcdrop_general_7 EnvTemp=83 ArgTemp=82
+  rcdrop_general_child_done_51:
+  rc_drop_tuple_shared_50:
+    RcDrop                SourceTemp=74 TypeName=Tuple RuntimeManaged=true
+    StoreLocal            Slot=15 Source=75
+  general_rc_owned_absent_49:
+    RestoreArenaState     CursorLocalSlot=8 EndLocalSlot=9 PreRestoreEndSlot=26
+    ReclaimArenaChunks    SavedEndSlot=9 PreRestoreEndSlot=26
+    RestoreStackPointer   Slot=10   (phantom_result_variable_recursive_loop_exit.ash:18:33)
+    Jump                  Target=lambda_9_body   (phantom_result_variable_recursive_loop_exit.ash:18:33)
+    LoadConstInt          Target=35 Value=0   (phantom_result_variable_recursive_loop_exit.ash:18:33)
+    StoreLocal            Slot=18 Source=35   (phantom_result_variable_recursive_loop_exit.ash:17:9)
+    RestoreArenaState     CursorLocalSlot=19 EndLocalSlot=20 PreRestoreEndSlot=24
+    ReclaimArenaChunks    SavedEndSlot=20 PreRestoreEndSlot=24
+    Jump                  Target=match_end_37   (phantom_result_variable_recursive_loop_exit.ash:17:9)
+  match_arm_cleanup_39:
+    RestoreArenaState     CursorLocalSlot=19 EndLocalSlot=20 PreRestoreEndSlot=25
+    ReclaimArenaChunks    SavedEndSlot=20 PreRestoreEndSlot=25
+    Jump                  Target=match_none_38   (phantom_result_variable_recursive_loop_exit.ash:17:9)
+  match_none_38:
+    LoadConstInt          Target=38 Value=0   (phantom_result_variable_recursive_loop_exit.ash:17:9)
+    StoreLocal            Slot=18 Source=38   (phantom_result_variable_recursive_loop_exit.ash:17:9)
+  match_end_37:
+    LoadLocal             Target=39 Slot=18   (phantom_result_variable_recursive_loop_exit.ash:17:9)
+    StoreLocal            Slot=11 Source=39   (phantom_result_variable_recursive_loop_exit.ash:14:5)
+  endif_35:
+    LoadLocal             Target=40 Slot=11   (phantom_result_variable_recursive_loop_exit.ash:14:5)
+    LoadLocal             Target=41 Slot=15   (phantom_result_variable_recursive_loop_exit.ash:13:1)
+    LoadConstInt          Target=42 Value=0   (phantom_result_variable_recursive_loop_exit.ash:13:1)
+    CmpIntNe              Target=43 Left=41 Right=42   (phantom_result_variable_recursive_loop_exit.ash:13:1)
+    JumpIfFalse           CondTemp=43 Target=general_rc_owned_absent_40   (phantom_result_variable_recursive_loop_exit.ash:13:1)
+    IsReferenceCounted    Target=44 SourceTemp=41
+    JumpIfFalse           CondTemp=44 Target=general_rc_owned_absent_40   (phantom_result_variable_recursive_loop_exit.ash:13:1)
+    RcIsUnique            Target=45 SourceTemp=41
+    JumpIfFalse           CondTemp=45 Target=rc_drop_tuple_shared_41   (phantom_result_variable_recursive_loop_exit.ash:13:1)
+    LoadMemOffset         Target=46 BasePtr=41 OffsetBytes=0   (phantom_result_variable_recursive_loop_exit.ash:13:1)
+    LoadConstInt          Target=47 Value=0   (phantom_result_variable_recursive_loop_exit.ash:13:1)
+    CallKnown             Target=48 FuncLabel=__rcdrop_record_6 EnvTemp=47 ArgTemp=46   (phantom_result_variable_recursive_loop_exit.ash:13:1)
+    LoadMemOffset         Target=49 BasePtr=41 OffsetBytes=16   (phantom_result_variable_recursive_loop_exit.ash:13:1)
+    LoadConstInt          Target=50 Value=0   (phantom_result_variable_recursive_loop_exit.ash:13:1)
+    CallKnown             Target=51 FuncLabel=__rcdrop_general_7 EnvTemp=50 ArgTemp=49   (phantom_result_variable_recursive_loop_exit.ash:13:1)
+  rcdrop_general_child_done_42:
+  rc_drop_tuple_shared_41:
+    RcDrop                SourceTemp=41 TypeName=Tuple RuntimeManaged=true
+    StoreLocal            Slot=15 Source=42   (phantom_result_variable_recursive_loop_exit.ash:13:1)
+  general_rc_owned_absent_40:
+    LoadLocal             Target=52 Slot=16   (phantom_result_variable_recursive_loop_exit.ash:13:1)
+    LoadConstInt          Target=53 Value=0   (phantom_result_variable_recursive_loop_exit.ash:13:1)
+    CmpIntNe              Target=54 Left=52 Right=53   (phantom_result_variable_recursive_loop_exit.ash:13:1)
+    JumpIfFalse           CondTemp=54 Target=general_rc_owned_absent_43   (phantom_result_variable_recursive_loop_exit.ash:13:1)
+    IsReferenceCounted    Target=55 SourceTemp=52
+    JumpIfFalse           CondTemp=55 Target=general_rc_owned_absent_43   (phantom_result_variable_recursive_loop_exit.ash:13:1)
+    RcIsUnique            Target=56 SourceTemp=52
+    JumpIfFalse           CondTemp=56 Target=rc_drop_tuple_shared_44   (phantom_result_variable_recursive_loop_exit.ash:13:1)
+    LoadMemOffset         Target=57 BasePtr=52 OffsetBytes=0   (phantom_result_variable_recursive_loop_exit.ash:13:1)
+    LoadConstInt          Target=58 Value=0   (phantom_result_variable_recursive_loop_exit.ash:13:1)
+    CallKnown             Target=59 FuncLabel=__rcdrop_record_6 EnvTemp=58 ArgTemp=57   (phantom_result_variable_recursive_loop_exit.ash:13:1)
+    LoadMemOffset         Target=60 BasePtr=52 OffsetBytes=16   (phantom_result_variable_recursive_loop_exit.ash:13:1)
+    LoadConstInt          Target=61 Value=0   (phantom_result_variable_recursive_loop_exit.ash:13:1)
+    CallKnown             Target=62 FuncLabel=__rcdrop_general_7 EnvTemp=61 ArgTemp=60   (phantom_result_variable_recursive_loop_exit.ash:13:1)
+  rcdrop_general_child_done_45:
+  rc_drop_tuple_shared_44:
+    RcDrop                SourceTemp=52 TypeName=Tuple RuntimeManaged=true
+    StoreLocal            Slot=16 Source=53   (phantom_result_variable_recursive_loop_exit.ash:13:1)
+  general_rc_owned_absent_43:
+    Return                Source=40   (phantom_result_variable_recursive_loop_exit.ash:13:1)
 
-function lambda_6  [SourceFunction from rounds]
+function lambda_8  [SourceFunction from rounds]
   locals=2 temps=6
     Alloc                 Target=0 SizeBytes=16   (phantom_result_variable_recursive_loop_exit.ash:13:1)
     LoadLocal             Target=1 Slot=1   (phantom_result_variable_recursive_loop_exit.ash:13:1)
     StoreMemOffset        BasePtr=0 OffsetBytes=0 Source=1   (phantom_result_variable_recursive_loop_exit.ash:13:1)
     LoadEnv               Target=2 Index=0   (phantom_result_variable_recursive_loop_exit.ash:13:1)
     StoreMemOffset        BasePtr=0 OffsetBytes=8 Source=2   (phantom_result_variable_recursive_loop_exit.ash:13:1)
-    MakeClosure           Target=5 FuncLabel=lambda_7 EnvPtrTemp=0 EnvSizeBytes=16   (phantom_result_variable_recursive_loop_exit.ash:13:1)
+    MakeClosure           Target=5 FuncLabel=lambda_9 EnvPtrTemp=0 EnvSizeBytes=16   (phantom_result_variable_recursive_loop_exit.ash:13:1)
     Return                Source=5   (phantom_result_variable_recursive_loop_exit.ash:13:1)
 
 function _start_main  [ProgramEntry]
@@ -527,7 +510,7 @@ function _start_main  [ProgramEntry]
     Alloc                 Target=2 SizeBytes=8   (phantom_result_variable_recursive_loop_exit.ash:13:1)
     LoadLocal             Target=3 Slot=0   (phantom_result_variable_recursive_loop_exit.ash:13:1)
     StoreMemOffset        BasePtr=2 OffsetBytes=0 Source=3   (phantom_result_variable_recursive_loop_exit.ash:13:1)
-    MakeClosure           Target=4 FuncLabel=lambda_6 EnvPtrTemp=2 EnvSizeBytes=8   (phantom_result_variable_recursive_loop_exit.ash:13:1)
+    MakeClosure           Target=4 FuncLabel=lambda_8 EnvPtrTemp=2 EnvSizeBytes=8   (phantom_result_variable_recursive_loop_exit.ash:13:1)
     StoreLocal            Slot=1 Source=4   (phantom_result_variable_recursive_loop_exit.ash:13:1)
     SaveArenaState        CursorLocalSlot=2 EndLocalSlot=3
     LoadLocal             Target=5 Slot=1   (phantom_result_variable_recursive_loop_exit.ash:21:4)
@@ -537,7 +520,7 @@ function _start_main  [ProgramEntry]
     CallClosure           Target=9 ClosureTemp=7 ArgTemp=8   (phantom_result_variable_recursive_loop_exit.ash:20:1)
     RestoreArenaState     CursorLocalSlot=2 EndLocalSlot=3 PreRestoreEndSlot=4
     ReclaimArenaChunks    SavedEndSlot=3 PreRestoreEndSlot=4
-    RcDrop                SourceTemp=7 TypeName=Function RuntimeManaged=true StructuralDropperLabel=__rc_stage_release_8
+    RcDrop                SourceTemp=7 TypeName=Function RuntimeManaged=true StructuralDropperLabel=__rc_stage_release_10
     PrintInt              Source=9   (phantom_result_variable_recursive_loop_exit.ash:20:1)
     AllocAdt              Target=10 Tag=0 FieldCount=0   (phantom_result_variable_recursive_loop_exit.ash:20:1)
     Return                Source=10

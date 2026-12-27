@@ -198,7 +198,7 @@ function lambda_6  [SourceFunction from go]
     Return                Source=4   (inlined_entry_helper_under_back_edge.ash:2:6)
 
 function lambda_5  [ClosureHelper from loop]
-  locals=24 temps=39
+  locals=23 temps=37
     LoadEnv               Target=0 Index=0   (inlined_entry_helper_under_back_edge.ash:8:1)
     StoreLocal            Slot=2 Source=0   (inlined_entry_helper_under_back_edge.ash:8:1)
     SaveArenaState        CursorLocalSlot=3 EndLocalSlot=4
@@ -215,69 +215,65 @@ function lambda_5  [ClosureHelper from loop]
     JumpIfFalse           CondTemp=4 Target=else_8   (inlined_entry_helper_under_back_edge.ash:9:5)
     LoadLocal             Target=5 Slot=1   (inlined_entry_helper_under_back_edge.ash:10:10)
     StoreLocal            Slot=11 Source=5   (inlined_entry_helper_under_back_edge.ash:9:5)
-    LoadConstInt          Target=6 Value=0   (inlined_entry_helper_under_back_edge.ash:9:5)
-    StoreLocal            Slot=12 Source=6   (inlined_entry_helper_under_back_edge.ash:9:5)
     Jump                  Target=endif_9   (inlined_entry_helper_under_back_edge.ash:9:5)
   else_8:
-    SaveArenaState        CursorLocalSlot=13 EndLocalSlot=14
-    LoadConstInt          Target=7 Value=0   (inlined_entry_helper_under_back_edge.ash:12:23)
-    LoadLocal             Target=8 Slot=2   (inlined_entry_helper_under_back_edge.ash:12:34)
-    LoadConstInt          Target=9 Value=2   (inlined_entry_helper_under_back_edge.ash:12:38)
-    AddInt                Target=10 Left=8 Right=9   (inlined_entry_helper_under_back_edge.ash:12:34)
-    Alloc                 Target=11 SizeBytes=16   (inlined_entry_helper_under_back_edge.ash:12:23)
-    StoreMemOffset        BasePtr=11 OffsetBytes=0 Source=10   (inlined_entry_helper_under_back_edge.ash:12:23)
-    StoreMemOffset        BasePtr=11 OffsetBytes=8 Source=7   (inlined_entry_helper_under_back_edge.ash:12:23)
-    LoadLocal             Target=12 Slot=2   (inlined_entry_helper_under_back_edge.ash:12:27)
-    LoadConstInt          Target=13 Value=1   (inlined_entry_helper_under_back_edge.ash:12:31)
-    AddInt                Target=14 Left=12 Right=13   (inlined_entry_helper_under_back_edge.ash:12:27)
-    Alloc                 Target=15 SizeBytes=16   (inlined_entry_helper_under_back_edge.ash:12:23)
-    StoreMemOffset        BasePtr=15 OffsetBytes=0 Source=14   (inlined_entry_helper_under_back_edge.ash:12:23)
-    StoreMemOffset        BasePtr=15 OffsetBytes=8 Source=11   (inlined_entry_helper_under_back_edge.ash:12:23)
-    LoadLocal             Target=16 Slot=2   (inlined_entry_helper_under_back_edge.ash:12:24)
-    Alloc                 Target=17 SizeBytes=16   (inlined_entry_helper_under_back_edge.ash:12:23)
-    StoreMemOffset        BasePtr=17 OffsetBytes=0 Source=16   (inlined_entry_helper_under_back_edge.ash:12:23)
-    StoreMemOffset        BasePtr=17 OffsetBytes=8 Source=15   (inlined_entry_helper_under_back_edge.ash:12:23)
-    StoreLocal            Slot=15 Source=17   (inlined_entry_helper_under_back_edge.ash:12:9)
-    LoadLocal             Target=18 Slot=2   (inlined_entry_helper_under_back_edge.ash:13:17)
-    LoadConstInt          Target=19 Value=1   (inlined_entry_helper_under_back_edge.ash:13:21)
-    SubInt                Target=20 Left=18 Right=19   (inlined_entry_helper_under_back_edge.ash:13:17)
-    LoadLocal             Target=21 Slot=1   (inlined_entry_helper_under_back_edge.ash:13:24)
-    LoadLocal             Target=22 Slot=15   (inlined_entry_helper_under_back_edge.ash:13:36)
-    Borrow                Target=23 SourceTemp=22
-    StoreLocal            Slot=16 Source=23   (inlined_entry_helper_under_back_edge.ash:13:30)
-    LoadConstInt          Target=24 Value=0   (inlined_entry_helper_under_back_edge.ash:2:6)
-    MakeClosure           Target=25 FuncLabel=lambda_6 EnvPtrTemp=24 EnvSizeBytes=0   (inlined_entry_helper_under_back_edge.ash:2:6)
-    StoreLocal            Slot=17 Source=25   (inlined_entry_helper_under_back_edge.ash:2:6)
-    SaveArenaState        CursorLocalSlot=18 EndLocalSlot=19
-    LoadLocal             Target=26 Slot=17   (inlined_entry_helper_under_back_edge.ash:6:8)
-    LoadConstInt          Target=27 Value=0   (inlined_entry_helper_under_back_edge.ash:6:11)
-    CallClosure           Target=28 ClosureTemp=26 ArgTemp=27   (inlined_entry_helper_under_back_edge.ash:6:8)
-    LoadLocal             Target=29 Slot=16   (inlined_entry_helper_under_back_edge.ash:6:14)
-    CallClosure           Target=30 ClosureTemp=28 ArgTemp=29   (inlined_entry_helper_under_back_edge.ash:6:8)
-    RcDrop                SourceTemp=17 TypeName=List OwnerSlot=15
-    RestoreArenaState     CursorLocalSlot=18 EndLocalSlot=19 PreRestoreEndSlot=20
-    ReclaimArenaChunks    SavedEndSlot=19 PreRestoreEndSlot=20
-    RcDrop                SourceTemp=28 TypeName=Function RuntimeManaged=true StructuralDropperLabel=__rc_stage_release_3
-    AddInt                Target=31 Left=21 Right=30   (inlined_entry_helper_under_back_edge.ash:13:24)
-    LoadLocal             Target=32 Slot=2   (inlined_entry_helper_under_back_edge.ash:13:12)
-    LoadLocal             Target=33 Slot=1   (inlined_entry_helper_under_back_edge.ash:13:12)
-    StoreLocal            Slot=2 Source=20   (inlined_entry_helper_under_back_edge.ash:13:12)
-    StoreLocal            Slot=1 Source=31   (inlined_entry_helper_under_back_edge.ash:13:12)
-    RestoreArenaState     CursorLocalSlot=8 EndLocalSlot=9 PreRestoreEndSlot=23
-    ReclaimArenaChunks    SavedEndSlot=9 PreRestoreEndSlot=23
+    SaveArenaState        CursorLocalSlot=12 EndLocalSlot=13
+    LoadConstInt          Target=6 Value=0   (inlined_entry_helper_under_back_edge.ash:12:23)
+    LoadLocal             Target=7 Slot=2   (inlined_entry_helper_under_back_edge.ash:12:34)
+    LoadConstInt          Target=8 Value=2   (inlined_entry_helper_under_back_edge.ash:12:38)
+    AddInt                Target=9 Left=7 Right=8   (inlined_entry_helper_under_back_edge.ash:12:34)
+    Alloc                 Target=10 SizeBytes=16   (inlined_entry_helper_under_back_edge.ash:12:23)
+    StoreMemOffset        BasePtr=10 OffsetBytes=0 Source=9   (inlined_entry_helper_under_back_edge.ash:12:23)
+    StoreMemOffset        BasePtr=10 OffsetBytes=8 Source=6   (inlined_entry_helper_under_back_edge.ash:12:23)
+    LoadLocal             Target=11 Slot=2   (inlined_entry_helper_under_back_edge.ash:12:27)
+    LoadConstInt          Target=12 Value=1   (inlined_entry_helper_under_back_edge.ash:12:31)
+    AddInt                Target=13 Left=11 Right=12   (inlined_entry_helper_under_back_edge.ash:12:27)
+    Alloc                 Target=14 SizeBytes=16   (inlined_entry_helper_under_back_edge.ash:12:23)
+    StoreMemOffset        BasePtr=14 OffsetBytes=0 Source=13   (inlined_entry_helper_under_back_edge.ash:12:23)
+    StoreMemOffset        BasePtr=14 OffsetBytes=8 Source=10   (inlined_entry_helper_under_back_edge.ash:12:23)
+    LoadLocal             Target=15 Slot=2   (inlined_entry_helper_under_back_edge.ash:12:24)
+    Alloc                 Target=16 SizeBytes=16   (inlined_entry_helper_under_back_edge.ash:12:23)
+    StoreMemOffset        BasePtr=16 OffsetBytes=0 Source=15   (inlined_entry_helper_under_back_edge.ash:12:23)
+    StoreMemOffset        BasePtr=16 OffsetBytes=8 Source=14   (inlined_entry_helper_under_back_edge.ash:12:23)
+    StoreLocal            Slot=14 Source=16   (inlined_entry_helper_under_back_edge.ash:12:9)
+    LoadLocal             Target=17 Slot=2   (inlined_entry_helper_under_back_edge.ash:13:17)
+    LoadConstInt          Target=18 Value=1   (inlined_entry_helper_under_back_edge.ash:13:21)
+    SubInt                Target=19 Left=17 Right=18   (inlined_entry_helper_under_back_edge.ash:13:17)
+    LoadLocal             Target=20 Slot=1   (inlined_entry_helper_under_back_edge.ash:13:24)
+    LoadLocal             Target=21 Slot=14   (inlined_entry_helper_under_back_edge.ash:13:36)
+    Borrow                Target=22 SourceTemp=21
+    StoreLocal            Slot=15 Source=22   (inlined_entry_helper_under_back_edge.ash:13:30)
+    LoadConstInt          Target=23 Value=0   (inlined_entry_helper_under_back_edge.ash:2:6)
+    MakeClosure           Target=24 FuncLabel=lambda_6 EnvPtrTemp=23 EnvSizeBytes=0   (inlined_entry_helper_under_back_edge.ash:2:6)
+    StoreLocal            Slot=16 Source=24   (inlined_entry_helper_under_back_edge.ash:2:6)
+    SaveArenaState        CursorLocalSlot=17 EndLocalSlot=18
+    LoadLocal             Target=25 Slot=16   (inlined_entry_helper_under_back_edge.ash:6:8)
+    LoadConstInt          Target=26 Value=0   (inlined_entry_helper_under_back_edge.ash:6:11)
+    CallClosure           Target=27 ClosureTemp=25 ArgTemp=26   (inlined_entry_helper_under_back_edge.ash:6:8)
+    LoadLocal             Target=28 Slot=15   (inlined_entry_helper_under_back_edge.ash:6:14)
+    CallClosure           Target=29 ClosureTemp=27 ArgTemp=28   (inlined_entry_helper_under_back_edge.ash:6:8)
+    RcDrop                SourceTemp=16 TypeName=List OwnerSlot=14
+    RestoreArenaState     CursorLocalSlot=17 EndLocalSlot=18 PreRestoreEndSlot=19
+    ReclaimArenaChunks    SavedEndSlot=18 PreRestoreEndSlot=19
+    RcDrop                SourceTemp=27 TypeName=Function RuntimeManaged=true StructuralDropperLabel=__rc_stage_release_3
+    AddInt                Target=30 Left=20 Right=29   (inlined_entry_helper_under_back_edge.ash:13:24)
+    LoadLocal             Target=31 Slot=2   (inlined_entry_helper_under_back_edge.ash:13:12)
+    LoadLocal             Target=32 Slot=1   (inlined_entry_helper_under_back_edge.ash:13:12)
+    StoreLocal            Slot=2 Source=19   (inlined_entry_helper_under_back_edge.ash:13:12)
+    StoreLocal            Slot=1 Source=30   (inlined_entry_helper_under_back_edge.ash:13:12)
+    RestoreArenaState     CursorLocalSlot=8 EndLocalSlot=9 PreRestoreEndSlot=22
+    ReclaimArenaChunks    SavedEndSlot=9 PreRestoreEndSlot=22
     RestoreStackPointer   Slot=10   (inlined_entry_helper_under_back_edge.ash:13:12)
     Jump                  Target=lambda_5_body   (inlined_entry_helper_under_back_edge.ash:13:12)
-    LoadConstInt          Target=34 Value=0   (inlined_entry_helper_under_back_edge.ash:13:12)
-    StoreLocal            Slot=21 Source=34   (inlined_entry_helper_under_back_edge.ash:12:9)
-    RestoreArenaState     CursorLocalSlot=13 EndLocalSlot=14 PreRestoreEndSlot=22
-    ReclaimArenaChunks    SavedEndSlot=14 PreRestoreEndSlot=22
-    LoadLocal             Target=36 Slot=21   (inlined_entry_helper_under_back_edge.ash:12:9)
-    StoreLocal            Slot=11 Source=36   (inlined_entry_helper_under_back_edge.ash:9:5)
-    LoadConstInt          Target=37 Value=1   (inlined_entry_helper_under_back_edge.ash:9:5)
-    StoreLocal            Slot=12 Source=37   (inlined_entry_helper_under_back_edge.ash:9:5)
+    LoadConstInt          Target=33 Value=0   (inlined_entry_helper_under_back_edge.ash:13:12)
+    StoreLocal            Slot=20 Source=33   (inlined_entry_helper_under_back_edge.ash:12:9)
+    RestoreArenaState     CursorLocalSlot=12 EndLocalSlot=13 PreRestoreEndSlot=21
+    ReclaimArenaChunks    SavedEndSlot=13 PreRestoreEndSlot=21
+    LoadLocal             Target=35 Slot=20   (inlined_entry_helper_under_back_edge.ash:12:9)
+    StoreLocal            Slot=11 Source=35   (inlined_entry_helper_under_back_edge.ash:9:5)
   endif_9:
-    LoadLocal             Target=38 Slot=11   (inlined_entry_helper_under_back_edge.ash:9:5)
-    Return                Source=38   (inlined_entry_helper_under_back_edge.ash:8:1)
+    LoadLocal             Target=36 Slot=11   (inlined_entry_helper_under_back_edge.ash:9:5)
+    Return                Source=36   (inlined_entry_helper_under_back_edge.ash:8:1)
 
 function lambda_5$env_normalize  [ClosureEnvironmentNormalizer from loop]
   locals=2 temps=5

@@ -70,7 +70,7 @@ function lambda_0  [SourceFunction from insertLeft]
     Return                Source=31   (reuse_path_rebuild_declines_copy.ash:11:1)
 
 function lambda_2  [ClosureHelper from fill]
-  locals=16 temps=25
+  locals=15 temps=23
     LoadEnv               Target=0 Index=0   (reuse_path_rebuild_declines_copy.ash:16:1)
     StoreLocal            Slot=2 Source=0   (reuse_path_rebuild_declines_copy.ash:16:1)
     SaveArenaState        CursorLocalSlot=3 EndLocalSlot=4
@@ -85,41 +85,37 @@ function lambda_2  [ClosureHelper from fill]
     JumpIfFalse           CondTemp=4 Target=else_5   (reuse_path_rebuild_declines_copy.ash:17:5)
     LoadLocal             Target=5 Slot=1   (reuse_path_rebuild_declines_copy.ash:18:10)
     StoreLocal            Slot=9 Source=5   (reuse_path_rebuild_declines_copy.ash:17:5)
-    LoadConstInt          Target=6 Value=0   (reuse_path_rebuild_declines_copy.ash:17:5)
-    StoreLocal            Slot=10 Source=6   (reuse_path_rebuild_declines_copy.ash:17:5)
     Jump                  Target=endif_6   (reuse_path_rebuild_declines_copy.ash:17:5)
   else_5:
-    LoadLocal             Target=7 Slot=2   (reuse_path_rebuild_declines_copy.ash:19:15)
-    LoadConstInt          Target=8 Value=1   (reuse_path_rebuild_declines_copy.ash:19:23)
-    SubInt                Target=9 Left=7 Right=8   (reuse_path_rebuild_declines_copy.ash:19:15)
-    SaveArenaState        CursorLocalSlot=11 EndLocalSlot=12
-    LoadEnv               Target=10 Index=1   (reuse_path_rebuild_declines_copy.ash:19:26)
-    LoadLocal             Target=11 Slot=1   (reuse_path_rebuild_declines_copy.ash:19:37)
-    LoadMemOffset         Target=12 BasePtr=10 OffsetBytes=16   (reuse_path_rebuild_declines_copy.ash:19:26)
-    LoadConstInt          Target=13 Value=62   (reuse_path_rebuild_declines_copy.ash:19:26)
-    ShrInt                Target=14 Left=12 Right=13   (reuse_path_rebuild_declines_copy.ash:19:26)
-    LoadConstInt          Target=15 Value=1   (reuse_path_rebuild_declines_copy.ash:19:26)
-    LoadConstInt          Target=16 Value=0   (reuse_path_rebuild_declines_copy.ash:19:26)
-    StoreLocal            Slot=13 Source=11   (reuse_path_rebuild_declines_copy.ash:19:26)
-    JumpIfFalse           CondTemp=16 Target=rc_call_argument_not_retained_7   (reuse_path_rebuild_declines_copy.ash:19:26)
-    RcDup                 Target=17 SourceTemp=11 RuntimeManaged=true
-    StoreLocal            Slot=13 Source=17   (reuse_path_rebuild_declines_copy.ash:19:26)
+    LoadLocal             Target=6 Slot=2   (reuse_path_rebuild_declines_copy.ash:19:15)
+    LoadConstInt          Target=7 Value=1   (reuse_path_rebuild_declines_copy.ash:19:23)
+    SubInt                Target=8 Left=6 Right=7   (reuse_path_rebuild_declines_copy.ash:19:15)
+    SaveArenaState        CursorLocalSlot=10 EndLocalSlot=11
+    LoadEnv               Target=9 Index=1   (reuse_path_rebuild_declines_copy.ash:19:26)
+    LoadLocal             Target=10 Slot=1   (reuse_path_rebuild_declines_copy.ash:19:37)
+    LoadMemOffset         Target=11 BasePtr=9 OffsetBytes=16   (reuse_path_rebuild_declines_copy.ash:19:26)
+    LoadConstInt          Target=12 Value=62   (reuse_path_rebuild_declines_copy.ash:19:26)
+    ShrInt                Target=13 Left=11 Right=12   (reuse_path_rebuild_declines_copy.ash:19:26)
+    LoadConstInt          Target=14 Value=1   (reuse_path_rebuild_declines_copy.ash:19:26)
+    LoadConstInt          Target=15 Value=0   (reuse_path_rebuild_declines_copy.ash:19:26)
+    StoreLocal            Slot=12 Source=10   (reuse_path_rebuild_declines_copy.ash:19:26)
+    JumpIfFalse           CondTemp=15 Target=rc_call_argument_not_retained_7   (reuse_path_rebuild_declines_copy.ash:19:26)
+    RcDup                 Target=16 SourceTemp=10 RuntimeManaged=true
+    StoreLocal            Slot=12 Source=16   (reuse_path_rebuild_declines_copy.ash:19:26)
   rc_call_argument_not_retained_7:
-    LoadLocal             Target=18 Slot=13   (reuse_path_rebuild_declines_copy.ash:19:26)
-    CallClosure           Target=19 ClosureTemp=10 ArgTemp=18 RuntimeManagedArgumentFlagTemp=16   (reuse_path_rebuild_declines_copy.ash:19:26)
-    LoadLocal             Target=20 Slot=2   (reuse_path_rebuild_declines_copy.ash:19:10)
-    LoadLocal             Target=21 Slot=1   (reuse_path_rebuild_declines_copy.ash:19:10)
-    StoreLocal            Slot=2 Source=9   (reuse_path_rebuild_declines_copy.ash:19:10)
-    StoreLocal            Slot=1 Source=19   (reuse_path_rebuild_declines_copy.ash:19:10)
+    LoadLocal             Target=17 Slot=12   (reuse_path_rebuild_declines_copy.ash:19:26)
+    CallClosure           Target=18 ClosureTemp=9 ArgTemp=17 RuntimeManagedArgumentFlagTemp=15   (reuse_path_rebuild_declines_copy.ash:19:26)
+    LoadLocal             Target=19 Slot=2   (reuse_path_rebuild_declines_copy.ash:19:10)
+    LoadLocal             Target=20 Slot=1   (reuse_path_rebuild_declines_copy.ash:19:10)
+    StoreLocal            Slot=2 Source=8   (reuse_path_rebuild_declines_copy.ash:19:10)
+    StoreLocal            Slot=1 Source=18   (reuse_path_rebuild_declines_copy.ash:19:10)
     RestoreStackPointer   Slot=8   (reuse_path_rebuild_declines_copy.ash:19:10)
     Jump                  Target=lambda_2_body   (reuse_path_rebuild_declines_copy.ash:19:10)
-    LoadConstInt          Target=22 Value=0   (reuse_path_rebuild_declines_copy.ash:19:10)
-    StoreLocal            Slot=9 Source=22   (reuse_path_rebuild_declines_copy.ash:17:5)
-    LoadConstInt          Target=23 Value=1   (reuse_path_rebuild_declines_copy.ash:17:5)
-    StoreLocal            Slot=10 Source=23   (reuse_path_rebuild_declines_copy.ash:17:5)
+    LoadConstInt          Target=21 Value=0   (reuse_path_rebuild_declines_copy.ash:19:10)
+    StoreLocal            Slot=9 Source=21   (reuse_path_rebuild_declines_copy.ash:17:5)
   endif_6:
-    LoadLocal             Target=24 Slot=9   (reuse_path_rebuild_declines_copy.ash:17:5)
-    Return                Source=24   (reuse_path_rebuild_declines_copy.ash:16:1)
+    LoadLocal             Target=22 Slot=9   (reuse_path_rebuild_declines_copy.ash:17:5)
+    Return                Source=22   (reuse_path_rebuild_declines_copy.ash:16:1)
 
 function __rc_cdrop_3  [RuntimeManagedClosureDropper]
   locals=2 temps=4

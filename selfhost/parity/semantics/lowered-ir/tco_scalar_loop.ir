@@ -2,7 +2,7 @@ IR (lowered)
 ============
 
 function lambda_1  [ClosureHelper from countdown]
-  locals=14 temps=18
+  locals=13 temps=16
     LoadEnv               Target=0 Index=0   (tco_scalar_loop.ash:1:1)
     StoreLocal            Slot=2 Source=0   (tco_scalar_loop.ash:1:1)
     SaveArenaState        CursorLocalSlot=3 EndLocalSlot=4
@@ -19,31 +19,27 @@ function lambda_1  [ClosureHelper from countdown]
     JumpIfFalse           CondTemp=4 Target=else_0   (tco_scalar_loop.ash:2:5)
     LoadLocal             Target=5 Slot=1   (tco_scalar_loop.ash:3:10)
     StoreLocal            Slot=11 Source=5   (tco_scalar_loop.ash:2:5)
-    LoadConstInt          Target=6 Value=0   (tco_scalar_loop.ash:2:5)
-    StoreLocal            Slot=12 Source=6   (tco_scalar_loop.ash:2:5)
     Jump                  Target=endif_1   (tco_scalar_loop.ash:2:5)
   else_0:
-    LoadLocal             Target=7 Slot=2   (tco_scalar_loop.ash:4:20)
-    LoadConstInt          Target=8 Value=1   (tco_scalar_loop.ash:4:24)
-    SubInt                Target=9 Left=7 Right=8   (tco_scalar_loop.ash:4:20)
-    LoadLocal             Target=10 Slot=1   (tco_scalar_loop.ash:4:27)
-    LoadLocal             Target=11 Slot=2   (tco_scalar_loop.ash:4:33)
-    AddInt                Target=12 Left=10 Right=11   (tco_scalar_loop.ash:4:27)
-    LoadLocal             Target=13 Slot=2   (tco_scalar_loop.ash:4:10)
-    LoadLocal             Target=14 Slot=1   (tco_scalar_loop.ash:4:10)
-    StoreLocal            Slot=2 Source=9   (tco_scalar_loop.ash:4:10)
-    StoreLocal            Slot=1 Source=12   (tco_scalar_loop.ash:4:10)
-    RestoreArenaState     CursorLocalSlot=8 EndLocalSlot=9 PreRestoreEndSlot=13
-    ReclaimArenaChunks    SavedEndSlot=9 PreRestoreEndSlot=13
+    LoadLocal             Target=6 Slot=2   (tco_scalar_loop.ash:4:20)
+    LoadConstInt          Target=7 Value=1   (tco_scalar_loop.ash:4:24)
+    SubInt                Target=8 Left=6 Right=7   (tco_scalar_loop.ash:4:20)
+    LoadLocal             Target=9 Slot=1   (tco_scalar_loop.ash:4:27)
+    LoadLocal             Target=10 Slot=2   (tco_scalar_loop.ash:4:33)
+    AddInt                Target=11 Left=9 Right=10   (tco_scalar_loop.ash:4:27)
+    LoadLocal             Target=12 Slot=2   (tco_scalar_loop.ash:4:10)
+    LoadLocal             Target=13 Slot=1   (tco_scalar_loop.ash:4:10)
+    StoreLocal            Slot=2 Source=8   (tco_scalar_loop.ash:4:10)
+    StoreLocal            Slot=1 Source=11   (tco_scalar_loop.ash:4:10)
+    RestoreArenaState     CursorLocalSlot=8 EndLocalSlot=9 PreRestoreEndSlot=12
+    ReclaimArenaChunks    SavedEndSlot=9 PreRestoreEndSlot=12
     RestoreStackPointer   Slot=10   (tco_scalar_loop.ash:4:10)
     Jump                  Target=lambda_1_body   (tco_scalar_loop.ash:4:10)
-    LoadConstInt          Target=15 Value=0   (tco_scalar_loop.ash:4:10)
-    StoreLocal            Slot=11 Source=15   (tco_scalar_loop.ash:2:5)
-    LoadConstInt          Target=16 Value=1   (tco_scalar_loop.ash:2:5)
-    StoreLocal            Slot=12 Source=16   (tco_scalar_loop.ash:2:5)
+    LoadConstInt          Target=14 Value=0   (tco_scalar_loop.ash:4:10)
+    StoreLocal            Slot=11 Source=14   (tco_scalar_loop.ash:2:5)
   endif_1:
-    LoadLocal             Target=17 Slot=11   (tco_scalar_loop.ash:2:5)
-    Return                Source=17   (tco_scalar_loop.ash:1:1)
+    LoadLocal             Target=15 Slot=11   (tco_scalar_loop.ash:2:5)
+    Return                Source=15   (tco_scalar_loop.ash:1:1)
 
 function lambda_1$env_normalize  [ClosureEnvironmentNormalizer from countdown]
   locals=2 temps=5

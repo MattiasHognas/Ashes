@@ -61,7 +61,7 @@ Function: bumpTimes
     drop:                 3
     uniqueness checks:    1
   perceus [lambda_10$env_normalize]
-    dup:                  2
+    dup:                  1
     drop:                 0
     uniqueness checks:    0
   perceus [lambda_9]
@@ -80,7 +80,7 @@ Function: bumpTimes
     copy value:           6
   representation [lambda_9]
     region:               3
-    runtime rc:           6
+    runtime rc:           3
     copy value:           1
 
 Function: count

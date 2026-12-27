@@ -45,113 +45,113 @@ function __rcdrop_4  [RuntimeManagedAdtDropper]
   locals=3 temps=10
     LoadLocal             Target=0 Slot=1   (loop_result_some_holding_pattern_binding.ash:4:1)
     RcIsUnique            Target=1 SourceTemp=0
-    JumpIfFalse           CondTemp=1 Target=rcdrop_shared_49   (loop_result_some_holding_pattern_binding.ash:4:1)
+    JumpIfFalse           CondTemp=1 Target=rcdrop_shared_35   (loop_result_some_holding_pattern_binding.ash:4:1)
     GetAdtTag             Target=2 Ptr=0   (loop_result_some_holding_pattern_binding.ash:4:1)
-    SwitchTag             TagTemp=2 Cases=[2] DefaultLabel=rcdrop_shared_49   (loop_result_some_holding_pattern_binding.ash:4:1)
-  rcdrop_ctor_50:
-    Jump                  Target=rcdrop_shared_49   (loop_result_some_holding_pattern_binding.ash:4:1)
-  rcdrop_ctor_51:
+    SwitchTag             TagTemp=2 Cases=[2] DefaultLabel=rcdrop_shared_35   (loop_result_some_holding_pattern_binding.ash:4:1)
+  rcdrop_ctor_36:
+    Jump                  Target=rcdrop_shared_35   (loop_result_some_holding_pattern_binding.ash:4:1)
+  rcdrop_ctor_37:
     GetAdtField           Target=3 Ptr=0 FieldIndex=0   (loop_result_some_holding_pattern_binding.ash:4:1)
     StoreLocal            Slot=2 Source=3   (loop_result_some_holding_pattern_binding.ash:4:1)
-  rcdrop_list_52:
+  rcdrop_list_38:
     LoadLocal             Target=4 Slot=2   (loop_result_some_holding_pattern_binding.ash:4:1)
     LoadConstInt          Target=5 Value=0   (loop_result_some_holding_pattern_binding.ash:4:1)
     CmpIntNe              Target=6 Left=4 Right=5   (loop_result_some_holding_pattern_binding.ash:4:1)
-    JumpIfFalse           CondTemp=6 Target=rcdrop_list_end_54   (loop_result_some_holding_pattern_binding.ash:4:1)
+    JumpIfFalse           CondTemp=6 Target=rcdrop_list_end_40   (loop_result_some_holding_pattern_binding.ash:4:1)
     RcIsUnique            Target=7 SourceTemp=4
-    JumpIfFalse           CondTemp=7 Target=rcdrop_list_shared_53   (loop_result_some_holding_pattern_binding.ash:4:1)
+    JumpIfFalse           CondTemp=7 Target=rcdrop_list_shared_39   (loop_result_some_holding_pattern_binding.ash:4:1)
     LoadMemOffset         Target=8 BasePtr=4 OffsetBytes=8   (loop_result_some_holding_pattern_binding.ash:4:1)
     RcDrop                SourceTemp=4 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=2 Source=8   (loop_result_some_holding_pattern_binding.ash:4:1)
-    Jump                  Target=rcdrop_list_52   (loop_result_some_holding_pattern_binding.ash:4:1)
-  rcdrop_list_shared_53:
+    Jump                  Target=rcdrop_list_38   (loop_result_some_holding_pattern_binding.ash:4:1)
+  rcdrop_list_shared_39:
     RcDrop                SourceTemp=4 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_54   (loop_result_some_holding_pattern_binding.ash:4:1)
-  rcdrop_list_end_54:
-    Jump                  Target=rcdrop_shared_49   (loop_result_some_holding_pattern_binding.ash:4:1)
-  rcdrop_shared_49:
+    Jump                  Target=rcdrop_list_end_40   (loop_result_some_holding_pattern_binding.ash:4:1)
+  rcdrop_list_end_40:
+    Jump                  Target=rcdrop_shared_35   (loop_result_some_holding_pattern_binding.ash:4:1)
+  rcdrop_shared_35:
     RcDrop                SourceTemp=0 TypeName=Maybe RuntimeManaged=true
     LoadConstInt          Target=9 Value=0   (loop_result_some_holding_pattern_binding.ash:4:1)
     Return                Source=9   (loop_result_some_holding_pattern_binding.ash:4:1)
 
 function lambda_1  [ClosureHelper from lookup]
-  locals=46 temps=167
+  locals=39 temps=138
     LoadEnv               Target=0 Index=0   (loop_result_some_holding_pattern_binding.ash:4:1)
     StoreLocal            Slot=2 Source=0   (loop_result_some_holding_pattern_binding.ash:4:1)
-    LoadLocal             Target=42 Slot=1   (loop_result_some_holding_pattern_binding.ash:4:1)
-    LoadArgumentOwnership Target=43   (loop_result_some_holding_pattern_binding.ash:4:1)
-    LoadConstInt          Target=44 Value=1   (loop_result_some_holding_pattern_binding.ash:4:1)
-    AndInt                Target=45 Left=43 Right=44   (loop_result_some_holding_pattern_binding.ash:4:1)
-    JumpIfFalse           CondTemp=45 Target=rc_arg_normalize_copy_12   (loop_result_some_holding_pattern_binding.ash:4:1)
-    StoreLocal            Slot=25 Source=42   (loop_result_some_holding_pattern_binding.ash:4:1)
+    LoadLocal             Target=40 Slot=1   (loop_result_some_holding_pattern_binding.ash:4:1)
+    LoadArgumentOwnership Target=41   (loop_result_some_holding_pattern_binding.ash:4:1)
+    LoadConstInt          Target=42 Value=1   (loop_result_some_holding_pattern_binding.ash:4:1)
+    AndInt                Target=43 Left=41 Right=42   (loop_result_some_holding_pattern_binding.ash:4:1)
+    JumpIfFalse           CondTemp=43 Target=rc_arg_normalize_copy_12   (loop_result_some_holding_pattern_binding.ash:4:1)
+    StoreLocal            Slot=24 Source=40   (loop_result_some_holding_pattern_binding.ash:4:1)
     Jump                  Target=rc_arg_normalize_done_13   (loop_result_some_holding_pattern_binding.ash:4:1)
   rc_arg_normalize_copy_12:
-    IsReferenceCounted    Target=46 SourceTemp=42
-    JumpIfFalse           CondTemp=46 Target=rc_representation_copy_14   (loop_result_some_holding_pattern_binding.ash:4:1)
-    RcDup                 Target=47 SourceTemp=42 RuntimeManaged=true
-    StoreLocal            Slot=26 Source=47   (loop_result_some_holding_pattern_binding.ash:4:1)
+    IsReferenceCounted    Target=44 SourceTemp=40
+    JumpIfFalse           CondTemp=44 Target=rc_representation_copy_14   (loop_result_some_holding_pattern_binding.ash:4:1)
+    RcDup                 Target=45 SourceTemp=40 RuntimeManaged=true
+    StoreLocal            Slot=25 Source=45   (loop_result_some_holding_pattern_binding.ash:4:1)
     Jump                  Target=rc_representation_done_15   (loop_result_some_holding_pattern_binding.ash:4:1)
   rc_representation_copy_14:
-    LoadConstInt          Target=49 Value=0   (loop_result_some_holding_pattern_binding.ash:4:1)
-    StoreLocal            Slot=27 Source=42   (loop_result_some_holding_pattern_binding.ash:4:1)
-    StoreLocal            Slot=28 Source=49   (loop_result_some_holding_pattern_binding.ash:4:1)
-    StoreLocal            Slot=29 Source=49   (loop_result_some_holding_pattern_binding.ash:4:1)
+    LoadConstInt          Target=47 Value=0   (loop_result_some_holding_pattern_binding.ash:4:1)
+    StoreLocal            Slot=26 Source=40   (loop_result_some_holding_pattern_binding.ash:4:1)
+    StoreLocal            Slot=27 Source=47   (loop_result_some_holding_pattern_binding.ash:4:1)
+    StoreLocal            Slot=28 Source=47   (loop_result_some_holding_pattern_binding.ash:4:1)
   rc_normalize_list_16:
-    LoadLocal             Target=50 Slot=27   (loop_result_some_holding_pattern_binding.ash:4:1)
-    CmpIntNe              Target=51 Left=50 Right=49   (loop_result_some_holding_pattern_binding.ash:4:1)
-    JumpIfFalse           CondTemp=51 Target=rc_normalize_list_end_17   (loop_result_some_holding_pattern_binding.ash:4:1)
-    LoadMemOffset         Target=52 BasePtr=50 OffsetBytes=0   (loop_result_some_holding_pattern_binding.ash:4:1)
-    LoadMemOffset         Target=53 BasePtr=50 OffsetBytes=8   (loop_result_some_holding_pattern_binding.ash:4:1)
-    IsReferenceCounted    Target=54 SourceTemp=52
-    JumpIfFalse           CondTemp=54 Target=rc_representation_copy_18   (loop_result_some_holding_pattern_binding.ash:4:1)
-    RcDup                 Target=55 SourceTemp=52 RuntimeManaged=true
-    StoreLocal            Slot=30 Source=55   (loop_result_some_holding_pattern_binding.ash:4:1)
+    LoadLocal             Target=48 Slot=26   (loop_result_some_holding_pattern_binding.ash:4:1)
+    CmpIntNe              Target=49 Left=48 Right=47   (loop_result_some_holding_pattern_binding.ash:4:1)
+    JumpIfFalse           CondTemp=49 Target=rc_normalize_list_end_17   (loop_result_some_holding_pattern_binding.ash:4:1)
+    LoadMemOffset         Target=50 BasePtr=48 OffsetBytes=0   (loop_result_some_holding_pattern_binding.ash:4:1)
+    LoadMemOffset         Target=51 BasePtr=48 OffsetBytes=8   (loop_result_some_holding_pattern_binding.ash:4:1)
+    IsReferenceCounted    Target=52 SourceTemp=50
+    JumpIfFalse           CondTemp=52 Target=rc_representation_copy_18   (loop_result_some_holding_pattern_binding.ash:4:1)
+    RcDup                 Target=53 SourceTemp=50 RuntimeManaged=true
+    StoreLocal            Slot=29 Source=53   (loop_result_some_holding_pattern_binding.ash:4:1)
     Jump                  Target=rc_representation_done_19   (loop_result_some_holding_pattern_binding.ash:4:1)
   rc_representation_copy_18:
-    Alloc                 Target=56 SizeBytes=16 RuntimeManaged=true   (loop_result_some_holding_pattern_binding.ash:4:1)
-    LoadMemOffset         Target=57 BasePtr=52 OffsetBytes=0   (loop_result_some_holding_pattern_binding.ash:4:1)
-    StoreMemOffset        BasePtr=56 OffsetBytes=0 Source=57   (loop_result_some_holding_pattern_binding.ash:4:1)
-    LoadMemOffset         Target=58 BasePtr=52 OffsetBytes=8   (loop_result_some_holding_pattern_binding.ash:4:1)
-    IsReferenceCounted    Target=59 SourceTemp=58
-    JumpIfFalse           CondTemp=59 Target=rc_representation_copy_20   (loop_result_some_holding_pattern_binding.ash:4:1)
-    RcDup                 Target=60 SourceTemp=58 RuntimeManaged=true
-    StoreLocal            Slot=31 Source=60   (loop_result_some_holding_pattern_binding.ash:4:1)
+    Alloc                 Target=54 SizeBytes=16 RuntimeManaged=true   (loop_result_some_holding_pattern_binding.ash:4:1)
+    LoadMemOffset         Target=55 BasePtr=50 OffsetBytes=0   (loop_result_some_holding_pattern_binding.ash:4:1)
+    StoreMemOffset        BasePtr=54 OffsetBytes=0 Source=55   (loop_result_some_holding_pattern_binding.ash:4:1)
+    LoadMemOffset         Target=56 BasePtr=50 OffsetBytes=8   (loop_result_some_holding_pattern_binding.ash:4:1)
+    IsReferenceCounted    Target=57 SourceTemp=56
+    JumpIfFalse           CondTemp=57 Target=rc_representation_copy_20   (loop_result_some_holding_pattern_binding.ash:4:1)
+    RcDup                 Target=58 SourceTemp=56 RuntimeManaged=true
+    StoreLocal            Slot=30 Source=58   (loop_result_some_holding_pattern_binding.ash:4:1)
     Jump                  Target=rc_representation_done_21   (loop_result_some_holding_pattern_binding.ash:4:1)
   rc_representation_copy_20:
-    CopyOutList           DestTemp=62 SrcTemp=58 HeadCopy=Inline RuntimeManaged=true Purpose=RcNormalization   (loop_result_some_holding_pattern_binding.ash:4:1)
-    StoreLocal            Slot=31 Source=62   (loop_result_some_holding_pattern_binding.ash:4:1)
+    CopyOutList           DestTemp=60 SrcTemp=56 HeadCopy=Inline RuntimeManaged=true Purpose=RcNormalization   (loop_result_some_holding_pattern_binding.ash:4:1)
+    StoreLocal            Slot=30 Source=60   (loop_result_some_holding_pattern_binding.ash:4:1)
   rc_representation_done_21:
-    LoadLocal             Target=63 Slot=31   (loop_result_some_holding_pattern_binding.ash:4:1)
-    StoreMemOffset        BasePtr=56 OffsetBytes=8 Source=63   (loop_result_some_holding_pattern_binding.ash:4:1)
-    StoreLocal            Slot=30 Source=56   (loop_result_some_holding_pattern_binding.ash:4:1)
+    LoadLocal             Target=61 Slot=30   (loop_result_some_holding_pattern_binding.ash:4:1)
+    StoreMemOffset        BasePtr=54 OffsetBytes=8 Source=61   (loop_result_some_holding_pattern_binding.ash:4:1)
+    StoreLocal            Slot=29 Source=54   (loop_result_some_holding_pattern_binding.ash:4:1)
   rc_representation_done_19:
-    LoadLocal             Target=64 Slot=30   (loop_result_some_holding_pattern_binding.ash:4:1)
-    Alloc                 Target=65 SizeBytes=16 RuntimeManaged=true   (loop_result_some_holding_pattern_binding.ash:4:1)
-    StoreMemOffset        BasePtr=65 OffsetBytes=0 Source=64   (loop_result_some_holding_pattern_binding.ash:4:1)
-    StoreMemOffset        BasePtr=65 OffsetBytes=8 Source=49   (loop_result_some_holding_pattern_binding.ash:4:1)
+    LoadLocal             Target=62 Slot=29   (loop_result_some_holding_pattern_binding.ash:4:1)
+    Alloc                 Target=63 SizeBytes=16 RuntimeManaged=true   (loop_result_some_holding_pattern_binding.ash:4:1)
+    StoreMemOffset        BasePtr=63 OffsetBytes=0 Source=62   (loop_result_some_holding_pattern_binding.ash:4:1)
+    StoreMemOffset        BasePtr=63 OffsetBytes=8 Source=47   (loop_result_some_holding_pattern_binding.ash:4:1)
+    LoadLocal             Target=64 Slot=27   (loop_result_some_holding_pattern_binding.ash:4:1)
+    CmpIntNe              Target=65 Left=64 Right=47   (loop_result_some_holding_pattern_binding.ash:4:1)
+    JumpIfFalse           CondTemp=65 Target=rc_normalize_list_first_22   (loop_result_some_holding_pattern_binding.ash:4:1)
     LoadLocal             Target=66 Slot=28   (loop_result_some_holding_pattern_binding.ash:4:1)
-    CmpIntNe              Target=67 Left=66 Right=49   (loop_result_some_holding_pattern_binding.ash:4:1)
-    JumpIfFalse           CondTemp=67 Target=rc_normalize_list_first_22   (loop_result_some_holding_pattern_binding.ash:4:1)
-    LoadLocal             Target=68 Slot=29   (loop_result_some_holding_pattern_binding.ash:4:1)
-    StoreMemOffset        BasePtr=68 OffsetBytes=8 Source=65   (loop_result_some_holding_pattern_binding.ash:4:1)
+    StoreMemOffset        BasePtr=66 OffsetBytes=8 Source=63   (loop_result_some_holding_pattern_binding.ash:4:1)
     Jump                  Target=rc_normalize_list_linked_23   (loop_result_some_holding_pattern_binding.ash:4:1)
   rc_normalize_list_first_22:
-    StoreLocal            Slot=28 Source=65   (loop_result_some_holding_pattern_binding.ash:4:1)
+    StoreLocal            Slot=27 Source=63   (loop_result_some_holding_pattern_binding.ash:4:1)
   rc_normalize_list_linked_23:
-    StoreLocal            Slot=29 Source=65   (loop_result_some_holding_pattern_binding.ash:4:1)
-    StoreLocal            Slot=27 Source=53   (loop_result_some_holding_pattern_binding.ash:4:1)
+    StoreLocal            Slot=28 Source=63   (loop_result_some_holding_pattern_binding.ash:4:1)
+    StoreLocal            Slot=26 Source=51   (loop_result_some_holding_pattern_binding.ash:4:1)
     Jump                  Target=rc_normalize_list_16   (loop_result_some_holding_pattern_binding.ash:4:1)
   rc_normalize_list_end_17:
-    LoadLocal             Target=69 Slot=28   (loop_result_some_holding_pattern_binding.ash:4:1)
-    StoreLocal            Slot=26 Source=69   (loop_result_some_holding_pattern_binding.ash:4:1)
+    LoadLocal             Target=67 Slot=27   (loop_result_some_holding_pattern_binding.ash:4:1)
+    StoreLocal            Slot=25 Source=67   (loop_result_some_holding_pattern_binding.ash:4:1)
   rc_representation_done_15:
-    LoadLocal             Target=70 Slot=26   (loop_result_some_holding_pattern_binding.ash:4:1)
-    StoreLocal            Slot=25 Source=70   (loop_result_some_holding_pattern_binding.ash:4:1)
+    LoadLocal             Target=68 Slot=25   (loop_result_some_holding_pattern_binding.ash:4:1)
+    StoreLocal            Slot=24 Source=68   (loop_result_some_holding_pattern_binding.ash:4:1)
   rc_arg_normalize_done_13:
-    LoadLocal             Target=71 Slot=25   (loop_result_some_holding_pattern_binding.ash:4:1)
-    StoreLocal            Slot=1 Source=71   (loop_result_some_holding_pattern_binding.ash:4:1)
-    LoadConstInt          Target=72 Value=1   (loop_result_some_holding_pattern_binding.ash:4:1)
-    StoreLocal            Slot=6 Source=72   (loop_result_some_holding_pattern_binding.ash:4:1)
+    LoadLocal             Target=69 Slot=24   (loop_result_some_holding_pattern_binding.ash:4:1)
+    StoreLocal            Slot=1 Source=69   (loop_result_some_holding_pattern_binding.ash:4:1)
+    LoadConstInt          Target=70 Value=1   (loop_result_some_holding_pattern_binding.ash:4:1)
+    StoreLocal            Slot=6 Source=70   (loop_result_some_holding_pattern_binding.ash:4:1)
     SaveArenaState        CursorLocalSlot=3 EndLocalSlot=4
     LoadConstInt          Target=1 Value=0   (loop_result_some_holding_pattern_binding.ash:4:1)
     StoreLocal            Slot=5 Source=1   (loop_result_some_holding_pattern_binding.ash:4:1)
@@ -182,9 +182,9 @@ function lambda_1  [ClosureHelper from lookup]
     LoadMemOffset         Target=11 BasePtr=8 OffsetBytes=8   (loop_result_some_holding_pattern_binding.ash:5:5)
     StoreLocal            Slot=18 Source=11   (loop_result_some_holding_pattern_binding.ash:5:5)
     StoreLocal            Slot=19 Source=9   (loop_result_some_holding_pattern_binding.ash:5:5)
-    LoadLocal             Target=40 Slot=18   (loop_result_some_holding_pattern_binding.ash:4:1)
-    RcDup                 Target=41 SourceTemp=40 RuntimeManaged=true MayBeEmpty=true
-    StoreLocal            Slot=18 Source=41   (loop_result_some_holding_pattern_binding.ash:4:1)
+    LoadLocal             Target=38 Slot=18   (loop_result_some_holding_pattern_binding.ash:4:1)
+    RcDup                 Target=39 SourceTemp=38 RuntimeManaged=true MayBeEmpty=true
+    StoreLocal            Slot=18 Source=39   (loop_result_some_holding_pattern_binding.ash:4:1)
     LoadLocal             Target=12 Slot=17   (loop_result_some_holding_pattern_binding.ash:8:16)
     LoadLocal             Target=13 Slot=2   (loop_result_some_holding_pattern_binding.ash:8:24)
     CmpIntEq              Target=14 Left=12 Right=13   (loop_result_some_holding_pattern_binding.ash:8:16)
@@ -197,290 +197,212 @@ function lambda_1  [ClosureHelper from lookup]
     JumpIfFalse           CondTemp=18 Target=rc_representation_copy_7   (loop_result_some_holding_pattern_binding.ash:9:18)
     RcDup                 Target=19 SourceTemp=16 RuntimeManaged=true
     RcDrop                SourceTemp=11 TypeName=List OwnerSlot=18 RuntimeManaged=true MayBeEmpty=true StructuralDropperLabel=__rcdrop_structural_2
-    StoreLocal            Slot=22 Source=19   (loop_result_some_holding_pattern_binding.ash:9:18)
+    StoreLocal            Slot=21 Source=19   (loop_result_some_holding_pattern_binding.ash:9:18)
     Jump                  Target=rc_representation_done_8   (loop_result_some_holding_pattern_binding.ash:9:18)
   rc_representation_copy_7:
     CopyOutList           DestTemp=21 SrcTemp=16 HeadCopy=Inline RuntimeManaged=true Purpose=RcNormalization   (loop_result_some_holding_pattern_binding.ash:9:18)
     RcDrop                SourceTemp=11 TypeName=List OwnerSlot=18 RuntimeManaged=true MayBeEmpty=true StructuralDropperLabel=__rcdrop_structural_2
-    StoreLocal            Slot=22 Source=21   (loop_result_some_holding_pattern_binding.ash:9:18)
+    StoreLocal            Slot=21 Source=21   (loop_result_some_holding_pattern_binding.ash:9:18)
   rc_representation_done_8:
-    LoadLocal             Target=22 Slot=22   (loop_result_some_holding_pattern_binding.ash:9:18)
+    LoadLocal             Target=22 Slot=21   (loop_result_some_holding_pattern_binding.ash:9:18)
     AllocAdt              Target=23 Tag=1 FieldCount=1 RuntimeManaged=true   (loop_result_some_holding_pattern_binding.ash:9:18)
     SetAdtField           Ptr=23 FieldIndex=0 Source=22   (loop_result_some_holding_pattern_binding.ash:9:18)
     StoreLocal            Slot=20 Source=23   (loop_result_some_holding_pattern_binding.ash:8:13)
-    LoadConstInt          Target=24 Value=1   (loop_result_some_holding_pattern_binding.ash:8:13)
-    StoreLocal            Slot=21 Source=24   (loop_result_some_holding_pattern_binding.ash:8:13)
     Jump                  Target=endif_6   (loop_result_some_holding_pattern_binding.ash:8:13)
   else_5:
     RcDrop                SourceTemp=11 TypeName=List OwnerSlot=18 RuntimeManaged=true MayBeEmpty=true StructuralDropperLabel=__rcdrop_structural_2
-    LoadLocal             Target=25 Slot=2   (loop_result_some_holding_pattern_binding.ash:10:25)
-    LoadLocal             Target=26 Slot=19   (loop_result_some_holding_pattern_binding.ash:10:30)
-    Borrow                Target=27 SourceTemp=26
-    RcDup                 Target=28 SourceTemp=27 RuntimeManaged=true MayBeEmpty=true
+    LoadLocal             Target=24 Slot=2   (loop_result_some_holding_pattern_binding.ash:10:25)
+    LoadLocal             Target=25 Slot=19   (loop_result_some_holding_pattern_binding.ash:10:30)
+    Borrow                Target=26 SourceTemp=25
+    RcDup                 Target=27 SourceTemp=26 RuntimeManaged=true MayBeEmpty=true
     RcDrop                SourceTemp=9 TypeName=List OwnerSlot=19
-    LoadLocal             Target=29 Slot=1   (loop_result_some_holding_pattern_binding.ash:10:18)
-    LoadConstInt          Target=30 Value=0   (loop_result_some_holding_pattern_binding.ash:10:18)
-    StoreLocal            Slot=6 Source=30   (loop_result_some_holding_pattern_binding.ash:10:18)
-    LoadLocal             Target=31 Slot=2   (loop_result_some_holding_pattern_binding.ash:10:18)
-    LoadLocal             Target=32 Slot=1   (loop_result_some_holding_pattern_binding.ash:10:18)
-    StoreLocal            Slot=2 Source=25   (loop_result_some_holding_pattern_binding.ash:10:18)
-    StoreLocal            Slot=1 Source=28   (loop_result_some_holding_pattern_binding.ash:10:18)
-    LoadLocal             Target=139 Slot=6
-    JumpIfFalse           CondTemp=139 Target=rc_tco_drop_inactive_154
-    StoreLocal            Slot=42 Source=32
-  rcdrop_list_155:
-    LoadLocal             Target=140 Slot=42
-    LoadConstInt          Target=141 Value=0
-    CmpIntNe              Target=142 Left=140 Right=141
-    JumpIfFalse           CondTemp=142 Target=rcdrop_list_end_157
-    RcIsUnique            Target=143 SourceTemp=140
-    JumpIfFalse           CondTemp=143 Target=rcdrop_list_shared_156
-    LoadMemOffset         Target=144 BasePtr=140 OffsetBytes=0
-    RcIsUnique            Target=145 SourceTemp=144
-    JumpIfFalse           CondTemp=145 Target=rc_drop_tuple_shared_158
-    LoadMemOffset         Target=146 BasePtr=144 OffsetBytes=8
-    StoreLocal            Slot=43 Source=146
-  rcdrop_list_159:
-    LoadLocal             Target=147 Slot=43
-    LoadConstInt          Target=148 Value=0
-    CmpIntNe              Target=149 Left=147 Right=148
-    JumpIfFalse           CondTemp=149 Target=rcdrop_list_end_161
-    RcIsUnique            Target=150 SourceTemp=147
-    JumpIfFalse           CondTemp=150 Target=rcdrop_list_shared_160
-    LoadMemOffset         Target=151 BasePtr=147 OffsetBytes=8
-    RcDrop                SourceTemp=147 TypeName=List RuntimeManaged=true
-    StoreLocal            Slot=43 Source=151
-    Jump                  Target=rcdrop_list_159
-  rcdrop_list_shared_160:
-    RcDrop                SourceTemp=147 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_161
-  rcdrop_list_end_161:
-  rc_drop_tuple_shared_158:
-    RcDrop                SourceTemp=144 TypeName=Tuple RuntimeManaged=true
-    LoadMemOffset         Target=152 BasePtr=140 OffsetBytes=8
-    RcDrop                SourceTemp=140 TypeName=List RuntimeManaged=true
-    StoreLocal            Slot=42 Source=152
-    Jump                  Target=rcdrop_list_155
-  rcdrop_list_shared_156:
-    RcDrop                SourceTemp=140 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_157
-  rcdrop_list_end_157:
-  rc_tco_drop_inactive_154:
-    StoreLocal            Slot=44 Source=29
-  rcdrop_list_162:
-    LoadLocal             Target=153 Slot=44
-    LoadConstInt          Target=154 Value=0
-    CmpIntNe              Target=155 Left=153 Right=154
-    JumpIfFalse           CondTemp=155 Target=rcdrop_list_end_164
-    RcIsUnique            Target=156 SourceTemp=153
-    JumpIfFalse           CondTemp=156 Target=rcdrop_list_shared_163
-    LoadMemOffset         Target=157 BasePtr=153 OffsetBytes=0
-    RcIsUnique            Target=158 SourceTemp=157
-    JumpIfFalse           CondTemp=158 Target=rc_drop_tuple_shared_165
-    LoadMemOffset         Target=159 BasePtr=157 OffsetBytes=8
-    StoreLocal            Slot=45 Source=159
-  rcdrop_list_166:
-    LoadLocal             Target=160 Slot=45
-    LoadConstInt          Target=161 Value=0
-    CmpIntNe              Target=162 Left=160 Right=161
-    JumpIfFalse           CondTemp=162 Target=rcdrop_list_end_168
-    RcIsUnique            Target=163 SourceTemp=160
-    JumpIfFalse           CondTemp=163 Target=rcdrop_list_shared_167
-    LoadMemOffset         Target=164 BasePtr=160 OffsetBytes=8
-    RcDrop                SourceTemp=160 TypeName=List RuntimeManaged=true
-    StoreLocal            Slot=45 Source=164
-    Jump                  Target=rcdrop_list_166
-  rcdrop_list_shared_167:
-    RcDrop                SourceTemp=160 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_168
-  rcdrop_list_end_168:
-  rc_drop_tuple_shared_165:
-    RcDrop                SourceTemp=157 TypeName=Tuple RuntimeManaged=true
-    LoadMemOffset         Target=165 BasePtr=153 OffsetBytes=8
-    RcDrop                SourceTemp=153 TypeName=List RuntimeManaged=true
-    StoreLocal            Slot=44 Source=165
-    Jump                  Target=rcdrop_list_162
-  rcdrop_list_shared_163:
-    RcDrop                SourceTemp=153 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_164
-  rcdrop_list_end_164:
-    RestoreArenaState     CursorLocalSlot=3 EndLocalSlot=4 PreRestoreEndSlot=41
-    StoreLocal            Slot=1 Source=28
-    LoadConstInt          Target=166 Value=1
-    StoreLocal            Slot=6 Source=166
-    ReclaimArenaChunks    SavedEndSlot=4 PreRestoreEndSlot=41
+    LoadLocal             Target=28 Slot=1   (loop_result_some_holding_pattern_binding.ash:10:18)
+    LoadConstInt          Target=29 Value=0   (loop_result_some_holding_pattern_binding.ash:10:18)
+    StoreLocal            Slot=6 Source=29   (loop_result_some_holding_pattern_binding.ash:10:18)
+    LoadLocal             Target=30 Slot=2   (loop_result_some_holding_pattern_binding.ash:10:18)
+    LoadLocal             Target=31 Slot=1   (loop_result_some_holding_pattern_binding.ash:10:18)
+    StoreLocal            Slot=2 Source=24   (loop_result_some_holding_pattern_binding.ash:10:18)
+    StoreLocal            Slot=1 Source=27   (loop_result_some_holding_pattern_binding.ash:10:18)
+    LoadLocal             Target=110 Slot=6
+    JumpIfFalse           CondTemp=110 Target=rc_tco_drop_inactive_128
+    StoreLocal            Slot=35 Source=31
+  rcdrop_list_129:
+    LoadLocal             Target=111 Slot=35
+    LoadConstInt          Target=112 Value=0
+    CmpIntNe              Target=113 Left=111 Right=112
+    JumpIfFalse           CondTemp=113 Target=rcdrop_list_end_131
+    RcIsUnique            Target=114 SourceTemp=111
+    JumpIfFalse           CondTemp=114 Target=rcdrop_list_shared_130
+    LoadMemOffset         Target=115 BasePtr=111 OffsetBytes=0
+    RcIsUnique            Target=116 SourceTemp=115
+    JumpIfFalse           CondTemp=116 Target=rc_drop_tuple_shared_132
+    LoadMemOffset         Target=117 BasePtr=115 OffsetBytes=8
+    StoreLocal            Slot=36 Source=117
+  rcdrop_list_133:
+    LoadLocal             Target=118 Slot=36
+    LoadConstInt          Target=119 Value=0
+    CmpIntNe              Target=120 Left=118 Right=119
+    JumpIfFalse           CondTemp=120 Target=rcdrop_list_end_135
+    RcIsUnique            Target=121 SourceTemp=118
+    JumpIfFalse           CondTemp=121 Target=rcdrop_list_shared_134
+    LoadMemOffset         Target=122 BasePtr=118 OffsetBytes=8
+    RcDrop                SourceTemp=118 TypeName=List RuntimeManaged=true
+    StoreLocal            Slot=36 Source=122
+    Jump                  Target=rcdrop_list_133
+  rcdrop_list_shared_134:
+    RcDrop                SourceTemp=118 TypeName=List RuntimeManaged=true
+    Jump                  Target=rcdrop_list_end_135
+  rcdrop_list_end_135:
+  rc_drop_tuple_shared_132:
+    RcDrop                SourceTemp=115 TypeName=Tuple RuntimeManaged=true
+    LoadMemOffset         Target=123 BasePtr=111 OffsetBytes=8
+    RcDrop                SourceTemp=111 TypeName=List RuntimeManaged=true
+    StoreLocal            Slot=35 Source=123
+    Jump                  Target=rcdrop_list_129
+  rcdrop_list_shared_130:
+    RcDrop                SourceTemp=111 TypeName=List RuntimeManaged=true
+    Jump                  Target=rcdrop_list_end_131
+  rcdrop_list_end_131:
+  rc_tco_drop_inactive_128:
+    StoreLocal            Slot=37 Source=28
+  rcdrop_list_136:
+    LoadLocal             Target=124 Slot=37
+    LoadConstInt          Target=125 Value=0
+    CmpIntNe              Target=126 Left=124 Right=125
+    JumpIfFalse           CondTemp=126 Target=rcdrop_list_end_138
+    RcIsUnique            Target=127 SourceTemp=124
+    JumpIfFalse           CondTemp=127 Target=rcdrop_list_shared_137
+    LoadMemOffset         Target=128 BasePtr=124 OffsetBytes=0
+    RcIsUnique            Target=129 SourceTemp=128
+    JumpIfFalse           CondTemp=129 Target=rc_drop_tuple_shared_139
+    LoadMemOffset         Target=130 BasePtr=128 OffsetBytes=8
+    StoreLocal            Slot=38 Source=130
+  rcdrop_list_140:
+    LoadLocal             Target=131 Slot=38
+    LoadConstInt          Target=132 Value=0
+    CmpIntNe              Target=133 Left=131 Right=132
+    JumpIfFalse           CondTemp=133 Target=rcdrop_list_end_142
+    RcIsUnique            Target=134 SourceTemp=131
+    JumpIfFalse           CondTemp=134 Target=rcdrop_list_shared_141
+    LoadMemOffset         Target=135 BasePtr=131 OffsetBytes=8
+    RcDrop                SourceTemp=131 TypeName=List RuntimeManaged=true
+    StoreLocal            Slot=38 Source=135
+    Jump                  Target=rcdrop_list_140
+  rcdrop_list_shared_141:
+    RcDrop                SourceTemp=131 TypeName=List RuntimeManaged=true
+    Jump                  Target=rcdrop_list_end_142
+  rcdrop_list_end_142:
+  rc_drop_tuple_shared_139:
+    RcDrop                SourceTemp=128 TypeName=Tuple RuntimeManaged=true
+    LoadMemOffset         Target=136 BasePtr=124 OffsetBytes=8
+    RcDrop                SourceTemp=124 TypeName=List RuntimeManaged=true
+    StoreLocal            Slot=37 Source=136
+    Jump                  Target=rcdrop_list_136
+  rcdrop_list_shared_137:
+    RcDrop                SourceTemp=124 TypeName=List RuntimeManaged=true
+    Jump                  Target=rcdrop_list_end_138
+  rcdrop_list_end_138:
+    RestoreArenaState     CursorLocalSlot=3 EndLocalSlot=4 PreRestoreEndSlot=34
+    StoreLocal            Slot=1 Source=27
+    LoadConstInt          Target=137 Value=1
+    StoreLocal            Slot=6 Source=137
+    ReclaimArenaChunks    SavedEndSlot=4 PreRestoreEndSlot=34
     RestoreStackPointer   Slot=9   (loop_result_some_holding_pattern_binding.ash:10:18)
     Jump                  Target=lambda_1_body   (loop_result_some_holding_pattern_binding.ash:10:18)
-    LoadConstInt          Target=33 Value=0   (loop_result_some_holding_pattern_binding.ash:10:18)
-    StoreLocal            Slot=20 Source=33   (loop_result_some_holding_pattern_binding.ash:8:13)
-    LoadConstInt          Target=34 Value=1   (loop_result_some_holding_pattern_binding.ash:8:13)
-    StoreLocal            Slot=21 Source=34   (loop_result_some_holding_pattern_binding.ash:8:13)
+    LoadConstInt          Target=32 Value=0   (loop_result_some_holding_pattern_binding.ash:10:18)
+    StoreLocal            Slot=20 Source=32   (loop_result_some_holding_pattern_binding.ash:8:13)
   endif_6:
-    LoadLocal             Target=35 Slot=20   (loop_result_some_holding_pattern_binding.ash:8:13)
-    StoreLocal            Slot=10 Source=35   (loop_result_some_holding_pattern_binding.ash:5:5)
-    RestoreArenaState     CursorLocalSlot=15 EndLocalSlot=16 PreRestoreEndSlot=23
-    ReclaimArenaChunks    SavedEndSlot=16 PreRestoreEndSlot=23
+    LoadLocal             Target=33 Slot=20   (loop_result_some_holding_pattern_binding.ash:8:13)
+    StoreLocal            Slot=10 Source=33   (loop_result_some_holding_pattern_binding.ash:5:5)
+    RestoreArenaState     CursorLocalSlot=15 EndLocalSlot=16 PreRestoreEndSlot=22
+    ReclaimArenaChunks    SavedEndSlot=16 PreRestoreEndSlot=22
     Jump                  Target=match_end_0   (loop_result_some_holding_pattern_binding.ash:5:5)
   match_arm_cleanup_4:
-    RestoreArenaState     CursorLocalSlot=15 EndLocalSlot=16 PreRestoreEndSlot=24
-    ReclaimArenaChunks    SavedEndSlot=16 PreRestoreEndSlot=24
+    RestoreArenaState     CursorLocalSlot=15 EndLocalSlot=16 PreRestoreEndSlot=23
+    ReclaimArenaChunks    SavedEndSlot=16 PreRestoreEndSlot=23
     Jump                  Target=match_none_1   (loop_result_some_holding_pattern_binding.ash:5:5)
   match_none_1:
-    LoadConstInt          Target=38 Value=0   (loop_result_some_holding_pattern_binding.ash:5:5)
-    StoreLocal            Slot=10 Source=38   (loop_result_some_holding_pattern_binding.ash:5:5)
+    LoadConstInt          Target=36 Value=0   (loop_result_some_holding_pattern_binding.ash:5:5)
+    StoreLocal            Slot=10 Source=36   (loop_result_some_holding_pattern_binding.ash:5:5)
   match_end_0:
-    LoadLocal             Target=39 Slot=10   (loop_result_some_holding_pattern_binding.ash:5:5)
-    IsReferenceCounted    Target=73 SourceTemp=39
-    JumpIfFalse           CondTemp=73 Target=rc_representation_copy_24   (loop_result_some_holding_pattern_binding.ash:4:1)
-    RcDup                 Target=74 SourceTemp=39 RuntimeManaged=true
-    StoreLocal            Slot=32 Source=74   (loop_result_some_holding_pattern_binding.ash:4:1)
-    Jump                  Target=rc_representation_done_25   (loop_result_some_holding_pattern_binding.ash:4:1)
-  rc_representation_copy_24:
-    GetAdtTag             Target=76 Ptr=39   (loop_result_some_holding_pattern_binding.ash:4:1)
-    SwitchTag             TagTemp=76 Cases=[2] DefaultLabel=rc_normalize_adt_26   (loop_result_some_holding_pattern_binding.ash:4:1)
-  rc_normalize_adt_26:
-    CopyOutArena          DestTemp=77 SrcTemp=39 StaticSizeBytes=8 RuntimeManaged=true Purpose=RcNormalization
-    StoreLocal            Slot=33 Source=77   (loop_result_some_holding_pattern_binding.ash:4:1)
-    Jump                  Target=rc_normalize_adt_end_28   (loop_result_some_holding_pattern_binding.ash:4:1)
-  rc_normalize_adt_27:
-    CopyOutArena          DestTemp=78 SrcTemp=39 StaticSizeBytes=16 RuntimeManaged=true Purpose=RcNormalization
-    GetAdtField           Target=79 Ptr=39 FieldIndex=0   (loop_result_some_holding_pattern_binding.ash:4:1)
-    IsReferenceCounted    Target=80 SourceTemp=79
-    JumpIfFalse           CondTemp=80 Target=rc_representation_copy_29   (loop_result_some_holding_pattern_binding.ash:4:1)
-    RcDup                 Target=81 SourceTemp=79 RuntimeManaged=true
-    StoreLocal            Slot=34 Source=81   (loop_result_some_holding_pattern_binding.ash:4:1)
-    Jump                  Target=rc_representation_done_30   (loop_result_some_holding_pattern_binding.ash:4:1)
-  rc_representation_copy_29:
-    LoadConstInt          Target=82 Value=0   (loop_result_some_holding_pattern_binding.ash:4:1)
-    StoreLocal            Slot=35 Source=79   (loop_result_some_holding_pattern_binding.ash:4:1)
-    StoreLocal            Slot=36 Source=82   (loop_result_some_holding_pattern_binding.ash:4:1)
-    StoreLocal            Slot=37 Source=82   (loop_result_some_holding_pattern_binding.ash:4:1)
-  rc_normalize_list_31:
-    LoadLocal             Target=83 Slot=35   (loop_result_some_holding_pattern_binding.ash:4:1)
-    CmpIntNe              Target=84 Left=83 Right=82   (loop_result_some_holding_pattern_binding.ash:4:1)
-    JumpIfFalse           CondTemp=84 Target=rc_normalize_list_end_32   (loop_result_some_holding_pattern_binding.ash:4:1)
-    IsReferenceCounted    Target=85 SourceTemp=83
-    JumpIfFalse           CondTemp=85 Target=rc_normalize_list_cell_33   (loop_result_some_holding_pattern_binding.ash:4:1)
-    RcDup                 Target=86 SourceTemp=83 RuntimeManaged=true
-    LoadLocal             Target=87 Slot=36   (loop_result_some_holding_pattern_binding.ash:4:1)
-    CmpIntNe              Target=88 Left=87 Right=82   (loop_result_some_holding_pattern_binding.ash:4:1)
-    JumpIfFalse           CondTemp=88 Target=rc_normalize_list_first_34   (loop_result_some_holding_pattern_binding.ash:4:1)
-    LoadLocal             Target=89 Slot=37   (loop_result_some_holding_pattern_binding.ash:4:1)
-    StoreMemOffset        BasePtr=89 OffsetBytes=8 Source=86   (loop_result_some_holding_pattern_binding.ash:4:1)
-    Jump                  Target=rc_normalize_list_linked_35   (loop_result_some_holding_pattern_binding.ash:4:1)
-  rc_normalize_list_first_34:
-    StoreLocal            Slot=36 Source=86   (loop_result_some_holding_pattern_binding.ash:4:1)
-  rc_normalize_list_linked_35:
-    StoreLocal            Slot=37 Source=86   (loop_result_some_holding_pattern_binding.ash:4:1)
-    Jump                  Target=rc_normalize_list_end_32   (loop_result_some_holding_pattern_binding.ash:4:1)
-  rc_normalize_list_cell_33:
-    LoadMemOffset         Target=90 BasePtr=83 OffsetBytes=0   (loop_result_some_holding_pattern_binding.ash:4:1)
-    LoadMemOffset         Target=91 BasePtr=83 OffsetBytes=8   (loop_result_some_holding_pattern_binding.ash:4:1)
-    Alloc                 Target=92 SizeBytes=16 RuntimeManaged=true   (loop_result_some_holding_pattern_binding.ash:4:1)
-    StoreMemOffset        BasePtr=92 OffsetBytes=0 Source=90   (loop_result_some_holding_pattern_binding.ash:4:1)
-    StoreMemOffset        BasePtr=92 OffsetBytes=8 Source=82   (loop_result_some_holding_pattern_binding.ash:4:1)
-    LoadLocal             Target=93 Slot=36   (loop_result_some_holding_pattern_binding.ash:4:1)
-    CmpIntNe              Target=94 Left=93 Right=82   (loop_result_some_holding_pattern_binding.ash:4:1)
-    JumpIfFalse           CondTemp=94 Target=rc_normalize_list_first_36   (loop_result_some_holding_pattern_binding.ash:4:1)
-    LoadLocal             Target=95 Slot=37   (loop_result_some_holding_pattern_binding.ash:4:1)
-    StoreMemOffset        BasePtr=95 OffsetBytes=8 Source=92   (loop_result_some_holding_pattern_binding.ash:4:1)
-    Jump                  Target=rc_normalize_list_linked_37   (loop_result_some_holding_pattern_binding.ash:4:1)
-  rc_normalize_list_first_36:
-    StoreLocal            Slot=36 Source=92   (loop_result_some_holding_pattern_binding.ash:4:1)
-  rc_normalize_list_linked_37:
-    StoreLocal            Slot=37 Source=92   (loop_result_some_holding_pattern_binding.ash:4:1)
-    StoreLocal            Slot=35 Source=91   (loop_result_some_holding_pattern_binding.ash:4:1)
-    Jump                  Target=rc_normalize_list_31   (loop_result_some_holding_pattern_binding.ash:4:1)
-  rc_normalize_list_end_32:
-    LoadLocal             Target=96 Slot=36   (loop_result_some_holding_pattern_binding.ash:4:1)
-    StoreLocal            Slot=34 Source=96   (loop_result_some_holding_pattern_binding.ash:4:1)
-  rc_representation_done_30:
-    LoadLocal             Target=97 Slot=34   (loop_result_some_holding_pattern_binding.ash:4:1)
-    SetAdtField           Ptr=78 FieldIndex=0 Source=97   (loop_result_some_holding_pattern_binding.ash:4:1)
-    StoreLocal            Slot=33 Source=78   (loop_result_some_holding_pattern_binding.ash:4:1)
-    Jump                  Target=rc_normalize_adt_end_28   (loop_result_some_holding_pattern_binding.ash:4:1)
-  rc_normalize_adt_end_28:
-    LoadLocal             Target=98 Slot=33   (loop_result_some_holding_pattern_binding.ash:4:1)
-    StoreLocal            Slot=32 Source=98   (loop_result_some_holding_pattern_binding.ash:4:1)
-  rc_representation_done_25:
-    LoadLocal             Target=99 Slot=32   (loop_result_some_holding_pattern_binding.ash:4:1)
-    LoadArgumentOwnership Target=100   (loop_result_some_holding_pattern_binding.ash:4:1)
-    LoadConstInt          Target=101 Value=2   (loop_result_some_holding_pattern_binding.ash:4:1)
-    ShrInt                Target=102 Left=100 Right=101   (loop_result_some_holding_pattern_binding.ash:4:1)
-    LoadConstInt          Target=103 Value=1   (loop_result_some_holding_pattern_binding.ash:4:1)
-    AndInt                Target=104 Left=102 Right=103   (loop_result_some_holding_pattern_binding.ash:4:1)
-    JumpIfFalse           CondTemp=104 Target=closure_holder_result_not_requested_38   (loop_result_some_holding_pattern_binding.ash:4:1)
-    LoadArgumentOwnership Target=105   (loop_result_some_holding_pattern_binding.ash:4:1)
-    LoadConstInt          Target=106 Value=72057594037927928   (loop_result_some_holding_pattern_binding.ash:4:1)
-    AndInt                Target=107 Left=105 Right=106   (loop_result_some_holding_pattern_binding.ash:4:1)
-    LoadConstInt          Target=108 Value=4611686018427387904   (loop_result_some_holding_pattern_binding.ash:4:1)
-    StoreMemOffset        BasePtr=107 OffsetBytes=0 Source=108   (loop_result_some_holding_pattern_binding.ash:4:1)
-  closure_holder_result_not_requested_38:
-    LoadLocal             Target=109 Slot=1   (loop_result_some_holding_pattern_binding.ash:4:1)
-    LoadLocal             Target=110 Slot=6   (loop_result_some_holding_pattern_binding.ash:4:1)
-    JumpIfFalse           CondTemp=110 Target=rc_tco_exit_drop_inactive_39   (loop_result_some_holding_pattern_binding.ash:4:1)
-    StoreLocal            Slot=38 Source=109   (loop_result_some_holding_pattern_binding.ash:4:1)
-  rcdrop_list_40:
-    LoadLocal             Target=111 Slot=38   (loop_result_some_holding_pattern_binding.ash:4:1)
-    LoadConstInt          Target=112 Value=0   (loop_result_some_holding_pattern_binding.ash:4:1)
-    CmpIntNe              Target=113 Left=111 Right=112   (loop_result_some_holding_pattern_binding.ash:4:1)
-    JumpIfFalse           CondTemp=113 Target=rcdrop_list_end_42   (loop_result_some_holding_pattern_binding.ash:4:1)
-    RcIsUnique            Target=114 SourceTemp=111
-    JumpIfFalse           CondTemp=114 Target=rcdrop_list_shared_41   (loop_result_some_holding_pattern_binding.ash:4:1)
-    LoadMemOffset         Target=115 BasePtr=111 OffsetBytes=0   (loop_result_some_holding_pattern_binding.ash:4:1)
-    RcIsUnique            Target=116 SourceTemp=115
-    JumpIfFalse           CondTemp=116 Target=rc_drop_tuple_shared_43   (loop_result_some_holding_pattern_binding.ash:4:1)
-    LoadMemOffset         Target=117 BasePtr=115 OffsetBytes=8   (loop_result_some_holding_pattern_binding.ash:4:1)
-    StoreLocal            Slot=39 Source=117   (loop_result_some_holding_pattern_binding.ash:4:1)
-  rcdrop_list_44:
-    LoadLocal             Target=118 Slot=39   (loop_result_some_holding_pattern_binding.ash:4:1)
-    LoadConstInt          Target=119 Value=0   (loop_result_some_holding_pattern_binding.ash:4:1)
-    CmpIntNe              Target=120 Left=118 Right=119   (loop_result_some_holding_pattern_binding.ash:4:1)
-    JumpIfFalse           CondTemp=120 Target=rcdrop_list_end_46   (loop_result_some_holding_pattern_binding.ash:4:1)
-    RcIsUnique            Target=121 SourceTemp=118
-    JumpIfFalse           CondTemp=121 Target=rcdrop_list_shared_45   (loop_result_some_holding_pattern_binding.ash:4:1)
-    LoadMemOffset         Target=122 BasePtr=118 OffsetBytes=8   (loop_result_some_holding_pattern_binding.ash:4:1)
-    RcDrop                SourceTemp=118 TypeName=List RuntimeManaged=true
-    StoreLocal            Slot=39 Source=122   (loop_result_some_holding_pattern_binding.ash:4:1)
-    Jump                  Target=rcdrop_list_44   (loop_result_some_holding_pattern_binding.ash:4:1)
-  rcdrop_list_shared_45:
-    RcDrop                SourceTemp=118 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_46   (loop_result_some_holding_pattern_binding.ash:4:1)
-  rcdrop_list_end_46:
-  rc_drop_tuple_shared_43:
-    RcDrop                SourceTemp=115 TypeName=Tuple RuntimeManaged=true
-    LoadMemOffset         Target=123 BasePtr=111 OffsetBytes=8   (loop_result_some_holding_pattern_binding.ash:4:1)
-    RcDrop                SourceTemp=111 TypeName=List RuntimeManaged=true
-    StoreLocal            Slot=38 Source=123   (loop_result_some_holding_pattern_binding.ash:4:1)
-    Jump                  Target=rcdrop_list_40   (loop_result_some_holding_pattern_binding.ash:4:1)
-  rcdrop_list_shared_41:
-    RcDrop                SourceTemp=111 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_42   (loop_result_some_holding_pattern_binding.ash:4:1)
-  rcdrop_list_end_42:
-  rc_tco_exit_drop_inactive_39:
-    LoadArgumentOwnership Target=124   (loop_result_some_holding_pattern_binding.ash:4:1)
-    LoadConstInt          Target=125 Value=1   (loop_result_some_holding_pattern_binding.ash:4:1)
-    ShrInt                Target=126 Left=124 Right=125   (loop_result_some_holding_pattern_binding.ash:4:1)
-    AndInt                Target=127 Left=126 Right=125   (loop_result_some_holding_pattern_binding.ash:4:1)
-    LoadConstInt          Target=128 Value=4   (loop_result_some_holding_pattern_binding.ash:4:1)
-    AndInt                Target=129 Left=124 Right=128   (loop_result_some_holding_pattern_binding.ash:4:1)
-    LoadConstInt          Target=130 Value=0   (loop_result_some_holding_pattern_binding.ash:4:1)
-    CmpIntEq              Target=131 Left=129 Right=130   (loop_result_some_holding_pattern_binding.ash:4:1)
-    AndInt                Target=132 Left=127 Right=131   (loop_result_some_holding_pattern_binding.ash:4:1)
-    JumpIfFalse           CondTemp=132 Target=rc_result_owned_47   (loop_result_some_holding_pattern_binding.ash:4:1)
-    Alloc                 Target=133 SizeBytes=8   (loop_result_some_holding_pattern_binding.ash:4:1)
-    MakeClosure           Target=134 FuncLabel=__deepcopy_3 EnvPtrTemp=133 EnvSizeBytes=8   (loop_result_some_holding_pattern_binding.ash:4:1)
-    StoreMemOffset        BasePtr=133 OffsetBytes=0 Source=134   (loop_result_some_holding_pattern_binding.ash:4:1)
-    CallClosure           Target=135 ClosureTemp=134 ArgTemp=99   (loop_result_some_holding_pattern_binding.ash:4:1)
-    LoadConstInt          Target=136 Value=0   (loop_result_some_holding_pattern_binding.ash:4:1)
-    CallKnown             Target=137 FuncLabel=__rcdrop_4 EnvTemp=136 ArgTemp=99   (loop_result_some_holding_pattern_binding.ash:4:1)
-    StoreLocal            Slot=40 Source=135   (loop_result_some_holding_pattern_binding.ash:4:1)
-    Jump                  Target=rc_result_done_48   (loop_result_some_holding_pattern_binding.ash:4:1)
-  rc_result_owned_47:
-    StoreLocal            Slot=40 Source=99   (loop_result_some_holding_pattern_binding.ash:4:1)
-  rc_result_done_48:
-    LoadLocal             Target=138 Slot=40   (loop_result_some_holding_pattern_binding.ash:4:1)
-    Return                Source=138   (loop_result_some_holding_pattern_binding.ash:4:1)
+    LoadLocal             Target=37 Slot=10   (loop_result_some_holding_pattern_binding.ash:5:5)
+    LoadArgumentOwnership Target=71   (loop_result_some_holding_pattern_binding.ash:4:1)
+    LoadConstInt          Target=72 Value=2   (loop_result_some_holding_pattern_binding.ash:4:1)
+    ShrInt                Target=73 Left=71 Right=72   (loop_result_some_holding_pattern_binding.ash:4:1)
+    LoadConstInt          Target=74 Value=1   (loop_result_some_holding_pattern_binding.ash:4:1)
+    AndInt                Target=75 Left=73 Right=74   (loop_result_some_holding_pattern_binding.ash:4:1)
+    JumpIfFalse           CondTemp=75 Target=closure_holder_result_not_requested_24   (loop_result_some_holding_pattern_binding.ash:4:1)
+    LoadArgumentOwnership Target=76   (loop_result_some_holding_pattern_binding.ash:4:1)
+    LoadConstInt          Target=77 Value=72057594037927928   (loop_result_some_holding_pattern_binding.ash:4:1)
+    AndInt                Target=78 Left=76 Right=77   (loop_result_some_holding_pattern_binding.ash:4:1)
+    LoadConstInt          Target=79 Value=4611686018427387904   (loop_result_some_holding_pattern_binding.ash:4:1)
+    StoreMemOffset        BasePtr=78 OffsetBytes=0 Source=79   (loop_result_some_holding_pattern_binding.ash:4:1)
+  closure_holder_result_not_requested_24:
+    LoadLocal             Target=80 Slot=1   (loop_result_some_holding_pattern_binding.ash:4:1)
+    LoadLocal             Target=81 Slot=6   (loop_result_some_holding_pattern_binding.ash:4:1)
+    JumpIfFalse           CondTemp=81 Target=rc_tco_exit_drop_inactive_25   (loop_result_some_holding_pattern_binding.ash:4:1)
+    StoreLocal            Slot=31 Source=80   (loop_result_some_holding_pattern_binding.ash:4:1)
+  rcdrop_list_26:
+    LoadLocal             Target=82 Slot=31   (loop_result_some_holding_pattern_binding.ash:4:1)
+    LoadConstInt          Target=83 Value=0   (loop_result_some_holding_pattern_binding.ash:4:1)
+    CmpIntNe              Target=84 Left=82 Right=83   (loop_result_some_holding_pattern_binding.ash:4:1)
+    JumpIfFalse           CondTemp=84 Target=rcdrop_list_end_28   (loop_result_some_holding_pattern_binding.ash:4:1)
+    RcIsUnique            Target=85 SourceTemp=82
+    JumpIfFalse           CondTemp=85 Target=rcdrop_list_shared_27   (loop_result_some_holding_pattern_binding.ash:4:1)
+    LoadMemOffset         Target=86 BasePtr=82 OffsetBytes=0   (loop_result_some_holding_pattern_binding.ash:4:1)
+    RcIsUnique            Target=87 SourceTemp=86
+    JumpIfFalse           CondTemp=87 Target=rc_drop_tuple_shared_29   (loop_result_some_holding_pattern_binding.ash:4:1)
+    LoadMemOffset         Target=88 BasePtr=86 OffsetBytes=8   (loop_result_some_holding_pattern_binding.ash:4:1)
+    StoreLocal            Slot=32 Source=88   (loop_result_some_holding_pattern_binding.ash:4:1)
+  rcdrop_list_30:
+    LoadLocal             Target=89 Slot=32   (loop_result_some_holding_pattern_binding.ash:4:1)
+    LoadConstInt          Target=90 Value=0   (loop_result_some_holding_pattern_binding.ash:4:1)
+    CmpIntNe              Target=91 Left=89 Right=90   (loop_result_some_holding_pattern_binding.ash:4:1)
+    JumpIfFalse           CondTemp=91 Target=rcdrop_list_end_32   (loop_result_some_holding_pattern_binding.ash:4:1)
+    RcIsUnique            Target=92 SourceTemp=89
+    JumpIfFalse           CondTemp=92 Target=rcdrop_list_shared_31   (loop_result_some_holding_pattern_binding.ash:4:1)
+    LoadMemOffset         Target=93 BasePtr=89 OffsetBytes=8   (loop_result_some_holding_pattern_binding.ash:4:1)
+    RcDrop                SourceTemp=89 TypeName=List RuntimeManaged=true
+    StoreLocal            Slot=32 Source=93   (loop_result_some_holding_pattern_binding.ash:4:1)
+    Jump                  Target=rcdrop_list_30   (loop_result_some_holding_pattern_binding.ash:4:1)
+  rcdrop_list_shared_31:
+    RcDrop                SourceTemp=89 TypeName=List RuntimeManaged=true
+    Jump                  Target=rcdrop_list_end_32   (loop_result_some_holding_pattern_binding.ash:4:1)
+  rcdrop_list_end_32:
+  rc_drop_tuple_shared_29:
+    RcDrop                SourceTemp=86 TypeName=Tuple RuntimeManaged=true
+    LoadMemOffset         Target=94 BasePtr=82 OffsetBytes=8   (loop_result_some_holding_pattern_binding.ash:4:1)
+    RcDrop                SourceTemp=82 TypeName=List RuntimeManaged=true
+    StoreLocal            Slot=31 Source=94   (loop_result_some_holding_pattern_binding.ash:4:1)
+    Jump                  Target=rcdrop_list_26   (loop_result_some_holding_pattern_binding.ash:4:1)
+  rcdrop_list_shared_27:
+    RcDrop                SourceTemp=82 TypeName=List RuntimeManaged=true
+    Jump                  Target=rcdrop_list_end_28   (loop_result_some_holding_pattern_binding.ash:4:1)
+  rcdrop_list_end_28:
+  rc_tco_exit_drop_inactive_25:
+    LoadArgumentOwnership Target=95   (loop_result_some_holding_pattern_binding.ash:4:1)
+    LoadConstInt          Target=96 Value=1   (loop_result_some_holding_pattern_binding.ash:4:1)
+    ShrInt                Target=97 Left=95 Right=96   (loop_result_some_holding_pattern_binding.ash:4:1)
+    AndInt                Target=98 Left=97 Right=96   (loop_result_some_holding_pattern_binding.ash:4:1)
+    LoadConstInt          Target=99 Value=4   (loop_result_some_holding_pattern_binding.ash:4:1)
+    AndInt                Target=100 Left=95 Right=99   (loop_result_some_holding_pattern_binding.ash:4:1)
+    LoadConstInt          Target=101 Value=0   (loop_result_some_holding_pattern_binding.ash:4:1)
+    CmpIntEq              Target=102 Left=100 Right=101   (loop_result_some_holding_pattern_binding.ash:4:1)
+    AndInt                Target=103 Left=98 Right=102   (loop_result_some_holding_pattern_binding.ash:4:1)
+    JumpIfFalse           CondTemp=103 Target=rc_result_owned_33   (loop_result_some_holding_pattern_binding.ash:4:1)
+    Alloc                 Target=104 SizeBytes=8   (loop_result_some_holding_pattern_binding.ash:4:1)
+    MakeClosure           Target=105 FuncLabel=__deepcopy_3 EnvPtrTemp=104 EnvSizeBytes=8   (loop_result_some_holding_pattern_binding.ash:4:1)
+    StoreMemOffset        BasePtr=104 OffsetBytes=0 Source=105   (loop_result_some_holding_pattern_binding.ash:4:1)
+    CallClosure           Target=106 ClosureTemp=105 ArgTemp=37   (loop_result_some_holding_pattern_binding.ash:4:1)
+    LoadConstInt          Target=107 Value=0   (loop_result_some_holding_pattern_binding.ash:4:1)
+    CallKnown             Target=108 FuncLabel=__rcdrop_4 EnvTemp=107 ArgTemp=37   (loop_result_some_holding_pattern_binding.ash:4:1)
+    StoreLocal            Slot=33 Source=106   (loop_result_some_holding_pattern_binding.ash:4:1)
+    Jump                  Target=rc_result_done_34   (loop_result_some_holding_pattern_binding.ash:4:1)
+  rc_result_owned_33:
+    StoreLocal            Slot=33 Source=37   (loop_result_some_holding_pattern_binding.ash:4:1)
+  rc_result_done_34:
+    LoadLocal             Target=109 Slot=33   (loop_result_some_holding_pattern_binding.ash:4:1)
+    Return                Source=109   (loop_result_some_holding_pattern_binding.ash:4:1)
 
 function lambda_1$env_normalize  [ClosureEnvironmentNormalizer from lookup]
   locals=2 temps=5
@@ -488,12 +410,12 @@ function lambda_1$env_normalize  [ClosureEnvironmentNormalizer from lookup]
     LoadLocal             Target=1 Slot=1   (loop_result_some_holding_pattern_binding.ash:4:1)
     LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (loop_result_some_holding_pattern_binding.ash:4:1)
     IsNull                Target=3 SourceTemp=2   (loop_result_some_holding_pattern_binding.ash:4:1)
-    JumpIfFalse           CondTemp=3 Target=rc_capture_word_normalized_55   (loop_result_some_holding_pattern_binding.ash:4:1)
+    JumpIfFalse           CondTemp=3 Target=rc_capture_word_normalized_41   (loop_result_some_holding_pattern_binding.ash:4:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=2   (loop_result_some_holding_pattern_binding.ash:4:1)
-    Jump                  Target=rc_capture_word_done_56   (loop_result_some_holding_pattern_binding.ash:4:1)
-  rc_capture_word_normalized_55:
+    Jump                  Target=rc_capture_word_done_42   (loop_result_some_holding_pattern_binding.ash:4:1)
+  rc_capture_word_normalized_41:
     StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=2   (loop_result_some_holding_pattern_binding.ash:4:1)
-  rc_capture_word_done_56:
+  rc_capture_word_done_42:
     LoadConstInt          Target=4 Value=0   (loop_result_some_holding_pattern_binding.ash:4:1)
     Return                Source=4   (loop_result_some_holding_pattern_binding.ash:4:1)
 
@@ -502,16 +424,16 @@ function lambda_0  [SourceFunction from lookup]
     Alloc                 Target=0 SizeBytes=8   (loop_result_some_holding_pattern_binding.ash:4:1)
     LoadLocal             Target=1 Slot=1   (loop_result_some_holding_pattern_binding.ash:4:1)
     StoreMemOffset        BasePtr=0 OffsetBytes=0 Source=1   (loop_result_some_holding_pattern_binding.ash:4:1)
-    MakeClosure           Target=4 FuncLabel=lambda_1 EnvPtrTemp=0 EnvSizeBytes=8 ReturnsRuntimeManaged=true AcceptsRuntimeManagedArgument=true ReturnsGeneralRcOwned=true   (loop_result_some_holding_pattern_binding.ash:4:1)
+    MakeClosure           Target=4 FuncLabel=lambda_1 EnvPtrTemp=0 EnvSizeBytes=8 ReturnsRuntimeManaged=true AcceptsRuntimeManagedArgument=true   (loop_result_some_holding_pattern_binding.ash:4:1)
     Return                Source=4   (loop_result_some_holding_pattern_binding.ash:4:1)
 
 function __rc_stage_release_7  [StructuralOwnerDropper]
   locals=2 temps=3
     LoadLocal             Target=0 Slot=1   (loop_result_some_holding_pattern_binding.ash:13:11)
     IsReferenceCounted    Target=1 SourceTemp=0
-    JumpIfFalse           CondTemp=1 Target=rc_stage_closure_arena_57   (loop_result_some_holding_pattern_binding.ash:13:11)
+    JumpIfFalse           CondTemp=1 Target=rc_stage_closure_arena_43   (loop_result_some_holding_pattern_binding.ash:13:11)
     RcDrop                SourceTemp=0 TypeName=Function RuntimeManaged=true
-  rc_stage_closure_arena_57:
+  rc_stage_closure_arena_43:
     LoadConstInt          Target=2 Value=0   (loop_result_some_holding_pattern_binding.ash:13:11)
     Return                Source=2   (loop_result_some_holding_pattern_binding.ash:13:11)
 
@@ -529,33 +451,33 @@ function lambda_6  [ClosureHelper from handOff]
     SaveArenaState        CursorLocalSlot=6 EndLocalSlot=7
     LoadConstInt          Target=5 Value=0   (loop_result_some_holding_pattern_binding.ash:13:5)
     CmpIntNe              Target=6 Left=4 Right=5   (loop_result_some_holding_pattern_binding.ash:13:5)
-    JumpIfFalse           CondTemp=6 Target=match_arm_cleanup_61   (loop_result_some_holding_pattern_binding.ash:13:5)
+    JumpIfFalse           CondTemp=6 Target=match_arm_cleanup_47   (loop_result_some_holding_pattern_binding.ash:13:5)
     GetAdtTag             Target=7 Ptr=4   (loop_result_some_holding_pattern_binding.ash:13:5)
     LoadConstInt          Target=9 Value=1   (loop_result_some_holding_pattern_binding.ash:13:5)
     CmpIntEq              Target=8 Left=7 Right=9   (loop_result_some_holding_pattern_binding.ash:13:5)
-    JumpIfFalse           CondTemp=8 Target=match_arm_cleanup_61   (loop_result_some_holding_pattern_binding.ash:13:5)
+    JumpIfFalse           CondTemp=8 Target=match_arm_cleanup_47   (loop_result_some_holding_pattern_binding.ash:13:5)
     GetAdtField           Target=10 Ptr=4 FieldIndex=0   (loop_result_some_holding_pattern_binding.ash:13:5)
     StoreLocal            Slot=8 Source=10   (loop_result_some_holding_pattern_binding.ash:13:5)
     StoreLocal            Slot=9 Source=4   (loop_result_some_holding_pattern_binding.ash:13:5)
     RcIsUnique            Target=11 SourceTemp=4
     StoreLocal            Slot=10 Source=11   (loop_result_some_holding_pattern_binding.ash:13:5)
     LoadLocal             Target=12 Slot=10   (loop_result_some_holding_pattern_binding.ash:13:5)
-    JumpIfFalse           CondTemp=12 Target=rc_match_field_shared_62   (loop_result_some_holding_pattern_binding.ash:13:5)
-    Jump                  Target=rc_match_field_owned_63   (loop_result_some_holding_pattern_binding.ash:13:5)
-  rc_match_field_shared_62:
+    JumpIfFalse           CondTemp=12 Target=rc_match_field_shared_48   (loop_result_some_holding_pattern_binding.ash:13:5)
+    Jump                  Target=rc_match_field_owned_49   (loop_result_some_holding_pattern_binding.ash:13:5)
+  rc_match_field_shared_48:
     LoadLocal             Target=13 Slot=8   (loop_result_some_holding_pattern_binding.ash:13:5)
     IsReferenceCounted    Target=14 SourceTemp=13
-    JumpIfFalse           CondTemp=14 Target=rc_representation_copy_64   (loop_result_some_holding_pattern_binding.ash:13:5)
+    JumpIfFalse           CondTemp=14 Target=rc_representation_copy_50   (loop_result_some_holding_pattern_binding.ash:13:5)
     RcDup                 Target=15 SourceTemp=13 RuntimeManaged=true
     StoreLocal            Slot=11 Source=15   (loop_result_some_holding_pattern_binding.ash:13:5)
-    Jump                  Target=rc_representation_done_65   (loop_result_some_holding_pattern_binding.ash:13:5)
-  rc_representation_copy_64:
+    Jump                  Target=rc_representation_done_51   (loop_result_some_holding_pattern_binding.ash:13:5)
+  rc_representation_copy_50:
     CopyOutList           DestTemp=16 SrcTemp=13 HeadCopy=Inline RuntimeManaged=true Purpose=RcNormalization   (loop_result_some_holding_pattern_binding.ash:13:5)
     StoreLocal            Slot=11 Source=16   (loop_result_some_holding_pattern_binding.ash:13:5)
-  rc_representation_done_65:
+  rc_representation_done_51:
     LoadLocal             Target=17 Slot=11   (loop_result_some_holding_pattern_binding.ash:13:5)
     StoreLocal            Slot=8 Source=17   (loop_result_some_holding_pattern_binding.ash:13:5)
-  rc_match_field_owned_63:
+  rc_match_field_owned_49:
     LoadLocal             Target=18 Slot=8   (loop_result_some_holding_pattern_binding.ash:14:31)
     Borrow                Target=19 SourceTemp=18
     RcDup                 Target=20 SourceTemp=19 RuntimeManaged=true MayBeEmpty=true
@@ -564,74 +486,74 @@ function lambda_6  [ClosureHelper from handOff]
     StoreLocal            Slot=5 Source=21   (loop_result_some_holding_pattern_binding.ash:13:5)
     LoadLocal             Target=22 Slot=8   (loop_result_some_holding_pattern_binding.ash:13:5)
     StoreLocal            Slot=12 Source=22   (loop_result_some_holding_pattern_binding.ash:13:5)
-  rcdrop_list_66:
+  rcdrop_list_52:
     LoadLocal             Target=23 Slot=12   (loop_result_some_holding_pattern_binding.ash:13:5)
     LoadConstInt          Target=24 Value=0   (loop_result_some_holding_pattern_binding.ash:13:5)
     CmpIntNe              Target=25 Left=23 Right=24   (loop_result_some_holding_pattern_binding.ash:13:5)
-    JumpIfFalse           CondTemp=25 Target=rcdrop_list_end_68   (loop_result_some_holding_pattern_binding.ash:13:5)
+    JumpIfFalse           CondTemp=25 Target=rcdrop_list_end_54   (loop_result_some_holding_pattern_binding.ash:13:5)
     RcIsUnique            Target=26 SourceTemp=23
-    JumpIfFalse           CondTemp=26 Target=rcdrop_list_shared_67   (loop_result_some_holding_pattern_binding.ash:13:5)
+    JumpIfFalse           CondTemp=26 Target=rcdrop_list_shared_53   (loop_result_some_holding_pattern_binding.ash:13:5)
     LoadMemOffset         Target=27 BasePtr=23 OffsetBytes=8   (loop_result_some_holding_pattern_binding.ash:13:5)
     RcDrop                SourceTemp=23 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=12 Source=27   (loop_result_some_holding_pattern_binding.ash:13:5)
-    Jump                  Target=rcdrop_list_66   (loop_result_some_holding_pattern_binding.ash:13:5)
-  rcdrop_list_shared_67:
+    Jump                  Target=rcdrop_list_52   (loop_result_some_holding_pattern_binding.ash:13:5)
+  rcdrop_list_shared_53:
     RcDrop                SourceTemp=23 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_68   (loop_result_some_holding_pattern_binding.ash:13:5)
-  rcdrop_list_end_68:
+    Jump                  Target=rcdrop_list_end_54   (loop_result_some_holding_pattern_binding.ash:13:5)
+  rcdrop_list_end_54:
     LoadLocal             Target=28 Slot=9   (loop_result_some_holding_pattern_binding.ash:13:5)
     LoadLocal             Target=29 Slot=10   (loop_result_some_holding_pattern_binding.ash:13:5)
-    JumpIfFalse           CondTemp=29 Target=rc_match_fields_retained_69   (loop_result_some_holding_pattern_binding.ash:13:5)
+    JumpIfFalse           CondTemp=29 Target=rc_match_fields_retained_55   (loop_result_some_holding_pattern_binding.ash:13:5)
     RcDrop                SourceTemp=28 TypeName=Maybe RuntimeManaged=true
-    Jump                  Target=rc_match_wrapper_released_70   (loop_result_some_holding_pattern_binding.ash:13:5)
-  rc_match_fields_retained_69:
+    Jump                  Target=rc_match_wrapper_released_56   (loop_result_some_holding_pattern_binding.ash:13:5)
+  rc_match_fields_retained_55:
     LoadConstInt          Target=30 Value=0   (loop_result_some_holding_pattern_binding.ash:13:5)
     CallKnown             Target=31 FuncLabel=__rcdrop_4 EnvTemp=30 ArgTemp=28   (loop_result_some_holding_pattern_binding.ash:13:5)
-  rc_match_wrapper_released_70:
+  rc_match_wrapper_released_56:
     RestoreArenaState     CursorLocalSlot=6 EndLocalSlot=7 PreRestoreEndSlot=13
     ReclaimArenaChunks    SavedEndSlot=7 PreRestoreEndSlot=13
-    Jump                  Target=match_end_58   (loop_result_some_holding_pattern_binding.ash:13:5)
-  match_arm_cleanup_61:
+    Jump                  Target=match_end_44   (loop_result_some_holding_pattern_binding.ash:13:5)
+  match_arm_cleanup_47:
     RestoreArenaState     CursorLocalSlot=6 EndLocalSlot=7 PreRestoreEndSlot=14
     ReclaimArenaChunks    SavedEndSlot=7 PreRestoreEndSlot=14
-    Jump                  Target=match_next_60   (loop_result_some_holding_pattern_binding.ash:13:5)
-  match_next_60:
+    Jump                  Target=match_next_46   (loop_result_some_holding_pattern_binding.ash:13:5)
+  match_next_46:
     SaveArenaState        CursorLocalSlot=15 EndLocalSlot=16
     LoadConstInt          Target=32 Value=0   (loop_result_some_holding_pattern_binding.ash:13:5)
     CmpIntNe              Target=33 Left=4 Right=32   (loop_result_some_holding_pattern_binding.ash:13:5)
-    JumpIfFalse           CondTemp=33 Target=match_arm_cleanup_71   (loop_result_some_holding_pattern_binding.ash:13:5)
+    JumpIfFalse           CondTemp=33 Target=match_arm_cleanup_57   (loop_result_some_holding_pattern_binding.ash:13:5)
     GetAdtTag             Target=34 Ptr=4   (loop_result_some_holding_pattern_binding.ash:13:5)
     LoadConstInt          Target=36 Value=0   (loop_result_some_holding_pattern_binding.ash:13:5)
     CmpIntEq              Target=35 Left=34 Right=36   (loop_result_some_holding_pattern_binding.ash:13:5)
-    JumpIfFalse           CondTemp=35 Target=match_arm_cleanup_71   (loop_result_some_holding_pattern_binding.ash:13:5)
+    JumpIfFalse           CondTemp=35 Target=match_arm_cleanup_57   (loop_result_some_holding_pattern_binding.ash:13:5)
     StoreLocal            Slot=17 Source=4   (loop_result_some_holding_pattern_binding.ash:13:5)
     AllocAdt              Target=37 Tag=0 FieldCount=0 RuntimeManaged=true   (loop_result_some_holding_pattern_binding.ash:15:19)
     StoreLocal            Slot=5 Source=37   (loop_result_some_holding_pattern_binding.ash:13:5)
     LoadLocal             Target=38 Slot=17   (loop_result_some_holding_pattern_binding.ash:13:5)
     LoadConstInt          Target=39 Value=0   (loop_result_some_holding_pattern_binding.ash:13:5)
     CallKnown             Target=40 FuncLabel=__rcdrop_4 EnvTemp=39 ArgTemp=38   (loop_result_some_holding_pattern_binding.ash:13:5)
-    Jump                  Target=match_end_58   (loop_result_some_holding_pattern_binding.ash:13:5)
-  match_arm_cleanup_71:
+    Jump                  Target=match_end_44   (loop_result_some_holding_pattern_binding.ash:13:5)
+  match_arm_cleanup_57:
     RestoreArenaState     CursorLocalSlot=15 EndLocalSlot=16 PreRestoreEndSlot=19
     ReclaimArenaChunks    SavedEndSlot=16 PreRestoreEndSlot=19
-    Jump                  Target=match_none_59   (loop_result_some_holding_pattern_binding.ash:13:5)
-  match_none_59:
+    Jump                  Target=match_none_45   (loop_result_some_holding_pattern_binding.ash:13:5)
+  match_none_45:
     LoadConstInt          Target=41 Value=0   (loop_result_some_holding_pattern_binding.ash:13:5)
     StoreLocal            Slot=5 Source=41   (loop_result_some_holding_pattern_binding.ash:13:5)
-  match_end_58:
+  match_end_44:
     LoadLocal             Target=42 Slot=5   (loop_result_some_holding_pattern_binding.ash:13:5)
     LoadArgumentOwnership Target=43   (loop_result_some_holding_pattern_binding.ash:12:1)
     LoadConstInt          Target=44 Value=2   (loop_result_some_holding_pattern_binding.ash:12:1)
     ShrInt                Target=45 Left=43 Right=44   (loop_result_some_holding_pattern_binding.ash:12:1)
     LoadConstInt          Target=46 Value=1   (loop_result_some_holding_pattern_binding.ash:12:1)
     AndInt                Target=47 Left=45 Right=46   (loop_result_some_holding_pattern_binding.ash:12:1)
-    JumpIfFalse           CondTemp=47 Target=closure_holder_result_not_requested_72   (loop_result_some_holding_pattern_binding.ash:12:1)
+    JumpIfFalse           CondTemp=47 Target=closure_holder_result_not_requested_58   (loop_result_some_holding_pattern_binding.ash:12:1)
     LoadArgumentOwnership Target=48   (loop_result_some_holding_pattern_binding.ash:12:1)
     LoadConstInt          Target=49 Value=72057594037927928   (loop_result_some_holding_pattern_binding.ash:12:1)
     AndInt                Target=50 Left=48 Right=49   (loop_result_some_holding_pattern_binding.ash:12:1)
     LoadConstInt          Target=51 Value=4611686018427387904   (loop_result_some_holding_pattern_binding.ash:12:1)
     StoreMemOffset        BasePtr=50 OffsetBytes=0 Source=51   (loop_result_some_holding_pattern_binding.ash:12:1)
-  closure_holder_result_not_requested_72:
+  closure_holder_result_not_requested_58:
     LoadArgumentOwnership Target=52   (loop_result_some_holding_pattern_binding.ash:12:1)
     LoadConstInt          Target=53 Value=1   (loop_result_some_holding_pattern_binding.ash:12:1)
     ShrInt                Target=54 Left=52 Right=53   (loop_result_some_holding_pattern_binding.ash:12:1)
@@ -641,7 +563,7 @@ function lambda_6  [ClosureHelper from handOff]
     LoadConstInt          Target=58 Value=0   (loop_result_some_holding_pattern_binding.ash:12:1)
     CmpIntEq              Target=59 Left=57 Right=58   (loop_result_some_holding_pattern_binding.ash:12:1)
     AndInt                Target=60 Left=55 Right=59   (loop_result_some_holding_pattern_binding.ash:12:1)
-    JumpIfFalse           CondTemp=60 Target=rc_result_owned_73   (loop_result_some_holding_pattern_binding.ash:12:1)
+    JumpIfFalse           CondTemp=60 Target=rc_result_owned_59   (loop_result_some_holding_pattern_binding.ash:12:1)
     Alloc                 Target=61 SizeBytes=8   (loop_result_some_holding_pattern_binding.ash:12:1)
     MakeClosure           Target=62 FuncLabel=__deepcopy_3 EnvPtrTemp=61 EnvSizeBytes=8   (loop_result_some_holding_pattern_binding.ash:12:1)
     StoreMemOffset        BasePtr=61 OffsetBytes=0 Source=62   (loop_result_some_holding_pattern_binding.ash:12:1)
@@ -649,10 +571,10 @@ function lambda_6  [ClosureHelper from handOff]
     LoadConstInt          Target=64 Value=0   (loop_result_some_holding_pattern_binding.ash:12:1)
     CallKnown             Target=65 FuncLabel=__rcdrop_4 EnvTemp=64 ArgTemp=42   (loop_result_some_holding_pattern_binding.ash:12:1)
     StoreLocal            Slot=20 Source=63   (loop_result_some_holding_pattern_binding.ash:12:1)
-    Jump                  Target=rc_result_done_74   (loop_result_some_holding_pattern_binding.ash:12:1)
-  rc_result_owned_73:
+    Jump                  Target=rc_result_done_60   (loop_result_some_holding_pattern_binding.ash:12:1)
+  rc_result_owned_59:
     StoreLocal            Slot=20 Source=42   (loop_result_some_holding_pattern_binding.ash:12:1)
-  rc_result_done_74:
+  rc_result_done_60:
     LoadLocal             Target=66 Slot=20   (loop_result_some_holding_pattern_binding.ash:12:1)
     Return                Source=66   (loop_result_some_holding_pattern_binding.ash:12:1)
 
@@ -661,55 +583,55 @@ function __rc_cdrop_8  [RuntimeManagedClosureDropper]
     LoadLocal             Target=0 Slot=1   (loop_result_some_holding_pattern_binding.ash:12:1)
     LoadMemOffset         Target=1 BasePtr=0 OffsetBytes=0   (loop_result_some_holding_pattern_binding.ash:12:1)
     IsNull                Target=2 SourceTemp=1   (loop_result_some_holding_pattern_binding.ash:12:1)
-    JumpIfFalse           CondTemp=2 Target=rc_capture_released_75   (loop_result_some_holding_pattern_binding.ash:12:1)
-    Jump                  Target=rc_capture_release_skipped_76   (loop_result_some_holding_pattern_binding.ash:12:1)
-  rc_capture_released_75:
+    JumpIfFalse           CondTemp=2 Target=rc_capture_released_61   (loop_result_some_holding_pattern_binding.ash:12:1)
+    Jump                  Target=rc_capture_release_skipped_62   (loop_result_some_holding_pattern_binding.ash:12:1)
+  rc_capture_released_61:
     RcDrop                SourceTemp=1 TypeName=Function RuntimeManaged=true
-  rc_capture_release_skipped_76:
+  rc_capture_release_skipped_62:
     LoadMemOffset         Target=3 BasePtr=0 OffsetBytes=8   (loop_result_some_holding_pattern_binding.ash:12:1)
     IsNull                Target=4 SourceTemp=3   (loop_result_some_holding_pattern_binding.ash:12:1)
-    JumpIfFalse           CondTemp=4 Target=rc_capture_released_77   (loop_result_some_holding_pattern_binding.ash:12:1)
-    Jump                  Target=rc_capture_release_skipped_78   (loop_result_some_holding_pattern_binding.ash:12:1)
-  rc_capture_released_77:
+    JumpIfFalse           CondTemp=4 Target=rc_capture_released_63   (loop_result_some_holding_pattern_binding.ash:12:1)
+    Jump                  Target=rc_capture_release_skipped_64   (loop_result_some_holding_pattern_binding.ash:12:1)
+  rc_capture_released_63:
     StoreLocal            Slot=2 Source=3   (loop_result_some_holding_pattern_binding.ash:12:1)
-  rcdrop_list_79:
+  rcdrop_list_65:
     LoadLocal             Target=5 Slot=2   (loop_result_some_holding_pattern_binding.ash:12:1)
     LoadConstInt          Target=6 Value=0   (loop_result_some_holding_pattern_binding.ash:12:1)
     CmpIntNe              Target=7 Left=5 Right=6   (loop_result_some_holding_pattern_binding.ash:12:1)
-    JumpIfFalse           CondTemp=7 Target=rcdrop_list_end_81   (loop_result_some_holding_pattern_binding.ash:12:1)
+    JumpIfFalse           CondTemp=7 Target=rcdrop_list_end_67   (loop_result_some_holding_pattern_binding.ash:12:1)
     RcIsUnique            Target=8 SourceTemp=5
-    JumpIfFalse           CondTemp=8 Target=rcdrop_list_shared_80   (loop_result_some_holding_pattern_binding.ash:12:1)
+    JumpIfFalse           CondTemp=8 Target=rcdrop_list_shared_66   (loop_result_some_holding_pattern_binding.ash:12:1)
     LoadMemOffset         Target=9 BasePtr=5 OffsetBytes=0   (loop_result_some_holding_pattern_binding.ash:12:1)
     RcIsUnique            Target=10 SourceTemp=9
-    JumpIfFalse           CondTemp=10 Target=rc_drop_tuple_shared_82   (loop_result_some_holding_pattern_binding.ash:12:1)
+    JumpIfFalse           CondTemp=10 Target=rc_drop_tuple_shared_68   (loop_result_some_holding_pattern_binding.ash:12:1)
     LoadMemOffset         Target=11 BasePtr=9 OffsetBytes=8   (loop_result_some_holding_pattern_binding.ash:12:1)
     StoreLocal            Slot=3 Source=11   (loop_result_some_holding_pattern_binding.ash:12:1)
-  rcdrop_list_83:
+  rcdrop_list_69:
     LoadLocal             Target=12 Slot=3   (loop_result_some_holding_pattern_binding.ash:12:1)
     LoadConstInt          Target=13 Value=0   (loop_result_some_holding_pattern_binding.ash:12:1)
     CmpIntNe              Target=14 Left=12 Right=13   (loop_result_some_holding_pattern_binding.ash:12:1)
-    JumpIfFalse           CondTemp=14 Target=rcdrop_list_end_85   (loop_result_some_holding_pattern_binding.ash:12:1)
+    JumpIfFalse           CondTemp=14 Target=rcdrop_list_end_71   (loop_result_some_holding_pattern_binding.ash:12:1)
     RcIsUnique            Target=15 SourceTemp=12
-    JumpIfFalse           CondTemp=15 Target=rcdrop_list_shared_84   (loop_result_some_holding_pattern_binding.ash:12:1)
+    JumpIfFalse           CondTemp=15 Target=rcdrop_list_shared_70   (loop_result_some_holding_pattern_binding.ash:12:1)
     LoadMemOffset         Target=16 BasePtr=12 OffsetBytes=8   (loop_result_some_holding_pattern_binding.ash:12:1)
     RcDrop                SourceTemp=12 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=3 Source=16   (loop_result_some_holding_pattern_binding.ash:12:1)
-    Jump                  Target=rcdrop_list_83   (loop_result_some_holding_pattern_binding.ash:12:1)
-  rcdrop_list_shared_84:
+    Jump                  Target=rcdrop_list_69   (loop_result_some_holding_pattern_binding.ash:12:1)
+  rcdrop_list_shared_70:
     RcDrop                SourceTemp=12 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_85   (loop_result_some_holding_pattern_binding.ash:12:1)
-  rcdrop_list_end_85:
-  rc_drop_tuple_shared_82:
+    Jump                  Target=rcdrop_list_end_71   (loop_result_some_holding_pattern_binding.ash:12:1)
+  rcdrop_list_end_71:
+  rc_drop_tuple_shared_68:
     RcDrop                SourceTemp=9 TypeName=Tuple RuntimeManaged=true
     LoadMemOffset         Target=17 BasePtr=5 OffsetBytes=8   (loop_result_some_holding_pattern_binding.ash:12:1)
     RcDrop                SourceTemp=5 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=2 Source=17   (loop_result_some_holding_pattern_binding.ash:12:1)
-    Jump                  Target=rcdrop_list_79   (loop_result_some_holding_pattern_binding.ash:12:1)
-  rcdrop_list_shared_80:
+    Jump                  Target=rcdrop_list_65   (loop_result_some_holding_pattern_binding.ash:12:1)
+  rcdrop_list_shared_66:
     RcDrop                SourceTemp=5 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_81   (loop_result_some_holding_pattern_binding.ash:12:1)
-  rcdrop_list_end_81:
-  rc_capture_release_skipped_78:
+    Jump                  Target=rcdrop_list_end_67   (loop_result_some_holding_pattern_binding.ash:12:1)
+  rcdrop_list_end_67:
+  rc_capture_release_skipped_64:
     LoadConstInt          Target=18 Value=0   (loop_result_some_holding_pattern_binding.ash:12:1)
     Return                Source=18   (loop_result_some_holding_pattern_binding.ash:12:1)
 
@@ -719,114 +641,114 @@ function lambda_6$env_normalize  [ClosureEnvironmentNormalizer from handOff]
     LoadLocal             Target=1 Slot=1   (loop_result_some_holding_pattern_binding.ash:12:1)
     LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (loop_result_some_holding_pattern_binding.ash:12:1)
     IsNull                Target=3 SourceTemp=2   (loop_result_some_holding_pattern_binding.ash:12:1)
-    JumpIfFalse           CondTemp=3 Target=rc_capture_word_normalized_86   (loop_result_some_holding_pattern_binding.ash:12:1)
+    JumpIfFalse           CondTemp=3 Target=rc_capture_word_normalized_72   (loop_result_some_holding_pattern_binding.ash:12:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=2   (loop_result_some_holding_pattern_binding.ash:12:1)
-    Jump                  Target=rc_capture_word_done_87   (loop_result_some_holding_pattern_binding.ash:12:1)
-  rc_capture_word_normalized_86:
+    Jump                  Target=rc_capture_word_done_73   (loop_result_some_holding_pattern_binding.ash:12:1)
+  rc_capture_word_normalized_72:
     IsReferenceCounted    Target=4 SourceTemp=2
-    JumpIfFalse           CondTemp=4 Target=rc_representation_copy_88   (loop_result_some_holding_pattern_binding.ash:12:1)
+    JumpIfFalse           CondTemp=4 Target=rc_representation_copy_74   (loop_result_some_holding_pattern_binding.ash:12:1)
     RcDup                 Target=5 SourceTemp=2 RuntimeManaged=true
     StoreLocal            Slot=2 Source=5   (loop_result_some_holding_pattern_binding.ash:12:1)
-    Jump                  Target=rc_representation_done_89   (loop_result_some_holding_pattern_binding.ash:12:1)
-  rc_representation_copy_88:
+    Jump                  Target=rc_representation_done_75   (loop_result_some_holding_pattern_binding.ash:12:1)
+  rc_representation_copy_74:
     CopyOutClosure        DestTemp=6 SrcTemp=2 RuntimeManaged=true Purpose=RcNormalization   (loop_result_some_holding_pattern_binding.ash:12:1)
     StoreLocal            Slot=2 Source=6   (loop_result_some_holding_pattern_binding.ash:12:1)
-  rc_representation_done_89:
+  rc_representation_done_75:
     LoadLocal             Target=7 Slot=2   (loop_result_some_holding_pattern_binding.ash:12:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=7   (loop_result_some_holding_pattern_binding.ash:12:1)
-  rc_capture_word_done_87:
+  rc_capture_word_done_73:
     LoadMemOffset         Target=8 BasePtr=0 OffsetBytes=8   (loop_result_some_holding_pattern_binding.ash:12:1)
     IsNull                Target=9 SourceTemp=8   (loop_result_some_holding_pattern_binding.ash:12:1)
-    JumpIfFalse           CondTemp=9 Target=rc_capture_word_normalized_90   (loop_result_some_holding_pattern_binding.ash:12:1)
+    JumpIfFalse           CondTemp=9 Target=rc_capture_word_normalized_76   (loop_result_some_holding_pattern_binding.ash:12:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=8   (loop_result_some_holding_pattern_binding.ash:12:1)
-    Jump                  Target=rc_capture_word_done_91   (loop_result_some_holding_pattern_binding.ash:12:1)
-  rc_capture_word_normalized_90:
+    Jump                  Target=rc_capture_word_done_77   (loop_result_some_holding_pattern_binding.ash:12:1)
+  rc_capture_word_normalized_76:
     IsReferenceCounted    Target=10 SourceTemp=8
-    JumpIfFalse           CondTemp=10 Target=rc_representation_copy_92   (loop_result_some_holding_pattern_binding.ash:12:1)
+    JumpIfFalse           CondTemp=10 Target=rc_representation_copy_78   (loop_result_some_holding_pattern_binding.ash:12:1)
     RcDup                 Target=11 SourceTemp=8 RuntimeManaged=true
     StoreLocal            Slot=3 Source=11   (loop_result_some_holding_pattern_binding.ash:12:1)
-    Jump                  Target=rc_representation_done_93   (loop_result_some_holding_pattern_binding.ash:12:1)
-  rc_representation_copy_92:
+    Jump                  Target=rc_representation_done_79   (loop_result_some_holding_pattern_binding.ash:12:1)
+  rc_representation_copy_78:
     IsReferenceCounted    Target=13 SourceTemp=8
-    JumpIfFalse           CondTemp=13 Target=rc_representation_copy_94   (loop_result_some_holding_pattern_binding.ash:12:1)
+    JumpIfFalse           CondTemp=13 Target=rc_representation_copy_80   (loop_result_some_holding_pattern_binding.ash:12:1)
     RcDup                 Target=14 SourceTemp=8 RuntimeManaged=true
     StoreLocal            Slot=4 Source=14   (loop_result_some_holding_pattern_binding.ash:12:1)
-    Jump                  Target=rc_representation_done_95   (loop_result_some_holding_pattern_binding.ash:12:1)
-  rc_representation_copy_94:
+    Jump                  Target=rc_representation_done_81   (loop_result_some_holding_pattern_binding.ash:12:1)
+  rc_representation_copy_80:
     LoadConstInt          Target=15 Value=0   (loop_result_some_holding_pattern_binding.ash:12:1)
     StoreLocal            Slot=5 Source=8   (loop_result_some_holding_pattern_binding.ash:12:1)
     StoreLocal            Slot=6 Source=15   (loop_result_some_holding_pattern_binding.ash:12:1)
     StoreLocal            Slot=7 Source=15   (loop_result_some_holding_pattern_binding.ash:12:1)
-  rc_normalize_list_96:
+  rc_normalize_list_82:
     LoadLocal             Target=16 Slot=5   (loop_result_some_holding_pattern_binding.ash:12:1)
     CmpIntNe              Target=17 Left=16 Right=15   (loop_result_some_holding_pattern_binding.ash:12:1)
-    JumpIfFalse           CondTemp=17 Target=rc_normalize_list_end_97   (loop_result_some_holding_pattern_binding.ash:12:1)
+    JumpIfFalse           CondTemp=17 Target=rc_normalize_list_end_83   (loop_result_some_holding_pattern_binding.ash:12:1)
     IsReferenceCounted    Target=18 SourceTemp=16
-    JumpIfFalse           CondTemp=18 Target=rc_normalize_list_cell_98   (loop_result_some_holding_pattern_binding.ash:12:1)
+    JumpIfFalse           CondTemp=18 Target=rc_normalize_list_cell_84   (loop_result_some_holding_pattern_binding.ash:12:1)
     RcDup                 Target=19 SourceTemp=16 RuntimeManaged=true
     LoadLocal             Target=20 Slot=6   (loop_result_some_holding_pattern_binding.ash:12:1)
     CmpIntNe              Target=21 Left=20 Right=15   (loop_result_some_holding_pattern_binding.ash:12:1)
-    JumpIfFalse           CondTemp=21 Target=rc_normalize_list_first_99   (loop_result_some_holding_pattern_binding.ash:12:1)
+    JumpIfFalse           CondTemp=21 Target=rc_normalize_list_first_85   (loop_result_some_holding_pattern_binding.ash:12:1)
     LoadLocal             Target=22 Slot=7   (loop_result_some_holding_pattern_binding.ash:12:1)
     StoreMemOffset        BasePtr=22 OffsetBytes=8 Source=19   (loop_result_some_holding_pattern_binding.ash:12:1)
-    Jump                  Target=rc_normalize_list_linked_100   (loop_result_some_holding_pattern_binding.ash:12:1)
-  rc_normalize_list_first_99:
+    Jump                  Target=rc_normalize_list_linked_86   (loop_result_some_holding_pattern_binding.ash:12:1)
+  rc_normalize_list_first_85:
     StoreLocal            Slot=6 Source=19   (loop_result_some_holding_pattern_binding.ash:12:1)
-  rc_normalize_list_linked_100:
+  rc_normalize_list_linked_86:
     StoreLocal            Slot=7 Source=19   (loop_result_some_holding_pattern_binding.ash:12:1)
-    Jump                  Target=rc_normalize_list_end_97   (loop_result_some_holding_pattern_binding.ash:12:1)
-  rc_normalize_list_cell_98:
+    Jump                  Target=rc_normalize_list_end_83   (loop_result_some_holding_pattern_binding.ash:12:1)
+  rc_normalize_list_cell_84:
     LoadMemOffset         Target=23 BasePtr=16 OffsetBytes=0   (loop_result_some_holding_pattern_binding.ash:12:1)
     LoadMemOffset         Target=24 BasePtr=16 OffsetBytes=8   (loop_result_some_holding_pattern_binding.ash:12:1)
     IsReferenceCounted    Target=25 SourceTemp=23
-    JumpIfFalse           CondTemp=25 Target=rc_representation_copy_101   (loop_result_some_holding_pattern_binding.ash:12:1)
+    JumpIfFalse           CondTemp=25 Target=rc_representation_copy_87   (loop_result_some_holding_pattern_binding.ash:12:1)
     RcDup                 Target=26 SourceTemp=23 RuntimeManaged=true
     StoreLocal            Slot=8 Source=26   (loop_result_some_holding_pattern_binding.ash:12:1)
-    Jump                  Target=rc_representation_done_102   (loop_result_some_holding_pattern_binding.ash:12:1)
-  rc_representation_copy_101:
+    Jump                  Target=rc_representation_done_88   (loop_result_some_holding_pattern_binding.ash:12:1)
+  rc_representation_copy_87:
     Alloc                 Target=27 SizeBytes=16 RuntimeManaged=true   (loop_result_some_holding_pattern_binding.ash:12:1)
     LoadMemOffset         Target=28 BasePtr=23 OffsetBytes=0   (loop_result_some_holding_pattern_binding.ash:12:1)
     StoreMemOffset        BasePtr=27 OffsetBytes=0 Source=28   (loop_result_some_holding_pattern_binding.ash:12:1)
     LoadMemOffset         Target=29 BasePtr=23 OffsetBytes=8   (loop_result_some_holding_pattern_binding.ash:12:1)
     IsReferenceCounted    Target=30 SourceTemp=29
-    JumpIfFalse           CondTemp=30 Target=rc_representation_copy_103   (loop_result_some_holding_pattern_binding.ash:12:1)
+    JumpIfFalse           CondTemp=30 Target=rc_representation_copy_89   (loop_result_some_holding_pattern_binding.ash:12:1)
     RcDup                 Target=31 SourceTemp=29 RuntimeManaged=true
     StoreLocal            Slot=9 Source=31   (loop_result_some_holding_pattern_binding.ash:12:1)
-    Jump                  Target=rc_representation_done_104   (loop_result_some_holding_pattern_binding.ash:12:1)
-  rc_representation_copy_103:
+    Jump                  Target=rc_representation_done_90   (loop_result_some_holding_pattern_binding.ash:12:1)
+  rc_representation_copy_89:
     CopyOutList           DestTemp=33 SrcTemp=29 HeadCopy=Inline RuntimeManaged=true Purpose=RcNormalization   (loop_result_some_holding_pattern_binding.ash:12:1)
     StoreLocal            Slot=9 Source=33   (loop_result_some_holding_pattern_binding.ash:12:1)
-  rc_representation_done_104:
+  rc_representation_done_90:
     LoadLocal             Target=34 Slot=9   (loop_result_some_holding_pattern_binding.ash:12:1)
     StoreMemOffset        BasePtr=27 OffsetBytes=8 Source=34   (loop_result_some_holding_pattern_binding.ash:12:1)
     StoreLocal            Slot=8 Source=27   (loop_result_some_holding_pattern_binding.ash:12:1)
-  rc_representation_done_102:
+  rc_representation_done_88:
     LoadLocal             Target=35 Slot=8   (loop_result_some_holding_pattern_binding.ash:12:1)
     Alloc                 Target=36 SizeBytes=16 RuntimeManaged=true   (loop_result_some_holding_pattern_binding.ash:12:1)
     StoreMemOffset        BasePtr=36 OffsetBytes=0 Source=35   (loop_result_some_holding_pattern_binding.ash:12:1)
     StoreMemOffset        BasePtr=36 OffsetBytes=8 Source=15   (loop_result_some_holding_pattern_binding.ash:12:1)
     LoadLocal             Target=37 Slot=6   (loop_result_some_holding_pattern_binding.ash:12:1)
     CmpIntNe              Target=38 Left=37 Right=15   (loop_result_some_holding_pattern_binding.ash:12:1)
-    JumpIfFalse           CondTemp=38 Target=rc_normalize_list_first_105   (loop_result_some_holding_pattern_binding.ash:12:1)
+    JumpIfFalse           CondTemp=38 Target=rc_normalize_list_first_91   (loop_result_some_holding_pattern_binding.ash:12:1)
     LoadLocal             Target=39 Slot=7   (loop_result_some_holding_pattern_binding.ash:12:1)
     StoreMemOffset        BasePtr=39 OffsetBytes=8 Source=36   (loop_result_some_holding_pattern_binding.ash:12:1)
-    Jump                  Target=rc_normalize_list_linked_106   (loop_result_some_holding_pattern_binding.ash:12:1)
-  rc_normalize_list_first_105:
+    Jump                  Target=rc_normalize_list_linked_92   (loop_result_some_holding_pattern_binding.ash:12:1)
+  rc_normalize_list_first_91:
     StoreLocal            Slot=6 Source=36   (loop_result_some_holding_pattern_binding.ash:12:1)
-  rc_normalize_list_linked_106:
+  rc_normalize_list_linked_92:
     StoreLocal            Slot=7 Source=36   (loop_result_some_holding_pattern_binding.ash:12:1)
     StoreLocal            Slot=5 Source=24   (loop_result_some_holding_pattern_binding.ash:12:1)
-    Jump                  Target=rc_normalize_list_96   (loop_result_some_holding_pattern_binding.ash:12:1)
-  rc_normalize_list_end_97:
+    Jump                  Target=rc_normalize_list_82   (loop_result_some_holding_pattern_binding.ash:12:1)
+  rc_normalize_list_end_83:
     LoadLocal             Target=40 Slot=6   (loop_result_some_holding_pattern_binding.ash:12:1)
     StoreLocal            Slot=4 Source=40   (loop_result_some_holding_pattern_binding.ash:12:1)
-  rc_representation_done_95:
+  rc_representation_done_81:
     LoadLocal             Target=41 Slot=4   (loop_result_some_holding_pattern_binding.ash:12:1)
     StoreLocal            Slot=3 Source=41   (loop_result_some_holding_pattern_binding.ash:12:1)
-  rc_representation_done_93:
+  rc_representation_done_79:
     LoadLocal             Target=42 Slot=3   (loop_result_some_holding_pattern_binding.ash:12:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=42   (loop_result_some_holding_pattern_binding.ash:12:1)
-  rc_capture_word_done_91:
+  rc_capture_word_done_77:
     LoadFuncAddr          Target=43 FuncLabel=__rc_cdrop_8   (loop_result_some_holding_pattern_binding.ash:12:1)
     Return                Source=43   (loop_result_some_holding_pattern_binding.ash:12:1)
 
@@ -845,11 +767,11 @@ function __rc_cdrop_9  [RuntimeManagedClosureDropper]
     LoadLocal             Target=0 Slot=1   (loop_result_some_holding_pattern_binding.ash:12:1)
     LoadMemOffset         Target=1 BasePtr=0 OffsetBytes=0   (loop_result_some_holding_pattern_binding.ash:12:1)
     IsNull                Target=2 SourceTemp=1   (loop_result_some_holding_pattern_binding.ash:12:1)
-    JumpIfFalse           CondTemp=2 Target=rc_capture_released_107   (loop_result_some_holding_pattern_binding.ash:12:1)
-    Jump                  Target=rc_capture_release_skipped_108   (loop_result_some_holding_pattern_binding.ash:12:1)
-  rc_capture_released_107:
+    JumpIfFalse           CondTemp=2 Target=rc_capture_released_93   (loop_result_some_holding_pattern_binding.ash:12:1)
+    Jump                  Target=rc_capture_release_skipped_94   (loop_result_some_holding_pattern_binding.ash:12:1)
+  rc_capture_released_93:
     RcDrop                SourceTemp=1 TypeName=Function RuntimeManaged=true
-  rc_capture_release_skipped_108:
+  rc_capture_release_skipped_94:
     LoadConstInt          Target=3 Value=0   (loop_result_some_holding_pattern_binding.ash:12:1)
     Return                Source=3   (loop_result_some_holding_pattern_binding.ash:12:1)
 
@@ -859,22 +781,22 @@ function lambda_5$env_normalize  [ClosureEnvironmentNormalizer from handOff]
     LoadLocal             Target=1 Slot=1   (loop_result_some_holding_pattern_binding.ash:12:1)
     LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (loop_result_some_holding_pattern_binding.ash:12:1)
     IsNull                Target=3 SourceTemp=2   (loop_result_some_holding_pattern_binding.ash:12:1)
-    JumpIfFalse           CondTemp=3 Target=rc_capture_word_normalized_109   (loop_result_some_holding_pattern_binding.ash:12:1)
+    JumpIfFalse           CondTemp=3 Target=rc_capture_word_normalized_95   (loop_result_some_holding_pattern_binding.ash:12:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=2   (loop_result_some_holding_pattern_binding.ash:12:1)
-    Jump                  Target=rc_capture_word_done_110   (loop_result_some_holding_pattern_binding.ash:12:1)
-  rc_capture_word_normalized_109:
+    Jump                  Target=rc_capture_word_done_96   (loop_result_some_holding_pattern_binding.ash:12:1)
+  rc_capture_word_normalized_95:
     IsReferenceCounted    Target=4 SourceTemp=2
-    JumpIfFalse           CondTemp=4 Target=rc_representation_copy_111   (loop_result_some_holding_pattern_binding.ash:12:1)
+    JumpIfFalse           CondTemp=4 Target=rc_representation_copy_97   (loop_result_some_holding_pattern_binding.ash:12:1)
     RcDup                 Target=5 SourceTemp=2 RuntimeManaged=true
     StoreLocal            Slot=2 Source=5   (loop_result_some_holding_pattern_binding.ash:12:1)
-    Jump                  Target=rc_representation_done_112   (loop_result_some_holding_pattern_binding.ash:12:1)
-  rc_representation_copy_111:
+    Jump                  Target=rc_representation_done_98   (loop_result_some_holding_pattern_binding.ash:12:1)
+  rc_representation_copy_97:
     CopyOutClosure        DestTemp=6 SrcTemp=2 RuntimeManaged=true Purpose=RcNormalization   (loop_result_some_holding_pattern_binding.ash:12:1)
     StoreLocal            Slot=2 Source=6   (loop_result_some_holding_pattern_binding.ash:12:1)
-  rc_representation_done_112:
+  rc_representation_done_98:
     LoadLocal             Target=7 Slot=2   (loop_result_some_holding_pattern_binding.ash:12:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=7   (loop_result_some_holding_pattern_binding.ash:12:1)
-  rc_capture_word_done_110:
+  rc_capture_word_done_96:
     LoadFuncAddr          Target=8 FuncLabel=__rc_cdrop_9   (loop_result_some_holding_pattern_binding.ash:12:1)
     Return                Source=8   (loop_result_some_holding_pattern_binding.ash:12:1)
 
@@ -894,21 +816,21 @@ function lambda_11  [ClosureHelper from count]
     SaveArenaState        CursorLocalSlot=12 EndLocalSlot=13
     LoadConstInt          Target=3 Value=0   (loop_result_some_holding_pattern_binding.ash:18:5)
     CmpIntEq              Target=4 Left=2 Right=3   (loop_result_some_holding_pattern_binding.ash:18:5)
-    JumpIfFalse           CondTemp=4 Target=match_arm_cleanup_116   (loop_result_some_holding_pattern_binding.ash:18:5)
+    JumpIfFalse           CondTemp=4 Target=match_arm_cleanup_102   (loop_result_some_holding_pattern_binding.ash:18:5)
     LoadLocal             Target=5 Slot=1   (loop_result_some_holding_pattern_binding.ash:19:17)
     StoreLocal            Slot=11 Source=5   (loop_result_some_holding_pattern_binding.ash:18:5)
     RestoreArenaState     CursorLocalSlot=12 EndLocalSlot=13 PreRestoreEndSlot=14
     ReclaimArenaChunks    SavedEndSlot=13 PreRestoreEndSlot=14
-    Jump                  Target=match_end_113   (loop_result_some_holding_pattern_binding.ash:18:5)
-  match_arm_cleanup_116:
+    Jump                  Target=match_end_99   (loop_result_some_holding_pattern_binding.ash:18:5)
+  match_arm_cleanup_102:
     RestoreArenaState     CursorLocalSlot=12 EndLocalSlot=13 PreRestoreEndSlot=15
     ReclaimArenaChunks    SavedEndSlot=13 PreRestoreEndSlot=15
-    Jump                  Target=match_next_115   (loop_result_some_holding_pattern_binding.ash:18:5)
-  match_next_115:
+    Jump                  Target=match_next_101   (loop_result_some_holding_pattern_binding.ash:18:5)
+  match_next_101:
     SaveArenaState        CursorLocalSlot=16 EndLocalSlot=17
     LoadConstInt          Target=6 Value=0   (loop_result_some_holding_pattern_binding.ash:18:5)
     CmpIntNe              Target=7 Left=2 Right=6   (loop_result_some_holding_pattern_binding.ash:18:5)
-    JumpIfFalse           CondTemp=7 Target=match_arm_cleanup_117   (loop_result_some_holding_pattern_binding.ash:18:5)
+    JumpIfFalse           CondTemp=7 Target=match_arm_cleanup_103   (loop_result_some_holding_pattern_binding.ash:18:5)
     LoadMemOffset         Target=8 BasePtr=2 OffsetBytes=0   (loop_result_some_holding_pattern_binding.ash:18:5)
     LoadMemOffset         Target=9 BasePtr=2 OffsetBytes=8   (loop_result_some_holding_pattern_binding.ash:18:5)
     StoreLocal            Slot=18 Source=9   (loop_result_some_holding_pattern_binding.ash:18:5)
@@ -928,15 +850,15 @@ function lambda_11  [ClosureHelper from count]
     StoreLocal            Slot=11 Source=17   (loop_result_some_holding_pattern_binding.ash:18:5)
     RestoreArenaState     CursorLocalSlot=16 EndLocalSlot=17 PreRestoreEndSlot=19
     ReclaimArenaChunks    SavedEndSlot=17 PreRestoreEndSlot=19
-    Jump                  Target=match_end_113   (loop_result_some_holding_pattern_binding.ash:18:5)
-  match_arm_cleanup_117:
+    Jump                  Target=match_end_99   (loop_result_some_holding_pattern_binding.ash:18:5)
+  match_arm_cleanup_103:
     RestoreArenaState     CursorLocalSlot=16 EndLocalSlot=17 PreRestoreEndSlot=20
     ReclaimArenaChunks    SavedEndSlot=17 PreRestoreEndSlot=20
-    Jump                  Target=match_none_114   (loop_result_some_holding_pattern_binding.ash:18:5)
-  match_none_114:
+    Jump                  Target=match_none_100   (loop_result_some_holding_pattern_binding.ash:18:5)
+  match_none_100:
     LoadConstInt          Target=19 Value=0   (loop_result_some_holding_pattern_binding.ash:18:5)
     StoreLocal            Slot=11 Source=19   (loop_result_some_holding_pattern_binding.ash:18:5)
-  match_end_113:
+  match_end_99:
     LoadLocal             Target=20 Slot=11   (loop_result_some_holding_pattern_binding.ash:18:5)
     Return                Source=20   (loop_result_some_holding_pattern_binding.ash:17:1)
 
@@ -945,26 +867,26 @@ function __rc_cdrop_12  [RuntimeManagedClosureDropper]
     LoadLocal             Target=0 Slot=1   (loop_result_some_holding_pattern_binding.ash:17:1)
     LoadMemOffset         Target=1 BasePtr=0 OffsetBytes=0   (loop_result_some_holding_pattern_binding.ash:17:1)
     IsNull                Target=2 SourceTemp=1   (loop_result_some_holding_pattern_binding.ash:17:1)
-    JumpIfFalse           CondTemp=2 Target=rc_capture_released_118   (loop_result_some_holding_pattern_binding.ash:17:1)
-    Jump                  Target=rc_capture_release_skipped_119   (loop_result_some_holding_pattern_binding.ash:17:1)
-  rc_capture_released_118:
+    JumpIfFalse           CondTemp=2 Target=rc_capture_released_104   (loop_result_some_holding_pattern_binding.ash:17:1)
+    Jump                  Target=rc_capture_release_skipped_105   (loop_result_some_holding_pattern_binding.ash:17:1)
+  rc_capture_released_104:
     StoreLocal            Slot=2 Source=1   (loop_result_some_holding_pattern_binding.ash:17:1)
-  rcdrop_list_120:
+  rcdrop_list_106:
     LoadLocal             Target=3 Slot=2   (loop_result_some_holding_pattern_binding.ash:17:1)
     LoadConstInt          Target=4 Value=0   (loop_result_some_holding_pattern_binding.ash:17:1)
     CmpIntNe              Target=5 Left=3 Right=4   (loop_result_some_holding_pattern_binding.ash:17:1)
-    JumpIfFalse           CondTemp=5 Target=rcdrop_list_end_122   (loop_result_some_holding_pattern_binding.ash:17:1)
+    JumpIfFalse           CondTemp=5 Target=rcdrop_list_end_108   (loop_result_some_holding_pattern_binding.ash:17:1)
     RcIsUnique            Target=6 SourceTemp=3
-    JumpIfFalse           CondTemp=6 Target=rcdrop_list_shared_121   (loop_result_some_holding_pattern_binding.ash:17:1)
+    JumpIfFalse           CondTemp=6 Target=rcdrop_list_shared_107   (loop_result_some_holding_pattern_binding.ash:17:1)
     LoadMemOffset         Target=7 BasePtr=3 OffsetBytes=8   (loop_result_some_holding_pattern_binding.ash:17:1)
     RcDrop                SourceTemp=3 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=2 Source=7   (loop_result_some_holding_pattern_binding.ash:17:1)
-    Jump                  Target=rcdrop_list_120   (loop_result_some_holding_pattern_binding.ash:17:1)
-  rcdrop_list_shared_121:
+    Jump                  Target=rcdrop_list_106   (loop_result_some_holding_pattern_binding.ash:17:1)
+  rcdrop_list_shared_107:
     RcDrop                SourceTemp=3 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_122   (loop_result_some_holding_pattern_binding.ash:17:1)
-  rcdrop_list_end_122:
-  rc_capture_release_skipped_119:
+    Jump                  Target=rcdrop_list_end_108   (loop_result_some_holding_pattern_binding.ash:17:1)
+  rcdrop_list_end_108:
+  rc_capture_release_skipped_105:
     LoadConstInt          Target=8 Value=0   (loop_result_some_holding_pattern_binding.ash:17:1)
     Return                Source=8   (loop_result_some_holding_pattern_binding.ash:17:1)
 
@@ -974,22 +896,22 @@ function lambda_11$env_normalize  [ClosureEnvironmentNormalizer from count]
     LoadLocal             Target=1 Slot=1   (loop_result_some_holding_pattern_binding.ash:17:1)
     LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (loop_result_some_holding_pattern_binding.ash:17:1)
     IsNull                Target=3 SourceTemp=2   (loop_result_some_holding_pattern_binding.ash:17:1)
-    JumpIfFalse           CondTemp=3 Target=rc_capture_word_normalized_123   (loop_result_some_holding_pattern_binding.ash:17:1)
+    JumpIfFalse           CondTemp=3 Target=rc_capture_word_normalized_109   (loop_result_some_holding_pattern_binding.ash:17:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=2   (loop_result_some_holding_pattern_binding.ash:17:1)
-    Jump                  Target=rc_capture_word_done_124   (loop_result_some_holding_pattern_binding.ash:17:1)
-  rc_capture_word_normalized_123:
+    Jump                  Target=rc_capture_word_done_110   (loop_result_some_holding_pattern_binding.ash:17:1)
+  rc_capture_word_normalized_109:
     IsReferenceCounted    Target=4 SourceTemp=2
-    JumpIfFalse           CondTemp=4 Target=rc_representation_copy_125   (loop_result_some_holding_pattern_binding.ash:17:1)
+    JumpIfFalse           CondTemp=4 Target=rc_representation_copy_111   (loop_result_some_holding_pattern_binding.ash:17:1)
     RcDup                 Target=5 SourceTemp=2 RuntimeManaged=true
     StoreLocal            Slot=2 Source=5   (loop_result_some_holding_pattern_binding.ash:17:1)
-    Jump                  Target=rc_representation_done_126   (loop_result_some_holding_pattern_binding.ash:17:1)
-  rc_representation_copy_125:
+    Jump                  Target=rc_representation_done_112   (loop_result_some_holding_pattern_binding.ash:17:1)
+  rc_representation_copy_111:
     CopyOutList           DestTemp=7 SrcTemp=2 HeadCopy=Inline RuntimeManaged=true Purpose=RcNormalization   (loop_result_some_holding_pattern_binding.ash:17:1)
     StoreLocal            Slot=2 Source=7   (loop_result_some_holding_pattern_binding.ash:17:1)
-  rc_representation_done_126:
+  rc_representation_done_112:
     LoadLocal             Target=8 Slot=2   (loop_result_some_holding_pattern_binding.ash:17:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=8   (loop_result_some_holding_pattern_binding.ash:17:1)
-  rc_capture_word_done_124:
+  rc_capture_word_done_110:
     LoadFuncAddr          Target=9 FuncLabel=__rc_cdrop_12   (loop_result_some_holding_pattern_binding.ash:17:1)
     Return                Source=9   (loop_result_some_holding_pattern_binding.ash:17:1)
 
@@ -1016,33 +938,33 @@ function lambda_13  [SourceFunction from found]
     SaveArenaState        CursorLocalSlot=6 EndLocalSlot=7
     LoadConstInt          Target=6 Value=0   (loop_result_some_holding_pattern_binding.ash:23:5)
     CmpIntNe              Target=7 Left=5 Right=6   (loop_result_some_holding_pattern_binding.ash:23:5)
-    JumpIfFalse           CondTemp=7 Target=match_arm_cleanup_130   (loop_result_some_holding_pattern_binding.ash:23:5)
+    JumpIfFalse           CondTemp=7 Target=match_arm_cleanup_116   (loop_result_some_holding_pattern_binding.ash:23:5)
     GetAdtTag             Target=8 Ptr=5   (loop_result_some_holding_pattern_binding.ash:23:5)
     LoadConstInt          Target=10 Value=1   (loop_result_some_holding_pattern_binding.ash:23:5)
     CmpIntEq              Target=9 Left=8 Right=10   (loop_result_some_holding_pattern_binding.ash:23:5)
-    JumpIfFalse           CondTemp=9 Target=match_arm_cleanup_130   (loop_result_some_holding_pattern_binding.ash:23:5)
+    JumpIfFalse           CondTemp=9 Target=match_arm_cleanup_116   (loop_result_some_holding_pattern_binding.ash:23:5)
     GetAdtField           Target=11 Ptr=5 FieldIndex=0   (loop_result_some_holding_pattern_binding.ash:23:5)
     StoreLocal            Slot=8 Source=11   (loop_result_some_holding_pattern_binding.ash:23:5)
     StoreLocal            Slot=9 Source=5   (loop_result_some_holding_pattern_binding.ash:23:5)
     RcIsUnique            Target=12 SourceTemp=5
     StoreLocal            Slot=10 Source=12   (loop_result_some_holding_pattern_binding.ash:23:5)
     LoadLocal             Target=13 Slot=10   (loop_result_some_holding_pattern_binding.ash:23:5)
-    JumpIfFalse           CondTemp=13 Target=rc_match_field_shared_131   (loop_result_some_holding_pattern_binding.ash:23:5)
-    Jump                  Target=rc_match_field_owned_132   (loop_result_some_holding_pattern_binding.ash:23:5)
-  rc_match_field_shared_131:
+    JumpIfFalse           CondTemp=13 Target=rc_match_field_shared_117   (loop_result_some_holding_pattern_binding.ash:23:5)
+    Jump                  Target=rc_match_field_owned_118   (loop_result_some_holding_pattern_binding.ash:23:5)
+  rc_match_field_shared_117:
     LoadLocal             Target=14 Slot=8   (loop_result_some_holding_pattern_binding.ash:23:5)
     IsReferenceCounted    Target=15 SourceTemp=14
-    JumpIfFalse           CondTemp=15 Target=rc_representation_copy_133   (loop_result_some_holding_pattern_binding.ash:23:5)
+    JumpIfFalse           CondTemp=15 Target=rc_representation_copy_119   (loop_result_some_holding_pattern_binding.ash:23:5)
     RcDup                 Target=16 SourceTemp=14 RuntimeManaged=true
     StoreLocal            Slot=11 Source=16   (loop_result_some_holding_pattern_binding.ash:23:5)
-    Jump                  Target=rc_representation_done_134   (loop_result_some_holding_pattern_binding.ash:23:5)
-  rc_representation_copy_133:
+    Jump                  Target=rc_representation_done_120   (loop_result_some_holding_pattern_binding.ash:23:5)
+  rc_representation_copy_119:
     CopyOutList           DestTemp=17 SrcTemp=14 HeadCopy=Inline RuntimeManaged=true Purpose=RcNormalization   (loop_result_some_holding_pattern_binding.ash:23:5)
     StoreLocal            Slot=11 Source=17   (loop_result_some_holding_pattern_binding.ash:23:5)
-  rc_representation_done_134:
+  rc_representation_done_120:
     LoadLocal             Target=18 Slot=11   (loop_result_some_holding_pattern_binding.ash:23:5)
     StoreLocal            Slot=8 Source=18   (loop_result_some_holding_pattern_binding.ash:23:5)
-  rc_match_field_owned_132:
+  rc_match_field_owned_118:
     SaveArenaState        CursorLocalSlot=12 EndLocalSlot=13
     LoadEnv               Target=19 Index=1   (loop_result_some_holding_pattern_binding.ash:24:26)
     LoadLocal             Target=20 Slot=8   (loop_result_some_holding_pattern_binding.ash:24:32)
@@ -1053,10 +975,10 @@ function lambda_13  [SourceFunction from found]
     LoadConstInt          Target=25 Value=1   (loop_result_some_holding_pattern_binding.ash:24:26)
     AndInt                Target=26 Left=24 Right=25   (loop_result_some_holding_pattern_binding.ash:24:26)
     StoreLocal            Slot=14 Source=21   (loop_result_some_holding_pattern_binding.ash:24:26)
-    JumpIfFalse           CondTemp=26 Target=rc_call_argument_not_retained_135   (loop_result_some_holding_pattern_binding.ash:24:26)
+    JumpIfFalse           CondTemp=26 Target=rc_call_argument_not_retained_121   (loop_result_some_holding_pattern_binding.ash:24:26)
     RcDup                 Target=27 SourceTemp=21 RuntimeManaged=true MayBeEmpty=true
     StoreLocal            Slot=14 Source=27   (loop_result_some_holding_pattern_binding.ash:24:26)
-  rc_call_argument_not_retained_135:
+  rc_call_argument_not_retained_121:
     LoadLocal             Target=28 Slot=14   (loop_result_some_holding_pattern_binding.ash:24:26)
     CallClosure           Target=29 ClosureTemp=19 ArgTemp=28 RuntimeManagedArgumentFlagTemp=26   (loop_result_some_holding_pattern_binding.ash:24:26)
     LoadConstInt          Target=30 Value=0   (loop_result_some_holding_pattern_binding.ash:24:39)
@@ -1067,46 +989,46 @@ function lambda_13  [SourceFunction from found]
     StoreLocal            Slot=5 Source=31   (loop_result_some_holding_pattern_binding.ash:23:5)
     LoadLocal             Target=32 Slot=8   (loop_result_some_holding_pattern_binding.ash:23:5)
     StoreLocal            Slot=16 Source=32   (loop_result_some_holding_pattern_binding.ash:23:5)
-  rcdrop_list_136:
+  rcdrop_list_122:
     LoadLocal             Target=33 Slot=16   (loop_result_some_holding_pattern_binding.ash:23:5)
     LoadConstInt          Target=34 Value=0   (loop_result_some_holding_pattern_binding.ash:23:5)
     CmpIntNe              Target=35 Left=33 Right=34   (loop_result_some_holding_pattern_binding.ash:23:5)
-    JumpIfFalse           CondTemp=35 Target=rcdrop_list_end_138   (loop_result_some_holding_pattern_binding.ash:23:5)
+    JumpIfFalse           CondTemp=35 Target=rcdrop_list_end_124   (loop_result_some_holding_pattern_binding.ash:23:5)
     RcIsUnique            Target=36 SourceTemp=33
-    JumpIfFalse           CondTemp=36 Target=rcdrop_list_shared_137   (loop_result_some_holding_pattern_binding.ash:23:5)
+    JumpIfFalse           CondTemp=36 Target=rcdrop_list_shared_123   (loop_result_some_holding_pattern_binding.ash:23:5)
     LoadMemOffset         Target=37 BasePtr=33 OffsetBytes=8   (loop_result_some_holding_pattern_binding.ash:23:5)
     RcDrop                SourceTemp=33 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=16 Source=37   (loop_result_some_holding_pattern_binding.ash:23:5)
-    Jump                  Target=rcdrop_list_136   (loop_result_some_holding_pattern_binding.ash:23:5)
-  rcdrop_list_shared_137:
+    Jump                  Target=rcdrop_list_122   (loop_result_some_holding_pattern_binding.ash:23:5)
+  rcdrop_list_shared_123:
     RcDrop                SourceTemp=33 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_138   (loop_result_some_holding_pattern_binding.ash:23:5)
-  rcdrop_list_end_138:
+    Jump                  Target=rcdrop_list_end_124   (loop_result_some_holding_pattern_binding.ash:23:5)
+  rcdrop_list_end_124:
     LoadLocal             Target=38 Slot=9   (loop_result_some_holding_pattern_binding.ash:23:5)
     LoadLocal             Target=39 Slot=10   (loop_result_some_holding_pattern_binding.ash:23:5)
-    JumpIfFalse           CondTemp=39 Target=rc_match_fields_retained_139   (loop_result_some_holding_pattern_binding.ash:23:5)
+    JumpIfFalse           CondTemp=39 Target=rc_match_fields_retained_125   (loop_result_some_holding_pattern_binding.ash:23:5)
     RcDrop                SourceTemp=38 TypeName=Maybe RuntimeManaged=true
-    Jump                  Target=rc_match_wrapper_released_140   (loop_result_some_holding_pattern_binding.ash:23:5)
-  rc_match_fields_retained_139:
+    Jump                  Target=rc_match_wrapper_released_126   (loop_result_some_holding_pattern_binding.ash:23:5)
+  rc_match_fields_retained_125:
     LoadConstInt          Target=40 Value=0   (loop_result_some_holding_pattern_binding.ash:23:5)
     CallKnown             Target=41 FuncLabel=__rcdrop_4 EnvTemp=40 ArgTemp=38   (loop_result_some_holding_pattern_binding.ash:23:5)
-  rc_match_wrapper_released_140:
+  rc_match_wrapper_released_126:
     RestoreArenaState     CursorLocalSlot=6 EndLocalSlot=7 PreRestoreEndSlot=17
     ReclaimArenaChunks    SavedEndSlot=7 PreRestoreEndSlot=17
-    Jump                  Target=match_end_127   (loop_result_some_holding_pattern_binding.ash:23:5)
-  match_arm_cleanup_130:
+    Jump                  Target=match_end_113   (loop_result_some_holding_pattern_binding.ash:23:5)
+  match_arm_cleanup_116:
     RestoreArenaState     CursorLocalSlot=6 EndLocalSlot=7 PreRestoreEndSlot=18
     ReclaimArenaChunks    SavedEndSlot=7 PreRestoreEndSlot=18
-    Jump                  Target=match_next_129   (loop_result_some_holding_pattern_binding.ash:23:5)
-  match_next_129:
+    Jump                  Target=match_next_115   (loop_result_some_holding_pattern_binding.ash:23:5)
+  match_next_115:
     SaveArenaState        CursorLocalSlot=19 EndLocalSlot=20
     LoadConstInt          Target=42 Value=0   (loop_result_some_holding_pattern_binding.ash:23:5)
     CmpIntNe              Target=43 Left=5 Right=42   (loop_result_some_holding_pattern_binding.ash:23:5)
-    JumpIfFalse           CondTemp=43 Target=match_arm_cleanup_141   (loop_result_some_holding_pattern_binding.ash:23:5)
+    JumpIfFalse           CondTemp=43 Target=match_arm_cleanup_127   (loop_result_some_holding_pattern_binding.ash:23:5)
     GetAdtTag             Target=44 Ptr=5   (loop_result_some_holding_pattern_binding.ash:23:5)
     LoadConstInt          Target=46 Value=0   (loop_result_some_holding_pattern_binding.ash:23:5)
     CmpIntEq              Target=45 Left=44 Right=46   (loop_result_some_holding_pattern_binding.ash:23:5)
-    JumpIfFalse           CondTemp=45 Target=match_arm_cleanup_141   (loop_result_some_holding_pattern_binding.ash:23:5)
+    JumpIfFalse           CondTemp=45 Target=match_arm_cleanup_127   (loop_result_some_holding_pattern_binding.ash:23:5)
     StoreLocal            Slot=21 Source=5   (loop_result_some_holding_pattern_binding.ash:23:5)
     LoadConstInt          Target=47 Value=0   (loop_result_some_holding_pattern_binding.ash:25:19)
     StoreLocal            Slot=5 Source=47   (loop_result_some_holding_pattern_binding.ash:23:5)
@@ -1115,80 +1037,17 @@ function lambda_13  [SourceFunction from found]
     CallKnown             Target=50 FuncLabel=__rcdrop_4 EnvTemp=49 ArgTemp=48   (loop_result_some_holding_pattern_binding.ash:23:5)
     RestoreArenaState     CursorLocalSlot=19 EndLocalSlot=20 PreRestoreEndSlot=22
     ReclaimArenaChunks    SavedEndSlot=20 PreRestoreEndSlot=22
-    Jump                  Target=match_end_127   (loop_result_some_holding_pattern_binding.ash:23:5)
-  match_arm_cleanup_141:
+    Jump                  Target=match_end_113   (loop_result_some_holding_pattern_binding.ash:23:5)
+  match_arm_cleanup_127:
     RestoreArenaState     CursorLocalSlot=19 EndLocalSlot=20 PreRestoreEndSlot=23
     ReclaimArenaChunks    SavedEndSlot=20 PreRestoreEndSlot=23
-    Jump                  Target=match_none_128   (loop_result_some_holding_pattern_binding.ash:23:5)
-  match_none_128:
+    Jump                  Target=match_none_114   (loop_result_some_holding_pattern_binding.ash:23:5)
+  match_none_114:
     LoadConstInt          Target=51 Value=0   (loop_result_some_holding_pattern_binding.ash:23:5)
     StoreLocal            Slot=5 Source=51   (loop_result_some_holding_pattern_binding.ash:23:5)
-  match_end_127:
+  match_end_113:
     LoadLocal             Target=52 Slot=5   (loop_result_some_holding_pattern_binding.ash:23:5)
     Return                Source=52   (loop_result_some_holding_pattern_binding.ash:22:1)
-
-function __rc_cdrop_14  [RuntimeManagedClosureDropper]
-  locals=2 temps=6
-    LoadLocal             Target=0 Slot=1   (loop_result_some_holding_pattern_binding.ash:22:1)
-    LoadMemOffset         Target=1 BasePtr=0 OffsetBytes=0   (loop_result_some_holding_pattern_binding.ash:22:1)
-    IsNull                Target=2 SourceTemp=1   (loop_result_some_holding_pattern_binding.ash:22:1)
-    JumpIfFalse           CondTemp=2 Target=rc_capture_released_142   (loop_result_some_holding_pattern_binding.ash:22:1)
-    Jump                  Target=rc_capture_release_skipped_143   (loop_result_some_holding_pattern_binding.ash:22:1)
-  rc_capture_released_142:
-    RcDrop                SourceTemp=1 TypeName=Function RuntimeManaged=true
-  rc_capture_release_skipped_143:
-    LoadMemOffset         Target=3 BasePtr=0 OffsetBytes=8   (loop_result_some_holding_pattern_binding.ash:22:1)
-    IsNull                Target=4 SourceTemp=3   (loop_result_some_holding_pattern_binding.ash:22:1)
-    JumpIfFalse           CondTemp=4 Target=rc_capture_released_144   (loop_result_some_holding_pattern_binding.ash:22:1)
-    Jump                  Target=rc_capture_release_skipped_145   (loop_result_some_holding_pattern_binding.ash:22:1)
-  rc_capture_released_144:
-    RcDrop                SourceTemp=3 TypeName=Function RuntimeManaged=true
-  rc_capture_release_skipped_145:
-    LoadConstInt          Target=5 Value=0   (loop_result_some_holding_pattern_binding.ash:22:1)
-    Return                Source=5   (loop_result_some_holding_pattern_binding.ash:22:1)
-
-function lambda_13$env_normalize  [ClosureEnvironmentNormalizer from found]
-  locals=4 temps=15
-    LoadLocal             Target=0 Slot=0   (loop_result_some_holding_pattern_binding.ash:22:1)
-    LoadLocal             Target=1 Slot=1   (loop_result_some_holding_pattern_binding.ash:22:1)
-    LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (loop_result_some_holding_pattern_binding.ash:22:1)
-    IsNull                Target=3 SourceTemp=2   (loop_result_some_holding_pattern_binding.ash:22:1)
-    JumpIfFalse           CondTemp=3 Target=rc_capture_word_normalized_146   (loop_result_some_holding_pattern_binding.ash:22:1)
-    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=2   (loop_result_some_holding_pattern_binding.ash:22:1)
-    Jump                  Target=rc_capture_word_done_147   (loop_result_some_holding_pattern_binding.ash:22:1)
-  rc_capture_word_normalized_146:
-    IsReferenceCounted    Target=4 SourceTemp=2
-    JumpIfFalse           CondTemp=4 Target=rc_representation_copy_148   (loop_result_some_holding_pattern_binding.ash:22:1)
-    RcDup                 Target=5 SourceTemp=2 RuntimeManaged=true
-    StoreLocal            Slot=2 Source=5   (loop_result_some_holding_pattern_binding.ash:22:1)
-    Jump                  Target=rc_representation_done_149   (loop_result_some_holding_pattern_binding.ash:22:1)
-  rc_representation_copy_148:
-    CopyOutClosure        DestTemp=6 SrcTemp=2 RuntimeManaged=true Purpose=RcNormalization   (loop_result_some_holding_pattern_binding.ash:22:1)
-    StoreLocal            Slot=2 Source=6   (loop_result_some_holding_pattern_binding.ash:22:1)
-  rc_representation_done_149:
-    LoadLocal             Target=7 Slot=2   (loop_result_some_holding_pattern_binding.ash:22:1)
-    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=7   (loop_result_some_holding_pattern_binding.ash:22:1)
-  rc_capture_word_done_147:
-    LoadMemOffset         Target=8 BasePtr=0 OffsetBytes=8   (loop_result_some_holding_pattern_binding.ash:22:1)
-    IsNull                Target=9 SourceTemp=8   (loop_result_some_holding_pattern_binding.ash:22:1)
-    JumpIfFalse           CondTemp=9 Target=rc_capture_word_normalized_150   (loop_result_some_holding_pattern_binding.ash:22:1)
-    StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=8   (loop_result_some_holding_pattern_binding.ash:22:1)
-    Jump                  Target=rc_capture_word_done_151   (loop_result_some_holding_pattern_binding.ash:22:1)
-  rc_capture_word_normalized_150:
-    IsReferenceCounted    Target=10 SourceTemp=8
-    JumpIfFalse           CondTemp=10 Target=rc_representation_copy_152   (loop_result_some_holding_pattern_binding.ash:22:1)
-    RcDup                 Target=11 SourceTemp=8 RuntimeManaged=true
-    StoreLocal            Slot=3 Source=11   (loop_result_some_holding_pattern_binding.ash:22:1)
-    Jump                  Target=rc_representation_done_153   (loop_result_some_holding_pattern_binding.ash:22:1)
-  rc_representation_copy_152:
-    CopyOutClosure        DestTemp=12 SrcTemp=8 RuntimeManaged=true Purpose=RcNormalization   (loop_result_some_holding_pattern_binding.ash:22:1)
-    StoreLocal            Slot=3 Source=12   (loop_result_some_holding_pattern_binding.ash:22:1)
-  rc_representation_done_153:
-    LoadLocal             Target=13 Slot=3   (loop_result_some_holding_pattern_binding.ash:22:1)
-    StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=13   (loop_result_some_holding_pattern_binding.ash:22:1)
-  rc_capture_word_done_151:
-    LoadFuncAddr          Target=14 FuncLabel=__rc_cdrop_14   (loop_result_some_holding_pattern_binding.ash:22:1)
-    Return                Source=14   (loop_result_some_holding_pattern_binding.ash:22:1)
 
 function _start_main  [ProgramEntry]
   locals=15 temps=35

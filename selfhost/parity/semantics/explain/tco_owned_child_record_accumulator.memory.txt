@@ -7,8 +7,8 @@ Function: step
     s: consumed, move-safe yes
     result fresh: no
   perceus [lambda_1]
-    dup:                  6
-    drop:                 0
+    dup:                  4
+    drop:                 1
     uniqueness checks:    0
   perceus [lambda_0]
     dup:                  0

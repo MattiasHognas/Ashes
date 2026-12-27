@@ -2,33 +2,33 @@ IR (lowered)
 ============
 
 function lambda_1  [ClosureHelper from step]
-  locals=23 temps=49
+  locals=22 temps=47
     LoadEnv               Target=0 Index=0   (tco_tuple_parameter_rebuild.ash:7:1)
     StoreLocal            Slot=2 Source=0   (tco_tuple_parameter_rebuild.ash:7:1)
-    LoadLocal             Target=31 Slot=1   (tco_tuple_parameter_rebuild.ash:7:1)
-    LoadArgumentOwnership Target=32   (tco_tuple_parameter_rebuild.ash:7:1)
-    LoadConstInt          Target=33 Value=1   (tco_tuple_parameter_rebuild.ash:7:1)
-    AndInt                Target=34 Left=32 Right=33   (tco_tuple_parameter_rebuild.ash:7:1)
-    JumpIfFalse           CondTemp=34 Target=rc_arg_normalize_copy_5   (tco_tuple_parameter_rebuild.ash:7:1)
-    StoreLocal            Slot=19 Source=31   (tco_tuple_parameter_rebuild.ash:7:1)
+    LoadLocal             Target=29 Slot=1   (tco_tuple_parameter_rebuild.ash:7:1)
+    LoadArgumentOwnership Target=30   (tco_tuple_parameter_rebuild.ash:7:1)
+    LoadConstInt          Target=31 Value=1   (tco_tuple_parameter_rebuild.ash:7:1)
+    AndInt                Target=32 Left=30 Right=31   (tco_tuple_parameter_rebuild.ash:7:1)
+    JumpIfFalse           CondTemp=32 Target=rc_arg_normalize_copy_5   (tco_tuple_parameter_rebuild.ash:7:1)
+    StoreLocal            Slot=18 Source=29   (tco_tuple_parameter_rebuild.ash:7:1)
     Jump                  Target=rc_arg_normalize_done_6   (tco_tuple_parameter_rebuild.ash:7:1)
   rc_arg_normalize_copy_5:
-    IsReferenceCounted    Target=35 SourceTemp=31
-    JumpIfFalse           CondTemp=35 Target=rc_representation_copy_7   (tco_tuple_parameter_rebuild.ash:7:1)
-    RcDup                 Target=36 SourceTemp=31 RuntimeManaged=true
-    StoreLocal            Slot=20 Source=36   (tco_tuple_parameter_rebuild.ash:7:1)
+    IsReferenceCounted    Target=33 SourceTemp=29
+    JumpIfFalse           CondTemp=33 Target=rc_representation_copy_7   (tco_tuple_parameter_rebuild.ash:7:1)
+    RcDup                 Target=34 SourceTemp=29 RuntimeManaged=true
+    StoreLocal            Slot=19 Source=34   (tco_tuple_parameter_rebuild.ash:7:1)
     Jump                  Target=rc_representation_done_8   (tco_tuple_parameter_rebuild.ash:7:1)
   rc_representation_copy_7:
-    CopyOutArena          DestTemp=37 SrcTemp=31 StaticSizeBytes=16 RuntimeManaged=true Purpose=RcNormalization
-    StoreLocal            Slot=20 Source=37   (tco_tuple_parameter_rebuild.ash:7:1)
+    CopyOutArena          DestTemp=35 SrcTemp=29 StaticSizeBytes=16 RuntimeManaged=true Purpose=RcNormalization
+    StoreLocal            Slot=19 Source=35   (tco_tuple_parameter_rebuild.ash:7:1)
   rc_representation_done_8:
-    LoadLocal             Target=38 Slot=20   (tco_tuple_parameter_rebuild.ash:7:1)
-    StoreLocal            Slot=19 Source=38   (tco_tuple_parameter_rebuild.ash:7:1)
+    LoadLocal             Target=36 Slot=19   (tco_tuple_parameter_rebuild.ash:7:1)
+    StoreLocal            Slot=18 Source=36   (tco_tuple_parameter_rebuild.ash:7:1)
   rc_arg_normalize_done_6:
-    LoadLocal             Target=39 Slot=19   (tco_tuple_parameter_rebuild.ash:7:1)
-    StoreLocal            Slot=1 Source=39   (tco_tuple_parameter_rebuild.ash:7:1)
-    LoadConstInt          Target=40 Value=1   (tco_tuple_parameter_rebuild.ash:7:1)
-    StoreLocal            Slot=6 Source=40   (tco_tuple_parameter_rebuild.ash:7:1)
+    LoadLocal             Target=37 Slot=18   (tco_tuple_parameter_rebuild.ash:7:1)
+    StoreLocal            Slot=1 Source=37   (tco_tuple_parameter_rebuild.ash:7:1)
+    LoadConstInt          Target=38 Value=1   (tco_tuple_parameter_rebuild.ash:7:1)
+    StoreLocal            Slot=6 Source=38   (tco_tuple_parameter_rebuild.ash:7:1)
     SaveArenaState        CursorLocalSlot=3 EndLocalSlot=4
     LoadConstInt          Target=1 Value=0   (tco_tuple_parameter_rebuild.ash:7:1)
     StoreLocal            Slot=5 Source=1   (tco_tuple_parameter_rebuild.ash:7:1)
@@ -51,73 +51,69 @@ function lambda_1  [ClosureHelper from step]
     AddInt                Target=11 Left=8 Right=10   (tco_tuple_parameter_rebuild.ash:11:18)
     RcDrop                SourceTemp=4 TypeName=PatternBinding OwnerSlot=14
     StoreLocal            Slot=15 Source=11   (tco_tuple_parameter_rebuild.ash:10:13)
-    LoadConstInt          Target=12 Value=0   (tco_tuple_parameter_rebuild.ash:10:13)
-    StoreLocal            Slot=16 Source=12   (tco_tuple_parameter_rebuild.ash:10:13)
     Jump                  Target=endif_4   (tco_tuple_parameter_rebuild.ash:10:13)
   else_3:
-    LoadLocal             Target=13 Slot=2   (tco_tuple_parameter_rebuild.ash:12:23)
-    LoadConstInt          Target=14 Value=1   (tco_tuple_parameter_rebuild.ash:12:27)
-    SubInt                Target=15 Left=13 Right=14   (tco_tuple_parameter_rebuild.ash:12:23)
-    LoadLocal             Target=16 Slot=14   (tco_tuple_parameter_rebuild.ash:12:31)
-    Borrow                Target=17 SourceTemp=16
-    RcDup                 Target=18 SourceTemp=17
+    LoadLocal             Target=12 Slot=2   (tco_tuple_parameter_rebuild.ash:12:23)
+    LoadConstInt          Target=13 Value=1   (tco_tuple_parameter_rebuild.ash:12:27)
+    SubInt                Target=14 Left=12 Right=13   (tco_tuple_parameter_rebuild.ash:12:23)
+    LoadLocal             Target=15 Slot=14   (tco_tuple_parameter_rebuild.ash:12:31)
+    Borrow                Target=16 SourceTemp=15
+    RcDup                 Target=17 SourceTemp=16
     RcDrop                SourceTemp=4 TypeName=PatternBinding OwnerSlot=14
-    LoadLocal             Target=19 Slot=13   (tco_tuple_parameter_rebuild.ash:12:34)
-    LoadLocal             Target=20 Slot=2   (tco_tuple_parameter_rebuild.ash:12:38)
-    AddInt                Target=21 Left=19 Right=20   (tco_tuple_parameter_rebuild.ash:12:34)
-    Alloc                 Target=22 SizeBytes=16   (tco_tuple_parameter_rebuild.ash:12:30)
-    StoreMemOffset        BasePtr=22 OffsetBytes=0 Source=18   (tco_tuple_parameter_rebuild.ash:12:30)
-    StoreMemOffset        BasePtr=22 OffsetBytes=8 Source=21   (tco_tuple_parameter_rebuild.ash:12:30)
-    LoadLocal             Target=23 Slot=2   (tco_tuple_parameter_rebuild.ash:12:18)
-    LoadLocal             Target=24 Slot=1   (tco_tuple_parameter_rebuild.ash:12:18)
-    StoreLocal            Slot=2 Source=15   (tco_tuple_parameter_rebuild.ash:12:18)
-    StoreLocal            Slot=1 Source=22   (tco_tuple_parameter_rebuild.ash:12:18)
-    IsReferenceCounted    Target=43 SourceTemp=22
-    JumpIfFalse           CondTemp=43 Target=rc_representation_copy_14
-    RcDup                 Target=44 SourceTemp=22 RuntimeManaged=true
-    StoreLocal            Slot=22 Source=44
+    LoadLocal             Target=18 Slot=13   (tco_tuple_parameter_rebuild.ash:12:34)
+    LoadLocal             Target=19 Slot=2   (tco_tuple_parameter_rebuild.ash:12:38)
+    AddInt                Target=20 Left=18 Right=19   (tco_tuple_parameter_rebuild.ash:12:34)
+    Alloc                 Target=21 SizeBytes=16   (tco_tuple_parameter_rebuild.ash:12:30)
+    StoreMemOffset        BasePtr=21 OffsetBytes=0 Source=17   (tco_tuple_parameter_rebuild.ash:12:30)
+    StoreMemOffset        BasePtr=21 OffsetBytes=8 Source=20   (tco_tuple_parameter_rebuild.ash:12:30)
+    LoadLocal             Target=22 Slot=2   (tco_tuple_parameter_rebuild.ash:12:18)
+    LoadLocal             Target=23 Slot=1   (tco_tuple_parameter_rebuild.ash:12:18)
+    StoreLocal            Slot=2 Source=14   (tco_tuple_parameter_rebuild.ash:12:18)
+    StoreLocal            Slot=1 Source=21   (tco_tuple_parameter_rebuild.ash:12:18)
+    IsReferenceCounted    Target=41 SourceTemp=21
+    JumpIfFalse           CondTemp=41 Target=rc_representation_copy_14
+    RcDup                 Target=42 SourceTemp=21 RuntimeManaged=true
+    StoreLocal            Slot=21 Source=42
     Jump                  Target=rc_representation_done_15
   rc_representation_copy_14:
-    CopyOutArena          DestTemp=45 SrcTemp=22 StaticSizeBytes=16 RuntimeManaged=true Purpose=RcNormalization
-    StoreLocal            Slot=22 Source=45
+    CopyOutArena          DestTemp=43 SrcTemp=21 StaticSizeBytes=16 RuntimeManaged=true Purpose=RcNormalization
+    StoreLocal            Slot=21 Source=43
   rc_representation_done_15:
-    LoadLocal             Target=46 Slot=22
-    LoadLocal             Target=47 Slot=6
-    JumpIfFalse           CondTemp=47 Target=rc_tco_drop_inactive_16
-    RcDrop                SourceTemp=24 TypeName=Tuple RuntimeManaged=true
+    LoadLocal             Target=44 Slot=21
+    LoadLocal             Target=45 Slot=6
+    JumpIfFalse           CondTemp=45 Target=rc_tco_drop_inactive_16
+    RcDrop                SourceTemp=23 TypeName=Tuple RuntimeManaged=true
   rc_tco_drop_inactive_16:
-    RestoreArenaState     CursorLocalSlot=3 EndLocalSlot=4 PreRestoreEndSlot=21
-    StoreLocal            Slot=1 Source=46
-    LoadConstInt          Target=48 Value=1
-    StoreLocal            Slot=6 Source=48
-    ReclaimArenaChunks    SavedEndSlot=4 PreRestoreEndSlot=21
+    RestoreArenaState     CursorLocalSlot=3 EndLocalSlot=4 PreRestoreEndSlot=20
+    StoreLocal            Slot=1 Source=44
+    LoadConstInt          Target=46 Value=1
+    StoreLocal            Slot=6 Source=46
+    ReclaimArenaChunks    SavedEndSlot=4 PreRestoreEndSlot=20
     RestoreStackPointer   Slot=9   (tco_tuple_parameter_rebuild.ash:12:18)
     Jump                  Target=lambda_1_body   (tco_tuple_parameter_rebuild.ash:12:18)
-    LoadConstInt          Target=25 Value=0   (tco_tuple_parameter_rebuild.ash:12:18)
-    StoreLocal            Slot=15 Source=25   (tco_tuple_parameter_rebuild.ash:10:13)
-    LoadConstInt          Target=26 Value=1   (tco_tuple_parameter_rebuild.ash:10:13)
-    StoreLocal            Slot=16 Source=26   (tco_tuple_parameter_rebuild.ash:10:13)
+    LoadConstInt          Target=24 Value=0   (tco_tuple_parameter_rebuild.ash:12:18)
+    StoreLocal            Slot=15 Source=24   (tco_tuple_parameter_rebuild.ash:10:13)
   endif_4:
-    LoadLocal             Target=27 Slot=15   (tco_tuple_parameter_rebuild.ash:10:13)
-    StoreLocal            Slot=10 Source=27   (tco_tuple_parameter_rebuild.ash:8:5)
-    RestoreArenaState     CursorLocalSlot=11 EndLocalSlot=12 PreRestoreEndSlot=17
-    ReclaimArenaChunks    SavedEndSlot=12 PreRestoreEndSlot=17
+    LoadLocal             Target=25 Slot=15   (tco_tuple_parameter_rebuild.ash:10:13)
+    StoreLocal            Slot=10 Source=25   (tco_tuple_parameter_rebuild.ash:8:5)
+    RestoreArenaState     CursorLocalSlot=11 EndLocalSlot=12 PreRestoreEndSlot=16
+    ReclaimArenaChunks    SavedEndSlot=12 PreRestoreEndSlot=16
     Jump                  Target=match_end_0   (tco_tuple_parameter_rebuild.ash:8:5)
   match_arm_cleanup_2:
-    RestoreArenaState     CursorLocalSlot=11 EndLocalSlot=12 PreRestoreEndSlot=18
-    ReclaimArenaChunks    SavedEndSlot=12 PreRestoreEndSlot=18
+    RestoreArenaState     CursorLocalSlot=11 EndLocalSlot=12 PreRestoreEndSlot=17
+    ReclaimArenaChunks    SavedEndSlot=12 PreRestoreEndSlot=17
     Jump                  Target=match_none_1   (tco_tuple_parameter_rebuild.ash:8:5)
   match_none_1:
-    LoadConstInt          Target=29 Value=0   (tco_tuple_parameter_rebuild.ash:8:5)
-    StoreLocal            Slot=10 Source=29   (tco_tuple_parameter_rebuild.ash:8:5)
+    LoadConstInt          Target=27 Value=0   (tco_tuple_parameter_rebuild.ash:8:5)
+    StoreLocal            Slot=10 Source=27   (tco_tuple_parameter_rebuild.ash:8:5)
   match_end_0:
-    LoadLocal             Target=30 Slot=10   (tco_tuple_parameter_rebuild.ash:8:5)
-    LoadLocal             Target=41 Slot=1   (tco_tuple_parameter_rebuild.ash:7:1)
-    LoadLocal             Target=42 Slot=6   (tco_tuple_parameter_rebuild.ash:7:1)
-    JumpIfFalse           CondTemp=42 Target=rc_tco_exit_drop_inactive_9   (tco_tuple_parameter_rebuild.ash:7:1)
-    RcDrop                SourceTemp=41 TypeName=Tuple RuntimeManaged=true
+    LoadLocal             Target=28 Slot=10   (tco_tuple_parameter_rebuild.ash:8:5)
+    LoadLocal             Target=39 Slot=1   (tco_tuple_parameter_rebuild.ash:7:1)
+    LoadLocal             Target=40 Slot=6   (tco_tuple_parameter_rebuild.ash:7:1)
+    JumpIfFalse           CondTemp=40 Target=rc_tco_exit_drop_inactive_9   (tco_tuple_parameter_rebuild.ash:7:1)
+    RcDrop                SourceTemp=39 TypeName=Tuple RuntimeManaged=true
   rc_tco_exit_drop_inactive_9:
-    Return                Source=30   (tco_tuple_parameter_rebuild.ash:7:1)
+    Return                Source=28   (tco_tuple_parameter_rebuild.ash:7:1)
 
 function lambda_1$env_normalize  [ClosureEnvironmentNormalizer from step]
   locals=2 temps=5

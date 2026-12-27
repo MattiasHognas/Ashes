@@ -65,120 +65,6 @@ function lambda_1  [ClosureHelper from reverseOnto]
     LoadLocal             Target=23 Slot=9   (inline_annotation_type_variable_generic_loop.ash:4:5)
     Return                Source=23   (inline_annotation_type_variable_generic_loop.ash:3:1)
 
-function __rc_cdrop_2  [RuntimeManagedClosureDropper]
-  locals=3 temps=10
-    LoadLocal             Target=0 Slot=1   (inline_annotation_type_variable_generic_loop.ash:3:1)
-    LoadMemOffset         Target=1 BasePtr=0 OffsetBytes=0   (inline_annotation_type_variable_generic_loop.ash:3:1)
-    IsNull                Target=2 SourceTemp=1   (inline_annotation_type_variable_generic_loop.ash:3:1)
-    JumpIfFalse           CondTemp=2 Target=rc_capture_released_5   (inline_annotation_type_variable_generic_loop.ash:3:1)
-    Jump                  Target=rc_capture_release_skipped_6   (inline_annotation_type_variable_generic_loop.ash:3:1)
-  rc_capture_released_5:
-    StoreLocal            Slot=2 Source=1   (inline_annotation_type_variable_generic_loop.ash:3:1)
-  rcdrop_list_7:
-    LoadLocal             Target=3 Slot=2   (inline_annotation_type_variable_generic_loop.ash:3:1)
-    LoadConstInt          Target=4 Value=0   (inline_annotation_type_variable_generic_loop.ash:3:1)
-    CmpIntNe              Target=5 Left=3 Right=4   (inline_annotation_type_variable_generic_loop.ash:3:1)
-    JumpIfFalse           CondTemp=5 Target=rcdrop_list_end_9   (inline_annotation_type_variable_generic_loop.ash:3:1)
-    RcIsUnique            Target=6 SourceTemp=3
-    JumpIfFalse           CondTemp=6 Target=rcdrop_list_shared_8   (inline_annotation_type_variable_generic_loop.ash:3:1)
-    LoadMemOffset         Target=7 BasePtr=3 OffsetBytes=0   (inline_annotation_type_variable_generic_loop.ash:3:1)
-    LoadMemOffset         Target=8 BasePtr=3 OffsetBytes=8   (inline_annotation_type_variable_generic_loop.ash:3:1)
-    RcDrop                SourceTemp=3 TypeName=List RuntimeManaged=true
-    StoreLocal            Slot=2 Source=8   (inline_annotation_type_variable_generic_loop.ash:3:1)
-    Jump                  Target=rcdrop_list_7   (inline_annotation_type_variable_generic_loop.ash:3:1)
-  rcdrop_list_shared_8:
-    RcDrop                SourceTemp=3 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_9   (inline_annotation_type_variable_generic_loop.ash:3:1)
-  rcdrop_list_end_9:
-  rc_capture_release_skipped_6:
-    LoadConstInt          Target=9 Value=0   (inline_annotation_type_variable_generic_loop.ash:3:1)
-    Return                Source=9   (inline_annotation_type_variable_generic_loop.ash:3:1)
-
-function lambda_1$env_normalize  [ClosureEnvironmentNormalizer from reverseOnto]
-  locals=8 temps=31
-    LoadLocal             Target=0 Slot=0   (inline_annotation_type_variable_generic_loop.ash:3:1)
-    LoadLocal             Target=1 Slot=1   (inline_annotation_type_variable_generic_loop.ash:3:1)
-    LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (inline_annotation_type_variable_generic_loop.ash:3:1)
-    IsNull                Target=3 SourceTemp=2   (inline_annotation_type_variable_generic_loop.ash:3:1)
-    JumpIfFalse           CondTemp=3 Target=rc_capture_word_normalized_10   (inline_annotation_type_variable_generic_loop.ash:3:1)
-    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=2   (inline_annotation_type_variable_generic_loop.ash:3:1)
-    Jump                  Target=rc_capture_word_done_11   (inline_annotation_type_variable_generic_loop.ash:3:1)
-  rc_capture_word_normalized_10:
-    IsReferenceCounted    Target=4 SourceTemp=2
-    JumpIfFalse           CondTemp=4 Target=rc_representation_copy_12   (inline_annotation_type_variable_generic_loop.ash:3:1)
-    RcDup                 Target=5 SourceTemp=2 RuntimeManaged=true
-    StoreLocal            Slot=2 Source=5   (inline_annotation_type_variable_generic_loop.ash:3:1)
-    Jump                  Target=rc_representation_done_13   (inline_annotation_type_variable_generic_loop.ash:3:1)
-  rc_representation_copy_12:
-    IsReferenceCounted    Target=7 SourceTemp=2
-    JumpIfFalse           CondTemp=7 Target=rc_representation_copy_14   (inline_annotation_type_variable_generic_loop.ash:3:1)
-    RcDup                 Target=8 SourceTemp=2 RuntimeManaged=true
-    StoreLocal            Slot=3 Source=8   (inline_annotation_type_variable_generic_loop.ash:3:1)
-    Jump                  Target=rc_representation_done_15   (inline_annotation_type_variable_generic_loop.ash:3:1)
-  rc_representation_copy_14:
-    LoadConstInt          Target=9 Value=0   (inline_annotation_type_variable_generic_loop.ash:3:1)
-    StoreLocal            Slot=4 Source=2   (inline_annotation_type_variable_generic_loop.ash:3:1)
-    StoreLocal            Slot=5 Source=9   (inline_annotation_type_variable_generic_loop.ash:3:1)
-    StoreLocal            Slot=6 Source=9   (inline_annotation_type_variable_generic_loop.ash:3:1)
-  rc_normalize_list_16:
-    LoadLocal             Target=10 Slot=4   (inline_annotation_type_variable_generic_loop.ash:3:1)
-    CmpIntNe              Target=11 Left=10 Right=9   (inline_annotation_type_variable_generic_loop.ash:3:1)
-    JumpIfFalse           CondTemp=11 Target=rc_normalize_list_end_17   (inline_annotation_type_variable_generic_loop.ash:3:1)
-    IsReferenceCounted    Target=12 SourceTemp=10
-    JumpIfFalse           CondTemp=12 Target=rc_normalize_list_cell_18   (inline_annotation_type_variable_generic_loop.ash:3:1)
-    RcDup                 Target=13 SourceTemp=10 RuntimeManaged=true
-    LoadLocal             Target=14 Slot=5   (inline_annotation_type_variable_generic_loop.ash:3:1)
-    CmpIntNe              Target=15 Left=14 Right=9   (inline_annotation_type_variable_generic_loop.ash:3:1)
-    JumpIfFalse           CondTemp=15 Target=rc_normalize_list_first_19   (inline_annotation_type_variable_generic_loop.ash:3:1)
-    LoadLocal             Target=16 Slot=6   (inline_annotation_type_variable_generic_loop.ash:3:1)
-    StoreMemOffset        BasePtr=16 OffsetBytes=8 Source=13   (inline_annotation_type_variable_generic_loop.ash:3:1)
-    Jump                  Target=rc_normalize_list_linked_20   (inline_annotation_type_variable_generic_loop.ash:3:1)
-  rc_normalize_list_first_19:
-    StoreLocal            Slot=5 Source=13   (inline_annotation_type_variable_generic_loop.ash:3:1)
-  rc_normalize_list_linked_20:
-    StoreLocal            Slot=6 Source=13   (inline_annotation_type_variable_generic_loop.ash:3:1)
-    Jump                  Target=rc_normalize_list_end_17   (inline_annotation_type_variable_generic_loop.ash:3:1)
-  rc_normalize_list_cell_18:
-    LoadMemOffset         Target=17 BasePtr=10 OffsetBytes=0   (inline_annotation_type_variable_generic_loop.ash:3:1)
-    LoadMemOffset         Target=18 BasePtr=10 OffsetBytes=8   (inline_annotation_type_variable_generic_loop.ash:3:1)
-    IsReferenceCounted    Target=19 SourceTemp=17
-    JumpIfFalse           CondTemp=19 Target=rc_representation_copy_21   (inline_annotation_type_variable_generic_loop.ash:3:1)
-    RcDup                 Target=20 SourceTemp=17 RuntimeManaged=true
-    StoreLocal            Slot=7 Source=20   (inline_annotation_type_variable_generic_loop.ash:3:1)
-    Jump                  Target=rc_representation_done_22   (inline_annotation_type_variable_generic_loop.ash:3:1)
-  rc_representation_copy_21:
-    CopyOutArena          DestTemp=21 SrcTemp=17 RuntimeManaged=true Purpose=RcNormalization
-    StoreLocal            Slot=7 Source=21   (inline_annotation_type_variable_generic_loop.ash:3:1)
-  rc_representation_done_22:
-    LoadLocal             Target=22 Slot=7   (inline_annotation_type_variable_generic_loop.ash:3:1)
-    Alloc                 Target=23 SizeBytes=16 RuntimeManaged=true   (inline_annotation_type_variable_generic_loop.ash:3:1)
-    StoreMemOffset        BasePtr=23 OffsetBytes=0 Source=22   (inline_annotation_type_variable_generic_loop.ash:3:1)
-    StoreMemOffset        BasePtr=23 OffsetBytes=8 Source=9   (inline_annotation_type_variable_generic_loop.ash:3:1)
-    LoadLocal             Target=24 Slot=5   (inline_annotation_type_variable_generic_loop.ash:3:1)
-    CmpIntNe              Target=25 Left=24 Right=9   (inline_annotation_type_variable_generic_loop.ash:3:1)
-    JumpIfFalse           CondTemp=25 Target=rc_normalize_list_first_23   (inline_annotation_type_variable_generic_loop.ash:3:1)
-    LoadLocal             Target=26 Slot=6   (inline_annotation_type_variable_generic_loop.ash:3:1)
-    StoreMemOffset        BasePtr=26 OffsetBytes=8 Source=23   (inline_annotation_type_variable_generic_loop.ash:3:1)
-    Jump                  Target=rc_normalize_list_linked_24   (inline_annotation_type_variable_generic_loop.ash:3:1)
-  rc_normalize_list_first_23:
-    StoreLocal            Slot=5 Source=23   (inline_annotation_type_variable_generic_loop.ash:3:1)
-  rc_normalize_list_linked_24:
-    StoreLocal            Slot=6 Source=23   (inline_annotation_type_variable_generic_loop.ash:3:1)
-    StoreLocal            Slot=4 Source=18   (inline_annotation_type_variable_generic_loop.ash:3:1)
-    Jump                  Target=rc_normalize_list_16   (inline_annotation_type_variable_generic_loop.ash:3:1)
-  rc_normalize_list_end_17:
-    LoadLocal             Target=27 Slot=5   (inline_annotation_type_variable_generic_loop.ash:3:1)
-    StoreLocal            Slot=3 Source=27   (inline_annotation_type_variable_generic_loop.ash:3:1)
-  rc_representation_done_15:
-    LoadLocal             Target=28 Slot=3   (inline_annotation_type_variable_generic_loop.ash:3:1)
-    StoreLocal            Slot=2 Source=28   (inline_annotation_type_variable_generic_loop.ash:3:1)
-  rc_representation_done_13:
-    LoadLocal             Target=29 Slot=2   (inline_annotation_type_variable_generic_loop.ash:3:1)
-    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=29   (inline_annotation_type_variable_generic_loop.ash:3:1)
-  rc_capture_word_done_11:
-    LoadFuncAddr          Target=30 FuncLabel=__rc_cdrop_2   (inline_annotation_type_variable_generic_loop.ash:3:1)
-    Return                Source=30   (inline_annotation_type_variable_generic_loop.ash:3:1)
-
 function lambda_0  [SourceFunction from reverseOnto]
   locals=2 temps=5
     Alloc                 Target=0 SizeBytes=8   (inline_annotation_type_variable_generic_loop.ash:3:1)
@@ -187,34 +73,34 @@ function lambda_0  [SourceFunction from reverseOnto]
     MakeClosure           Target=4 FuncLabel=lambda_1 EnvPtrTemp=0 EnvSizeBytes=8   (inline_annotation_type_variable_generic_loop.ash:3:1)
     Return                Source=4   (inline_annotation_type_variable_generic_loop.ash:3:1)
 
-function lambda_3  [SourceFunction from count]
+function lambda_2  [SourceFunction from count]
   locals=15 temps=19
     LoadLocal             Target=0 Slot=1   (inline_annotation_type_variable_generic_loop.ash:11:11)
     SaveArenaState        CursorLocalSlot=3 EndLocalSlot=4
     LoadConstInt          Target=1 Value=0   (inline_annotation_type_variable_generic_loop.ash:11:5)
     CmpIntEq              Target=2 Left=0 Right=1   (inline_annotation_type_variable_generic_loop.ash:11:5)
-    JumpIfFalse           CondTemp=2 Target=match_arm_cleanup_28   (inline_annotation_type_variable_generic_loop.ash:11:5)
+    JumpIfFalse           CondTemp=2 Target=match_arm_cleanup_8   (inline_annotation_type_variable_generic_loop.ash:11:5)
     LoadConstInt          Target=3 Value=0   (inline_annotation_type_variable_generic_loop.ash:12:17)
     StoreLocal            Slot=2 Source=3   (inline_annotation_type_variable_generic_loop.ash:11:5)
     RestoreArenaState     CursorLocalSlot=3 EndLocalSlot=4 PreRestoreEndSlot=5
     ReclaimArenaChunks    SavedEndSlot=4 PreRestoreEndSlot=5
-    Jump                  Target=match_end_25   (inline_annotation_type_variable_generic_loop.ash:11:5)
-  match_arm_cleanup_28:
+    Jump                  Target=match_end_5   (inline_annotation_type_variable_generic_loop.ash:11:5)
+  match_arm_cleanup_8:
     RestoreArenaState     CursorLocalSlot=3 EndLocalSlot=4 PreRestoreEndSlot=6
     ReclaimArenaChunks    SavedEndSlot=4 PreRestoreEndSlot=6
-    Jump                  Target=match_next_27   (inline_annotation_type_variable_generic_loop.ash:11:5)
-  match_next_27:
+    Jump                  Target=match_next_7   (inline_annotation_type_variable_generic_loop.ash:11:5)
+  match_next_7:
     SaveArenaState        CursorLocalSlot=7 EndLocalSlot=8
     LoadConstInt          Target=4 Value=0   (inline_annotation_type_variable_generic_loop.ash:11:5)
     CmpIntNe              Target=5 Left=0 Right=4   (inline_annotation_type_variable_generic_loop.ash:11:5)
-    JumpIfFalse           CondTemp=5 Target=match_arm_cleanup_29   (inline_annotation_type_variable_generic_loop.ash:11:5)
+    JumpIfFalse           CondTemp=5 Target=match_arm_cleanup_9   (inline_annotation_type_variable_generic_loop.ash:11:5)
     LoadMemOffset         Target=6 BasePtr=0 OffsetBytes=0   (inline_annotation_type_variable_generic_loop.ash:11:5)
     LoadMemOffset         Target=7 BasePtr=0 OffsetBytes=8   (inline_annotation_type_variable_generic_loop.ash:11:5)
     StoreLocal            Slot=9 Source=7   (inline_annotation_type_variable_generic_loop.ash:11:5)
     LoadConstInt          Target=8 Value=1   (inline_annotation_type_variable_generic_loop.ash:13:24)
     SaveArenaState        CursorLocalSlot=10 EndLocalSlot=11
     LoadLocal             Target=10 Slot=0   (inline_annotation_type_variable_generic_loop.ash:13:28)
-    MakeClosure           Target=9 FuncLabel=lambda_3 EnvPtrTemp=10 EnvSizeBytes=0   (inline_annotation_type_variable_generic_loop.ash:13:28)
+    MakeClosure           Target=9 FuncLabel=lambda_2 EnvPtrTemp=10 EnvSizeBytes=0   (inline_annotation_type_variable_generic_loop.ash:13:28)
     LoadLocal             Target=11 Slot=9   (inline_annotation_type_variable_generic_loop.ash:13:34)
     Borrow                Target=12 SourceTemp=11
     LoadConstInt          Target=14 Value=2   (inline_annotation_type_variable_generic_loop.ash:13:28)
@@ -226,19 +112,19 @@ function lambda_3  [SourceFunction from count]
     StoreLocal            Slot=2 Source=15   (inline_annotation_type_variable_generic_loop.ash:11:5)
     RestoreArenaState     CursorLocalSlot=7 EndLocalSlot=8 PreRestoreEndSlot=13
     ReclaimArenaChunks    SavedEndSlot=8 PreRestoreEndSlot=13
-    Jump                  Target=match_end_25   (inline_annotation_type_variable_generic_loop.ash:11:5)
-  match_arm_cleanup_29:
+    Jump                  Target=match_end_5   (inline_annotation_type_variable_generic_loop.ash:11:5)
+  match_arm_cleanup_9:
     RestoreArenaState     CursorLocalSlot=7 EndLocalSlot=8 PreRestoreEndSlot=14
     ReclaimArenaChunks    SavedEndSlot=8 PreRestoreEndSlot=14
-    Jump                  Target=match_none_26   (inline_annotation_type_variable_generic_loop.ash:11:5)
-  match_none_26:
+    Jump                  Target=match_none_6   (inline_annotation_type_variable_generic_loop.ash:11:5)
+  match_none_6:
     LoadConstInt          Target=17 Value=0   (inline_annotation_type_variable_generic_loop.ash:11:5)
     StoreLocal            Slot=2 Source=17   (inline_annotation_type_variable_generic_loop.ash:11:5)
-  match_end_25:
+  match_end_5:
     LoadLocal             Target=18 Slot=2   (inline_annotation_type_variable_generic_loop.ash:11:5)
     Return                Source=18   (inline_annotation_type_variable_generic_loop.ash:10:1)
 
-function lambda_6  [ClosureHelper from reverseOnto]
+function lambda_5  [ClosureHelper from reverseOnto]
   locals=29 temps=68
     LoadEnv               Target=0 Index=0   (inline_annotation_type_variable_generic_loop.ash:3:1)
     StoreLocal            Slot=2 Source=0   (inline_annotation_type_variable_generic_loop.ash:3:1)
@@ -246,22 +132,22 @@ function lambda_6  [ClosureHelper from reverseOnto]
     LoadArgumentOwnership Target=32   (inline_annotation_type_variable_generic_loop.ash:3:1)
     LoadConstInt          Target=33 Value=1   (inline_annotation_type_variable_generic_loop.ash:3:1)
     AndInt                Target=34 Left=32 Right=33   (inline_annotation_type_variable_generic_loop.ash:3:1)
-    JumpIfFalse           CondTemp=34 Target=rc_arg_normalize_copy_39   (inline_annotation_type_variable_generic_loop.ash:3:1)
+    JumpIfFalse           CondTemp=34 Target=rc_arg_normalize_copy_19   (inline_annotation_type_variable_generic_loop.ash:3:1)
     StoreLocal            Slot=22 Source=31   (inline_annotation_type_variable_generic_loop.ash:3:1)
-    Jump                  Target=rc_arg_normalize_done_40   (inline_annotation_type_variable_generic_loop.ash:3:1)
-  rc_arg_normalize_copy_39:
+    Jump                  Target=rc_arg_normalize_done_20   (inline_annotation_type_variable_generic_loop.ash:3:1)
+  rc_arg_normalize_copy_19:
     IsReferenceCounted    Target=35 SourceTemp=31
-    JumpIfFalse           CondTemp=35 Target=rc_representation_copy_41   (inline_annotation_type_variable_generic_loop.ash:3:1)
+    JumpIfFalse           CondTemp=35 Target=rc_representation_copy_21   (inline_annotation_type_variable_generic_loop.ash:3:1)
     RcDup                 Target=36 SourceTemp=31 RuntimeManaged=true
     StoreLocal            Slot=23 Source=36   (inline_annotation_type_variable_generic_loop.ash:3:1)
-    Jump                  Target=rc_representation_done_42   (inline_annotation_type_variable_generic_loop.ash:3:1)
-  rc_representation_copy_41:
+    Jump                  Target=rc_representation_done_22   (inline_annotation_type_variable_generic_loop.ash:3:1)
+  rc_representation_copy_21:
     CopyOutList           DestTemp=37 SrcTemp=31 HeadCopy=Inline RuntimeManaged=true Purpose=RcNormalization   (inline_annotation_type_variable_generic_loop.ash:3:1)
     StoreLocal            Slot=23 Source=37   (inline_annotation_type_variable_generic_loop.ash:3:1)
-  rc_representation_done_42:
+  rc_representation_done_22:
     LoadLocal             Target=38 Slot=23   (inline_annotation_type_variable_generic_loop.ash:3:1)
     StoreLocal            Slot=22 Source=38   (inline_annotation_type_variable_generic_loop.ash:3:1)
-  rc_arg_normalize_done_40:
+  rc_arg_normalize_done_20:
     LoadLocal             Target=39 Slot=22   (inline_annotation_type_variable_generic_loop.ash:3:1)
     StoreLocal            Slot=1 Source=39   (inline_annotation_type_variable_generic_loop.ash:3:1)
     LoadConstInt          Target=40 Value=1   (inline_annotation_type_variable_generic_loop.ash:3:1)
@@ -269,28 +155,28 @@ function lambda_6  [ClosureHelper from reverseOnto]
     SaveArenaState        CursorLocalSlot=3 EndLocalSlot=4
     LoadConstInt          Target=1 Value=0   (inline_annotation_type_variable_generic_loop.ash:3:1)
     StoreLocal            Slot=5 Source=1   (inline_annotation_type_variable_generic_loop.ash:3:1)
-  lambda_6_body:
+  lambda_5_body:
     SaveArenaState        CursorLocalSlot=7 EndLocalSlot=8
     SaveStackPointer      Slot=9   (inline_annotation_type_variable_generic_loop.ash:3:1)
     LoadLocal             Target=2 Slot=2   (inline_annotation_type_variable_generic_loop.ash:4:11)
     SaveArenaState        CursorLocalSlot=11 EndLocalSlot=12
     LoadConstInt          Target=3 Value=0   (inline_annotation_type_variable_generic_loop.ash:4:5)
     CmpIntEq              Target=4 Left=2 Right=3   (inline_annotation_type_variable_generic_loop.ash:4:5)
-    JumpIfFalse           CondTemp=4 Target=match_arm_cleanup_35   (inline_annotation_type_variable_generic_loop.ash:4:5)
+    JumpIfFalse           CondTemp=4 Target=match_arm_cleanup_15   (inline_annotation_type_variable_generic_loop.ash:4:5)
     LoadLocal             Target=5 Slot=1   (inline_annotation_type_variable_generic_loop.ash:5:17)
     StoreLocal            Slot=10 Source=5   (inline_annotation_type_variable_generic_loop.ash:4:5)
     RestoreArenaState     CursorLocalSlot=11 EndLocalSlot=12 PreRestoreEndSlot=13
     ReclaimArenaChunks    SavedEndSlot=12 PreRestoreEndSlot=13
-    Jump                  Target=match_end_32   (inline_annotation_type_variable_generic_loop.ash:4:5)
-  match_arm_cleanup_35:
+    Jump                  Target=match_end_12   (inline_annotation_type_variable_generic_loop.ash:4:5)
+  match_arm_cleanup_15:
     RestoreArenaState     CursorLocalSlot=11 EndLocalSlot=12 PreRestoreEndSlot=14
     ReclaimArenaChunks    SavedEndSlot=12 PreRestoreEndSlot=14
-    Jump                  Target=match_next_34   (inline_annotation_type_variable_generic_loop.ash:4:5)
-  match_next_34:
+    Jump                  Target=match_next_14   (inline_annotation_type_variable_generic_loop.ash:4:5)
+  match_next_14:
     SaveArenaState        CursorLocalSlot=15 EndLocalSlot=16
     LoadConstInt          Target=6 Value=0   (inline_annotation_type_variable_generic_loop.ash:4:5)
     CmpIntNe              Target=7 Left=2 Right=6   (inline_annotation_type_variable_generic_loop.ash:4:5)
-    JumpIfFalse           CondTemp=7 Target=match_arm_cleanup_36   (inline_annotation_type_variable_generic_loop.ash:4:5)
+    JumpIfFalse           CondTemp=7 Target=match_arm_cleanup_16   (inline_annotation_type_variable_generic_loop.ash:4:5)
     LoadMemOffset         Target=8 BasePtr=2 OffsetBytes=0   (inline_annotation_type_variable_generic_loop.ash:4:5)
     LoadMemOffset         Target=9 BasePtr=2 OffsetBytes=8   (inline_annotation_type_variable_generic_loop.ash:4:5)
     StoreLocal            Slot=17 Source=8   (inline_annotation_type_variable_generic_loop.ash:4:5)
@@ -307,12 +193,12 @@ function lambda_6  [ClosureHelper from reverseOnto]
     LoadConstInt          Target=18 Value=0   (inline_annotation_type_variable_generic_loop.ash:6:45)
     CmpIntEq              Target=19 Left=15 Right=18   (inline_annotation_type_variable_generic_loop.ash:6:45)
     OrInt                 Target=20 Left=17 Right=19   (inline_annotation_type_variable_generic_loop.ash:6:45)
-    JumpIfFalse           CondTemp=20 Target=rc_tail_copy_38   (inline_annotation_type_variable_generic_loop.ash:6:45)
-    Jump                  Target=rc_tail_done_37   (inline_annotation_type_variable_generic_loop.ash:6:45)
-  rc_tail_copy_38:
+    JumpIfFalse           CondTemp=20 Target=rc_tail_copy_18   (inline_annotation_type_variable_generic_loop.ash:6:45)
+    Jump                  Target=rc_tail_done_17   (inline_annotation_type_variable_generic_loop.ash:6:45)
+  rc_tail_copy_18:
     CopyOutList           DestTemp=21 SrcTemp=15 HeadCopy=Inline RuntimeManaged=true Purpose=RcNormalization   (inline_annotation_type_variable_generic_loop.ash:6:45)
     StoreLocal            Slot=19 Source=21   (inline_annotation_type_variable_generic_loop.ash:6:45)
-  rc_tail_done_37:
+  rc_tail_done_17:
     LoadLocal             Target=22 Slot=19   (inline_annotation_type_variable_generic_loop.ash:6:45)
     Alloc                 Target=23 SizeBytes=16 RuntimeManaged=true   (inline_annotation_type_variable_generic_loop.ash:6:45)
     StoreMemOffset        BasePtr=23 OffsetBytes=0 Source=16   (inline_annotation_type_variable_generic_loop.ash:6:45)
@@ -328,20 +214,20 @@ function lambda_6  [ClosureHelper from reverseOnto]
     StoreLocal            Slot=6 Source=67
     ReclaimArenaChunks    SavedEndSlot=4 PreRestoreEndSlot=28
     RestoreStackPointer   Slot=9   (inline_annotation_type_variable_generic_loop.ash:6:27)
-    Jump                  Target=lambda_6_body   (inline_annotation_type_variable_generic_loop.ash:6:27)
+    Jump                  Target=lambda_5_body   (inline_annotation_type_variable_generic_loop.ash:6:27)
     LoadConstInt          Target=26 Value=0   (inline_annotation_type_variable_generic_loop.ash:6:27)
     StoreLocal            Slot=10 Source=26   (inline_annotation_type_variable_generic_loop.ash:4:5)
     RestoreArenaState     CursorLocalSlot=15 EndLocalSlot=16 PreRestoreEndSlot=20
     ReclaimArenaChunks    SavedEndSlot=16 PreRestoreEndSlot=20
-    Jump                  Target=match_end_32   (inline_annotation_type_variable_generic_loop.ash:4:5)
-  match_arm_cleanup_36:
+    Jump                  Target=match_end_12   (inline_annotation_type_variable_generic_loop.ash:4:5)
+  match_arm_cleanup_16:
     RestoreArenaState     CursorLocalSlot=15 EndLocalSlot=16 PreRestoreEndSlot=21
     ReclaimArenaChunks    SavedEndSlot=16 PreRestoreEndSlot=21
-    Jump                  Target=match_none_33   (inline_annotation_type_variable_generic_loop.ash:4:5)
-  match_none_33:
+    Jump                  Target=match_none_13   (inline_annotation_type_variable_generic_loop.ash:4:5)
+  match_none_13:
     LoadConstInt          Target=29 Value=0   (inline_annotation_type_variable_generic_loop.ash:4:5)
     StoreLocal            Slot=10 Source=29   (inline_annotation_type_variable_generic_loop.ash:4:5)
-  match_end_32:
+  match_end_12:
     LoadLocal             Target=30 Slot=10   (inline_annotation_type_variable_generic_loop.ash:4:5)
     LoadConstInt          Target=41 Value=0   (inline_annotation_type_variable_generic_loop.ash:3:1)
     StoreLocal            Slot=24 Source=41   (inline_annotation_type_variable_generic_loop.ash:3:1)
@@ -352,112 +238,112 @@ function lambda_6  [ClosureHelper from reverseOnto]
     CmpIntEq              Target=46 Left=45 Right=41   (inline_annotation_type_variable_generic_loop.ash:3:1)
     AndInt                Target=47 Left=43 Right=44   (inline_annotation_type_variable_generic_loop.ash:3:1)
     AndInt                Target=48 Left=47 Right=46   (inline_annotation_type_variable_generic_loop.ash:3:1)
-    JumpIfFalse           CondTemp=48 Target=rc_tco_exit_transfer_not_selected_43   (inline_annotation_type_variable_generic_loop.ash:3:1)
+    JumpIfFalse           CondTemp=48 Target=rc_tco_exit_transfer_not_selected_23   (inline_annotation_type_variable_generic_loop.ash:3:1)
     LoadConstInt          Target=49 Value=1   (inline_annotation_type_variable_generic_loop.ash:3:1)
     StoreLocal            Slot=24 Source=49   (inline_annotation_type_variable_generic_loop.ash:3:1)
-    Jump                  Target=rc_tco_exit_transfer_done_44   (inline_annotation_type_variable_generic_loop.ash:3:1)
-  rc_tco_exit_transfer_not_selected_43:
+    Jump                  Target=rc_tco_exit_transfer_done_24   (inline_annotation_type_variable_generic_loop.ash:3:1)
+  rc_tco_exit_transfer_not_selected_23:
     LoadLocal             Target=50 Slot=6   (inline_annotation_type_variable_generic_loop.ash:3:1)
-    JumpIfFalse           CondTemp=50 Target=rc_tco_exit_drop_inactive_45   (inline_annotation_type_variable_generic_loop.ash:3:1)
+    JumpIfFalse           CondTemp=50 Target=rc_tco_exit_drop_inactive_25   (inline_annotation_type_variable_generic_loop.ash:3:1)
     StoreLocal            Slot=25 Source=42   (inline_annotation_type_variable_generic_loop.ash:3:1)
-  rcdrop_list_46:
+  rcdrop_list_26:
     LoadLocal             Target=51 Slot=25   (inline_annotation_type_variable_generic_loop.ash:3:1)
     LoadConstInt          Target=52 Value=0   (inline_annotation_type_variable_generic_loop.ash:3:1)
     CmpIntNe              Target=53 Left=51 Right=52   (inline_annotation_type_variable_generic_loop.ash:3:1)
-    JumpIfFalse           CondTemp=53 Target=rcdrop_list_end_48   (inline_annotation_type_variable_generic_loop.ash:3:1)
+    JumpIfFalse           CondTemp=53 Target=rcdrop_list_end_28   (inline_annotation_type_variable_generic_loop.ash:3:1)
     RcIsUnique            Target=54 SourceTemp=51
-    JumpIfFalse           CondTemp=54 Target=rcdrop_list_shared_47   (inline_annotation_type_variable_generic_loop.ash:3:1)
+    JumpIfFalse           CondTemp=54 Target=rcdrop_list_shared_27   (inline_annotation_type_variable_generic_loop.ash:3:1)
     LoadMemOffset         Target=55 BasePtr=51 OffsetBytes=8   (inline_annotation_type_variable_generic_loop.ash:3:1)
     RcDrop                SourceTemp=51 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=25 Source=55   (inline_annotation_type_variable_generic_loop.ash:3:1)
-    Jump                  Target=rcdrop_list_46   (inline_annotation_type_variable_generic_loop.ash:3:1)
-  rcdrop_list_shared_47:
+    Jump                  Target=rcdrop_list_26   (inline_annotation_type_variable_generic_loop.ash:3:1)
+  rcdrop_list_shared_27:
     RcDrop                SourceTemp=51 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_48   (inline_annotation_type_variable_generic_loop.ash:3:1)
-  rcdrop_list_end_48:
-  rc_tco_exit_drop_inactive_45:
-  rc_tco_exit_transfer_done_44:
+    Jump                  Target=rcdrop_list_end_28   (inline_annotation_type_variable_generic_loop.ash:3:1)
+  rcdrop_list_end_28:
+  rc_tco_exit_drop_inactive_25:
+  rc_tco_exit_transfer_done_24:
     LoadArgumentOwnership Target=56   (inline_annotation_type_variable_generic_loop.ash:3:1)
     LoadConstInt          Target=57 Value=1   (inline_annotation_type_variable_generic_loop.ash:3:1)
     ShrInt                Target=58 Left=56 Right=57   (inline_annotation_type_variable_generic_loop.ash:3:1)
     AndInt                Target=59 Left=58 Right=57   (inline_annotation_type_variable_generic_loop.ash:3:1)
-    JumpIfFalse           CondTemp=59 Target=rc_result_owned_49   (inline_annotation_type_variable_generic_loop.ash:3:1)
+    JumpIfFalse           CondTemp=59 Target=rc_result_owned_29   (inline_annotation_type_variable_generic_loop.ash:3:1)
     CopyOutList           DestTemp=60 SrcTemp=30 HeadCopy=Inline Purpose=ArenaResultBoundary   (inline_annotation_type_variable_generic_loop.ash:3:1)
     StoreLocal            Slot=27 Source=30   (inline_annotation_type_variable_generic_loop.ash:3:1)
-  rcdrop_list_51:
+  rcdrop_list_31:
     LoadLocal             Target=61 Slot=27   (inline_annotation_type_variable_generic_loop.ash:3:1)
     LoadConstInt          Target=62 Value=0   (inline_annotation_type_variable_generic_loop.ash:3:1)
     CmpIntNe              Target=63 Left=61 Right=62   (inline_annotation_type_variable_generic_loop.ash:3:1)
-    JumpIfFalse           CondTemp=63 Target=rcdrop_list_end_53   (inline_annotation_type_variable_generic_loop.ash:3:1)
+    JumpIfFalse           CondTemp=63 Target=rcdrop_list_end_33   (inline_annotation_type_variable_generic_loop.ash:3:1)
     RcIsUnique            Target=64 SourceTemp=61
-    JumpIfFalse           CondTemp=64 Target=rcdrop_list_shared_52   (inline_annotation_type_variable_generic_loop.ash:3:1)
+    JumpIfFalse           CondTemp=64 Target=rcdrop_list_shared_32   (inline_annotation_type_variable_generic_loop.ash:3:1)
     LoadMemOffset         Target=65 BasePtr=61 OffsetBytes=8   (inline_annotation_type_variable_generic_loop.ash:3:1)
     RcDrop                SourceTemp=61 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=27 Source=65   (inline_annotation_type_variable_generic_loop.ash:3:1)
-    Jump                  Target=rcdrop_list_51   (inline_annotation_type_variable_generic_loop.ash:3:1)
-  rcdrop_list_shared_52:
+    Jump                  Target=rcdrop_list_31   (inline_annotation_type_variable_generic_loop.ash:3:1)
+  rcdrop_list_shared_32:
     RcDrop                SourceTemp=61 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_53   (inline_annotation_type_variable_generic_loop.ash:3:1)
-  rcdrop_list_end_53:
+    Jump                  Target=rcdrop_list_end_33   (inline_annotation_type_variable_generic_loop.ash:3:1)
+  rcdrop_list_end_33:
     StoreLocal            Slot=26 Source=60   (inline_annotation_type_variable_generic_loop.ash:3:1)
-    Jump                  Target=rc_result_done_50   (inline_annotation_type_variable_generic_loop.ash:3:1)
-  rc_result_owned_49:
+    Jump                  Target=rc_result_done_30   (inline_annotation_type_variable_generic_loop.ash:3:1)
+  rc_result_owned_29:
     StoreLocal            Slot=26 Source=30   (inline_annotation_type_variable_generic_loop.ash:3:1)
-  rc_result_done_50:
+  rc_result_done_30:
     LoadLocal             Target=66 Slot=26   (inline_annotation_type_variable_generic_loop.ash:3:1)
     Return                Source=66   (inline_annotation_type_variable_generic_loop.ash:3:1)
 
-function __rc_cdrop_7  [RuntimeManagedClosureDropper]
+function __rc_cdrop_6  [RuntimeManagedClosureDropper]
   locals=3 temps=9
     LoadLocal             Target=0 Slot=1   (inline_annotation_type_variable_generic_loop.ash:3:1)
     LoadMemOffset         Target=1 BasePtr=0 OffsetBytes=0   (inline_annotation_type_variable_generic_loop.ash:3:1)
     IsNull                Target=2 SourceTemp=1   (inline_annotation_type_variable_generic_loop.ash:3:1)
-    JumpIfFalse           CondTemp=2 Target=rc_capture_released_54   (inline_annotation_type_variable_generic_loop.ash:3:1)
-    Jump                  Target=rc_capture_release_skipped_55   (inline_annotation_type_variable_generic_loop.ash:3:1)
-  rc_capture_released_54:
+    JumpIfFalse           CondTemp=2 Target=rc_capture_released_34   (inline_annotation_type_variable_generic_loop.ash:3:1)
+    Jump                  Target=rc_capture_release_skipped_35   (inline_annotation_type_variable_generic_loop.ash:3:1)
+  rc_capture_released_34:
     StoreLocal            Slot=2 Source=1   (inline_annotation_type_variable_generic_loop.ash:3:1)
-  rcdrop_list_56:
+  rcdrop_list_36:
     LoadLocal             Target=3 Slot=2   (inline_annotation_type_variable_generic_loop.ash:3:1)
     LoadConstInt          Target=4 Value=0   (inline_annotation_type_variable_generic_loop.ash:3:1)
     CmpIntNe              Target=5 Left=3 Right=4   (inline_annotation_type_variable_generic_loop.ash:3:1)
-    JumpIfFalse           CondTemp=5 Target=rcdrop_list_end_58   (inline_annotation_type_variable_generic_loop.ash:3:1)
+    JumpIfFalse           CondTemp=5 Target=rcdrop_list_end_38   (inline_annotation_type_variable_generic_loop.ash:3:1)
     RcIsUnique            Target=6 SourceTemp=3
-    JumpIfFalse           CondTemp=6 Target=rcdrop_list_shared_57   (inline_annotation_type_variable_generic_loop.ash:3:1)
+    JumpIfFalse           CondTemp=6 Target=rcdrop_list_shared_37   (inline_annotation_type_variable_generic_loop.ash:3:1)
     LoadMemOffset         Target=7 BasePtr=3 OffsetBytes=8   (inline_annotation_type_variable_generic_loop.ash:3:1)
     RcDrop                SourceTemp=3 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=2 Source=7   (inline_annotation_type_variable_generic_loop.ash:3:1)
-    Jump                  Target=rcdrop_list_56   (inline_annotation_type_variable_generic_loop.ash:3:1)
-  rcdrop_list_shared_57:
+    Jump                  Target=rcdrop_list_36   (inline_annotation_type_variable_generic_loop.ash:3:1)
+  rcdrop_list_shared_37:
     RcDrop                SourceTemp=3 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_58   (inline_annotation_type_variable_generic_loop.ash:3:1)
-  rcdrop_list_end_58:
-  rc_capture_release_skipped_55:
+    Jump                  Target=rcdrop_list_end_38   (inline_annotation_type_variable_generic_loop.ash:3:1)
+  rcdrop_list_end_38:
+  rc_capture_release_skipped_35:
     LoadConstInt          Target=8 Value=0   (inline_annotation_type_variable_generic_loop.ash:3:1)
     Return                Source=8   (inline_annotation_type_variable_generic_loop.ash:3:1)
 
-function lambda_6$env_normalize  [ClosureEnvironmentNormalizer from reverseOnto]
+function lambda_5$env_normalize  [ClosureEnvironmentNormalizer from reverseOnto]
   locals=3 temps=10
     LoadLocal             Target=0 Slot=0   (inline_annotation_type_variable_generic_loop.ash:3:1)
     LoadLocal             Target=1 Slot=1   (inline_annotation_type_variable_generic_loop.ash:3:1)
     LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (inline_annotation_type_variable_generic_loop.ash:3:1)
     IsNull                Target=3 SourceTemp=2   (inline_annotation_type_variable_generic_loop.ash:3:1)
-    JumpIfFalse           CondTemp=3 Target=rc_capture_word_normalized_59   (inline_annotation_type_variable_generic_loop.ash:3:1)
+    JumpIfFalse           CondTemp=3 Target=rc_capture_word_normalized_39   (inline_annotation_type_variable_generic_loop.ash:3:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=2   (inline_annotation_type_variable_generic_loop.ash:3:1)
-    Jump                  Target=rc_capture_word_done_60   (inline_annotation_type_variable_generic_loop.ash:3:1)
-  rc_capture_word_normalized_59:
+    Jump                  Target=rc_capture_word_done_40   (inline_annotation_type_variable_generic_loop.ash:3:1)
+  rc_capture_word_normalized_39:
     IsReferenceCounted    Target=4 SourceTemp=2
-    JumpIfFalse           CondTemp=4 Target=rc_representation_copy_61   (inline_annotation_type_variable_generic_loop.ash:3:1)
+    JumpIfFalse           CondTemp=4 Target=rc_representation_copy_41   (inline_annotation_type_variable_generic_loop.ash:3:1)
     RcDup                 Target=5 SourceTemp=2 RuntimeManaged=true
     StoreLocal            Slot=2 Source=5   (inline_annotation_type_variable_generic_loop.ash:3:1)
-    Jump                  Target=rc_representation_done_62   (inline_annotation_type_variable_generic_loop.ash:3:1)
-  rc_representation_copy_61:
+    Jump                  Target=rc_representation_done_42   (inline_annotation_type_variable_generic_loop.ash:3:1)
+  rc_representation_copy_41:
     CopyOutList           DestTemp=7 SrcTemp=2 HeadCopy=Inline RuntimeManaged=true Purpose=RcNormalization   (inline_annotation_type_variable_generic_loop.ash:3:1)
     StoreLocal            Slot=2 Source=7   (inline_annotation_type_variable_generic_loop.ash:3:1)
-  rc_representation_done_62:
+  rc_representation_done_42:
     LoadLocal             Target=8 Slot=2   (inline_annotation_type_variable_generic_loop.ash:3:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=8   (inline_annotation_type_variable_generic_loop.ash:3:1)
-  rc_capture_word_done_60:
-    LoadFuncAddr          Target=9 FuncLabel=__rc_cdrop_7   (inline_annotation_type_variable_generic_loop.ash:3:1)
+  rc_capture_word_done_40:
+    LoadFuncAddr          Target=9 FuncLabel=__rc_cdrop_6   (inline_annotation_type_variable_generic_loop.ash:3:1)
     Return                Source=9   (inline_annotation_type_variable_generic_loop.ash:3:1)
 
 function lambda_0__element  [ElementSpecialization from reverseOnto]
@@ -465,21 +351,21 @@ function lambda_0__element  [ElementSpecialization from reverseOnto]
     Alloc                 Target=0 SizeBytes=8   (inline_annotation_type_variable_generic_loop.ash:3:1)
     LoadLocal             Target=1 Slot=1   (inline_annotation_type_variable_generic_loop.ash:3:1)
     StoreMemOffset        BasePtr=0 OffsetBytes=0 Source=1   (inline_annotation_type_variable_generic_loop.ash:3:1)
-    MakeClosure           Target=4 FuncLabel=lambda_6 EnvPtrTemp=0 EnvSizeBytes=8 ReturnsRuntimeManaged=true AcceptsRuntimeManagedArgument=true   (inline_annotation_type_variable_generic_loop.ash:3:1)
+    MakeClosure           Target=4 FuncLabel=lambda_5 EnvPtrTemp=0 EnvSizeBytes=8 ReturnsRuntimeManaged=true AcceptsRuntimeManagedArgument=true   (inline_annotation_type_variable_generic_loop.ash:3:1)
     Return                Source=4
 
-function __rc_stage_release_8  [StructuralOwnerDropper]
+function __rc_stage_release_7  [StructuralOwnerDropper]
   locals=2 temps=3
     LoadLocal             Target=0 Slot=1   (inline_annotation_type_variable_generic_loop.ash:18:38)
     IsReferenceCounted    Target=1 SourceTemp=0
-    JumpIfFalse           CondTemp=1 Target=rc_stage_closure_arena_63   (inline_annotation_type_variable_generic_loop.ash:18:38)
+    JumpIfFalse           CondTemp=1 Target=rc_stage_closure_arena_43   (inline_annotation_type_variable_generic_loop.ash:18:38)
     RcDrop                SourceTemp=0 TypeName=Function RuntimeManaged=true
-  rc_stage_closure_arena_63:
+  rc_stage_closure_arena_43:
     LoadConstInt          Target=2 Value=0   (inline_annotation_type_variable_generic_loop.ash:18:38)
     Return                Source=2   (inline_annotation_type_variable_generic_loop.ash:18:38)
 
-function lambda_5  [ClosureHelper from rounds]
-  locals=23 temps=48
+function lambda_4  [ClosureHelper from rounds]
+  locals=22 temps=46
     LoadEnv               Target=0 Index=0   (inline_annotation_type_variable_generic_loop.ash:15:1)
     StoreLocal            Slot=2 Source=0   (inline_annotation_type_variable_generic_loop.ash:15:1)
     SaveArenaState        CursorLocalSlot=3 EndLocalSlot=4
@@ -487,101 +373,97 @@ function lambda_5  [ClosureHelper from rounds]
     StoreLocal            Slot=5 Source=1   (inline_annotation_type_variable_generic_loop.ash:15:1)
     StoreLocal            Slot=6 Source=1   (inline_annotation_type_variable_generic_loop.ash:15:1)
     StoreLocal            Slot=7 Source=1   (inline_annotation_type_variable_generic_loop.ash:15:1)
-  lambda_5_body:
+  lambda_4_body:
     SaveArenaState        CursorLocalSlot=8 EndLocalSlot=9
     SaveStackPointer      Slot=10   (inline_annotation_type_variable_generic_loop.ash:15:1)
     LoadLocal             Target=2 Slot=2   (inline_annotation_type_variable_generic_loop.ash:16:8)
     LoadConstInt          Target=3 Value=0   (inline_annotation_type_variable_generic_loop.ash:16:13)
     CmpIntEq              Target=4 Left=2 Right=3   (inline_annotation_type_variable_generic_loop.ash:16:8)
-    JumpIfFalse           CondTemp=4 Target=else_30   (inline_annotation_type_variable_generic_loop.ash:16:5)
+    JumpIfFalse           CondTemp=4 Target=else_10   (inline_annotation_type_variable_generic_loop.ash:16:5)
     LoadLocal             Target=5 Slot=1   (inline_annotation_type_variable_generic_loop.ash:17:10)
     StoreLocal            Slot=11 Source=5   (inline_annotation_type_variable_generic_loop.ash:16:5)
-    LoadConstInt          Target=6 Value=0   (inline_annotation_type_variable_generic_loop.ash:16:5)
-    StoreLocal            Slot=12 Source=6   (inline_annotation_type_variable_generic_loop.ash:16:5)
-    Jump                  Target=endif_31   (inline_annotation_type_variable_generic_loop.ash:16:5)
-  else_30:
-    LoadLocal             Target=7 Slot=2   (inline_annotation_type_variable_generic_loop.ash:18:17)
-    LoadConstInt          Target=8 Value=1   (inline_annotation_type_variable_generic_loop.ash:18:21)
-    SubInt                Target=9 Left=7 Right=8   (inline_annotation_type_variable_generic_loop.ash:18:17)
-    LoadLocal             Target=10 Slot=1   (inline_annotation_type_variable_generic_loop.ash:18:24)
-    SaveArenaState        CursorLocalSlot=13 EndLocalSlot=14
-    LoadEnv               Target=11 Index=1   (inline_annotation_type_variable_generic_loop.ash:18:32)
-    SaveArenaState        CursorLocalSlot=15 EndLocalSlot=16
-    LoadEnv               Target=12 Index=2   (inline_annotation_type_variable_generic_loop.ash:18:38)
-    LoadConstInt          Target=13 Value=0   (inline_annotation_type_variable_generic_loop.ash:18:50)
-    LoadConstInt          Target=14 Value=3   (inline_annotation_type_variable_generic_loop.ash:18:57)
-    Alloc                 Target=15 SizeBytes=16   (inline_annotation_type_variable_generic_loop.ash:18:50)
-    StoreMemOffset        BasePtr=15 OffsetBytes=0 Source=14   (inline_annotation_type_variable_generic_loop.ash:18:50)
-    StoreMemOffset        BasePtr=15 OffsetBytes=8 Source=13   (inline_annotation_type_variable_generic_loop.ash:18:50)
-    LoadConstInt          Target=16 Value=2   (inline_annotation_type_variable_generic_loop.ash:18:54)
-    Alloc                 Target=17 SizeBytes=16   (inline_annotation_type_variable_generic_loop.ash:18:50)
-    StoreMemOffset        BasePtr=17 OffsetBytes=0 Source=16   (inline_annotation_type_variable_generic_loop.ash:18:50)
-    StoreMemOffset        BasePtr=17 OffsetBytes=8 Source=15   (inline_annotation_type_variable_generic_loop.ash:18:50)
-    LoadLocal             Target=18 Slot=2   (inline_annotation_type_variable_generic_loop.ash:18:51)
-    RcDup                 Target=19 SourceTemp=18
-    Alloc                 Target=20 SizeBytes=16   (inline_annotation_type_variable_generic_loop.ash:18:50)
-    StoreMemOffset        BasePtr=20 OffsetBytes=0 Source=19   (inline_annotation_type_variable_generic_loop.ash:18:50)
-    StoreMemOffset        BasePtr=20 OffsetBytes=8 Source=17   (inline_annotation_type_variable_generic_loop.ash:18:50)
-    LoadConstInt          Target=21 Value=0   (inline_annotation_type_variable_generic_loop.ash:18:38)
-    MakeClosure           Target=22 FuncLabel=lambda_0__element EnvPtrTemp=21 EnvSizeBytes=0   (inline_annotation_type_variable_generic_loop.ash:18:38)
-    StoreLocal            Slot=17 Source=22   (inline_annotation_type_variable_generic_loop.ash:18:38)
-    CallClosure           Target=23 ClosureTemp=22 ArgTemp=20   (inline_annotation_type_variable_generic_loop.ash:18:38)
-    LoadConstInt          Target=24 Value=0   (inline_annotation_type_variable_generic_loop.ash:18:61)
-    LoadMemOffset         Target=25 BasePtr=23 OffsetBytes=16   (inline_annotation_type_variable_generic_loop.ash:18:38)
-    LoadConstInt          Target=26 Value=63   (inline_annotation_type_variable_generic_loop.ash:18:38)
-    ShrInt                Target=27 Left=25 Right=26   (inline_annotation_type_variable_generic_loop.ash:18:38)
-    CallClosure           Target=28 ClosureTemp=23 ArgTemp=24   (inline_annotation_type_variable_generic_loop.ash:18:38)
-    RestoreArenaState     CursorLocalSlot=15 EndLocalSlot=16 PreRestoreEndSlot=18
-    ReclaimArenaChunks    SavedEndSlot=16 PreRestoreEndSlot=18
-    RcDrop                SourceTemp=23 TypeName=Function RuntimeManaged=true StructuralDropperLabel=__rc_stage_release_8
-    LoadMemOffset         Target=29 BasePtr=11 OffsetBytes=16   (inline_annotation_type_variable_generic_loop.ash:18:32)
-    LoadConstInt          Target=30 Value=62   (inline_annotation_type_variable_generic_loop.ash:18:32)
-    ShrInt                Target=31 Left=29 Right=30   (inline_annotation_type_variable_generic_loop.ash:18:32)
-    LoadConstInt          Target=32 Value=1   (inline_annotation_type_variable_generic_loop.ash:18:32)
-    AndInt                Target=33 Left=31 Right=32   (inline_annotation_type_variable_generic_loop.ash:18:32)
-    StoreLocal            Slot=19 Source=28   (inline_annotation_type_variable_generic_loop.ash:18:32)
-    JumpIfFalse           CondTemp=33 Target=rc_call_argument_not_retained_64   (inline_annotation_type_variable_generic_loop.ash:18:32)
-    RcDup                 Target=34 SourceTemp=28 RuntimeManaged=true MayBeEmpty=true
-    StoreLocal            Slot=19 Source=34   (inline_annotation_type_variable_generic_loop.ash:18:32)
-  rc_call_argument_not_retained_64:
-    LoadLocal             Target=35 Slot=19   (inline_annotation_type_variable_generic_loop.ash:18:32)
-    CallClosure           Target=36 ClosureTemp=11 ArgTemp=35 RuntimeManagedArgumentFlagTemp=33   (inline_annotation_type_variable_generic_loop.ash:18:32)
-    RestoreArenaState     CursorLocalSlot=13 EndLocalSlot=14 PreRestoreEndSlot=20
-    ReclaimArenaChunks    SavedEndSlot=14 PreRestoreEndSlot=20
-    StoreLocal            Slot=21 Source=28   (inline_annotation_type_variable_generic_loop.ash:18:32)
-  rcdrop_list_65:
-    LoadLocal             Target=37 Slot=21   (inline_annotation_type_variable_generic_loop.ash:18:32)
-    LoadConstInt          Target=38 Value=0   (inline_annotation_type_variable_generic_loop.ash:18:32)
-    CmpIntNe              Target=39 Left=37 Right=38   (inline_annotation_type_variable_generic_loop.ash:18:32)
-    JumpIfFalse           CondTemp=39 Target=rcdrop_list_end_67   (inline_annotation_type_variable_generic_loop.ash:18:32)
-    RcIsUnique            Target=40 SourceTemp=37
-    JumpIfFalse           CondTemp=40 Target=rcdrop_list_shared_66   (inline_annotation_type_variable_generic_loop.ash:18:32)
-    LoadMemOffset         Target=41 BasePtr=37 OffsetBytes=8   (inline_annotation_type_variable_generic_loop.ash:18:32)
-    RcDrop                SourceTemp=37 TypeName=List RuntimeManaged=true
-    StoreLocal            Slot=21 Source=41   (inline_annotation_type_variable_generic_loop.ash:18:32)
-    Jump                  Target=rcdrop_list_65   (inline_annotation_type_variable_generic_loop.ash:18:32)
-  rcdrop_list_shared_66:
-    RcDrop                SourceTemp=37 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_67   (inline_annotation_type_variable_generic_loop.ash:18:32)
-  rcdrop_list_end_67:
-    AddInt                Target=42 Left=10 Right=36   (inline_annotation_type_variable_generic_loop.ash:18:24)
-    LoadLocal             Target=43 Slot=2   (inline_annotation_type_variable_generic_loop.ash:18:10)
-    LoadLocal             Target=44 Slot=1   (inline_annotation_type_variable_generic_loop.ash:18:10)
-    StoreLocal            Slot=2 Source=9   (inline_annotation_type_variable_generic_loop.ash:18:10)
-    StoreLocal            Slot=1 Source=42   (inline_annotation_type_variable_generic_loop.ash:18:10)
-    RestoreArenaState     CursorLocalSlot=8 EndLocalSlot=9 PreRestoreEndSlot=22
-    ReclaimArenaChunks    SavedEndSlot=9 PreRestoreEndSlot=22
+    Jump                  Target=endif_11   (inline_annotation_type_variable_generic_loop.ash:16:5)
+  else_10:
+    LoadLocal             Target=6 Slot=2   (inline_annotation_type_variable_generic_loop.ash:18:17)
+    LoadConstInt          Target=7 Value=1   (inline_annotation_type_variable_generic_loop.ash:18:21)
+    SubInt                Target=8 Left=6 Right=7   (inline_annotation_type_variable_generic_loop.ash:18:17)
+    LoadLocal             Target=9 Slot=1   (inline_annotation_type_variable_generic_loop.ash:18:24)
+    SaveArenaState        CursorLocalSlot=12 EndLocalSlot=13
+    LoadEnv               Target=10 Index=1   (inline_annotation_type_variable_generic_loop.ash:18:32)
+    SaveArenaState        CursorLocalSlot=14 EndLocalSlot=15
+    LoadEnv               Target=11 Index=2   (inline_annotation_type_variable_generic_loop.ash:18:38)
+    LoadConstInt          Target=12 Value=0   (inline_annotation_type_variable_generic_loop.ash:18:50)
+    LoadConstInt          Target=13 Value=3   (inline_annotation_type_variable_generic_loop.ash:18:57)
+    Alloc                 Target=14 SizeBytes=16   (inline_annotation_type_variable_generic_loop.ash:18:50)
+    StoreMemOffset        BasePtr=14 OffsetBytes=0 Source=13   (inline_annotation_type_variable_generic_loop.ash:18:50)
+    StoreMemOffset        BasePtr=14 OffsetBytes=8 Source=12   (inline_annotation_type_variable_generic_loop.ash:18:50)
+    LoadConstInt          Target=15 Value=2   (inline_annotation_type_variable_generic_loop.ash:18:54)
+    Alloc                 Target=16 SizeBytes=16   (inline_annotation_type_variable_generic_loop.ash:18:50)
+    StoreMemOffset        BasePtr=16 OffsetBytes=0 Source=15   (inline_annotation_type_variable_generic_loop.ash:18:50)
+    StoreMemOffset        BasePtr=16 OffsetBytes=8 Source=14   (inline_annotation_type_variable_generic_loop.ash:18:50)
+    LoadLocal             Target=17 Slot=2   (inline_annotation_type_variable_generic_loop.ash:18:51)
+    RcDup                 Target=18 SourceTemp=17
+    Alloc                 Target=19 SizeBytes=16   (inline_annotation_type_variable_generic_loop.ash:18:50)
+    StoreMemOffset        BasePtr=19 OffsetBytes=0 Source=18   (inline_annotation_type_variable_generic_loop.ash:18:50)
+    StoreMemOffset        BasePtr=19 OffsetBytes=8 Source=16   (inline_annotation_type_variable_generic_loop.ash:18:50)
+    LoadConstInt          Target=20 Value=0   (inline_annotation_type_variable_generic_loop.ash:18:38)
+    MakeClosure           Target=21 FuncLabel=lambda_0__element EnvPtrTemp=20 EnvSizeBytes=0   (inline_annotation_type_variable_generic_loop.ash:18:38)
+    StoreLocal            Slot=16 Source=21   (inline_annotation_type_variable_generic_loop.ash:18:38)
+    CallClosure           Target=22 ClosureTemp=21 ArgTemp=19   (inline_annotation_type_variable_generic_loop.ash:18:38)
+    LoadConstInt          Target=23 Value=0   (inline_annotation_type_variable_generic_loop.ash:18:61)
+    LoadMemOffset         Target=24 BasePtr=22 OffsetBytes=16   (inline_annotation_type_variable_generic_loop.ash:18:38)
+    LoadConstInt          Target=25 Value=63   (inline_annotation_type_variable_generic_loop.ash:18:38)
+    ShrInt                Target=26 Left=24 Right=25   (inline_annotation_type_variable_generic_loop.ash:18:38)
+    CallClosure           Target=27 ClosureTemp=22 ArgTemp=23   (inline_annotation_type_variable_generic_loop.ash:18:38)
+    RestoreArenaState     CursorLocalSlot=14 EndLocalSlot=15 PreRestoreEndSlot=17
+    ReclaimArenaChunks    SavedEndSlot=15 PreRestoreEndSlot=17
+    RcDrop                SourceTemp=22 TypeName=Function RuntimeManaged=true StructuralDropperLabel=__rc_stage_release_7
+    LoadMemOffset         Target=28 BasePtr=10 OffsetBytes=16   (inline_annotation_type_variable_generic_loop.ash:18:32)
+    LoadConstInt          Target=29 Value=62   (inline_annotation_type_variable_generic_loop.ash:18:32)
+    ShrInt                Target=30 Left=28 Right=29   (inline_annotation_type_variable_generic_loop.ash:18:32)
+    LoadConstInt          Target=31 Value=1   (inline_annotation_type_variable_generic_loop.ash:18:32)
+    AndInt                Target=32 Left=30 Right=31   (inline_annotation_type_variable_generic_loop.ash:18:32)
+    StoreLocal            Slot=18 Source=27   (inline_annotation_type_variable_generic_loop.ash:18:32)
+    JumpIfFalse           CondTemp=32 Target=rc_call_argument_not_retained_44   (inline_annotation_type_variable_generic_loop.ash:18:32)
+    RcDup                 Target=33 SourceTemp=27 RuntimeManaged=true MayBeEmpty=true
+    StoreLocal            Slot=18 Source=33   (inline_annotation_type_variable_generic_loop.ash:18:32)
+  rc_call_argument_not_retained_44:
+    LoadLocal             Target=34 Slot=18   (inline_annotation_type_variable_generic_loop.ash:18:32)
+    CallClosure           Target=35 ClosureTemp=10 ArgTemp=34 RuntimeManagedArgumentFlagTemp=32   (inline_annotation_type_variable_generic_loop.ash:18:32)
+    RestoreArenaState     CursorLocalSlot=12 EndLocalSlot=13 PreRestoreEndSlot=19
+    ReclaimArenaChunks    SavedEndSlot=13 PreRestoreEndSlot=19
+    StoreLocal            Slot=20 Source=27   (inline_annotation_type_variable_generic_loop.ash:18:32)
+  rcdrop_list_45:
+    LoadLocal             Target=36 Slot=20   (inline_annotation_type_variable_generic_loop.ash:18:32)
+    LoadConstInt          Target=37 Value=0   (inline_annotation_type_variable_generic_loop.ash:18:32)
+    CmpIntNe              Target=38 Left=36 Right=37   (inline_annotation_type_variable_generic_loop.ash:18:32)
+    JumpIfFalse           CondTemp=38 Target=rcdrop_list_end_47   (inline_annotation_type_variable_generic_loop.ash:18:32)
+    RcIsUnique            Target=39 SourceTemp=36
+    JumpIfFalse           CondTemp=39 Target=rcdrop_list_shared_46   (inline_annotation_type_variable_generic_loop.ash:18:32)
+    LoadMemOffset         Target=40 BasePtr=36 OffsetBytes=8   (inline_annotation_type_variable_generic_loop.ash:18:32)
+    RcDrop                SourceTemp=36 TypeName=List RuntimeManaged=true
+    StoreLocal            Slot=20 Source=40   (inline_annotation_type_variable_generic_loop.ash:18:32)
+    Jump                  Target=rcdrop_list_45   (inline_annotation_type_variable_generic_loop.ash:18:32)
+  rcdrop_list_shared_46:
+    RcDrop                SourceTemp=36 TypeName=List RuntimeManaged=true
+    Jump                  Target=rcdrop_list_end_47   (inline_annotation_type_variable_generic_loop.ash:18:32)
+  rcdrop_list_end_47:
+    AddInt                Target=41 Left=9 Right=35   (inline_annotation_type_variable_generic_loop.ash:18:24)
+    LoadLocal             Target=42 Slot=2   (inline_annotation_type_variable_generic_loop.ash:18:10)
+    LoadLocal             Target=43 Slot=1   (inline_annotation_type_variable_generic_loop.ash:18:10)
+    StoreLocal            Slot=2 Source=8   (inline_annotation_type_variable_generic_loop.ash:18:10)
+    StoreLocal            Slot=1 Source=41   (inline_annotation_type_variable_generic_loop.ash:18:10)
+    RestoreArenaState     CursorLocalSlot=8 EndLocalSlot=9 PreRestoreEndSlot=21
+    ReclaimArenaChunks    SavedEndSlot=9 PreRestoreEndSlot=21
     RestoreStackPointer   Slot=10   (inline_annotation_type_variable_generic_loop.ash:18:10)
-    Jump                  Target=lambda_5_body   (inline_annotation_type_variable_generic_loop.ash:18:10)
-    LoadConstInt          Target=45 Value=0   (inline_annotation_type_variable_generic_loop.ash:18:10)
-    StoreLocal            Slot=11 Source=45   (inline_annotation_type_variable_generic_loop.ash:16:5)
-    LoadConstInt          Target=46 Value=1   (inline_annotation_type_variable_generic_loop.ash:16:5)
-    StoreLocal            Slot=12 Source=46   (inline_annotation_type_variable_generic_loop.ash:16:5)
-  endif_31:
-    LoadLocal             Target=47 Slot=11   (inline_annotation_type_variable_generic_loop.ash:16:5)
-    Return                Source=47   (inline_annotation_type_variable_generic_loop.ash:15:1)
+    Jump                  Target=lambda_4_body   (inline_annotation_type_variable_generic_loop.ash:18:10)
+    LoadConstInt          Target=44 Value=0   (inline_annotation_type_variable_generic_loop.ash:18:10)
+    StoreLocal            Slot=11 Source=44   (inline_annotation_type_variable_generic_loop.ash:16:5)
+  endif_11:
+    LoadLocal             Target=45 Slot=11   (inline_annotation_type_variable_generic_loop.ash:16:5)
+    Return                Source=45   (inline_annotation_type_variable_generic_loop.ash:15:1)
 
-function lambda_4  [SourceFunction from rounds]
+function lambda_3  [SourceFunction from rounds]
   locals=2 temps=7
     Alloc                 Target=0 SizeBytes=24   (inline_annotation_type_variable_generic_loop.ash:15:1)
     LoadLocal             Target=1 Slot=1   (inline_annotation_type_variable_generic_loop.ash:15:1)
@@ -590,7 +472,7 @@ function lambda_4  [SourceFunction from rounds]
     StoreMemOffset        BasePtr=0 OffsetBytes=8 Source=4   (inline_annotation_type_variable_generic_loop.ash:15:1)
     LoadEnv               Target=5 Index=1   (inline_annotation_type_variable_generic_loop.ash:15:1)
     StoreMemOffset        BasePtr=0 OffsetBytes=16 Source=5   (inline_annotation_type_variable_generic_loop.ash:15:1)
-    MakeClosure           Target=6 FuncLabel=lambda_5 EnvPtrTemp=0 EnvSizeBytes=24   (inline_annotation_type_variable_generic_loop.ash:15:1)
+    MakeClosure           Target=6 FuncLabel=lambda_4 EnvPtrTemp=0 EnvSizeBytes=24   (inline_annotation_type_variable_generic_loop.ash:15:1)
     Return                Source=6   (inline_annotation_type_variable_generic_loop.ash:15:1)
 
 function _start_main  [ProgramEntry]
@@ -599,14 +481,14 @@ function _start_main  [ProgramEntry]
     MakeClosure           Target=1 FuncLabel=lambda_0 EnvPtrTemp=0 EnvSizeBytes=0   (inline_annotation_type_variable_generic_loop.ash:3:1)
     StoreLocal            Slot=0 Source=1   (inline_annotation_type_variable_generic_loop.ash:3:1)
     LoadConstInt          Target=2 Value=0   (inline_annotation_type_variable_generic_loop.ash:10:1)
-    MakeClosure           Target=3 FuncLabel=lambda_3 EnvPtrTemp=2 EnvSizeBytes=0   (inline_annotation_type_variable_generic_loop.ash:10:1)
+    MakeClosure           Target=3 FuncLabel=lambda_2 EnvPtrTemp=2 EnvSizeBytes=0   (inline_annotation_type_variable_generic_loop.ash:10:1)
     StoreLocal            Slot=1 Source=3   (inline_annotation_type_variable_generic_loop.ash:10:1)
     Alloc                 Target=4 SizeBytes=16   (inline_annotation_type_variable_generic_loop.ash:15:1)
     LoadLocal             Target=5 Slot=1   (inline_annotation_type_variable_generic_loop.ash:15:1)
     StoreMemOffset        BasePtr=4 OffsetBytes=0 Source=5   (inline_annotation_type_variable_generic_loop.ash:15:1)
     LoadLocal             Target=6 Slot=0   (inline_annotation_type_variable_generic_loop.ash:15:1)
     StoreMemOffset        BasePtr=4 OffsetBytes=8 Source=6   (inline_annotation_type_variable_generic_loop.ash:15:1)
-    MakeClosure           Target=7 FuncLabel=lambda_4 EnvPtrTemp=4 EnvSizeBytes=16   (inline_annotation_type_variable_generic_loop.ash:15:1)
+    MakeClosure           Target=7 FuncLabel=lambda_3 EnvPtrTemp=4 EnvSizeBytes=16   (inline_annotation_type_variable_generic_loop.ash:15:1)
     StoreLocal            Slot=2 Source=7   (inline_annotation_type_variable_generic_loop.ash:15:1)
     SaveArenaState        CursorLocalSlot=3 EndLocalSlot=4
     LoadLocal             Target=8 Slot=2   (inline_annotation_type_variable_generic_loop.ash:21:4)
@@ -616,7 +498,7 @@ function _start_main  [ProgramEntry]
     CallClosure           Target=12 ClosureTemp=10 ArgTemp=11   (inline_annotation_type_variable_generic_loop.ash:20:1)
     RestoreArenaState     CursorLocalSlot=3 EndLocalSlot=4 PreRestoreEndSlot=5
     ReclaimArenaChunks    SavedEndSlot=4 PreRestoreEndSlot=5
-    RcDrop                SourceTemp=10 TypeName=Function RuntimeManaged=true StructuralDropperLabel=__rc_stage_release_8
+    RcDrop                SourceTemp=10 TypeName=Function RuntimeManaged=true StructuralDropperLabel=__rc_stage_release_7
     PrintInt              Source=12   (inline_annotation_type_variable_generic_loop.ash:20:1)
     AllocAdt              Target=13 Tag=0 FieldCount=0   (inline_annotation_type_variable_generic_loop.ash:20:1)
     Return                Source=13
