@@ -6200,6 +6200,14 @@ public sealed partial class Lowering
             return false;
         }
 
+        // A coroutine helper's reference is the eta-expansion the call site builds and applies in
+        // place: no binding holds its stages, so nothing would release counted ones. They stay
+        // arena closures of the body, like the stages of an applied lambda literal.
+        if (Lookup(root.Name) is { CoroutineHelperArity: > 0 })
+        {
+            return false;
+        }
+
         TypeRef? boundType = Lookup(root.Name)?.Type;
         if (boundType is null)
         {
