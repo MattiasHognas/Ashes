@@ -103,7 +103,7 @@ public sealed partial class Lowering
             || _inCoroutineBody
             || Prune(result.Type) is not TypeRef.TFun
             || !RuleSwitches.STAGESBEHINDCLOSURERESULT
-            || !CalleeBuildsRuntimeManagedStages(rootExpression, stageTemps.Count)
+            || !CalleeBuildsRuntimeManagedStages(rootExpression, stageTemps.Count, resolvedChainSuffices: false)
             || !LocalStageReleaseIsSound(rootExpression, stageTemps.Count, dictionaryEntry: false))
         {
             return;
