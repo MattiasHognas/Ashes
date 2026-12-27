@@ -135,14 +135,18 @@ internal static partial class LlvmCodegen
 
     private static LlvmValueHandle EmitTlsCertifiedKeyBuild(
         LlvmCodegenState state,
-        LlvmValueHandle certPtr,
-        LlvmValueHandle certLen,
-        LlvmValueHandle keyPtr,
-        LlvmValueHandle keyLen,
+        LlvmValueHandle certStr,
+        LlvmValueHandle keyStr,
         LlvmValueHandle outKeySlot,
         string name)
     {
         LlvmBuilderHandle builder = state.Target.Builder;
+        // The PEM parsers take a length that counts a terminating zero byte, and a string's bytes
+        // carry none, so each text is copied into a buffer one byte longer that ends in zero.
+        LlvmValueHandle certLen = LoadStringLength(state, certStr, name + "_cert_len");
+        LlvmValueHandle keyLen = LoadStringLength(state, keyStr, name + "_key_len");
+        LlvmValueHandle certPtr = EmitStringToCString(state, certStr, name + "_cert_cstr");
+        LlvmValueHandle keyPtr = EmitStringToCString(state, keyStr, name + "_key_cstr");
         LlvmValueHandle key = EmitTlsSingletonStorage(state, "__ashes_mbedtls_certified_key", MbedTlsCertifiedKeyTotalBytes);
         LlvmValueHandle certCtx = LlvmApi.BuildIntToPtr(builder, key, state.I8Ptr, name + "_cert_ptr");
         LlvmValueHandle pkCtx = LlvmApi.BuildIntToPtr(builder, LlvmApi.BuildAdd(builder, key, LlvmApi.ConstInt(state.I64, MbedTlsCertifiedKeyKeyOffset, 0), name + "_pk_addr"), state.I8Ptr, name + "_pk_ptr");
