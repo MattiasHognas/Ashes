@@ -116,7 +116,7 @@ public sealed partial class Lowering
         }
 
         List<JoinArm> reaching = [.. arms.Where(arm => !IsOwnershipNeutralArm(arm))];
-        if (reaching.TrueForAll(IsReferenceCountedJoinArm))
+        if (reaching.TrueForAll(IsReferenceCountedJoinArm) || LoopAnswerOwnsItsCapturedArms(tco, reaching))
         {
             return;
         }

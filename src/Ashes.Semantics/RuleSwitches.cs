@@ -1018,6 +1018,7 @@ internal static class RuleSwitches
     internal static readonly bool LOCALSTAGEALIAS = IsOn("GRC_NO_LOCALSTAGEALIAS");
     internal static readonly bool LOCALSTAGEENTRY = IsOn("GRC_NO_LOCALSTAGEENTRY");
     internal static readonly bool LOCALSTAGERESULTREQUEST = IsOn("GRC_NO_LOCALSTAGERESULTREQUEST");
+    internal static readonly bool LOOPANSWERCAPTUREDARM = IsOn("GRC_NO_LOOPANSWERCAPTUREDARM");
     internal static readonly bool LOOPBODYLETCELLRELEASE = IsOn("GRC_NO_LOOPBODYLETCELLRELEASE");
     internal static readonly bool LOOPCELLEVIDENCECLOSUREHEAD = IsOn("GRC_NO_LOOPCELLEVIDENCECLOSUREHEAD");
     internal static readonly bool LOOPCELLOWNEDTAILSLOT = IsOn("GRC_NO_LOOPCELLOWNEDTAILSLOT");
