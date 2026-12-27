@@ -10,6 +10,23 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private bool TakesCountedTraitMethodResult(TypeRef resultType)
+        => TakesCountedCopyableTraitMethodResult(resultType) || TakesCountedClosureHolderTraitMethodResult(resultType);
+
+    // A method answering a value of a type with a function field (`adv` over `Fn(Str, Unit -> Str)`)
+    // copies an arena answer onto the counted heap and retains a counted one at its return, and its
+    // header says so. No arena copy reproduces a closure, so the result was not asked for in the
+    // arena, and read as a bare value it had no owner: a loop handing it on as its state retained it
+    // again and left the method's own reference behind every round. It is kept in an owned slot as
+    // the copyable results are (GRC_NO_TRAITMETHODCOUNTEDCLOSUREHOLDER).
+    private bool TakesCountedClosureHolderTraitMethodResult(TypeRef resultType)
+        => RuleSwitches.TRAITMETHODCOUNTEDCLOSUREHOLDER
+            && RuleSwitches.TRAITMETHODCOUNTEDRESULT
+            && GeneralRcEnabled
+            && !_inCoroutineBody
+            && !IsResourceBearing(Prune(resultType))
+            && RequestsClosureHolderResult(resultType);
+
+    private bool TakesCountedCopyableTraitMethodResult(TypeRef resultType)
         => RuleSwitches.TRAITMETHODCOUNTEDRESULT
             && GeneralRcEnabled
             && !_inCoroutineBody
