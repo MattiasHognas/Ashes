@@ -25,6 +25,10 @@ public sealed partial class Lowering
         {
             EmitRuntimeManagedChildDrop(argumentTemp, type);
         }
+        else if (!GeneralRcEnabled)
+        {
+            return;
+        }
         else
         {
             int ownedSlot = NewLocal();

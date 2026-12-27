@@ -16,7 +16,7 @@ public sealed partial class Lowering
     {
         TypeRef result = Prune(resultType);
         bool resultIsString = result is TypeRef.TStr;
-        if (!GeneralRcEnabled || _inCoroutineBody)
+        if (_inCoroutineBody || !(GeneralRcEnabled || PerformsUnderArenaPostsKeepingValues))
         {
             return;
         }
