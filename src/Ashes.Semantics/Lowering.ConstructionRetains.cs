@@ -497,7 +497,7 @@ public sealed partial class Lowering
 
         if (_inst[index] is IrInst.RcDup duplicate)
         {
-            if (duplicate.RuntimeManaged && !(keepPendingRetains && duplicate.MayBeEmpty && !IsLoopParameterAggregateRetain(storedTemp)) && (ReadsLoopParameter(duplicate.SourceTemp, heldSlots) || IsWithdrawablePatternOwnerDuplicate(storedTemp)) && TempUseCount(storedTemp, index) == 1 && !FeedsArenaListCellTail(storedTemp))
+            if (duplicate.RuntimeManaged && !(keepPendingRetains && duplicate.MayBeEmpty && !IsLoopParameterAggregateRetain(storedTemp)) && (ReadsLoopParameter(duplicate.SourceTemp, heldSlots) || IsWithdrawablePatternOwnerDuplicate(storedTemp)) && TempUseCount(storedTemp, index) == 1 && !FeedsArenaListCellTail(storedTemp) && !IsRetainReleasedBehindCellCopy(storedTemp))
             {
                 _inst[index] = duplicate with { RuntimeManaged = false, MayBeEmpty = false };
             }
@@ -521,6 +521,14 @@ public sealed partial class Lowering
 
         return true;
     }
+
+    // True when the retain is what a cell of this function stores in a field whose child the cell's
+    // copy already released behind it: that release is the retain's own, so the retain stays real
+    // (GRC_NO_CONSTRUCTEDFIELDCHILDRETAIN).
+    private bool IsRetainReleasedBehindCellCopy(int storedTemp)
+        => ConstructedFieldChildRetainEnabled
+            && _childrenReleasedBySuccessorCopy.Any(child => ReferenceEquals(child.Function, TempNoteScopeKey)
+                && ConstructionFieldSource(child.Successor, child.Field) == storedTemp);
 
     // True when the value's reads reach an arena list cell's tail word (directly or through the
     // slot it is stored to): there the cell takes a reference of its own for the tail and
