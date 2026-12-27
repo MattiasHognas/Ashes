@@ -10718,6 +10718,11 @@ public sealed partial class Lowering
             return PatternBindingPlacementOutcome.CopyType;
         }
 
+        if (BindsOpenWordOfOwnedTuple(site, tco))
+        {
+            return PatternBindingPlacementOutcome.Borrowed;
+        }
+
         if (!site.Ownership.RequiresProtectiveDup)
         {
             return site.Ownership.Ownership == PatternBindingOwnershipKind.TransferredToSameParameter
