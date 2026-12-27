@@ -960,6 +960,7 @@ internal static class RuleSwitches
     internal static readonly bool LETBOUNDEXITCELL = IsOn("GRC_NO_LETBOUNDEXITCELL");
     internal static readonly bool LETBOUNDLISTHEADCELL = IsOn("GRC_NO_LETBOUNDLISTHEADCELL");
     internal static readonly bool LETBOUNDLISTHEADCELLCONSEDAGAIN = IsOn("GRC_NO_LETBOUNDLISTHEADCELLCONSEDAGAIN");
+    internal static readonly bool LETBOUNDLISTHEADCELLPROJECTED = IsOn("GRC_NO_LETBOUNDLISTHEADCELLPROJECTED");
     internal static readonly bool LETBOUNDLITERALCALLRETAIN = IsOn("GRC_NO_LETBOUNDLITERALCALLRETAIN");
     internal static readonly bool LETBOUNDLITERALRESULTRETAIN = IsOn("GRC_NO_LETBOUNDLITERALRESULTRETAIN");
     internal static readonly bool LETBOUNDLITERALTUPLE = IsOn("GRC_NO_LETBOUNDLITERALTUPLE");
@@ -1009,6 +1010,7 @@ internal static class RuleSwitches
     internal static readonly bool LISTCOPIERLOOP = IsOn("GRC_NO_LISTCOPIERLOOP");
     internal static readonly bool LISTCOPYNOBACKEDGE = IsOn("GRC_NO_LISTCOPYNOBACKEDGE");
     internal static readonly bool LISTEDCHOICE = IsOn("GRC_NO_LISTEDCHOICE");
+    internal static readonly bool LISTHEADCELLBEHINDARMS = IsOn("GRC_NO_LISTHEADCELLBEHINDARMS");
     internal static readonly bool LISTHEADCELLCOPYRELEASESNOTHING = IsOn("GRC_NO_LISTHEADCELLCOPYRELEASESNOTHING");
     internal static readonly bool LISTHEADHANDOVER = IsOn("GRC_NO_LISTHEADHANDOVER");
     internal static readonly bool LISTOFSELFCOPY = IsOn("GRC_NO_LISTOFSELFCOPY");

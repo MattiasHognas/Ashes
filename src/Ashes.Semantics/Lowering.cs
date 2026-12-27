@@ -3192,6 +3192,13 @@ public sealed partial class Lowering
                 // carries its own reference and this release passes.
                 if (fieldExpressions is null && NamedSuccessorBorrowsChild(sourceTemp, constructor, index, childType))
                 {
+                    // A list one arm passed on from the old state and another arm built: the list's own
+                    // copy treats the cells the arm built exactly as it does without the borrowed arm.
+                    if (RuleSwitches.LISTHEADCELLBEHINDARMS)
+                    {
+                        NoteListHeadCellsCopiedWithoutRelease(ConstructionFieldSource(sourceTemp, index), childType);
+                    }
+
                     continue;
                 }
 
