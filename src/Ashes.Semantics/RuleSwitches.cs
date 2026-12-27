@@ -33,6 +33,7 @@ internal static class RuleSwitches
     internal static readonly bool ADTDROPLIVECONSTRUCTOR = IsOn("GRC_NO_ADTDROPLIVECONSTRUCTOR");
     internal static readonly bool AFFINELATEHEADTUPLE = IsOn("GRC_NO_AFFINELATEHEADTUPLE");
     internal static readonly bool AGGREGATEELEMENTCLOSUREARGUMENT = IsOn("GRC_NO_AGGREGATEELEMENTCLOSUREARGUMENT");
+    internal static readonly bool AGGREGATEPARAMETERSTANDINSTAYS = IsOn("GRC_NO_AGGREGATEPARAMETERSTANDINSTAYS");
     internal static readonly bool AGGRETSLOT = IsOn("GRC_NO_AGGRETSLOT");
     internal static readonly bool ALIASFIELDOWNERRETAIN = IsOn("GRC_NO_ALIASFIELDOWNERRETAIN");
     internal static readonly bool ALIASOWNERBEHINDDECLINEDRESULT = IsOn("GRC_NO_ALIASOWNERBEHINDDECLINEDRESULT");
@@ -499,6 +500,7 @@ internal static class RuleSwitches
     internal static readonly bool COPIEDLITERALELEMENTRELEASE = IsOn("GRC_NO_COPIEDLITERALELEMENTRELEASE");
     internal static readonly bool COPIEDLITERALHEADRELEASE = IsOn("GRC_NO_COPIEDLITERALHEADRELEASE");
     internal static readonly bool COPIEDLITERALSUCCESSOR = IsOn("GRC_NO_COPIEDLITERALSUCCESSOR");
+    internal static readonly bool COPIEDOUTCONCATSTAYSARENA = IsOn("GRC_NO_COPIEDOUTCONCATSTAYSARENA");
     internal static readonly bool COPIEDOWNERRESULT = IsOn("GRC_NO_COPIEDOWNERRESULT");
     internal static readonly bool COPIEDPARAMETERREADS = IsOn("GRC_NO_COPIEDPARAMETERREADS");
     internal static readonly bool COPIEDSTRINGSLOTRELEASE = IsOn("GRC_NO_COPIEDSTRINGSLOTRELEASE");
