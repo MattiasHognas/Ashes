@@ -5,62 +5,62 @@ function __rcnorm_2  [RuntimeManagedAdtNormalizer]
   locals=7 temps=26
     LoadLocal             Target=0 Slot=1   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
     IsReferenceCounted    Target=1 SourceTemp=0
-    JumpIfFalse           CondTemp=1 Target=rc_representation_copy_29   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
+    JumpIfFalse           CondTemp=1 Target=rc_representation_copy_11   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
     RcDup                 Target=2 SourceTemp=0 RuntimeManaged=true
     StoreLocal            Slot=2 Source=2   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-    Jump                  Target=rc_representation_done_30   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-  rc_representation_copy_29:
+    Jump                  Target=rc_representation_done_12   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
+  rc_representation_copy_11:
     GetAdtTag             Target=3 Ptr=0   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-    SwitchTag             TagTemp=3 Cases=[2] DefaultLabel=rcnorm_ctor_31   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-  rcnorm_ctor_31:
+    SwitchTag             TagTemp=3 Cases=[2] DefaultLabel=rcnorm_ctor_13   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
+  rcnorm_ctor_13:
     CopyOutArena          DestTemp=4 SrcTemp=0 StaticSizeBytes=8 RuntimeManaged=true Purpose=RcNormalization
     StoreLocal            Slot=3 Source=4   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-    Jump                  Target=rcnorm_end_33   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-  rcnorm_ctor_32:
+    Jump                  Target=rcnorm_end_15   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
+  rcnorm_ctor_14:
     CopyOutArena          DestTemp=5 SrcTemp=0 StaticSizeBytes=32 RuntimeManaged=true Purpose=RcNormalization
     GetAdtField           Target=6 Ptr=0 FieldIndex=0   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
     IsReferenceCounted    Target=7 SourceTemp=6
-    JumpIfFalse           CondTemp=7 Target=rc_representation_copy_34   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
+    JumpIfFalse           CondTemp=7 Target=rc_representation_copy_16   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
     RcDup                 Target=8 SourceTemp=6 RuntimeManaged=true
     StoreLocal            Slot=4 Source=8   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-    Jump                  Target=rc_representation_done_35   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-  rc_representation_copy_34:
+    Jump                  Target=rc_representation_done_17   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
+  rc_representation_copy_16:
     CopyOutArena          DestTemp=9 SrcTemp=6 RuntimeManaged=true Purpose=RcNormalization
     StoreLocal            Slot=4 Source=9   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-  rc_representation_done_35:
+  rc_representation_done_17:
     LoadLocal             Target=10 Slot=4   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
     SetAdtField           Ptr=5 FieldIndex=0 Source=10   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
     GetAdtField           Target=11 Ptr=0 FieldIndex=1   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
     IsReferenceCounted    Target=12 SourceTemp=11
-    JumpIfFalse           CondTemp=12 Target=rc_representation_copy_36   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
+    JumpIfFalse           CondTemp=12 Target=rc_representation_copy_18   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
     RcDup                 Target=13 SourceTemp=11 RuntimeManaged=true
     StoreLocal            Slot=5 Source=13   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-    Jump                  Target=rc_representation_done_37   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-  rc_representation_copy_36:
+    Jump                  Target=rc_representation_done_19   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
+  rc_representation_copy_18:
     CopyOutList           DestTemp=15 SrcTemp=11 HeadCopy=String RuntimeManaged=true Purpose=RcNormalization   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
     StoreLocal            Slot=5 Source=15   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-  rc_representation_done_37:
+  rc_representation_done_19:
     LoadLocal             Target=16 Slot=5   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
     SetAdtField           Ptr=5 FieldIndex=1 Source=16   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
     GetAdtField           Target=17 Ptr=0 FieldIndex=2   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
     IsReferenceCounted    Target=18 SourceTemp=17
-    JumpIfFalse           CondTemp=18 Target=rc_representation_copy_38   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
+    JumpIfFalse           CondTemp=18 Target=rc_representation_copy_20   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
     RcDup                 Target=19 SourceTemp=17 RuntimeManaged=true
     StoreLocal            Slot=6 Source=19   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-    Jump                  Target=rc_representation_done_39   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-  rc_representation_copy_38:
+    Jump                  Target=rc_representation_done_21   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
+  rc_representation_copy_20:
     LoadConstInt          Target=21 Value=0   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
     CallKnown             Target=22 FuncLabel=__rcnorm_2 EnvTemp=21 ArgTemp=17   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
     StoreLocal            Slot=6 Source=22   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-  rc_representation_done_39:
+  rc_representation_done_21:
     LoadLocal             Target=23 Slot=6   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
     SetAdtField           Ptr=5 FieldIndex=2 Source=23   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
     StoreLocal            Slot=3 Source=5   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-    Jump                  Target=rcnorm_end_33   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-  rcnorm_end_33:
+    Jump                  Target=rcnorm_end_15   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
+  rcnorm_end_15:
     LoadLocal             Target=24 Slot=3   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
     StoreLocal            Slot=2 Source=24   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-  rc_representation_done_30:
+  rc_representation_done_12:
     LoadLocal             Target=25 Slot=2   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
     Return                Source=25   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
 
@@ -68,177 +68,79 @@ function __rcdrop_general_3  [RuntimeManagedAdtDropper]
   locals=3 temps=16
     LoadLocal             Target=0 Slot=1   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
     RcIsUnique            Target=1 SourceTemp=0
-    JumpIfFalse           CondTemp=1 Target=rcdrop_general_shared_41   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
+    JumpIfFalse           CondTemp=1 Target=rcdrop_general_shared_23   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
     GetAdtTag             Target=2 Ptr=0   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-    SwitchTag             TagTemp=2 Cases=[2] DefaultLabel=rcdrop_general_shared_41   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-  rcdrop_general_ctor_42:
-    Jump                  Target=rcdrop_general_shared_41   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-  rcdrop_general_ctor_43:
+    SwitchTag             TagTemp=2 Cases=[2] DefaultLabel=rcdrop_general_shared_23   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
+  rcdrop_general_ctor_24:
+    Jump                  Target=rcdrop_general_shared_23   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
+  rcdrop_general_ctor_25:
     GetAdtField           Target=3 Ptr=0 FieldIndex=0   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
     RcDrop                SourceTemp=3 TypeName=String RuntimeManaged=true
     GetAdtField           Target=4 Ptr=0 FieldIndex=1   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
     StoreLocal            Slot=2 Source=4   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-  rcdrop_list_44:
+  rcdrop_list_26:
     LoadLocal             Target=5 Slot=2   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
     LoadConstInt          Target=6 Value=0   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
     CmpIntNe              Target=7 Left=5 Right=6   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-    JumpIfFalse           CondTemp=7 Target=rcdrop_list_end_46   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
+    JumpIfFalse           CondTemp=7 Target=rcdrop_list_end_28   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
     RcIsUnique            Target=8 SourceTemp=5
-    JumpIfFalse           CondTemp=8 Target=rcdrop_list_shared_45   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
+    JumpIfFalse           CondTemp=8 Target=rcdrop_list_shared_27   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
     LoadMemOffset         Target=9 BasePtr=5 OffsetBytes=0   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
     RcDrop                SourceTemp=9 TypeName=String RuntimeManaged=true
     LoadMemOffset         Target=10 BasePtr=5 OffsetBytes=8   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
     RcDrop                SourceTemp=5 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=2 Source=10   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-    Jump                  Target=rcdrop_list_44   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-  rcdrop_list_shared_45:
+    Jump                  Target=rcdrop_list_26   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
+  rcdrop_list_shared_27:
     RcDrop                SourceTemp=5 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_46   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-  rcdrop_list_end_46:
+    Jump                  Target=rcdrop_list_end_28   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
+  rcdrop_list_end_28:
     GetAdtField           Target=11 Ptr=0 FieldIndex=2   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
     RcIsUnique            Target=12 SourceTemp=11
-    JumpIfFalse           CondTemp=12 Target=rcdrop_general_child_shared_49   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-    Jump                  Target=rcdrop_general_child_unique_48   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-  rcdrop_general_child_shared_49:
+    JumpIfFalse           CondTemp=12 Target=rcdrop_general_child_shared_31   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
+    Jump                  Target=rcdrop_general_child_unique_30   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
+  rcdrop_general_child_shared_31:
     RcDrop                SourceTemp=11 TypeName=Bag RuntimeManaged=true
-    Jump                  Target=rcdrop_general_child_done_47   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-  rcdrop_general_child_unique_48:
+    Jump                  Target=rcdrop_general_child_done_29   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
+  rcdrop_general_child_unique_30:
     LoadConstInt          Target=13 Value=0   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
     CallKnown             Target=14 FuncLabel=__rcdrop_general_3 EnvTemp=13 ArgTemp=11   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-  rcdrop_general_child_done_47:
-    Jump                  Target=rcdrop_general_shared_41   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-  rcdrop_general_shared_41:
+  rcdrop_general_child_done_29:
+    Jump                  Target=rcdrop_general_shared_23   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
+  rcdrop_general_shared_23:
     RcDrop                SourceTemp=0 TypeName=Bag RuntimeManaged=true
     LoadConstInt          Target=15 Value=0   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
     Return                Source=15   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
 
 function lambda_1  [ClosureHelper from fill]
-  locals=45 temps=150
+  locals=36 temps=111
     LoadEnv               Target=0 Index=0   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
     StoreLocal            Slot=2 Source=0   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-    LoadLocal             Target=45 Slot=1   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-    LoadArgumentOwnership Target=46   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-    LoadConstInt          Target=47 Value=1   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-    AndInt                Target=48 Left=46 Right=47   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-    JumpIfFalse           CondTemp=48 Target=rc_arg_normalize_copy_7   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-    StoreLocal            Slot=24 Source=45   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
+    LoadLocal             Target=43 Slot=1   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
+    LoadArgumentOwnership Target=44   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
+    LoadConstInt          Target=45 Value=1   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
+    AndInt                Target=46 Left=44 Right=45   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
+    JumpIfFalse           CondTemp=46 Target=rc_arg_normalize_copy_7   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
+    StoreLocal            Slot=23 Source=43   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
     Jump                  Target=rc_arg_normalize_done_8   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
   rc_arg_normalize_copy_7:
-    IsReferenceCounted    Target=49 SourceTemp=45
-    JumpIfFalse           CondTemp=49 Target=rc_representation_copy_9   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-    RcDup                 Target=50 SourceTemp=45 RuntimeManaged=true
-    StoreLocal            Slot=25 Source=50   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
+    IsReferenceCounted    Target=47 SourceTemp=43
+    JumpIfFalse           CondTemp=47 Target=rc_representation_copy_9   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
+    RcDup                 Target=48 SourceTemp=43 RuntimeManaged=true
+    StoreLocal            Slot=24 Source=48   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
     Jump                  Target=rc_representation_done_10   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
   rc_representation_copy_9:
-    GetAdtTag             Target=53 Ptr=45   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-    SwitchTag             TagTemp=53 Cases=[2] DefaultLabel=rc_normalize_adt_11   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-  rc_normalize_adt_11:
-    CopyOutArena          DestTemp=54 SrcTemp=45 StaticSizeBytes=8 RuntimeManaged=true Purpose=RcNormalization
-    StoreLocal            Slot=26 Source=54   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-    Jump                  Target=rc_normalize_adt_end_13   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-  rc_normalize_adt_12:
-    CopyOutArena          DestTemp=55 SrcTemp=45 StaticSizeBytes=32 RuntimeManaged=true Purpose=RcNormalization
-    GetAdtField           Target=56 Ptr=45 FieldIndex=0   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-    IsReferenceCounted    Target=57 SourceTemp=56
-    JumpIfFalse           CondTemp=57 Target=rc_representation_copy_14   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-    RcDup                 Target=58 SourceTemp=56 RuntimeManaged=true
-    StoreLocal            Slot=27 Source=58   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-    Jump                  Target=rc_representation_done_15   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-  rc_representation_copy_14:
-    CopyOutArena          DestTemp=59 SrcTemp=56 RuntimeManaged=true Purpose=RcNormalization
-    StoreLocal            Slot=27 Source=59   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-  rc_representation_done_15:
-    LoadLocal             Target=60 Slot=27   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-    SetAdtField           Ptr=55 FieldIndex=0 Source=60   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-    GetAdtField           Target=61 Ptr=45 FieldIndex=1   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-    IsReferenceCounted    Target=62 SourceTemp=61
-    JumpIfFalse           CondTemp=62 Target=rc_representation_copy_16   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-    RcDup                 Target=63 SourceTemp=61 RuntimeManaged=true
-    StoreLocal            Slot=28 Source=63   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-    Jump                  Target=rc_representation_done_17   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-  rc_representation_copy_16:
-    LoadConstInt          Target=64 Value=0   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-    StoreLocal            Slot=29 Source=61   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-    StoreLocal            Slot=30 Source=64   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-    StoreLocal            Slot=31 Source=64   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-  rc_normalize_list_18:
-    LoadLocal             Target=65 Slot=29   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-    CmpIntNe              Target=66 Left=65 Right=64   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-    JumpIfFalse           CondTemp=66 Target=rc_normalize_list_end_19   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-    IsReferenceCounted    Target=67 SourceTemp=65
-    JumpIfFalse           CondTemp=67 Target=rc_normalize_list_cell_20   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-    RcDup                 Target=68 SourceTemp=65 RuntimeManaged=true
-    LoadLocal             Target=69 Slot=30   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-    CmpIntNe              Target=70 Left=69 Right=64   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-    JumpIfFalse           CondTemp=70 Target=rc_normalize_list_first_21   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-    LoadLocal             Target=71 Slot=31   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-    StoreMemOffset        BasePtr=71 OffsetBytes=8 Source=68   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-    Jump                  Target=rc_normalize_list_linked_22   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-  rc_normalize_list_first_21:
-    StoreLocal            Slot=30 Source=68   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-  rc_normalize_list_linked_22:
-    StoreLocal            Slot=31 Source=68   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-    Jump                  Target=rc_normalize_list_end_19   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-  rc_normalize_list_cell_20:
-    LoadMemOffset         Target=72 BasePtr=65 OffsetBytes=0   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-    LoadMemOffset         Target=73 BasePtr=65 OffsetBytes=8   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-    IsReferenceCounted    Target=74 SourceTemp=72
-    JumpIfFalse           CondTemp=74 Target=rc_representation_copy_23   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-    RcDup                 Target=75 SourceTemp=72 RuntimeManaged=true
-    StoreLocal            Slot=32 Source=75   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-    Jump                  Target=rc_representation_done_24   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-  rc_representation_copy_23:
-    CopyOutArena          DestTemp=76 SrcTemp=72 RuntimeManaged=true Purpose=RcNormalization
-    StoreLocal            Slot=32 Source=76   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-  rc_representation_done_24:
-    LoadLocal             Target=77 Slot=32   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-    Alloc                 Target=78 SizeBytes=16 RuntimeManaged=true   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-    StoreMemOffset        BasePtr=78 OffsetBytes=0 Source=77   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-    StoreMemOffset        BasePtr=78 OffsetBytes=8 Source=64   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-    LoadLocal             Target=79 Slot=30   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-    CmpIntNe              Target=80 Left=79 Right=64   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-    JumpIfFalse           CondTemp=80 Target=rc_normalize_list_first_25   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-    LoadLocal             Target=81 Slot=31   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-    StoreMemOffset        BasePtr=81 OffsetBytes=8 Source=78   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-    Jump                  Target=rc_normalize_list_linked_26   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-  rc_normalize_list_first_25:
-    StoreLocal            Slot=30 Source=78   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-  rc_normalize_list_linked_26:
-    StoreLocal            Slot=31 Source=78   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-    StoreLocal            Slot=29 Source=73   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-    Jump                  Target=rc_normalize_list_18   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-  rc_normalize_list_end_19:
-    LoadLocal             Target=82 Slot=30   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-    StoreLocal            Slot=28 Source=82   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-  rc_representation_done_17:
-    LoadLocal             Target=83 Slot=28   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-    SetAdtField           Ptr=55 FieldIndex=1 Source=83   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-    GetAdtField           Target=84 Ptr=45 FieldIndex=2   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-    IsReferenceCounted    Target=85 SourceTemp=84
-    JumpIfFalse           CondTemp=85 Target=rc_representation_copy_27   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-    RcDup                 Target=86 SourceTemp=84 RuntimeManaged=true
-    StoreLocal            Slot=33 Source=86   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-    Jump                  Target=rc_representation_done_28   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-  rc_representation_copy_27:
-    LoadConstInt          Target=88 Value=0   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-    CallKnown             Target=89 FuncLabel=__rcnorm_2 EnvTemp=88 ArgTemp=84   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-    StoreLocal            Slot=33 Source=89   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-  rc_representation_done_28:
-    LoadLocal             Target=90 Slot=33   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-    SetAdtField           Ptr=55 FieldIndex=2 Source=90   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-    StoreLocal            Slot=26 Source=55   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-    Jump                  Target=rc_normalize_adt_end_13   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-  rc_normalize_adt_end_13:
-    LoadLocal             Target=91 Slot=26   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-    StoreLocal            Slot=25 Source=91   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
+    LoadConstInt          Target=51 Value=0   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
+    CallKnown             Target=52 FuncLabel=__rcnorm_2 EnvTemp=51 ArgTemp=43   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
+    StoreLocal            Slot=24 Source=52   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
   rc_representation_done_10:
-    LoadLocal             Target=92 Slot=25   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-    StoreLocal            Slot=24 Source=92   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
+    LoadLocal             Target=53 Slot=24   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
+    StoreLocal            Slot=23 Source=53   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
   rc_arg_normalize_done_8:
-    LoadLocal             Target=93 Slot=24   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-    StoreLocal            Slot=1 Source=93   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-    LoadConstInt          Target=94 Value=1   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-    StoreLocal            Slot=6 Source=94   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
+    LoadLocal             Target=54 Slot=23   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
+    StoreLocal            Slot=1 Source=54   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
+    LoadConstInt          Target=55 Value=1   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
+    StoreLocal            Slot=6 Source=55   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
     SaveArenaState        CursorLocalSlot=3 EndLocalSlot=4
     LoadConstInt          Target=1 Value=0   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
     StoreLocal            Slot=5 Source=1   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
@@ -250,7 +152,7 @@ function lambda_1  [ClosureHelper from fill]
     CmpIntEq              Target=4 Left=2 Right=3   (generic_collection_loop_reuses_matched_accumulator.ash:6:8)
     JumpIfFalse           CondTemp=4 Target=else_0   (generic_collection_loop_reuses_matched_accumulator.ash:6:5)
     LoadLocal             Target=5 Slot=1   (generic_collection_loop_reuses_matched_accumulator.ash:8:15)
-    SaveArenaState        CursorLocalSlot=13 EndLocalSlot=14
+    SaveArenaState        CursorLocalSlot=12 EndLocalSlot=13
     LoadConstInt          Target=6 Value=0   (generic_collection_loop_reuses_matched_accumulator.ash:8:9)
     CmpIntNe              Target=7 Left=5 Right=6   (generic_collection_loop_reuses_matched_accumulator.ash:8:9)
     JumpIfFalse           CondTemp=7 Target=match_arm_cleanup_5   (generic_collection_loop_reuses_matched_accumulator.ash:8:9)
@@ -259,16 +161,16 @@ function lambda_1  [ClosureHelper from fill]
     CmpIntEq              Target=9 Left=8 Right=10   (generic_collection_loop_reuses_matched_accumulator.ash:8:9)
     JumpIfFalse           CondTemp=9 Target=match_arm_cleanup_5   (generic_collection_loop_reuses_matched_accumulator.ash:8:9)
     LoadConstInt          Target=11 Value=0   (generic_collection_loop_reuses_matched_accumulator.ash:9:24)
-    StoreLocal            Slot=12 Source=11   (generic_collection_loop_reuses_matched_accumulator.ash:8:9)
-    RestoreArenaState     CursorLocalSlot=13 EndLocalSlot=14 PreRestoreEndSlot=15
-    ReclaimArenaChunks    SavedEndSlot=14 PreRestoreEndSlot=15
+    StoreLocal            Slot=11 Source=11   (generic_collection_loop_reuses_matched_accumulator.ash:8:9)
+    RestoreArenaState     CursorLocalSlot=12 EndLocalSlot=13 PreRestoreEndSlot=14
+    ReclaimArenaChunks    SavedEndSlot=13 PreRestoreEndSlot=14
     Jump                  Target=match_end_2   (generic_collection_loop_reuses_matched_accumulator.ash:8:9)
   match_arm_cleanup_5:
-    RestoreArenaState     CursorLocalSlot=13 EndLocalSlot=14 PreRestoreEndSlot=16
-    ReclaimArenaChunks    SavedEndSlot=14 PreRestoreEndSlot=16
+    RestoreArenaState     CursorLocalSlot=12 EndLocalSlot=13 PreRestoreEndSlot=15
+    ReclaimArenaChunks    SavedEndSlot=13 PreRestoreEndSlot=15
     Jump                  Target=match_next_4   (generic_collection_loop_reuses_matched_accumulator.ash:8:9)
   match_next_4:
-    SaveArenaState        CursorLocalSlot=17 EndLocalSlot=18
+    SaveArenaState        CursorLocalSlot=16 EndLocalSlot=17
     LoadConstInt          Target=12 Value=0   (generic_collection_loop_reuses_matched_accumulator.ash:8:9)
     CmpIntNe              Target=13 Left=5 Right=12   (generic_collection_loop_reuses_matched_accumulator.ash:8:9)
     JumpIfFalse           CondTemp=13 Target=match_arm_cleanup_6   (generic_collection_loop_reuses_matched_accumulator.ash:8:9)
@@ -277,198 +179,194 @@ function lambda_1  [ClosureHelper from fill]
     CmpIntEq              Target=15 Left=14 Right=16   (generic_collection_loop_reuses_matched_accumulator.ash:8:9)
     JumpIfFalse           CondTemp=15 Target=match_arm_cleanup_6   (generic_collection_loop_reuses_matched_accumulator.ash:8:9)
     GetAdtField           Target=17 Ptr=5 FieldIndex=0   (generic_collection_loop_reuses_matched_accumulator.ash:8:9)
-    StoreLocal            Slot=19 Source=17   (generic_collection_loop_reuses_matched_accumulator.ash:8:9)
-    RcDrop                SourceTemp=17 TypeName=String OwnerSlot=19
+    StoreLocal            Slot=18 Source=17   (generic_collection_loop_reuses_matched_accumulator.ash:8:9)
+    RcDrop                SourceTemp=17 TypeName=String OwnerSlot=18
     GetAdtField           Target=18 Ptr=5 FieldIndex=1   (generic_collection_loop_reuses_matched_accumulator.ash:8:9)
-    StoreLocal            Slot=20 Source=18   (generic_collection_loop_reuses_matched_accumulator.ash:8:9)
-    RcDrop                SourceTemp=18 TypeName=List OwnerSlot=20
+    StoreLocal            Slot=19 Source=18   (generic_collection_loop_reuses_matched_accumulator.ash:8:9)
+    RcDrop                SourceTemp=18 TypeName=List OwnerSlot=19
     GetAdtField           Target=19 Ptr=5 FieldIndex=2   (generic_collection_loop_reuses_matched_accumulator.ash:8:9)
-    StoreLocal            Slot=21 Source=19   (generic_collection_loop_reuses_matched_accumulator.ash:8:9)
-    RcDrop                SourceTemp=19 TypeName=Bag OwnerSlot=21
+    StoreLocal            Slot=20 Source=19   (generic_collection_loop_reuses_matched_accumulator.ash:8:9)
+    RcDrop                SourceTemp=19 TypeName=Bag OwnerSlot=20
     LoadConstInt          Target=20 Value=1   (generic_collection_loop_reuses_matched_accumulator.ash:10:44)
-    StoreLocal            Slot=12 Source=20   (generic_collection_loop_reuses_matched_accumulator.ash:8:9)
-    RestoreArenaState     CursorLocalSlot=17 EndLocalSlot=18 PreRestoreEndSlot=22
-    ReclaimArenaChunks    SavedEndSlot=18 PreRestoreEndSlot=22
+    StoreLocal            Slot=11 Source=20   (generic_collection_loop_reuses_matched_accumulator.ash:8:9)
+    RestoreArenaState     CursorLocalSlot=16 EndLocalSlot=17 PreRestoreEndSlot=21
+    ReclaimArenaChunks    SavedEndSlot=17 PreRestoreEndSlot=21
     Jump                  Target=match_end_2   (generic_collection_loop_reuses_matched_accumulator.ash:8:9)
   match_arm_cleanup_6:
-    RestoreArenaState     CursorLocalSlot=17 EndLocalSlot=18 PreRestoreEndSlot=23
-    ReclaimArenaChunks    SavedEndSlot=18 PreRestoreEndSlot=23
+    RestoreArenaState     CursorLocalSlot=16 EndLocalSlot=17 PreRestoreEndSlot=22
+    ReclaimArenaChunks    SavedEndSlot=17 PreRestoreEndSlot=22
     Jump                  Target=match_none_3   (generic_collection_loop_reuses_matched_accumulator.ash:8:9)
   match_none_3:
     LoadConstInt          Target=24 Value=0   (generic_collection_loop_reuses_matched_accumulator.ash:8:9)
-    StoreLocal            Slot=12 Source=24   (generic_collection_loop_reuses_matched_accumulator.ash:8:9)
+    StoreLocal            Slot=11 Source=24   (generic_collection_loop_reuses_matched_accumulator.ash:8:9)
   match_end_2:
-    LoadLocal             Target=25 Slot=12   (generic_collection_loop_reuses_matched_accumulator.ash:8:9)
+    LoadLocal             Target=25 Slot=11   (generic_collection_loop_reuses_matched_accumulator.ash:8:9)
     StoreLocal            Slot=10 Source=25   (generic_collection_loop_reuses_matched_accumulator.ash:6:5)
-    LoadConstInt          Target=26 Value=0   (generic_collection_loop_reuses_matched_accumulator.ash:6:5)
-    StoreLocal            Slot=11 Source=26   (generic_collection_loop_reuses_matched_accumulator.ash:6:5)
     Jump                  Target=endif_1   (generic_collection_loop_reuses_matched_accumulator.ash:6:5)
   else_0:
-    LoadLocal             Target=27 Slot=2   (generic_collection_loop_reuses_matched_accumulator.ash:11:15)
-    LoadConstInt          Target=28 Value=1   (generic_collection_loop_reuses_matched_accumulator.ash:11:19)
-    SubInt                Target=29 Left=27 Right=28   (generic_collection_loop_reuses_matched_accumulator.ash:11:15)
-    LoadConstStr          Target=30 StrLabel=str_0   (generic_collection_loop_reuses_matched_accumulator.ash:11:27)
-    LoadLocal             Target=31 Slot=2   (generic_collection_loop_reuses_matched_accumulator.ash:11:52)
-    TextFromInt           Target=32 ValueTemp=31   (generic_collection_loop_reuses_matched_accumulator.ash:11:33)
-    ConcatStr             Target=33 Left=30 Right=32   (generic_collection_loop_reuses_matched_accumulator.ash:11:27)
-    LoadConstInt          Target=34 Value=0   (generic_collection_loop_reuses_matched_accumulator.ash:11:56)
-    LoadConstStr          Target=35 StrLabel=str_1   (generic_collection_loop_reuses_matched_accumulator.ash:11:57)
-    Alloc                 Target=36 SizeBytes=16   (generic_collection_loop_reuses_matched_accumulator.ash:11:56)
-    StoreMemOffset        BasePtr=36 OffsetBytes=0 Source=35   (generic_collection_loop_reuses_matched_accumulator.ash:11:56)
-    StoreMemOffset        BasePtr=36 OffsetBytes=8 Source=34   (generic_collection_loop_reuses_matched_accumulator.ash:11:56)
-    LoadLocal             Target=37 Slot=1   (generic_collection_loop_reuses_matched_accumulator.ash:11:63)
-    RcDup                 Target=38 SourceTemp=37
-    AllocAdt              Target=39 Tag=1 FieldCount=3   (generic_collection_loop_reuses_matched_accumulator.ash:11:22)
-    SetAdtField           Ptr=39 FieldIndex=0 Source=33   (generic_collection_loop_reuses_matched_accumulator.ash:11:22)
-    SetAdtField           Ptr=39 FieldIndex=1 Source=36   (generic_collection_loop_reuses_matched_accumulator.ash:11:22)
-    SetAdtField           Ptr=39 FieldIndex=2 Source=38   (generic_collection_loop_reuses_matched_accumulator.ash:11:22)
-    LoadLocal             Target=40 Slot=2   (generic_collection_loop_reuses_matched_accumulator.ash:11:10)
-    LoadLocal             Target=41 Slot=1   (generic_collection_loop_reuses_matched_accumulator.ash:11:10)
-    StoreLocal            Slot=2 Source=29   (generic_collection_loop_reuses_matched_accumulator.ash:11:10)
-    StoreLocal            Slot=1 Source=39   (generic_collection_loop_reuses_matched_accumulator.ash:11:10)
-    IsReferenceCounted    Target=99 SourceTemp=39
-    JumpIfFalse           CondTemp=99 Target=rc_representation_copy_54
-    RcDup                 Target=100 SourceTemp=39 RuntimeManaged=true
-    StoreLocal            Slot=35 Source=100
-    Jump                  Target=rc_representation_done_55
-  rc_representation_copy_54:
-    IsReferenceCounted    Target=102 SourceTemp=39
-    JumpIfFalse           CondTemp=102 Target=rc_representation_copy_56
-    RcDup                 Target=103 SourceTemp=39 RuntimeManaged=true
-    StoreLocal            Slot=36 Source=103
+    LoadLocal             Target=26 Slot=2   (generic_collection_loop_reuses_matched_accumulator.ash:11:15)
+    LoadConstInt          Target=27 Value=1   (generic_collection_loop_reuses_matched_accumulator.ash:11:19)
+    SubInt                Target=28 Left=26 Right=27   (generic_collection_loop_reuses_matched_accumulator.ash:11:15)
+    LoadConstStr          Target=29 StrLabel=str_0   (generic_collection_loop_reuses_matched_accumulator.ash:11:27)
+    LoadLocal             Target=30 Slot=2   (generic_collection_loop_reuses_matched_accumulator.ash:11:52)
+    TextFromInt           Target=31 ValueTemp=30   (generic_collection_loop_reuses_matched_accumulator.ash:11:33)
+    ConcatStr             Target=32 Left=29 Right=31   (generic_collection_loop_reuses_matched_accumulator.ash:11:27)
+    LoadConstInt          Target=33 Value=0   (generic_collection_loop_reuses_matched_accumulator.ash:11:56)
+    LoadConstStr          Target=34 StrLabel=str_1   (generic_collection_loop_reuses_matched_accumulator.ash:11:57)
+    Alloc                 Target=35 SizeBytes=16   (generic_collection_loop_reuses_matched_accumulator.ash:11:56)
+    StoreMemOffset        BasePtr=35 OffsetBytes=0 Source=34   (generic_collection_loop_reuses_matched_accumulator.ash:11:56)
+    StoreMemOffset        BasePtr=35 OffsetBytes=8 Source=33   (generic_collection_loop_reuses_matched_accumulator.ash:11:56)
+    LoadLocal             Target=36 Slot=1   (generic_collection_loop_reuses_matched_accumulator.ash:11:63)
+    RcDup                 Target=37 SourceTemp=36
+    AllocAdt              Target=38 Tag=1 FieldCount=3   (generic_collection_loop_reuses_matched_accumulator.ash:11:22)
+    SetAdtField           Ptr=38 FieldIndex=0 Source=32   (generic_collection_loop_reuses_matched_accumulator.ash:11:22)
+    SetAdtField           Ptr=38 FieldIndex=1 Source=35   (generic_collection_loop_reuses_matched_accumulator.ash:11:22)
+    SetAdtField           Ptr=38 FieldIndex=2 Source=37   (generic_collection_loop_reuses_matched_accumulator.ash:11:22)
+    LoadLocal             Target=39 Slot=2   (generic_collection_loop_reuses_matched_accumulator.ash:11:10)
+    LoadLocal             Target=40 Slot=1   (generic_collection_loop_reuses_matched_accumulator.ash:11:10)
+    StoreLocal            Slot=2 Source=28   (generic_collection_loop_reuses_matched_accumulator.ash:11:10)
+    StoreLocal            Slot=1 Source=38   (generic_collection_loop_reuses_matched_accumulator.ash:11:10)
+    IsReferenceCounted    Target=60 SourceTemp=38
+    JumpIfFalse           CondTemp=60 Target=rc_representation_copy_36
+    RcDup                 Target=61 SourceTemp=38 RuntimeManaged=true
+    StoreLocal            Slot=26 Source=61
+    Jump                  Target=rc_representation_done_37
+  rc_representation_copy_36:
+    IsReferenceCounted    Target=63 SourceTemp=38
+    JumpIfFalse           CondTemp=63 Target=rc_representation_copy_38
+    RcDup                 Target=64 SourceTemp=38 RuntimeManaged=true
+    StoreLocal            Slot=27 Source=64
+    Jump                  Target=rc_representation_done_39
+  rc_representation_copy_38:
+    GetAdtTag             Target=66 Ptr=38
+    SwitchTag             TagTemp=66 Cases=[2] DefaultLabel=rc_normalize_adt_40
+  rc_normalize_adt_40:
+    CopyOutArena          DestTemp=67 SrcTemp=38 StaticSizeBytes=8 RuntimeManaged=true Purpose=RcNormalization
+    StoreLocal            Slot=28 Source=67
+    Jump                  Target=rc_normalize_adt_end_42
+  rc_normalize_adt_41:
+    CopyOutArena          DestTemp=68 SrcTemp=38 StaticSizeBytes=32 RuntimeManaged=true Purpose=RcNormalization
+    GetAdtField           Target=69 Ptr=38 FieldIndex=0
+    IsReferenceCounted    Target=70 SourceTemp=69
+    JumpIfFalse           CondTemp=70 Target=rc_representation_copy_43
+    RcDup                 Target=71 SourceTemp=69 RuntimeManaged=true
+    StoreLocal            Slot=29 Source=71
+    Jump                  Target=rc_representation_done_44
+  rc_representation_copy_43:
+    CopyOutArena          DestTemp=72 SrcTemp=69 RuntimeManaged=true Purpose=RcNormalization
+    StoreLocal            Slot=29 Source=72
+  rc_representation_done_44:
+    LoadLocal             Target=73 Slot=29
+    SetAdtField           Ptr=68 FieldIndex=0 Source=73
+    GetAdtField           Target=74 Ptr=38 FieldIndex=1
+    IsReferenceCounted    Target=75 SourceTemp=74
+    JumpIfFalse           CondTemp=75 Target=rc_representation_copy_45
+    RcDup                 Target=76 SourceTemp=74 RuntimeManaged=true
+    StoreLocal            Slot=30 Source=76
+    Jump                  Target=rc_representation_done_46
+  rc_representation_copy_45:
+    LoadConstInt          Target=77 Value=0
+    StoreLocal            Slot=31 Source=74
+    StoreLocal            Slot=32 Source=77
+    StoreLocal            Slot=33 Source=77
+  rc_normalize_list_47:
+    LoadLocal             Target=78 Slot=31
+    CmpIntNe              Target=79 Left=78 Right=77
+    JumpIfFalse           CondTemp=79 Target=rc_normalize_list_end_48
+    IsReferenceCounted    Target=80 SourceTemp=78
+    JumpIfFalse           CondTemp=80 Target=rc_normalize_list_cell_49
+    RcDup                 Target=81 SourceTemp=78 RuntimeManaged=true
+    LoadLocal             Target=82 Slot=32
+    CmpIntNe              Target=83 Left=82 Right=77
+    JumpIfFalse           CondTemp=83 Target=rc_normalize_list_first_50
+    LoadLocal             Target=84 Slot=33
+    StoreMemOffset        BasePtr=84 OffsetBytes=8 Source=81
+    Jump                  Target=rc_normalize_list_linked_51
+  rc_normalize_list_first_50:
+    StoreLocal            Slot=32 Source=81
+  rc_normalize_list_linked_51:
+    StoreLocal            Slot=33 Source=81
+    Jump                  Target=rc_normalize_list_end_48
+  rc_normalize_list_cell_49:
+    LoadMemOffset         Target=85 BasePtr=78 OffsetBytes=0
+    LoadMemOffset         Target=86 BasePtr=78 OffsetBytes=8
+    IsReferenceCounted    Target=87 SourceTemp=85
+    JumpIfFalse           CondTemp=87 Target=rc_representation_copy_52
+    RcDup                 Target=88 SourceTemp=85 RuntimeManaged=true
+    StoreLocal            Slot=34 Source=88
+    Jump                  Target=rc_representation_done_53
+  rc_representation_copy_52:
+    CopyOutArena          DestTemp=89 SrcTemp=85 RuntimeManaged=true Purpose=RcNormalization
+    StoreLocal            Slot=34 Source=89
+  rc_representation_done_53:
+    LoadLocal             Target=90 Slot=34
+    Alloc                 Target=91 SizeBytes=16 RuntimeManaged=true
+    StoreMemOffset        BasePtr=91 OffsetBytes=0 Source=90
+    StoreMemOffset        BasePtr=91 OffsetBytes=8 Source=77
+    LoadLocal             Target=92 Slot=32
+    CmpIntNe              Target=93 Left=92 Right=77
+    JumpIfFalse           CondTemp=93 Target=rc_normalize_list_first_54
+    LoadLocal             Target=94 Slot=33
+    StoreMemOffset        BasePtr=94 OffsetBytes=8 Source=91
+    Jump                  Target=rc_normalize_list_linked_55
+  rc_normalize_list_first_54:
+    StoreLocal            Slot=32 Source=91
+  rc_normalize_list_linked_55:
+    StoreLocal            Slot=33 Source=91
+    StoreLocal            Slot=31 Source=86
+    Jump                  Target=rc_normalize_list_47
+  rc_normalize_list_end_48:
+    LoadLocal             Target=95 Slot=32
+    StoreLocal            Slot=30 Source=95
+  rc_representation_done_46:
+    LoadLocal             Target=96 Slot=30
+    SetAdtField           Ptr=68 FieldIndex=1 Source=96
+    GetAdtField           Target=97 Ptr=38 FieldIndex=2
+    IsReferenceCounted    Target=98 SourceTemp=97
+    JumpIfFalse           CondTemp=98 Target=rc_representation_copy_56
+    RcDup                 Target=99 SourceTemp=97 RuntimeManaged=true
+    StoreLocal            Slot=35 Source=99
     Jump                  Target=rc_representation_done_57
   rc_representation_copy_56:
-    GetAdtTag             Target=105 Ptr=39
-    SwitchTag             TagTemp=105 Cases=[2] DefaultLabel=rc_normalize_adt_58
-  rc_normalize_adt_58:
-    CopyOutArena          DestTemp=106 SrcTemp=39 StaticSizeBytes=8 RuntimeManaged=true Purpose=RcNormalization
-    StoreLocal            Slot=37 Source=106
-    Jump                  Target=rc_normalize_adt_end_60
-  rc_normalize_adt_59:
-    CopyOutArena          DestTemp=107 SrcTemp=39 StaticSizeBytes=32 RuntimeManaged=true Purpose=RcNormalization
-    GetAdtField           Target=108 Ptr=39 FieldIndex=0
-    IsReferenceCounted    Target=109 SourceTemp=108
-    JumpIfFalse           CondTemp=109 Target=rc_representation_copy_61
-    RcDup                 Target=110 SourceTemp=108 RuntimeManaged=true
-    StoreLocal            Slot=38 Source=110
-    Jump                  Target=rc_representation_done_62
-  rc_representation_copy_61:
-    CopyOutArena          DestTemp=111 SrcTemp=108 RuntimeManaged=true Purpose=RcNormalization
-    StoreLocal            Slot=38 Source=111
-  rc_representation_done_62:
-    LoadLocal             Target=112 Slot=38
-    SetAdtField           Ptr=107 FieldIndex=0 Source=112
-    GetAdtField           Target=113 Ptr=39 FieldIndex=1
-    IsReferenceCounted    Target=114 SourceTemp=113
-    JumpIfFalse           CondTemp=114 Target=rc_representation_copy_63
-    RcDup                 Target=115 SourceTemp=113 RuntimeManaged=true
-    StoreLocal            Slot=39 Source=115
-    Jump                  Target=rc_representation_done_64
-  rc_representation_copy_63:
-    LoadConstInt          Target=116 Value=0
-    StoreLocal            Slot=40 Source=113
-    StoreLocal            Slot=41 Source=116
-    StoreLocal            Slot=42 Source=116
-  rc_normalize_list_65:
-    LoadLocal             Target=117 Slot=40
-    CmpIntNe              Target=118 Left=117 Right=116
-    JumpIfFalse           CondTemp=118 Target=rc_normalize_list_end_66
-    IsReferenceCounted    Target=119 SourceTemp=117
-    JumpIfFalse           CondTemp=119 Target=rc_normalize_list_cell_67
-    RcDup                 Target=120 SourceTemp=117 RuntimeManaged=true
-    LoadLocal             Target=121 Slot=41
-    CmpIntNe              Target=122 Left=121 Right=116
-    JumpIfFalse           CondTemp=122 Target=rc_normalize_list_first_68
-    LoadLocal             Target=123 Slot=42
-    StoreMemOffset        BasePtr=123 OffsetBytes=8 Source=120
-    Jump                  Target=rc_normalize_list_linked_69
-  rc_normalize_list_first_68:
-    StoreLocal            Slot=41 Source=120
-  rc_normalize_list_linked_69:
-    StoreLocal            Slot=42 Source=120
-    Jump                  Target=rc_normalize_list_end_66
-  rc_normalize_list_cell_67:
-    LoadMemOffset         Target=124 BasePtr=117 OffsetBytes=0
-    LoadMemOffset         Target=125 BasePtr=117 OffsetBytes=8
-    IsReferenceCounted    Target=126 SourceTemp=124
-    JumpIfFalse           CondTemp=126 Target=rc_representation_copy_70
-    RcDup                 Target=127 SourceTemp=124 RuntimeManaged=true
-    StoreLocal            Slot=43 Source=127
-    Jump                  Target=rc_representation_done_71
-  rc_representation_copy_70:
-    CopyOutArena          DestTemp=128 SrcTemp=124 RuntimeManaged=true Purpose=RcNormalization
-    StoreLocal            Slot=43 Source=128
-  rc_representation_done_71:
-    LoadLocal             Target=129 Slot=43
-    Alloc                 Target=130 SizeBytes=16 RuntimeManaged=true
-    StoreMemOffset        BasePtr=130 OffsetBytes=0 Source=129
-    StoreMemOffset        BasePtr=130 OffsetBytes=8 Source=116
-    LoadLocal             Target=131 Slot=41
-    CmpIntNe              Target=132 Left=131 Right=116
-    JumpIfFalse           CondTemp=132 Target=rc_normalize_list_first_72
-    LoadLocal             Target=133 Slot=42
-    StoreMemOffset        BasePtr=133 OffsetBytes=8 Source=130
-    Jump                  Target=rc_normalize_list_linked_73
-  rc_normalize_list_first_72:
-    StoreLocal            Slot=41 Source=130
-  rc_normalize_list_linked_73:
-    StoreLocal            Slot=42 Source=130
-    StoreLocal            Slot=40 Source=125
-    Jump                  Target=rc_normalize_list_65
-  rc_normalize_list_end_66:
-    LoadLocal             Target=134 Slot=41
-    StoreLocal            Slot=39 Source=134
-  rc_representation_done_64:
-    LoadLocal             Target=135 Slot=39
-    SetAdtField           Ptr=107 FieldIndex=1 Source=135
-    GetAdtField           Target=136 Ptr=39 FieldIndex=2
-    IsReferenceCounted    Target=137 SourceTemp=136
-    JumpIfFalse           CondTemp=137 Target=rc_representation_copy_74
-    RcDup                 Target=138 SourceTemp=136 RuntimeManaged=true
-    StoreLocal            Slot=44 Source=138
-    Jump                  Target=rc_representation_done_75
-  rc_representation_copy_74:
-    LoadConstInt          Target=140 Value=0
-    CallKnown             Target=141 FuncLabel=__rcnorm_2 EnvTemp=140 ArgTemp=136
-    StoreLocal            Slot=44 Source=141
-  rc_representation_done_75:
-    LoadLocal             Target=142 Slot=44
-    SetAdtField           Ptr=107 FieldIndex=2 Source=142
-    StoreLocal            Slot=37 Source=107
-    Jump                  Target=rc_normalize_adt_end_60
-  rc_normalize_adt_end_60:
-    LoadLocal             Target=143 Slot=37
-    StoreLocal            Slot=36 Source=143
+    LoadConstInt          Target=101 Value=0
+    CallKnown             Target=102 FuncLabel=__rcnorm_2 EnvTemp=101 ArgTemp=97
+    StoreLocal            Slot=35 Source=102
   rc_representation_done_57:
-    LoadLocal             Target=144 Slot=36
-    StoreLocal            Slot=35 Source=144
-  rc_representation_done_55:
-    LoadLocal             Target=145 Slot=35
-    LoadLocal             Target=146 Slot=6
-    JumpIfFalse           CondTemp=146 Target=rc_tco_drop_inactive_76
-    LoadConstInt          Target=147 Value=0
-    CallKnown             Target=148 FuncLabel=__rcdrop_general_3 EnvTemp=147 ArgTemp=41
-  rcdrop_general_child_done_77:
-  rc_tco_drop_inactive_76:
-    StoreLocal            Slot=1 Source=145
-    LoadConstInt          Target=149 Value=1
-    StoreLocal            Slot=6 Source=149
+    LoadLocal             Target=103 Slot=35
+    SetAdtField           Ptr=68 FieldIndex=2 Source=103
+    StoreLocal            Slot=28 Source=68
+    Jump                  Target=rc_normalize_adt_end_42
+  rc_normalize_adt_end_42:
+    LoadLocal             Target=104 Slot=28
+    StoreLocal            Slot=27 Source=104
+  rc_representation_done_39:
+    LoadLocal             Target=105 Slot=27
+    StoreLocal            Slot=26 Source=105
+  rc_representation_done_37:
+    LoadLocal             Target=106 Slot=26
+    LoadLocal             Target=107 Slot=6
+    JumpIfFalse           CondTemp=107 Target=rc_tco_drop_inactive_58
+    LoadConstInt          Target=108 Value=0
+    CallKnown             Target=109 FuncLabel=__rcdrop_general_3 EnvTemp=108 ArgTemp=40
+  rcdrop_general_child_done_59:
+  rc_tco_drop_inactive_58:
+    StoreLocal            Slot=1 Source=106
+    LoadConstInt          Target=110 Value=1
+    StoreLocal            Slot=6 Source=110
     RestoreStackPointer   Slot=9   (generic_collection_loop_reuses_matched_accumulator.ash:11:10)
     Jump                  Target=lambda_1_body   (generic_collection_loop_reuses_matched_accumulator.ash:11:10)
-    LoadConstInt          Target=42 Value=0   (generic_collection_loop_reuses_matched_accumulator.ash:11:10)
-    StoreLocal            Slot=10 Source=42   (generic_collection_loop_reuses_matched_accumulator.ash:6:5)
-    LoadConstInt          Target=43 Value=1   (generic_collection_loop_reuses_matched_accumulator.ash:6:5)
-    StoreLocal            Slot=11 Source=43   (generic_collection_loop_reuses_matched_accumulator.ash:6:5)
+    LoadConstInt          Target=41 Value=0   (generic_collection_loop_reuses_matched_accumulator.ash:11:10)
+    StoreLocal            Slot=10 Source=41   (generic_collection_loop_reuses_matched_accumulator.ash:6:5)
   endif_1:
-    LoadLocal             Target=44 Slot=10   (generic_collection_loop_reuses_matched_accumulator.ash:6:5)
-    LoadLocal             Target=95 Slot=1   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-    LoadLocal             Target=96 Slot=6   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-    JumpIfFalse           CondTemp=96 Target=rc_tco_exit_drop_inactive_40   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-    LoadConstInt          Target=97 Value=0   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-    CallKnown             Target=98 FuncLabel=__rcdrop_general_3 EnvTemp=97 ArgTemp=95   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-  rcdrop_general_child_done_50:
-  rc_tco_exit_drop_inactive_40:
-    Return                Source=44   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
+    LoadLocal             Target=42 Slot=10   (generic_collection_loop_reuses_matched_accumulator.ash:6:5)
+    LoadLocal             Target=56 Slot=1   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
+    LoadLocal             Target=57 Slot=6   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
+    JumpIfFalse           CondTemp=57 Target=rc_tco_exit_drop_inactive_22   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
+    LoadConstInt          Target=58 Value=0   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
+    CallKnown             Target=59 FuncLabel=__rcdrop_general_3 EnvTemp=58 ArgTemp=56   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
+  rcdrop_general_child_done_32:
+  rc_tco_exit_drop_inactive_22:
+    Return                Source=42   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
 
 function lambda_1$env_normalize  [ClosureEnvironmentNormalizer from fill]
   locals=2 temps=5
@@ -476,12 +374,12 @@ function lambda_1$env_normalize  [ClosureEnvironmentNormalizer from fill]
     LoadLocal             Target=1 Slot=1   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
     LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
     IsNull                Target=3 SourceTemp=2   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-    JumpIfFalse           CondTemp=3 Target=rc_capture_word_normalized_51   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
+    JumpIfFalse           CondTemp=3 Target=rc_capture_word_normalized_33   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=2   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-    Jump                  Target=rc_capture_word_done_52   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-  rc_capture_word_normalized_51:
+    Jump                  Target=rc_capture_word_done_34   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
+  rc_capture_word_normalized_33:
     StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=2   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
-  rc_capture_word_done_52:
+  rc_capture_word_done_34:
     LoadConstInt          Target=4 Value=0   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
     Return                Source=4   (generic_collection_loop_reuses_matched_accumulator.ash:5:1)
 
@@ -497,9 +395,9 @@ function __rc_stage_release_4  [StructuralOwnerDropper]
   locals=2 temps=3
     LoadLocal             Target=0 Slot=1   (generic_collection_loop_reuses_matched_accumulator.ash:13:16)
     IsReferenceCounted    Target=1 SourceTemp=0
-    JumpIfFalse           CondTemp=1 Target=rc_stage_closure_arena_53   (generic_collection_loop_reuses_matched_accumulator.ash:13:16)
+    JumpIfFalse           CondTemp=1 Target=rc_stage_closure_arena_35   (generic_collection_loop_reuses_matched_accumulator.ash:13:16)
     RcDrop                SourceTemp=0 TypeName=Function RuntimeManaged=true
-  rc_stage_closure_arena_53:
+  rc_stage_closure_arena_35:
     LoadConstInt          Target=2 Value=0   (generic_collection_loop_reuses_matched_accumulator.ash:13:16)
     Return                Source=2   (generic_collection_loop_reuses_matched_accumulator.ash:13:16)
 

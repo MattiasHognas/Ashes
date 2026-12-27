@@ -6,50 +6,50 @@ Function: count
     functions: consumed, move-safe yes
     acc: consumed, move-safe yes
     result fresh: no
-  perceus [lambda_8]
-    dup:                  6
+  perceus [lambda_9]
+    dup:                  3
     drop:                 6
     uniqueness checks:    3
-  perceus [lambda_8$env_normalize]
-    dup:                  7
+  perceus [lambda_9$env_normalize]
+    dup:                  4
     drop:                 0
     uniqueness checks:    0
-  perceus [lambda_7]
+  perceus [lambda_8]
     dup:                  0
     drop:                 0
     uniqueness checks:    0
-  representation [lambda_8]
+  representation [lambda_9]
     conservative unknown: 1
-    runtime rc:           22
+    runtime rc:           11
     copy value:           6
-  representation [lambda_7]
+  representation [lambda_8]
     conservative unknown: 2
     region:               3
-    runtime rc:           21
+    runtime rc:           10
 
 Function: makeFunction
   ownership
     name: consumed, move-safe yes
     result fresh: no
   perceus [lambda_0]
-    dup:                  5
-    drop:                 0
+    dup:                  6
+    drop:                 1
     uniqueness checks:    0
   representation [lambda_0]
     conservative unknown: 5
-    region:               9
-    runtime rc:           20
+    region:               11
+    runtime rc:           35
 
 Function: mark
   ownership
     functions: consumed, move-safe yes
     result fresh: no
-  perceus [lambda_5]
-    dup:                  19
+  perceus [lambda_6]
+    dup:                  10
     drop:                 13
     uniqueness checks:    5
-  representation [lambda_5]
+  representation [lambda_6]
     conservative unknown: 12
     region:               9
-    runtime rc:           66
+    runtime rc:           33
 

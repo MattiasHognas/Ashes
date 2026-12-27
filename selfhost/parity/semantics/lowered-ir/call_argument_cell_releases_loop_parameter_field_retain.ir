@@ -46,126 +46,91 @@ function lambda_0  [SourceFunction from keep]
     LoadLocal             Target=16 Slot=3   (call_argument_cell_releases_loop_parameter_field_retain.ash:5:1)
     Return                Source=16   (call_argument_cell_releases_loop_parameter_field_retain.ash:5:1)
 
-function __rcdrop_record_3  [RuntimeManagedAdtDropper]
+function __rcnorm_3  [RuntimeManagedAdtNormalizer]
+  locals=4 temps=11
+    LoadLocal             Target=0 Slot=1   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
+    IsReferenceCounted    Target=1 SourceTemp=0
+    JumpIfFalse           CondTemp=1 Target=rc_representation_copy_18   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
+    RcDup                 Target=2 SourceTemp=0 RuntimeManaged=true
+    StoreLocal            Slot=2 Source=2   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
+    Jump                  Target=rc_representation_done_19   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
+  rc_representation_copy_18:
+    CopyOutArena          DestTemp=3 SrcTemp=0 StaticSizeBytes=16 RuntimeManaged=true Purpose=RcNormalization
+    GetAdtField           Target=4 Ptr=0 FieldIndex=1 Tagless=true   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
+    IsReferenceCounted    Target=5 SourceTemp=4
+    JumpIfFalse           CondTemp=5 Target=rc_representation_copy_20   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
+    RcDup                 Target=6 SourceTemp=4 RuntimeManaged=true
+    StoreLocal            Slot=3 Source=6   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
+    Jump                  Target=rc_representation_done_21   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
+  rc_representation_copy_20:
+    CopyOutList           DestTemp=8 SrcTemp=4 HeadCopy=String RuntimeManaged=true Purpose=RcNormalization   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
+    StoreLocal            Slot=3 Source=8   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
+  rc_representation_done_21:
+    LoadLocal             Target=9 Slot=3   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
+    SetAdtField           Ptr=3 FieldIndex=1 Source=9 Tagless=true   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
+    StoreLocal            Slot=2 Source=3   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
+  rc_representation_done_19:
+    LoadLocal             Target=10 Slot=2   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
+    Return                Source=10   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
+
+function __rcdrop_record_4  [RuntimeManagedAdtDropper]
   locals=3 temps=10
     LoadLocal             Target=0 Slot=1   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
     RcIsUnique            Target=1 SourceTemp=0
-    JumpIfFalse           CondTemp=1 Target=rc_drop_shared_41   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
+    JumpIfFalse           CondTemp=1 Target=rc_drop_shared_34   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
     GetAdtField           Target=2 Ptr=0 FieldIndex=1 Tagless=true   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
     StoreLocal            Slot=2 Source=2   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-  rcdrop_list_42:
+  rcdrop_list_35:
     LoadLocal             Target=3 Slot=2   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
     LoadConstInt          Target=4 Value=0   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
     CmpIntNe              Target=5 Left=3 Right=4   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-    JumpIfFalse           CondTemp=5 Target=rcdrop_list_end_44   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
+    JumpIfFalse           CondTemp=5 Target=rcdrop_list_end_37   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
     RcIsUnique            Target=6 SourceTemp=3
-    JumpIfFalse           CondTemp=6 Target=rcdrop_list_shared_43   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
+    JumpIfFalse           CondTemp=6 Target=rcdrop_list_shared_36   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
     LoadMemOffset         Target=7 BasePtr=3 OffsetBytes=0   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
     RcDrop                SourceTemp=7 TypeName=String RuntimeManaged=true
     LoadMemOffset         Target=8 BasePtr=3 OffsetBytes=8   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
     RcDrop                SourceTemp=3 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=2 Source=8   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-    Jump                  Target=rcdrop_list_42   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-  rcdrop_list_shared_43:
+    Jump                  Target=rcdrop_list_35   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
+  rcdrop_list_shared_36:
     RcDrop                SourceTemp=3 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_44   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-  rcdrop_list_end_44:
-  rc_drop_shared_41:
+    Jump                  Target=rcdrop_list_end_37   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
+  rcdrop_list_end_37:
+  rc_drop_shared_34:
     RcDrop                SourceTemp=0 TypeName=State RuntimeManaged=true
     LoadConstInt          Target=9 Value=0   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
     Return                Source=9   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
 
 function lambda_2  [ClosureHelper from walk]
-  locals=42 temps=181
+  locals=36 temps=157
     LoadEnv               Target=0 Index=0   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
     StoreLocal            Slot=2 Source=0   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-    LoadLocal             Target=48 Slot=1   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-    LoadArgumentOwnership Target=49   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-    LoadConstInt          Target=50 Value=1   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-    AndInt                Target=51 Left=49 Right=50   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-    JumpIfFalse           CondTemp=51 Target=rc_arg_normalize_copy_14   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-    StoreLocal            Slot=19 Source=48   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
+    LoadLocal             Target=46 Slot=1   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
+    LoadArgumentOwnership Target=47   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
+    LoadConstInt          Target=48 Value=1   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
+    AndInt                Target=49 Left=47 Right=48   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
+    JumpIfFalse           CondTemp=49 Target=rc_arg_normalize_copy_14   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
+    StoreLocal            Slot=18 Source=46   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
     Jump                  Target=rc_arg_normalize_done_15   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
   rc_arg_normalize_copy_14:
-    IsReferenceCounted    Target=52 SourceTemp=48
-    JumpIfFalse           CondTemp=52 Target=rc_representation_copy_16   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-    RcDup                 Target=53 SourceTemp=48 RuntimeManaged=true
-    StoreLocal            Slot=20 Source=53   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
+    IsReferenceCounted    Target=50 SourceTemp=46
+    JumpIfFalse           CondTemp=50 Target=rc_representation_copy_16   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
+    RcDup                 Target=51 SourceTemp=46 RuntimeManaged=true
+    StoreLocal            Slot=19 Source=51   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
     Jump                  Target=rc_representation_done_17   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
   rc_representation_copy_16:
-    CopyOutArena          DestTemp=56 SrcTemp=48 StaticSizeBytes=16 RuntimeManaged=true Purpose=RcNormalization
-    GetAdtField           Target=57 Ptr=48 FieldIndex=1 Tagless=true   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-    IsReferenceCounted    Target=58 SourceTemp=57
-    JumpIfFalse           CondTemp=58 Target=rc_representation_copy_18   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-    RcDup                 Target=59 SourceTemp=57 RuntimeManaged=true
-    StoreLocal            Slot=21 Source=59   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-    Jump                  Target=rc_representation_done_19   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-  rc_representation_copy_18:
-    LoadConstInt          Target=60 Value=0   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-    StoreLocal            Slot=22 Source=57   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-    StoreLocal            Slot=23 Source=60   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-    StoreLocal            Slot=24 Source=60   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-  rc_normalize_list_20:
-    LoadLocal             Target=61 Slot=22   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-    CmpIntNe              Target=62 Left=61 Right=60   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-    JumpIfFalse           CondTemp=62 Target=rc_normalize_list_end_21   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-    IsReferenceCounted    Target=63 SourceTemp=61
-    JumpIfFalse           CondTemp=63 Target=rc_normalize_list_cell_22   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-    RcDup                 Target=64 SourceTemp=61 RuntimeManaged=true
-    LoadLocal             Target=65 Slot=23   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-    CmpIntNe              Target=66 Left=65 Right=60   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-    JumpIfFalse           CondTemp=66 Target=rc_normalize_list_first_23   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-    LoadLocal             Target=67 Slot=24   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-    StoreMemOffset        BasePtr=67 OffsetBytes=8 Source=64   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-    Jump                  Target=rc_normalize_list_linked_24   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-  rc_normalize_list_first_23:
-    StoreLocal            Slot=23 Source=64   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-  rc_normalize_list_linked_24:
-    StoreLocal            Slot=24 Source=64   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-    Jump                  Target=rc_normalize_list_end_21   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-  rc_normalize_list_cell_22:
-    LoadMemOffset         Target=68 BasePtr=61 OffsetBytes=0   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-    LoadMemOffset         Target=69 BasePtr=61 OffsetBytes=8   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-    IsReferenceCounted    Target=70 SourceTemp=68
-    JumpIfFalse           CondTemp=70 Target=rc_representation_copy_25   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-    RcDup                 Target=71 SourceTemp=68 RuntimeManaged=true
-    StoreLocal            Slot=25 Source=71   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-    Jump                  Target=rc_representation_done_26   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-  rc_representation_copy_25:
-    CopyOutArena          DestTemp=72 SrcTemp=68 RuntimeManaged=true Purpose=RcNormalization
-    StoreLocal            Slot=25 Source=72   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-  rc_representation_done_26:
-    LoadLocal             Target=73 Slot=25   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-    Alloc                 Target=74 SizeBytes=16 RuntimeManaged=true   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-    StoreMemOffset        BasePtr=74 OffsetBytes=0 Source=73   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-    StoreMemOffset        BasePtr=74 OffsetBytes=8 Source=60   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-    LoadLocal             Target=75 Slot=23   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-    CmpIntNe              Target=76 Left=75 Right=60   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-    JumpIfFalse           CondTemp=76 Target=rc_normalize_list_first_27   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-    LoadLocal             Target=77 Slot=24   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-    StoreMemOffset        BasePtr=77 OffsetBytes=8 Source=74   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-    Jump                  Target=rc_normalize_list_linked_28   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-  rc_normalize_list_first_27:
-    StoreLocal            Slot=23 Source=74   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-  rc_normalize_list_linked_28:
-    StoreLocal            Slot=24 Source=74   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-    StoreLocal            Slot=22 Source=69   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-    Jump                  Target=rc_normalize_list_20   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-  rc_normalize_list_end_21:
-    LoadLocal             Target=78 Slot=23   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-    StoreLocal            Slot=21 Source=78   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-  rc_representation_done_19:
-    LoadLocal             Target=79 Slot=21   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-    SetAdtField           Ptr=56 FieldIndex=1 Source=79 Tagless=true   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-    StoreLocal            Slot=20 Source=56   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
+    LoadConstInt          Target=54 Value=0   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
+    CallKnown             Target=55 FuncLabel=__rcnorm_3 EnvTemp=54 ArgTemp=46   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
+    StoreLocal            Slot=19 Source=55   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
   rc_representation_done_17:
-    LoadLocal             Target=80 Slot=20   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-    StoreLocal            Slot=19 Source=80   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
+    LoadLocal             Target=56 Slot=19   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
+    StoreLocal            Slot=18 Source=56   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
   rc_arg_normalize_done_15:
-    LoadLocal             Target=81 Slot=19   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-    StoreLocal            Slot=1 Source=81   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-    LoadConstInt          Target=82 Value=1   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-    StoreLocal            Slot=6 Source=82   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
+    LoadLocal             Target=57 Slot=18   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
+    StoreLocal            Slot=1 Source=57   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
+    LoadConstInt          Target=58 Value=1   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
+    StoreLocal            Slot=6 Source=58   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
     SaveArenaState        CursorLocalSlot=3 EndLocalSlot=4
     LoadConstInt          Target=1 Value=0   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
     StoreLocal            Slot=5 Source=1   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
@@ -179,345 +144,341 @@ function lambda_2  [ClosureHelper from walk]
     LoadLocal             Target=5 Slot=1   (call_argument_cell_releases_loop_parameter_field_retain.ash:9:10)
     GetAdtField           Target=6 Ptr=5 FieldIndex=0 Tagless=true   (call_argument_cell_releases_loop_parameter_field_retain.ash:9:10)
     StoreLocal            Slot=10 Source=6   (call_argument_cell_releases_loop_parameter_field_retain.ash:8:5)
-    LoadConstInt          Target=7 Value=0   (call_argument_cell_releases_loop_parameter_field_retain.ash:8:5)
-    StoreLocal            Slot=11 Source=7   (call_argument_cell_releases_loop_parameter_field_retain.ash:8:5)
     Jump                  Target=endif_8   (call_argument_cell_releases_loop_parameter_field_retain.ash:8:5)
   else_7:
-    LoadLocal             Target=8 Slot=2   (call_argument_cell_releases_loop_parameter_field_retain.ash:10:15)
-    LoadConstInt          Target=9 Value=1   (call_argument_cell_releases_loop_parameter_field_retain.ash:10:19)
-    SubInt                Target=10 Left=8 Right=9   (call_argument_cell_releases_loop_parameter_field_retain.ash:10:15)
-    LoadLocal             Target=11 Slot=1   (call_argument_cell_releases_loop_parameter_field_retain.ash:10:22)
-    LoadLocal             Target=12 Slot=1   (call_argument_cell_releases_loop_parameter_field_retain.ash:10:75)
-    GetAdtField           Target=13 Ptr=12 FieldIndex=0 Tagless=true   (call_argument_cell_releases_loop_parameter_field_retain.ash:10:75)
-    LoadConstInt          Target=14 Value=1   (call_argument_cell_releases_loop_parameter_field_retain.ash:10:89)
-    AddInt                Target=15 Left=13 Right=14   (call_argument_cell_releases_loop_parameter_field_retain.ash:10:75)
-    SaveArenaState        CursorLocalSlot=12 EndLocalSlot=13
-    LoadEnv               Target=16 Index=1   (call_argument_cell_releases_loop_parameter_field_retain.ash:10:41)
-    Borrow                Target=17 SourceTemp=16
-    LoadConstStr          Target=18 StrLabel=str_0   (call_argument_cell_releases_loop_parameter_field_retain.ash:10:46)
-    LoadLocal             Target=19 Slot=1   (call_argument_cell_releases_loop_parameter_field_retain.ash:10:53)
-    GetAdtField           Target=20 Ptr=19 FieldIndex=1 Tagless=true   (call_argument_cell_releases_loop_parameter_field_retain.ash:10:53)
-    RcDup                 Target=21 SourceTemp=20 RuntimeManaged=true MayBeEmpty=true
-    Alloc                 Target=22 SizeBytes=16   (call_argument_cell_releases_loop_parameter_field_retain.ash:10:46)
-    StoreMemOffset        BasePtr=22 OffsetBytes=0 Source=18   (call_argument_cell_releases_loop_parameter_field_retain.ash:10:46)
-    StoreMemOffset        BasePtr=22 OffsetBytes=8 Source=21   (call_argument_cell_releases_loop_parameter_field_retain.ash:10:46)
-    LoadMemOffset         Target=23 BasePtr=17 OffsetBytes=16   (call_argument_cell_releases_loop_parameter_field_retain.ash:10:41)
-    LoadConstInt          Target=24 Value=63   (call_argument_cell_releases_loop_parameter_field_retain.ash:10:41)
-    ShrInt                Target=25 Left=23 Right=24   (call_argument_cell_releases_loop_parameter_field_retain.ash:10:41)
-    CallClosure           Target=26 ClosureTemp=17 ArgTemp=22   (call_argument_cell_releases_loop_parameter_field_retain.ash:10:41)
-    RestoreArenaState     CursorLocalSlot=12 EndLocalSlot=13 PreRestoreEndSlot=14
-    ReclaimArenaChunks    SavedEndSlot=13 PreRestoreEndSlot=14
-    LoadConstInt          Target=27 Value=0   (call_argument_cell_releases_loop_parameter_field_retain.ash:10:41)
-    CmpIntNe              Target=28 Left=21 Right=27   (call_argument_cell_releases_loop_parameter_field_retain.ash:10:41)
-    JumpIfFalse           CondTemp=28 Target=call_argument_retain_absent_9   (call_argument_cell_releases_loop_parameter_field_retain.ash:10:41)
-    StoreLocal            Slot=15 Source=21   (call_argument_cell_releases_loop_parameter_field_retain.ash:10:41)
+    LoadLocal             Target=7 Slot=2   (call_argument_cell_releases_loop_parameter_field_retain.ash:10:15)
+    LoadConstInt          Target=8 Value=1   (call_argument_cell_releases_loop_parameter_field_retain.ash:10:19)
+    SubInt                Target=9 Left=7 Right=8   (call_argument_cell_releases_loop_parameter_field_retain.ash:10:15)
+    LoadLocal             Target=10 Slot=1   (call_argument_cell_releases_loop_parameter_field_retain.ash:10:22)
+    LoadLocal             Target=11 Slot=1   (call_argument_cell_releases_loop_parameter_field_retain.ash:10:75)
+    GetAdtField           Target=12 Ptr=11 FieldIndex=0 Tagless=true   (call_argument_cell_releases_loop_parameter_field_retain.ash:10:75)
+    LoadConstInt          Target=13 Value=1   (call_argument_cell_releases_loop_parameter_field_retain.ash:10:89)
+    AddInt                Target=14 Left=12 Right=13   (call_argument_cell_releases_loop_parameter_field_retain.ash:10:75)
+    SaveArenaState        CursorLocalSlot=11 EndLocalSlot=12
+    LoadEnv               Target=15 Index=1   (call_argument_cell_releases_loop_parameter_field_retain.ash:10:41)
+    Borrow                Target=16 SourceTemp=15
+    LoadConstStr          Target=17 StrLabel=str_0   (call_argument_cell_releases_loop_parameter_field_retain.ash:10:46)
+    LoadLocal             Target=18 Slot=1   (call_argument_cell_releases_loop_parameter_field_retain.ash:10:53)
+    GetAdtField           Target=19 Ptr=18 FieldIndex=1 Tagless=true   (call_argument_cell_releases_loop_parameter_field_retain.ash:10:53)
+    RcDup                 Target=20 SourceTemp=19 RuntimeManaged=true MayBeEmpty=true
+    Alloc                 Target=21 SizeBytes=16   (call_argument_cell_releases_loop_parameter_field_retain.ash:10:46)
+    StoreMemOffset        BasePtr=21 OffsetBytes=0 Source=17   (call_argument_cell_releases_loop_parameter_field_retain.ash:10:46)
+    StoreMemOffset        BasePtr=21 OffsetBytes=8 Source=20   (call_argument_cell_releases_loop_parameter_field_retain.ash:10:46)
+    LoadMemOffset         Target=22 BasePtr=16 OffsetBytes=16   (call_argument_cell_releases_loop_parameter_field_retain.ash:10:41)
+    LoadConstInt          Target=23 Value=63   (call_argument_cell_releases_loop_parameter_field_retain.ash:10:41)
+    ShrInt                Target=24 Left=22 Right=23   (call_argument_cell_releases_loop_parameter_field_retain.ash:10:41)
+    CallClosure           Target=25 ClosureTemp=16 ArgTemp=21   (call_argument_cell_releases_loop_parameter_field_retain.ash:10:41)
+    RestoreArenaState     CursorLocalSlot=11 EndLocalSlot=12 PreRestoreEndSlot=13
+    ReclaimArenaChunks    SavedEndSlot=12 PreRestoreEndSlot=13
+    LoadConstInt          Target=26 Value=0   (call_argument_cell_releases_loop_parameter_field_retain.ash:10:41)
+    CmpIntNe              Target=27 Left=20 Right=26   (call_argument_cell_releases_loop_parameter_field_retain.ash:10:41)
+    JumpIfFalse           CondTemp=27 Target=call_argument_retain_absent_9   (call_argument_cell_releases_loop_parameter_field_retain.ash:10:41)
+    StoreLocal            Slot=14 Source=20   (call_argument_cell_releases_loop_parameter_field_retain.ash:10:41)
   rcdrop_list_10:
-    LoadLocal             Target=29 Slot=15   (call_argument_cell_releases_loop_parameter_field_retain.ash:10:41)
-    LoadConstInt          Target=30 Value=0   (call_argument_cell_releases_loop_parameter_field_retain.ash:10:41)
-    CmpIntNe              Target=31 Left=29 Right=30   (call_argument_cell_releases_loop_parameter_field_retain.ash:10:41)
-    JumpIfFalse           CondTemp=31 Target=rcdrop_list_end_12   (call_argument_cell_releases_loop_parameter_field_retain.ash:10:41)
-    RcIsUnique            Target=32 SourceTemp=29
-    JumpIfFalse           CondTemp=32 Target=rcdrop_list_shared_11   (call_argument_cell_releases_loop_parameter_field_retain.ash:10:41)
-    LoadMemOffset         Target=33 BasePtr=29 OffsetBytes=0   (call_argument_cell_releases_loop_parameter_field_retain.ash:10:41)
-    RcDrop                SourceTemp=33 TypeName=String RuntimeManaged=true
-    LoadMemOffset         Target=34 BasePtr=29 OffsetBytes=8   (call_argument_cell_releases_loop_parameter_field_retain.ash:10:41)
-    RcDrop                SourceTemp=29 TypeName=List RuntimeManaged=true
-    StoreLocal            Slot=15 Source=34   (call_argument_cell_releases_loop_parameter_field_retain.ash:10:41)
+    LoadLocal             Target=28 Slot=14   (call_argument_cell_releases_loop_parameter_field_retain.ash:10:41)
+    LoadConstInt          Target=29 Value=0   (call_argument_cell_releases_loop_parameter_field_retain.ash:10:41)
+    CmpIntNe              Target=30 Left=28 Right=29   (call_argument_cell_releases_loop_parameter_field_retain.ash:10:41)
+    JumpIfFalse           CondTemp=30 Target=rcdrop_list_end_12   (call_argument_cell_releases_loop_parameter_field_retain.ash:10:41)
+    RcIsUnique            Target=31 SourceTemp=28
+    JumpIfFalse           CondTemp=31 Target=rcdrop_list_shared_11   (call_argument_cell_releases_loop_parameter_field_retain.ash:10:41)
+    LoadMemOffset         Target=32 BasePtr=28 OffsetBytes=0   (call_argument_cell_releases_loop_parameter_field_retain.ash:10:41)
+    RcDrop                SourceTemp=32 TypeName=String RuntimeManaged=true
+    LoadMemOffset         Target=33 BasePtr=28 OffsetBytes=8   (call_argument_cell_releases_loop_parameter_field_retain.ash:10:41)
+    RcDrop                SourceTemp=28 TypeName=List RuntimeManaged=true
+    StoreLocal            Slot=14 Source=33   (call_argument_cell_releases_loop_parameter_field_retain.ash:10:41)
     Jump                  Target=rcdrop_list_10   (call_argument_cell_releases_loop_parameter_field_retain.ash:10:41)
   rcdrop_list_shared_11:
-    RcDrop                SourceTemp=29 TypeName=List RuntimeManaged=true
+    RcDrop                SourceTemp=28 TypeName=List RuntimeManaged=true
     Jump                  Target=rcdrop_list_end_12   (call_argument_cell_releases_loop_parameter_field_retain.ash:10:41)
   rcdrop_list_end_12:
   call_argument_retain_absent_9:
-    LoadLocal             Target=35 Slot=16   (call_argument_cell_releases_loop_parameter_field_retain.ash:10:22)
-    LoadConstInt          Target=36 Value=0   (call_argument_cell_releases_loop_parameter_field_retain.ash:10:22)
-    CmpIntNe              Target=37 Left=35 Right=36   (call_argument_cell_releases_loop_parameter_field_retain.ash:10:22)
+    LoadLocal             Target=34 Slot=15   (call_argument_cell_releases_loop_parameter_field_retain.ash:10:22)
+    LoadConstInt          Target=35 Value=0   (call_argument_cell_releases_loop_parameter_field_retain.ash:10:22)
+    CmpIntNe              Target=36 Left=34 Right=35   (call_argument_cell_releases_loop_parameter_field_retain.ash:10:22)
+    JumpIfFalse           CondTemp=36 Target=owner_behind_arena_value_none_13   (call_argument_cell_releases_loop_parameter_field_retain.ash:10:22)
+    IsReferenceCounted    Target=37 SourceTemp=34
     JumpIfFalse           CondTemp=37 Target=owner_behind_arena_value_none_13   (call_argument_cell_releases_loop_parameter_field_retain.ash:10:22)
-    IsReferenceCounted    Target=38 SourceTemp=35
-    JumpIfFalse           CondTemp=38 Target=owner_behind_arena_value_none_13   (call_argument_cell_releases_loop_parameter_field_retain.ash:10:22)
-    LoadLocal             Target=39 Slot=17   (call_argument_cell_releases_loop_parameter_field_retain.ash:10:22)
-    Alloc                 Target=40 SizeBytes=16 RuntimeManaged=true   (call_argument_cell_releases_loop_parameter_field_retain.ash:10:22)
-    StoreMemOffset        BasePtr=40 OffsetBytes=0 Source=35   (call_argument_cell_releases_loop_parameter_field_retain.ash:10:22)
-    StoreMemOffset        BasePtr=40 OffsetBytes=8 Source=39   (call_argument_cell_releases_loop_parameter_field_retain.ash:10:22)
-    StoreLocal            Slot=17 Source=40   (call_argument_cell_releases_loop_parameter_field_retain.ash:10:22)
+    LoadLocal             Target=38 Slot=16   (call_argument_cell_releases_loop_parameter_field_retain.ash:10:22)
+    Alloc                 Target=39 SizeBytes=16 RuntimeManaged=true   (call_argument_cell_releases_loop_parameter_field_retain.ash:10:22)
+    StoreMemOffset        BasePtr=39 OffsetBytes=0 Source=34   (call_argument_cell_releases_loop_parameter_field_retain.ash:10:22)
+    StoreMemOffset        BasePtr=39 OffsetBytes=8 Source=38   (call_argument_cell_releases_loop_parameter_field_retain.ash:10:22)
+    StoreLocal            Slot=16 Source=39   (call_argument_cell_releases_loop_parameter_field_retain.ash:10:22)
   owner_behind_arena_value_none_13:
-    StoreLocal            Slot=16 Source=26   (call_argument_cell_releases_loop_parameter_field_retain.ash:10:22)
-    LoadConstInt          Target=41 Value=1   (call_argument_cell_releases_loop_parameter_field_retain.ash:10:22)
-    StoreLocal            Slot=18 Source=41   (call_argument_cell_releases_loop_parameter_field_retain.ash:10:22)
-    AllocAdt              Target=42 Tag=0 FieldCount=2 Tagless=true   (call_argument_cell_releases_loop_parameter_field_retain.ash:10:22)
-    SetAdtField           Ptr=42 FieldIndex=0 Source=15 Tagless=true   (call_argument_cell_releases_loop_parameter_field_retain.ash:10:22)
-    SetAdtField           Ptr=42 FieldIndex=1 Source=26 Tagless=true   (call_argument_cell_releases_loop_parameter_field_retain.ash:10:22)
-    LoadLocal             Target=43 Slot=2   (call_argument_cell_releases_loop_parameter_field_retain.ash:10:10)
-    LoadLocal             Target=44 Slot=1   (call_argument_cell_releases_loop_parameter_field_retain.ash:10:10)
-    StoreLocal            Slot=2 Source=10   (call_argument_cell_releases_loop_parameter_field_retain.ash:10:10)
-    StoreLocal            Slot=1 Source=42   (call_argument_cell_releases_loop_parameter_field_retain.ash:10:10)
-    LoadLocal             Target=113 Slot=29
-    LoadConstInt          Target=114 Value=0
-    CmpIntNe              Target=115 Left=113 Right=114
-    JumpIfFalse           CondTemp=115 Target=parked_beyond_reach_none_76
-    LoadMemOffset         Target=116 BasePtr=113 OffsetBytes=8
-    LoadConstInt          Target=117 Value=0
-    StoreMemOffset        BasePtr=113 OffsetBytes=8 Source=117
-    StoreLocal            Slot=30 Source=116
-    LoadLocal             Target=118 Slot=30
-    LoadConstInt          Target=119 Value=0
-    CmpIntNe              Target=120 Left=118 Right=119
-    JumpIfFalse           CondTemp=120 Target=general_rc_owned_absent_77
-    IsReferenceCounted    Target=121 SourceTemp=118
-    JumpIfFalse           CondTemp=121 Target=general_rc_owned_absent_77
+    StoreLocal            Slot=15 Source=25   (call_argument_cell_releases_loop_parameter_field_retain.ash:10:22)
+    LoadConstInt          Target=40 Value=1   (call_argument_cell_releases_loop_parameter_field_retain.ash:10:22)
+    StoreLocal            Slot=17 Source=40   (call_argument_cell_releases_loop_parameter_field_retain.ash:10:22)
+    AllocAdt              Target=41 Tag=0 FieldCount=2 Tagless=true   (call_argument_cell_releases_loop_parameter_field_retain.ash:10:22)
+    SetAdtField           Ptr=41 FieldIndex=0 Source=14 Tagless=true   (call_argument_cell_releases_loop_parameter_field_retain.ash:10:22)
+    SetAdtField           Ptr=41 FieldIndex=1 Source=25 Tagless=true   (call_argument_cell_releases_loop_parameter_field_retain.ash:10:22)
+    LoadLocal             Target=42 Slot=2   (call_argument_cell_releases_loop_parameter_field_retain.ash:10:10)
+    LoadLocal             Target=43 Slot=1   (call_argument_cell_releases_loop_parameter_field_retain.ash:10:10)
+    StoreLocal            Slot=2 Source=9   (call_argument_cell_releases_loop_parameter_field_retain.ash:10:10)
+    StoreLocal            Slot=1 Source=41   (call_argument_cell_releases_loop_parameter_field_retain.ash:10:10)
+    LoadLocal             Target=89 Slot=23
+    LoadConstInt          Target=90 Value=0
+    CmpIntNe              Target=91 Left=89 Right=90
+    JumpIfFalse           CondTemp=91 Target=parked_beyond_reach_none_55
+    LoadMemOffset         Target=92 BasePtr=89 OffsetBytes=8
+    LoadConstInt          Target=93 Value=0
+    StoreMemOffset        BasePtr=89 OffsetBytes=8 Source=93
+    StoreLocal            Slot=24 Source=92
+    LoadLocal             Target=94 Slot=24
+    LoadConstInt          Target=95 Value=0
+    CmpIntNe              Target=96 Left=94 Right=95
+    JumpIfFalse           CondTemp=96 Target=general_rc_owned_absent_56
+    IsReferenceCounted    Target=97 SourceTemp=94
+    JumpIfFalse           CondTemp=97 Target=general_rc_owned_absent_56
+    StoreLocal            Slot=25 Source=94
+  rcdrop_list_57:
+    LoadLocal             Target=98 Slot=25
+    LoadConstInt          Target=99 Value=0
+    CmpIntNe              Target=100 Left=98 Right=99
+    JumpIfFalse           CondTemp=100 Target=rcdrop_list_end_59
+    RcIsUnique            Target=101 SourceTemp=98
+    JumpIfFalse           CondTemp=101 Target=rcdrop_list_shared_58
+    LoadMemOffset         Target=102 BasePtr=98 OffsetBytes=0
+    StoreLocal            Slot=26 Source=102
+  rcdrop_list_60:
+    LoadLocal             Target=103 Slot=26
+    LoadConstInt          Target=104 Value=0
+    CmpIntNe              Target=105 Left=103 Right=104
+    JumpIfFalse           CondTemp=105 Target=rcdrop_list_end_62
+    RcIsUnique            Target=106 SourceTemp=103
+    JumpIfFalse           CondTemp=106 Target=rcdrop_list_shared_61
+    LoadMemOffset         Target=107 BasePtr=103 OffsetBytes=0
+    RcDrop                SourceTemp=107 TypeName=String RuntimeManaged=true
+    LoadMemOffset         Target=108 BasePtr=103 OffsetBytes=8
+    RcDrop                SourceTemp=103 TypeName=List RuntimeManaged=true
+    StoreLocal            Slot=26 Source=108
+    Jump                  Target=rcdrop_list_60
+  rcdrop_list_shared_61:
+    RcDrop                SourceTemp=103 TypeName=List RuntimeManaged=true
+    Jump                  Target=rcdrop_list_end_62
+  rcdrop_list_end_62:
+    LoadMemOffset         Target=109 BasePtr=98 OffsetBytes=8
+    RcDrop                SourceTemp=98 TypeName=List RuntimeManaged=true
+    StoreLocal            Slot=25 Source=109
+    Jump                  Target=rcdrop_list_57
+  rcdrop_list_shared_58:
+    RcDrop                SourceTemp=98 TypeName=List RuntimeManaged=true
+    Jump                  Target=rcdrop_list_end_59
+  rcdrop_list_end_59:
+    StoreLocal            Slot=24 Source=95
+  general_rc_owned_absent_56:
+  parked_beyond_reach_none_55:
+    LoadLocal             Target=110 Slot=16
+    StoreLocal            Slot=23 Source=110
+    IsReferenceCounted    Target=111 SourceTemp=41
+    JumpIfFalse           CondTemp=111 Target=rc_representation_copy_63
+    RcDup                 Target=112 SourceTemp=41 RuntimeManaged=true
+    StoreLocal            Slot=28 Source=112
+    Jump                  Target=rc_representation_done_64
+  rc_representation_copy_63:
+    IsReferenceCounted    Target=114 SourceTemp=41
+    JumpIfFalse           CondTemp=114 Target=rc_representation_copy_65
+    RcDup                 Target=115 SourceTemp=41 RuntimeManaged=true
+    StoreLocal            Slot=29 Source=115
+    Jump                  Target=rc_representation_done_66
+  rc_representation_copy_65:
+    CopyOutArena          DestTemp=117 SrcTemp=41 StaticSizeBytes=16 RuntimeManaged=true Purpose=RcNormalization
+    GetAdtField           Target=118 Ptr=41 FieldIndex=1 Tagless=true
+    IsReferenceCounted    Target=119 SourceTemp=118
+    JumpIfFalse           CondTemp=119 Target=rc_representation_copy_67
+    RcDup                 Target=120 SourceTemp=118 RuntimeManaged=true
+    StoreLocal            Slot=30 Source=120
+    Jump                  Target=rc_representation_done_68
+  rc_representation_copy_67:
+    LoadConstInt          Target=121 Value=0
     StoreLocal            Slot=31 Source=118
-  rcdrop_list_78:
+    StoreLocal            Slot=32 Source=121
+    StoreLocal            Slot=33 Source=121
+  rc_normalize_list_69:
     LoadLocal             Target=122 Slot=31
-    LoadConstInt          Target=123 Value=0
-    CmpIntNe              Target=124 Left=122 Right=123
-    JumpIfFalse           CondTemp=124 Target=rcdrop_list_end_80
-    RcIsUnique            Target=125 SourceTemp=122
-    JumpIfFalse           CondTemp=125 Target=rcdrop_list_shared_79
-    LoadMemOffset         Target=126 BasePtr=122 OffsetBytes=0
-    StoreLocal            Slot=32 Source=126
-  rcdrop_list_81:
-    LoadLocal             Target=127 Slot=32
-    LoadConstInt          Target=128 Value=0
-    CmpIntNe              Target=129 Left=127 Right=128
-    JumpIfFalse           CondTemp=129 Target=rcdrop_list_end_83
-    RcIsUnique            Target=130 SourceTemp=127
-    JumpIfFalse           CondTemp=130 Target=rcdrop_list_shared_82
-    LoadMemOffset         Target=131 BasePtr=127 OffsetBytes=0
-    RcDrop                SourceTemp=131 TypeName=String RuntimeManaged=true
-    LoadMemOffset         Target=132 BasePtr=127 OffsetBytes=8
-    RcDrop                SourceTemp=127 TypeName=List RuntimeManaged=true
-    StoreLocal            Slot=32 Source=132
-    Jump                  Target=rcdrop_list_81
-  rcdrop_list_shared_82:
-    RcDrop                SourceTemp=127 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_83
-  rcdrop_list_end_83:
-    LoadMemOffset         Target=133 BasePtr=122 OffsetBytes=8
-    RcDrop                SourceTemp=122 TypeName=List RuntimeManaged=true
-    StoreLocal            Slot=31 Source=133
-    Jump                  Target=rcdrop_list_78
-  rcdrop_list_shared_79:
-    RcDrop                SourceTemp=122 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_80
-  rcdrop_list_end_80:
-    StoreLocal            Slot=30 Source=119
-  general_rc_owned_absent_77:
-  parked_beyond_reach_none_76:
-    LoadLocal             Target=134 Slot=17
-    StoreLocal            Slot=29 Source=134
-    IsReferenceCounted    Target=135 SourceTemp=42
-    JumpIfFalse           CondTemp=135 Target=rc_representation_copy_84
-    RcDup                 Target=136 SourceTemp=42 RuntimeManaged=true
-    StoreLocal            Slot=34 Source=136
-    Jump                  Target=rc_representation_done_85
-  rc_representation_copy_84:
-    IsReferenceCounted    Target=138 SourceTemp=42
-    JumpIfFalse           CondTemp=138 Target=rc_representation_copy_86
-    RcDup                 Target=139 SourceTemp=42 RuntimeManaged=true
-    StoreLocal            Slot=35 Source=139
-    Jump                  Target=rc_representation_done_87
-  rc_representation_copy_86:
-    CopyOutArena          DestTemp=141 SrcTemp=42 StaticSizeBytes=16 RuntimeManaged=true Purpose=RcNormalization
-    GetAdtField           Target=142 Ptr=42 FieldIndex=1 Tagless=true
-    IsReferenceCounted    Target=143 SourceTemp=142
-    JumpIfFalse           CondTemp=143 Target=rc_representation_copy_88
-    RcDup                 Target=144 SourceTemp=142 RuntimeManaged=true
-    StoreLocal            Slot=36 Source=144
-    Jump                  Target=rc_representation_done_89
-  rc_representation_copy_88:
-    LoadConstInt          Target=145 Value=0
-    StoreLocal            Slot=37 Source=142
-    StoreLocal            Slot=38 Source=145
-    StoreLocal            Slot=39 Source=145
-  rc_normalize_list_90:
-    LoadLocal             Target=146 Slot=37
-    CmpIntNe              Target=147 Left=146 Right=145
-    JumpIfFalse           CondTemp=147 Target=rc_normalize_list_end_91
-    IsReferenceCounted    Target=148 SourceTemp=146
-    JumpIfFalse           CondTemp=148 Target=rc_normalize_list_cell_92
-    RcDup                 Target=149 SourceTemp=146 RuntimeManaged=true
-    LoadLocal             Target=150 Slot=38
-    CmpIntNe              Target=151 Left=150 Right=145
-    JumpIfFalse           CondTemp=151 Target=rc_normalize_list_first_93
-    LoadLocal             Target=152 Slot=39
-    StoreMemOffset        BasePtr=152 OffsetBytes=8 Source=149
-    Jump                  Target=rc_normalize_list_linked_94
-  rc_normalize_list_first_93:
-    StoreLocal            Slot=38 Source=149
-  rc_normalize_list_linked_94:
-    StoreLocal            Slot=39 Source=149
-    Jump                  Target=rc_normalize_list_end_91
-  rc_normalize_list_cell_92:
-    LoadMemOffset         Target=153 BasePtr=146 OffsetBytes=0
-    LoadMemOffset         Target=154 BasePtr=146 OffsetBytes=8
-    IsReferenceCounted    Target=155 SourceTemp=153
-    JumpIfFalse           CondTemp=155 Target=rc_representation_copy_95
-    RcDup                 Target=156 SourceTemp=153 RuntimeManaged=true
-    StoreLocal            Slot=40 Source=156
-    Jump                  Target=rc_representation_done_96
-  rc_representation_copy_95:
-    CopyOutArena          DestTemp=157 SrcTemp=153 RuntimeManaged=true Purpose=RcNormalization
-    StoreLocal            Slot=40 Source=157
-  rc_representation_done_96:
-    LoadLocal             Target=158 Slot=40
-    Alloc                 Target=159 SizeBytes=16 RuntimeManaged=true
-    StoreMemOffset        BasePtr=159 OffsetBytes=0 Source=158
-    StoreMemOffset        BasePtr=159 OffsetBytes=8 Source=145
-    LoadLocal             Target=160 Slot=38
-    CmpIntNe              Target=161 Left=160 Right=145
-    JumpIfFalse           CondTemp=161 Target=rc_normalize_list_first_97
-    LoadLocal             Target=162 Slot=39
-    StoreMemOffset        BasePtr=162 OffsetBytes=8 Source=159
-    Jump                  Target=rc_normalize_list_linked_98
-  rc_normalize_list_first_97:
-    StoreLocal            Slot=38 Source=159
-  rc_normalize_list_linked_98:
-    StoreLocal            Slot=39 Source=159
-    StoreLocal            Slot=37 Source=154
-    Jump                  Target=rc_normalize_list_90
-  rc_normalize_list_end_91:
-    LoadLocal             Target=163 Slot=38
-    StoreLocal            Slot=36 Source=163
-  rc_representation_done_89:
-    LoadLocal             Target=164 Slot=36
-    SetAdtField           Ptr=141 FieldIndex=1 Source=164 Tagless=true
-    StoreLocal            Slot=35 Source=141
-  rc_representation_done_87:
-    LoadLocal             Target=165 Slot=35
-    StoreLocal            Slot=34 Source=165
-  rc_representation_done_85:
-    LoadLocal             Target=166 Slot=34
-    LoadLocal             Target=167 Slot=6
-    JumpIfFalse           CondTemp=167 Target=rc_tco_drop_inactive_99
-    LoadConstInt          Target=168 Value=0
-    CallKnown             Target=169 FuncLabel=__rcdrop_record_3 EnvTemp=168 ArgTemp=44
-  rc_tco_drop_inactive_99:
-    LoadLocal             Target=170 Slot=16
-    LoadConstInt          Target=171 Value=0
-    CmpIntNe              Target=172 Left=170 Right=171
-    JumpIfFalse           CondTemp=172 Target=general_rc_owned_absent_100
-    IsReferenceCounted    Target=173 SourceTemp=170
-    JumpIfFalse           CondTemp=173 Target=general_rc_owned_absent_100
-    StoreLocal            Slot=41 Source=170
-  rcdrop_list_101:
-    LoadLocal             Target=174 Slot=41
-    LoadConstInt          Target=175 Value=0
-    CmpIntNe              Target=176 Left=174 Right=175
-    JumpIfFalse           CondTemp=176 Target=rcdrop_list_end_103
-    RcIsUnique            Target=177 SourceTemp=174
-    JumpIfFalse           CondTemp=177 Target=rcdrop_list_shared_102
-    LoadMemOffset         Target=178 BasePtr=174 OffsetBytes=0
-    RcDrop                SourceTemp=178 TypeName=String RuntimeManaged=true
-    LoadMemOffset         Target=179 BasePtr=174 OffsetBytes=8
-    RcDrop                SourceTemp=174 TypeName=List RuntimeManaged=true
-    StoreLocal            Slot=41 Source=179
-    Jump                  Target=rcdrop_list_101
-  rcdrop_list_shared_102:
-    RcDrop                SourceTemp=174 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_103
-  rcdrop_list_end_103:
-    StoreLocal            Slot=16 Source=171
-  general_rc_owned_absent_100:
-    RestoreArenaState     CursorLocalSlot=3 EndLocalSlot=4 PreRestoreEndSlot=33
-    StoreLocal            Slot=1 Source=166
-    LoadConstInt          Target=180 Value=1
-    StoreLocal            Slot=6 Source=180
-    ReclaimArenaChunks    SavedEndSlot=4 PreRestoreEndSlot=33
+    CmpIntNe              Target=123 Left=122 Right=121
+    JumpIfFalse           CondTemp=123 Target=rc_normalize_list_end_70
+    IsReferenceCounted    Target=124 SourceTemp=122
+    JumpIfFalse           CondTemp=124 Target=rc_normalize_list_cell_71
+    RcDup                 Target=125 SourceTemp=122 RuntimeManaged=true
+    LoadLocal             Target=126 Slot=32
+    CmpIntNe              Target=127 Left=126 Right=121
+    JumpIfFalse           CondTemp=127 Target=rc_normalize_list_first_72
+    LoadLocal             Target=128 Slot=33
+    StoreMemOffset        BasePtr=128 OffsetBytes=8 Source=125
+    Jump                  Target=rc_normalize_list_linked_73
+  rc_normalize_list_first_72:
+    StoreLocal            Slot=32 Source=125
+  rc_normalize_list_linked_73:
+    StoreLocal            Slot=33 Source=125
+    Jump                  Target=rc_normalize_list_end_70
+  rc_normalize_list_cell_71:
+    LoadMemOffset         Target=129 BasePtr=122 OffsetBytes=0
+    LoadMemOffset         Target=130 BasePtr=122 OffsetBytes=8
+    IsReferenceCounted    Target=131 SourceTemp=129
+    JumpIfFalse           CondTemp=131 Target=rc_representation_copy_74
+    RcDup                 Target=132 SourceTemp=129 RuntimeManaged=true
+    StoreLocal            Slot=34 Source=132
+    Jump                  Target=rc_representation_done_75
+  rc_representation_copy_74:
+    CopyOutArena          DestTemp=133 SrcTemp=129 RuntimeManaged=true Purpose=RcNormalization
+    StoreLocal            Slot=34 Source=133
+  rc_representation_done_75:
+    LoadLocal             Target=134 Slot=34
+    Alloc                 Target=135 SizeBytes=16 RuntimeManaged=true
+    StoreMemOffset        BasePtr=135 OffsetBytes=0 Source=134
+    StoreMemOffset        BasePtr=135 OffsetBytes=8 Source=121
+    LoadLocal             Target=136 Slot=32
+    CmpIntNe              Target=137 Left=136 Right=121
+    JumpIfFalse           CondTemp=137 Target=rc_normalize_list_first_76
+    LoadLocal             Target=138 Slot=33
+    StoreMemOffset        BasePtr=138 OffsetBytes=8 Source=135
+    Jump                  Target=rc_normalize_list_linked_77
+  rc_normalize_list_first_76:
+    StoreLocal            Slot=32 Source=135
+  rc_normalize_list_linked_77:
+    StoreLocal            Slot=33 Source=135
+    StoreLocal            Slot=31 Source=130
+    Jump                  Target=rc_normalize_list_69
+  rc_normalize_list_end_70:
+    LoadLocal             Target=139 Slot=32
+    StoreLocal            Slot=30 Source=139
+  rc_representation_done_68:
+    LoadLocal             Target=140 Slot=30
+    SetAdtField           Ptr=117 FieldIndex=1 Source=140 Tagless=true
+    StoreLocal            Slot=29 Source=117
+  rc_representation_done_66:
+    LoadLocal             Target=141 Slot=29
+    StoreLocal            Slot=28 Source=141
+  rc_representation_done_64:
+    LoadLocal             Target=142 Slot=28
+    LoadLocal             Target=143 Slot=6
+    JumpIfFalse           CondTemp=143 Target=rc_tco_drop_inactive_78
+    LoadConstInt          Target=144 Value=0
+    CallKnown             Target=145 FuncLabel=__rcdrop_record_4 EnvTemp=144 ArgTemp=43
+  rc_tco_drop_inactive_78:
+    LoadLocal             Target=146 Slot=15
+    LoadConstInt          Target=147 Value=0
+    CmpIntNe              Target=148 Left=146 Right=147
+    JumpIfFalse           CondTemp=148 Target=general_rc_owned_absent_79
+    IsReferenceCounted    Target=149 SourceTemp=146
+    JumpIfFalse           CondTemp=149 Target=general_rc_owned_absent_79
+    StoreLocal            Slot=35 Source=146
+  rcdrop_list_80:
+    LoadLocal             Target=150 Slot=35
+    LoadConstInt          Target=151 Value=0
+    CmpIntNe              Target=152 Left=150 Right=151
+    JumpIfFalse           CondTemp=152 Target=rcdrop_list_end_82
+    RcIsUnique            Target=153 SourceTemp=150
+    JumpIfFalse           CondTemp=153 Target=rcdrop_list_shared_81
+    LoadMemOffset         Target=154 BasePtr=150 OffsetBytes=0
+    RcDrop                SourceTemp=154 TypeName=String RuntimeManaged=true
+    LoadMemOffset         Target=155 BasePtr=150 OffsetBytes=8
+    RcDrop                SourceTemp=150 TypeName=List RuntimeManaged=true
+    StoreLocal            Slot=35 Source=155
+    Jump                  Target=rcdrop_list_80
+  rcdrop_list_shared_81:
+    RcDrop                SourceTemp=150 TypeName=List RuntimeManaged=true
+    Jump                  Target=rcdrop_list_end_82
+  rcdrop_list_end_82:
+    StoreLocal            Slot=15 Source=147
+  general_rc_owned_absent_79:
+    RestoreArenaState     CursorLocalSlot=3 EndLocalSlot=4 PreRestoreEndSlot=27
+    StoreLocal            Slot=1 Source=142
+    LoadConstInt          Target=156 Value=1
+    StoreLocal            Slot=6 Source=156
+    ReclaimArenaChunks    SavedEndSlot=4 PreRestoreEndSlot=27
     RestoreStackPointer   Slot=9   (call_argument_cell_releases_loop_parameter_field_retain.ash:10:10)
     Jump                  Target=lambda_2_body   (call_argument_cell_releases_loop_parameter_field_retain.ash:10:10)
-    LoadConstInt          Target=45 Value=0   (call_argument_cell_releases_loop_parameter_field_retain.ash:10:10)
-    StoreLocal            Slot=10 Source=45   (call_argument_cell_releases_loop_parameter_field_retain.ash:8:5)
-    LoadConstInt          Target=46 Value=1   (call_argument_cell_releases_loop_parameter_field_retain.ash:8:5)
-    StoreLocal            Slot=11 Source=46   (call_argument_cell_releases_loop_parameter_field_retain.ash:8:5)
+    LoadConstInt          Target=44 Value=0   (call_argument_cell_releases_loop_parameter_field_retain.ash:10:10)
+    StoreLocal            Slot=10 Source=44   (call_argument_cell_releases_loop_parameter_field_retain.ash:8:5)
   endif_8:
-    LoadLocal             Target=47 Slot=10   (call_argument_cell_releases_loop_parameter_field_retain.ash:8:5)
-    LoadLocal             Target=83 Slot=17   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-    LoadConstInt          Target=84 Value=0   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-    CmpIntNe              Target=85 Left=83 Right=84   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-    JumpIfFalse           CondTemp=85 Target=general_rc_owned_absent_29   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-    IsReferenceCounted    Target=86 SourceTemp=83
-    JumpIfFalse           CondTemp=86 Target=general_rc_owned_absent_29   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-    StoreLocal            Slot=26 Source=83   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
+    LoadLocal             Target=45 Slot=10   (call_argument_cell_releases_loop_parameter_field_retain.ash:8:5)
+    LoadLocal             Target=59 Slot=16   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
+    LoadConstInt          Target=60 Value=0   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
+    CmpIntNe              Target=61 Left=59 Right=60   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
+    JumpIfFalse           CondTemp=61 Target=general_rc_owned_absent_22   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
+    IsReferenceCounted    Target=62 SourceTemp=59
+    JumpIfFalse           CondTemp=62 Target=general_rc_owned_absent_22   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
+    StoreLocal            Slot=20 Source=59   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
+  rcdrop_list_23:
+    LoadLocal             Target=63 Slot=20   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
+    LoadConstInt          Target=64 Value=0   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
+    CmpIntNe              Target=65 Left=63 Right=64   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
+    JumpIfFalse           CondTemp=65 Target=rcdrop_list_end_25   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
+    RcIsUnique            Target=66 SourceTemp=63
+    JumpIfFalse           CondTemp=66 Target=rcdrop_list_shared_24   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
+    LoadMemOffset         Target=67 BasePtr=63 OffsetBytes=0   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
+    StoreLocal            Slot=21 Source=67   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
+  rcdrop_list_26:
+    LoadLocal             Target=68 Slot=21   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
+    LoadConstInt          Target=69 Value=0   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
+    CmpIntNe              Target=70 Left=68 Right=69   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
+    JumpIfFalse           CondTemp=70 Target=rcdrop_list_end_28   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
+    RcIsUnique            Target=71 SourceTemp=68
+    JumpIfFalse           CondTemp=71 Target=rcdrop_list_shared_27   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
+    LoadMemOffset         Target=72 BasePtr=68 OffsetBytes=0   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
+    RcDrop                SourceTemp=72 TypeName=String RuntimeManaged=true
+    LoadMemOffset         Target=73 BasePtr=68 OffsetBytes=8   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
+    RcDrop                SourceTemp=68 TypeName=List RuntimeManaged=true
+    StoreLocal            Slot=21 Source=73   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
+    Jump                  Target=rcdrop_list_26   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
+  rcdrop_list_shared_27:
+    RcDrop                SourceTemp=68 TypeName=List RuntimeManaged=true
+    Jump                  Target=rcdrop_list_end_28   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
+  rcdrop_list_end_28:
+    LoadMemOffset         Target=74 BasePtr=63 OffsetBytes=8   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
+    RcDrop                SourceTemp=63 TypeName=List RuntimeManaged=true
+    StoreLocal            Slot=20 Source=74   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
+    Jump                  Target=rcdrop_list_23   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
+  rcdrop_list_shared_24:
+    RcDrop                SourceTemp=63 TypeName=List RuntimeManaged=true
+    Jump                  Target=rcdrop_list_end_25   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
+  rcdrop_list_end_25:
+    StoreLocal            Slot=16 Source=60   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
+  general_rc_owned_absent_22:
+    LoadLocal             Target=75 Slot=15   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
+    LoadConstInt          Target=76 Value=0   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
+    CmpIntNe              Target=77 Left=75 Right=76   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
+    JumpIfFalse           CondTemp=77 Target=general_rc_owned_absent_29   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
+    IsReferenceCounted    Target=78 SourceTemp=75
+    JumpIfFalse           CondTemp=78 Target=general_rc_owned_absent_29   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
+    StoreLocal            Slot=22 Source=75   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
   rcdrop_list_30:
-    LoadLocal             Target=87 Slot=26   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-    LoadConstInt          Target=88 Value=0   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-    CmpIntNe              Target=89 Left=87 Right=88   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-    JumpIfFalse           CondTemp=89 Target=rcdrop_list_end_32   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-    RcIsUnique            Target=90 SourceTemp=87
-    JumpIfFalse           CondTemp=90 Target=rcdrop_list_shared_31   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-    LoadMemOffset         Target=91 BasePtr=87 OffsetBytes=0   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-    StoreLocal            Slot=27 Source=91   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-  rcdrop_list_33:
-    LoadLocal             Target=92 Slot=27   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-    LoadConstInt          Target=93 Value=0   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-    CmpIntNe              Target=94 Left=92 Right=93   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-    JumpIfFalse           CondTemp=94 Target=rcdrop_list_end_35   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-    RcIsUnique            Target=95 SourceTemp=92
-    JumpIfFalse           CondTemp=95 Target=rcdrop_list_shared_34   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-    LoadMemOffset         Target=96 BasePtr=92 OffsetBytes=0   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-    RcDrop                SourceTemp=96 TypeName=String RuntimeManaged=true
-    LoadMemOffset         Target=97 BasePtr=92 OffsetBytes=8   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-    RcDrop                SourceTemp=92 TypeName=List RuntimeManaged=true
-    StoreLocal            Slot=27 Source=97   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-    Jump                  Target=rcdrop_list_33   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-  rcdrop_list_shared_34:
-    RcDrop                SourceTemp=92 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_35   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-  rcdrop_list_end_35:
-    LoadMemOffset         Target=98 BasePtr=87 OffsetBytes=8   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-    RcDrop                SourceTemp=87 TypeName=List RuntimeManaged=true
-    StoreLocal            Slot=26 Source=98   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
+    LoadLocal             Target=79 Slot=22   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
+    LoadConstInt          Target=80 Value=0   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
+    CmpIntNe              Target=81 Left=79 Right=80   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
+    JumpIfFalse           CondTemp=81 Target=rcdrop_list_end_32   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
+    RcIsUnique            Target=82 SourceTemp=79
+    JumpIfFalse           CondTemp=82 Target=rcdrop_list_shared_31   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
+    LoadMemOffset         Target=83 BasePtr=79 OffsetBytes=0   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
+    RcDrop                SourceTemp=83 TypeName=String RuntimeManaged=true
+    LoadMemOffset         Target=84 BasePtr=79 OffsetBytes=8   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
+    RcDrop                SourceTemp=79 TypeName=List RuntimeManaged=true
+    StoreLocal            Slot=22 Source=84   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
     Jump                  Target=rcdrop_list_30   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
   rcdrop_list_shared_31:
-    RcDrop                SourceTemp=87 TypeName=List RuntimeManaged=true
+    RcDrop                SourceTemp=79 TypeName=List RuntimeManaged=true
     Jump                  Target=rcdrop_list_end_32   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
   rcdrop_list_end_32:
-    StoreLocal            Slot=17 Source=84   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
+    StoreLocal            Slot=15 Source=76   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
   general_rc_owned_absent_29:
-    LoadLocal             Target=99 Slot=16   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-    LoadConstInt          Target=100 Value=0   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-    CmpIntNe              Target=101 Left=99 Right=100   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-    JumpIfFalse           CondTemp=101 Target=general_rc_owned_absent_36   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-    IsReferenceCounted    Target=102 SourceTemp=99
-    JumpIfFalse           CondTemp=102 Target=general_rc_owned_absent_36   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-    StoreLocal            Slot=28 Source=99   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-  rcdrop_list_37:
-    LoadLocal             Target=103 Slot=28   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-    LoadConstInt          Target=104 Value=0   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-    CmpIntNe              Target=105 Left=103 Right=104   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-    JumpIfFalse           CondTemp=105 Target=rcdrop_list_end_39   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-    RcIsUnique            Target=106 SourceTemp=103
-    JumpIfFalse           CondTemp=106 Target=rcdrop_list_shared_38   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-    LoadMemOffset         Target=107 BasePtr=103 OffsetBytes=0   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-    RcDrop                SourceTemp=107 TypeName=String RuntimeManaged=true
-    LoadMemOffset         Target=108 BasePtr=103 OffsetBytes=8   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-    RcDrop                SourceTemp=103 TypeName=List RuntimeManaged=true
-    StoreLocal            Slot=28 Source=108   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-    Jump                  Target=rcdrop_list_37   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-  rcdrop_list_shared_38:
-    RcDrop                SourceTemp=103 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_39   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-  rcdrop_list_end_39:
-    StoreLocal            Slot=16 Source=100   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-  general_rc_owned_absent_36:
-    LoadLocal             Target=109 Slot=1   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-    LoadLocal             Target=110 Slot=6   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-    JumpIfFalse           CondTemp=110 Target=rc_tco_exit_drop_inactive_40   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-    LoadConstInt          Target=111 Value=0   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-    CallKnown             Target=112 FuncLabel=__rcdrop_record_3 EnvTemp=111 ArgTemp=109   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-  rc_tco_exit_drop_inactive_40:
-    Return                Source=47   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
+    LoadLocal             Target=85 Slot=1   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
+    LoadLocal             Target=86 Slot=6   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
+    JumpIfFalse           CondTemp=86 Target=rc_tco_exit_drop_inactive_33   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
+    LoadConstInt          Target=87 Value=0   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
+    CallKnown             Target=88 FuncLabel=__rcdrop_record_4 EnvTemp=87 ArgTemp=85   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
+  rc_tco_exit_drop_inactive_33:
+    Return                Source=45   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
 
-function __rc_cdrop_4  [RuntimeManagedClosureDropper]
+function __rc_cdrop_5  [RuntimeManagedClosureDropper]
   locals=2 temps=4
     LoadLocal             Target=0 Slot=1   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
     LoadMemOffset         Target=1 BasePtr=0 OffsetBytes=8   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
     IsNull                Target=2 SourceTemp=1   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-    JumpIfFalse           CondTemp=2 Target=rc_capture_released_45   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-    Jump                  Target=rc_capture_release_skipped_46   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-  rc_capture_released_45:
+    JumpIfFalse           CondTemp=2 Target=rc_capture_released_38   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
+    Jump                  Target=rc_capture_release_skipped_39   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
+  rc_capture_released_38:
     RcDrop                SourceTemp=1 TypeName=Function RuntimeManaged=true
-  rc_capture_release_skipped_46:
+  rc_capture_release_skipped_39:
     LoadConstInt          Target=3 Value=0   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
     Return                Source=3   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
 
@@ -527,31 +488,31 @@ function lambda_2$env_normalize  [ClosureEnvironmentNormalizer from walk]
     LoadLocal             Target=1 Slot=1   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
     LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
     IsNull                Target=3 SourceTemp=2   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-    JumpIfFalse           CondTemp=3 Target=rc_capture_word_normalized_47   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
+    JumpIfFalse           CondTemp=3 Target=rc_capture_word_normalized_40   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=2   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-    Jump                  Target=rc_capture_word_done_48   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-  rc_capture_word_normalized_47:
+    Jump                  Target=rc_capture_word_done_41   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
+  rc_capture_word_normalized_40:
     StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=2   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-  rc_capture_word_done_48:
+  rc_capture_word_done_41:
     LoadMemOffset         Target=4 BasePtr=0 OffsetBytes=8   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
     IsNull                Target=5 SourceTemp=4   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-    JumpIfFalse           CondTemp=5 Target=rc_capture_word_normalized_49   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
+    JumpIfFalse           CondTemp=5 Target=rc_capture_word_normalized_42   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=4   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-    Jump                  Target=rc_capture_word_done_50   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-  rc_capture_word_normalized_49:
+    Jump                  Target=rc_capture_word_done_43   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
+  rc_capture_word_normalized_42:
     IsReferenceCounted    Target=6 SourceTemp=4
-    JumpIfFalse           CondTemp=6 Target=rc_representation_copy_51   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
+    JumpIfFalse           CondTemp=6 Target=rc_representation_copy_44   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
     RcDup                 Target=7 SourceTemp=4 RuntimeManaged=true
     StoreLocal            Slot=2 Source=7   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-    Jump                  Target=rc_representation_done_52   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-  rc_representation_copy_51:
+    Jump                  Target=rc_representation_done_45   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
+  rc_representation_copy_44:
     CopyOutClosure        DestTemp=8 SrcTemp=4 RuntimeManaged=true Purpose=RcNormalization   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
     StoreLocal            Slot=2 Source=8   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-  rc_representation_done_52:
+  rc_representation_done_45:
     LoadLocal             Target=9 Slot=2   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=9   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-  rc_capture_word_done_50:
-    LoadFuncAddr          Target=10 FuncLabel=__rc_cdrop_4   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
+  rc_capture_word_done_43:
+    LoadFuncAddr          Target=10 FuncLabel=__rc_cdrop_5   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
     Return                Source=10   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
 
 function lambda_1  [SourceFunction from walk]
@@ -565,16 +526,16 @@ function lambda_1  [SourceFunction from walk]
     MakeClosure           Target=6 FuncLabel=lambda_2 EnvPtrTemp=0 EnvSizeBytes=16 AcceptsRuntimeManagedArgument=true   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
     Return                Source=6   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
 
-function __rc_cdrop_5  [RuntimeManagedClosureDropper]
+function __rc_cdrop_6  [RuntimeManagedClosureDropper]
   locals=2 temps=4
     LoadLocal             Target=0 Slot=1   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
     LoadMemOffset         Target=1 BasePtr=0 OffsetBytes=0   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
     IsNull                Target=2 SourceTemp=1   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-    JumpIfFalse           CondTemp=2 Target=rc_capture_released_53   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-    Jump                  Target=rc_capture_release_skipped_54   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-  rc_capture_released_53:
+    JumpIfFalse           CondTemp=2 Target=rc_capture_released_46   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
+    Jump                  Target=rc_capture_release_skipped_47   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
+  rc_capture_released_46:
     RcDrop                SourceTemp=1 TypeName=Function RuntimeManaged=true
-  rc_capture_release_skipped_54:
+  rc_capture_release_skipped_47:
     LoadConstInt          Target=3 Value=0   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
     Return                Source=3   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
 
@@ -584,37 +545,37 @@ function lambda_1$env_normalize  [ClosureEnvironmentNormalizer from walk]
     LoadLocal             Target=1 Slot=1   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
     LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
     IsNull                Target=3 SourceTemp=2   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-    JumpIfFalse           CondTemp=3 Target=rc_capture_word_normalized_55   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
+    JumpIfFalse           CondTemp=3 Target=rc_capture_word_normalized_48   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=2   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-    Jump                  Target=rc_capture_word_done_56   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-  rc_capture_word_normalized_55:
+    Jump                  Target=rc_capture_word_done_49   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
+  rc_capture_word_normalized_48:
     IsReferenceCounted    Target=4 SourceTemp=2
-    JumpIfFalse           CondTemp=4 Target=rc_representation_copy_57   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
+    JumpIfFalse           CondTemp=4 Target=rc_representation_copy_50   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
     RcDup                 Target=5 SourceTemp=2 RuntimeManaged=true
     StoreLocal            Slot=2 Source=5   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-    Jump                  Target=rc_representation_done_58   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-  rc_representation_copy_57:
+    Jump                  Target=rc_representation_done_51   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
+  rc_representation_copy_50:
     CopyOutClosure        DestTemp=6 SrcTemp=2 RuntimeManaged=true Purpose=RcNormalization   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
     StoreLocal            Slot=2 Source=6   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-  rc_representation_done_58:
+  rc_representation_done_51:
     LoadLocal             Target=7 Slot=2   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=7   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
-  rc_capture_word_done_56:
-    LoadFuncAddr          Target=8 FuncLabel=__rc_cdrop_5   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
+  rc_capture_word_done_49:
+    LoadFuncAddr          Target=8 FuncLabel=__rc_cdrop_6   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
     Return                Source=8   (call_argument_cell_releases_loop_parameter_field_retain.ash:7:1)
 
-function __rc_stage_release_8  [StructuralOwnerDropper]
+function __rc_stage_release_9  [StructuralOwnerDropper]
   locals=2 temps=3
     LoadLocal             Target=0 Slot=1   (call_argument_cell_releases_loop_parameter_field_retain.ash:15:32)
     IsReferenceCounted    Target=1 SourceTemp=0
-    JumpIfFalse           CondTemp=1 Target=rc_stage_closure_arena_61   (call_argument_cell_releases_loop_parameter_field_retain.ash:15:32)
+    JumpIfFalse           CondTemp=1 Target=rc_stage_closure_arena_54   (call_argument_cell_releases_loop_parameter_field_retain.ash:15:32)
     RcDrop                SourceTemp=0 TypeName=Function RuntimeManaged=true
-  rc_stage_closure_arena_61:
+  rc_stage_closure_arena_54:
     LoadConstInt          Target=2 Value=0   (call_argument_cell_releases_loop_parameter_field_retain.ash:15:32)
     Return                Source=2   (call_argument_cell_releases_loop_parameter_field_retain.ash:15:32)
 
-function lambda_7  [ClosureHelper from rounds]
-  locals=17 temps=26
+function lambda_8  [ClosureHelper from rounds]
+  locals=16 temps=24
     LoadEnv               Target=0 Index=0   (call_argument_cell_releases_loop_parameter_field_retain.ash:12:1)
     StoreLocal            Slot=2 Source=0   (call_argument_cell_releases_loop_parameter_field_retain.ash:12:1)
     SaveArenaState        CursorLocalSlot=3 EndLocalSlot=4
@@ -622,150 +583,62 @@ function lambda_7  [ClosureHelper from rounds]
     StoreLocal            Slot=5 Source=1   (call_argument_cell_releases_loop_parameter_field_retain.ash:12:1)
     StoreLocal            Slot=6 Source=1   (call_argument_cell_releases_loop_parameter_field_retain.ash:12:1)
     StoreLocal            Slot=7 Source=1   (call_argument_cell_releases_loop_parameter_field_retain.ash:12:1)
-  lambda_7_body:
+  lambda_8_body:
     SaveArenaState        CursorLocalSlot=8 EndLocalSlot=9
     SaveStackPointer      Slot=10   (call_argument_cell_releases_loop_parameter_field_retain.ash:12:1)
     LoadLocal             Target=2 Slot=2   (call_argument_cell_releases_loop_parameter_field_retain.ash:13:8)
     LoadConstInt          Target=3 Value=0   (call_argument_cell_releases_loop_parameter_field_retain.ash:13:13)
     CmpIntEq              Target=4 Left=2 Right=3   (call_argument_cell_releases_loop_parameter_field_retain.ash:13:8)
-    JumpIfFalse           CondTemp=4 Target=else_59   (call_argument_cell_releases_loop_parameter_field_retain.ash:13:5)
+    JumpIfFalse           CondTemp=4 Target=else_52   (call_argument_cell_releases_loop_parameter_field_retain.ash:13:5)
     LoadLocal             Target=5 Slot=1   (call_argument_cell_releases_loop_parameter_field_retain.ash:14:10)
     StoreLocal            Slot=11 Source=5   (call_argument_cell_releases_loop_parameter_field_retain.ash:13:5)
-    LoadConstInt          Target=6 Value=0   (call_argument_cell_releases_loop_parameter_field_retain.ash:13:5)
-    StoreLocal            Slot=12 Source=6   (call_argument_cell_releases_loop_parameter_field_retain.ash:13:5)
-    Jump                  Target=endif_60   (call_argument_cell_releases_loop_parameter_field_retain.ash:13:5)
-  else_59:
-    LoadLocal             Target=7 Slot=2   (call_argument_cell_releases_loop_parameter_field_retain.ash:15:17)
-    LoadConstInt          Target=8 Value=1   (call_argument_cell_releases_loop_parameter_field_retain.ash:15:21)
-    SubInt                Target=9 Left=7 Right=8   (call_argument_cell_releases_loop_parameter_field_retain.ash:15:17)
-    LoadLocal             Target=10 Slot=1   (call_argument_cell_releases_loop_parameter_field_retain.ash:15:24)
-    SaveArenaState        CursorLocalSlot=13 EndLocalSlot=14
-    LoadEnv               Target=11 Index=1   (call_argument_cell_releases_loop_parameter_field_retain.ash:15:32)
-    LoadConstInt          Target=12 Value=20   (call_argument_cell_releases_loop_parameter_field_retain.ash:15:37)
-    CallClosure           Target=13 ClosureTemp=11 ArgTemp=12   (call_argument_cell_releases_loop_parameter_field_retain.ash:15:32)
-    LoadConstInt          Target=14 Value=0   (call_argument_cell_releases_loop_parameter_field_retain.ash:15:55)
-    LoadConstInt          Target=15 Value=0   (call_argument_cell_releases_loop_parameter_field_retain.ash:15:66)
-    LoadConstStr          Target=16 StrLabel=str_1   (call_argument_cell_releases_loop_parameter_field_retain.ash:15:67)
-    Alloc                 Target=17 SizeBytes=16   (call_argument_cell_releases_loop_parameter_field_retain.ash:15:66)
-    StoreMemOffset        BasePtr=17 OffsetBytes=0 Source=16   (call_argument_cell_releases_loop_parameter_field_retain.ash:15:66)
-    StoreMemOffset        BasePtr=17 OffsetBytes=8 Source=15   (call_argument_cell_releases_loop_parameter_field_retain.ash:15:66)
-    AllocAdt              Target=18 Tag=0 FieldCount=2 Tagless=true   (call_argument_cell_releases_loop_parameter_field_retain.ash:15:41)
-    SetAdtField           Ptr=18 FieldIndex=0 Source=14 Tagless=true   (call_argument_cell_releases_loop_parameter_field_retain.ash:15:41)
-    SetAdtField           Ptr=18 FieldIndex=1 Source=17 Tagless=true   (call_argument_cell_releases_loop_parameter_field_retain.ash:15:41)
-    CallClosure           Target=19 ClosureTemp=13 ArgTemp=18   (call_argument_cell_releases_loop_parameter_field_retain.ash:15:32)
-    RestoreArenaState     CursorLocalSlot=13 EndLocalSlot=14 PreRestoreEndSlot=15
-    ReclaimArenaChunks    SavedEndSlot=14 PreRestoreEndSlot=15
-    RcDrop                SourceTemp=13 TypeName=Function RuntimeManaged=true StructuralDropperLabel=__rc_stage_release_8
-    AddInt                Target=20 Left=10 Right=19   (call_argument_cell_releases_loop_parameter_field_retain.ash:15:24)
-    LoadLocal             Target=21 Slot=2   (call_argument_cell_releases_loop_parameter_field_retain.ash:15:10)
-    LoadLocal             Target=22 Slot=1   (call_argument_cell_releases_loop_parameter_field_retain.ash:15:10)
-    StoreLocal            Slot=2 Source=9   (call_argument_cell_releases_loop_parameter_field_retain.ash:15:10)
-    StoreLocal            Slot=1 Source=20   (call_argument_cell_releases_loop_parameter_field_retain.ash:15:10)
-    RestoreArenaState     CursorLocalSlot=8 EndLocalSlot=9 PreRestoreEndSlot=16
-    ReclaimArenaChunks    SavedEndSlot=9 PreRestoreEndSlot=16
+    Jump                  Target=endif_53   (call_argument_cell_releases_loop_parameter_field_retain.ash:13:5)
+  else_52:
+    LoadLocal             Target=6 Slot=2   (call_argument_cell_releases_loop_parameter_field_retain.ash:15:17)
+    LoadConstInt          Target=7 Value=1   (call_argument_cell_releases_loop_parameter_field_retain.ash:15:21)
+    SubInt                Target=8 Left=6 Right=7   (call_argument_cell_releases_loop_parameter_field_retain.ash:15:17)
+    LoadLocal             Target=9 Slot=1   (call_argument_cell_releases_loop_parameter_field_retain.ash:15:24)
+    SaveArenaState        CursorLocalSlot=12 EndLocalSlot=13
+    LoadEnv               Target=10 Index=1   (call_argument_cell_releases_loop_parameter_field_retain.ash:15:32)
+    LoadConstInt          Target=11 Value=20   (call_argument_cell_releases_loop_parameter_field_retain.ash:15:37)
+    CallClosure           Target=12 ClosureTemp=10 ArgTemp=11   (call_argument_cell_releases_loop_parameter_field_retain.ash:15:32)
+    LoadConstInt          Target=13 Value=0   (call_argument_cell_releases_loop_parameter_field_retain.ash:15:55)
+    LoadConstInt          Target=14 Value=0   (call_argument_cell_releases_loop_parameter_field_retain.ash:15:66)
+    LoadConstStr          Target=15 StrLabel=str_1   (call_argument_cell_releases_loop_parameter_field_retain.ash:15:67)
+    Alloc                 Target=16 SizeBytes=16   (call_argument_cell_releases_loop_parameter_field_retain.ash:15:66)
+    StoreMemOffset        BasePtr=16 OffsetBytes=0 Source=15   (call_argument_cell_releases_loop_parameter_field_retain.ash:15:66)
+    StoreMemOffset        BasePtr=16 OffsetBytes=8 Source=14   (call_argument_cell_releases_loop_parameter_field_retain.ash:15:66)
+    AllocAdt              Target=17 Tag=0 FieldCount=2 Tagless=true   (call_argument_cell_releases_loop_parameter_field_retain.ash:15:41)
+    SetAdtField           Ptr=17 FieldIndex=0 Source=13 Tagless=true   (call_argument_cell_releases_loop_parameter_field_retain.ash:15:41)
+    SetAdtField           Ptr=17 FieldIndex=1 Source=16 Tagless=true   (call_argument_cell_releases_loop_parameter_field_retain.ash:15:41)
+    CallClosure           Target=18 ClosureTemp=12 ArgTemp=17   (call_argument_cell_releases_loop_parameter_field_retain.ash:15:32)
+    RestoreArenaState     CursorLocalSlot=12 EndLocalSlot=13 PreRestoreEndSlot=14
+    ReclaimArenaChunks    SavedEndSlot=13 PreRestoreEndSlot=14
+    RcDrop                SourceTemp=12 TypeName=Function RuntimeManaged=true StructuralDropperLabel=__rc_stage_release_9
+    AddInt                Target=19 Left=9 Right=18   (call_argument_cell_releases_loop_parameter_field_retain.ash:15:24)
+    LoadLocal             Target=20 Slot=2   (call_argument_cell_releases_loop_parameter_field_retain.ash:15:10)
+    LoadLocal             Target=21 Slot=1   (call_argument_cell_releases_loop_parameter_field_retain.ash:15:10)
+    StoreLocal            Slot=2 Source=8   (call_argument_cell_releases_loop_parameter_field_retain.ash:15:10)
+    StoreLocal            Slot=1 Source=19   (call_argument_cell_releases_loop_parameter_field_retain.ash:15:10)
+    RestoreArenaState     CursorLocalSlot=8 EndLocalSlot=9 PreRestoreEndSlot=15
+    ReclaimArenaChunks    SavedEndSlot=9 PreRestoreEndSlot=15
     RestoreStackPointer   Slot=10   (call_argument_cell_releases_loop_parameter_field_retain.ash:15:10)
-    Jump                  Target=lambda_7_body   (call_argument_cell_releases_loop_parameter_field_retain.ash:15:10)
-    LoadConstInt          Target=23 Value=0   (call_argument_cell_releases_loop_parameter_field_retain.ash:15:10)
-    StoreLocal            Slot=11 Source=23   (call_argument_cell_releases_loop_parameter_field_retain.ash:13:5)
-    LoadConstInt          Target=24 Value=1   (call_argument_cell_releases_loop_parameter_field_retain.ash:13:5)
-    StoreLocal            Slot=12 Source=24   (call_argument_cell_releases_loop_parameter_field_retain.ash:13:5)
-  endif_60:
-    LoadLocal             Target=25 Slot=11   (call_argument_cell_releases_loop_parameter_field_retain.ash:13:5)
-    Return                Source=25   (call_argument_cell_releases_loop_parameter_field_retain.ash:12:1)
+    Jump                  Target=lambda_8_body   (call_argument_cell_releases_loop_parameter_field_retain.ash:15:10)
+    LoadConstInt          Target=22 Value=0   (call_argument_cell_releases_loop_parameter_field_retain.ash:15:10)
+    StoreLocal            Slot=11 Source=22   (call_argument_cell_releases_loop_parameter_field_retain.ash:13:5)
+  endif_53:
+    LoadLocal             Target=23 Slot=11   (call_argument_cell_releases_loop_parameter_field_retain.ash:13:5)
+    Return                Source=23   (call_argument_cell_releases_loop_parameter_field_retain.ash:12:1)
 
-function __rc_cdrop_9  [RuntimeManagedClosureDropper]
-  locals=2 temps=4
-    LoadLocal             Target=0 Slot=1   (call_argument_cell_releases_loop_parameter_field_retain.ash:12:1)
-    LoadMemOffset         Target=1 BasePtr=0 OffsetBytes=8   (call_argument_cell_releases_loop_parameter_field_retain.ash:12:1)
-    IsNull                Target=2 SourceTemp=1   (call_argument_cell_releases_loop_parameter_field_retain.ash:12:1)
-    JumpIfFalse           CondTemp=2 Target=rc_capture_released_62   (call_argument_cell_releases_loop_parameter_field_retain.ash:12:1)
-    Jump                  Target=rc_capture_release_skipped_63   (call_argument_cell_releases_loop_parameter_field_retain.ash:12:1)
-  rc_capture_released_62:
-    RcDrop                SourceTemp=1 TypeName=Function RuntimeManaged=true
-  rc_capture_release_skipped_63:
-    LoadConstInt          Target=3 Value=0   (call_argument_cell_releases_loop_parameter_field_retain.ash:12:1)
-    Return                Source=3   (call_argument_cell_releases_loop_parameter_field_retain.ash:12:1)
-
-function lambda_7$env_normalize  [ClosureEnvironmentNormalizer from rounds]
-  locals=3 temps=11
-    LoadLocal             Target=0 Slot=0   (call_argument_cell_releases_loop_parameter_field_retain.ash:12:1)
-    LoadLocal             Target=1 Slot=1   (call_argument_cell_releases_loop_parameter_field_retain.ash:12:1)
-    LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (call_argument_cell_releases_loop_parameter_field_retain.ash:12:1)
-    IsNull                Target=3 SourceTemp=2   (call_argument_cell_releases_loop_parameter_field_retain.ash:12:1)
-    JumpIfFalse           CondTemp=3 Target=rc_capture_word_normalized_64   (call_argument_cell_releases_loop_parameter_field_retain.ash:12:1)
-    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=2   (call_argument_cell_releases_loop_parameter_field_retain.ash:12:1)
-    Jump                  Target=rc_capture_word_done_65   (call_argument_cell_releases_loop_parameter_field_retain.ash:12:1)
-  rc_capture_word_normalized_64:
-    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=2   (call_argument_cell_releases_loop_parameter_field_retain.ash:12:1)
-  rc_capture_word_done_65:
-    LoadMemOffset         Target=4 BasePtr=0 OffsetBytes=8   (call_argument_cell_releases_loop_parameter_field_retain.ash:12:1)
-    IsNull                Target=5 SourceTemp=4   (call_argument_cell_releases_loop_parameter_field_retain.ash:12:1)
-    JumpIfFalse           CondTemp=5 Target=rc_capture_word_normalized_66   (call_argument_cell_releases_loop_parameter_field_retain.ash:12:1)
-    StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=4   (call_argument_cell_releases_loop_parameter_field_retain.ash:12:1)
-    Jump                  Target=rc_capture_word_done_67   (call_argument_cell_releases_loop_parameter_field_retain.ash:12:1)
-  rc_capture_word_normalized_66:
-    IsReferenceCounted    Target=6 SourceTemp=4
-    JumpIfFalse           CondTemp=6 Target=rc_representation_copy_68   (call_argument_cell_releases_loop_parameter_field_retain.ash:12:1)
-    RcDup                 Target=7 SourceTemp=4 RuntimeManaged=true
-    StoreLocal            Slot=2 Source=7   (call_argument_cell_releases_loop_parameter_field_retain.ash:12:1)
-    Jump                  Target=rc_representation_done_69   (call_argument_cell_releases_loop_parameter_field_retain.ash:12:1)
-  rc_representation_copy_68:
-    CopyOutClosure        DestTemp=8 SrcTemp=4 RuntimeManaged=true Purpose=RcNormalization   (call_argument_cell_releases_loop_parameter_field_retain.ash:12:1)
-    StoreLocal            Slot=2 Source=8   (call_argument_cell_releases_loop_parameter_field_retain.ash:12:1)
-  rc_representation_done_69:
-    LoadLocal             Target=9 Slot=2   (call_argument_cell_releases_loop_parameter_field_retain.ash:12:1)
-    StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=9   (call_argument_cell_releases_loop_parameter_field_retain.ash:12:1)
-  rc_capture_word_done_67:
-    LoadFuncAddr          Target=10 FuncLabel=__rc_cdrop_9   (call_argument_cell_releases_loop_parameter_field_retain.ash:12:1)
-    Return                Source=10   (call_argument_cell_releases_loop_parameter_field_retain.ash:12:1)
-
-function lambda_6  [SourceFunction from rounds]
+function lambda_7  [SourceFunction from rounds]
   locals=2 temps=6
     Alloc                 Target=0 SizeBytes=16   (call_argument_cell_releases_loop_parameter_field_retain.ash:12:1)
     LoadLocal             Target=1 Slot=1   (call_argument_cell_releases_loop_parameter_field_retain.ash:12:1)
     StoreMemOffset        BasePtr=0 OffsetBytes=0 Source=1   (call_argument_cell_releases_loop_parameter_field_retain.ash:12:1)
     LoadEnv               Target=4 Index=0   (call_argument_cell_releases_loop_parameter_field_retain.ash:12:1)
     StoreMemOffset        BasePtr=0 OffsetBytes=8 Source=4   (call_argument_cell_releases_loop_parameter_field_retain.ash:12:1)
-    MakeClosure           Target=5 FuncLabel=lambda_7 EnvPtrTemp=0 EnvSizeBytes=16   (call_argument_cell_releases_loop_parameter_field_retain.ash:12:1)
+    MakeClosure           Target=5 FuncLabel=lambda_8 EnvPtrTemp=0 EnvSizeBytes=16   (call_argument_cell_releases_loop_parameter_field_retain.ash:12:1)
     Return                Source=5   (call_argument_cell_releases_loop_parameter_field_retain.ash:12:1)
-
-function __rc_cdrop_10  [RuntimeManagedClosureDropper]
-  locals=2 temps=4
-    LoadLocal             Target=0 Slot=1   (call_argument_cell_releases_loop_parameter_field_retain.ash:12:1)
-    LoadMemOffset         Target=1 BasePtr=0 OffsetBytes=0   (call_argument_cell_releases_loop_parameter_field_retain.ash:12:1)
-    IsNull                Target=2 SourceTemp=1   (call_argument_cell_releases_loop_parameter_field_retain.ash:12:1)
-    JumpIfFalse           CondTemp=2 Target=rc_capture_released_70   (call_argument_cell_releases_loop_parameter_field_retain.ash:12:1)
-    Jump                  Target=rc_capture_release_skipped_71   (call_argument_cell_releases_loop_parameter_field_retain.ash:12:1)
-  rc_capture_released_70:
-    RcDrop                SourceTemp=1 TypeName=Function RuntimeManaged=true
-  rc_capture_release_skipped_71:
-    LoadConstInt          Target=3 Value=0   (call_argument_cell_releases_loop_parameter_field_retain.ash:12:1)
-    Return                Source=3   (call_argument_cell_releases_loop_parameter_field_retain.ash:12:1)
-
-function lambda_6$env_normalize  [ClosureEnvironmentNormalizer from rounds]
-  locals=3 temps=9
-    LoadLocal             Target=0 Slot=0   (call_argument_cell_releases_loop_parameter_field_retain.ash:12:1)
-    LoadLocal             Target=1 Slot=1   (call_argument_cell_releases_loop_parameter_field_retain.ash:12:1)
-    LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (call_argument_cell_releases_loop_parameter_field_retain.ash:12:1)
-    IsNull                Target=3 SourceTemp=2   (call_argument_cell_releases_loop_parameter_field_retain.ash:12:1)
-    JumpIfFalse           CondTemp=3 Target=rc_capture_word_normalized_72   (call_argument_cell_releases_loop_parameter_field_retain.ash:12:1)
-    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=2   (call_argument_cell_releases_loop_parameter_field_retain.ash:12:1)
-    Jump                  Target=rc_capture_word_done_73   (call_argument_cell_releases_loop_parameter_field_retain.ash:12:1)
-  rc_capture_word_normalized_72:
-    IsReferenceCounted    Target=4 SourceTemp=2
-    JumpIfFalse           CondTemp=4 Target=rc_representation_copy_74   (call_argument_cell_releases_loop_parameter_field_retain.ash:12:1)
-    RcDup                 Target=5 SourceTemp=2 RuntimeManaged=true
-    StoreLocal            Slot=2 Source=5   (call_argument_cell_releases_loop_parameter_field_retain.ash:12:1)
-    Jump                  Target=rc_representation_done_75   (call_argument_cell_releases_loop_parameter_field_retain.ash:12:1)
-  rc_representation_copy_74:
-    CopyOutClosure        DestTemp=6 SrcTemp=2 RuntimeManaged=true Purpose=RcNormalization   (call_argument_cell_releases_loop_parameter_field_retain.ash:12:1)
-    StoreLocal            Slot=2 Source=6   (call_argument_cell_releases_loop_parameter_field_retain.ash:12:1)
-  rc_representation_done_75:
-    LoadLocal             Target=7 Slot=2   (call_argument_cell_releases_loop_parameter_field_retain.ash:12:1)
-    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=7   (call_argument_cell_releases_loop_parameter_field_retain.ash:12:1)
-  rc_capture_word_done_73:
-    LoadFuncAddr          Target=8 FuncLabel=__rc_cdrop_10   (call_argument_cell_releases_loop_parameter_field_retain.ash:12:1)
-    Return                Source=8   (call_argument_cell_releases_loop_parameter_field_retain.ash:12:1)
 
 function _start_main  [ProgramEntry]
   locals=10 temps=17
@@ -782,7 +655,7 @@ function _start_main  [ProgramEntry]
     Alloc                 Target=6 SizeBytes=8   (call_argument_cell_releases_loop_parameter_field_retain.ash:12:1)
     LoadLocal             Target=7 Slot=3   (call_argument_cell_releases_loop_parameter_field_retain.ash:12:1)
     StoreMemOffset        BasePtr=6 OffsetBytes=0 Source=7   (call_argument_cell_releases_loop_parameter_field_retain.ash:12:1)
-    MakeClosure           Target=8 FuncLabel=lambda_6 EnvPtrTemp=6 EnvSizeBytes=8   (call_argument_cell_releases_loop_parameter_field_retain.ash:12:1)
+    MakeClosure           Target=8 FuncLabel=lambda_7 EnvPtrTemp=6 EnvSizeBytes=8   (call_argument_cell_releases_loop_parameter_field_retain.ash:12:1)
     StoreLocal            Slot=4 Source=8   (call_argument_cell_releases_loop_parameter_field_retain.ash:12:1)
     SaveArenaState        CursorLocalSlot=5 EndLocalSlot=6
     LoadLocal             Target=9 Slot=4   (call_argument_cell_releases_loop_parameter_field_retain.ash:18:4)
@@ -792,7 +665,7 @@ function _start_main  [ProgramEntry]
     CallClosure           Target=13 ClosureTemp=11 ArgTemp=12   (call_argument_cell_releases_loop_parameter_field_retain.ash:17:1)
     RestoreArenaState     CursorLocalSlot=5 EndLocalSlot=6 PreRestoreEndSlot=7
     ReclaimArenaChunks    SavedEndSlot=6 PreRestoreEndSlot=7
-    RcDrop                SourceTemp=11 TypeName=Function RuntimeManaged=true StructuralDropperLabel=__rc_stage_release_8
+    RcDrop                SourceTemp=11 TypeName=Function RuntimeManaged=true StructuralDropperLabel=__rc_stage_release_9
     PrintInt              Source=13   (call_argument_cell_releases_loop_parameter_field_retain.ash:17:1)
     AllocAdt              Target=14 Tag=0 FieldCount=0   (call_argument_cell_releases_loop_parameter_field_retain.ash:17:1)
     StoreLocal            Slot=8 Source=14   (call_argument_cell_releases_loop_parameter_field_retain.ash:5:1)

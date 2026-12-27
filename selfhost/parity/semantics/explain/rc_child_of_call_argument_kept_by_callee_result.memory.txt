@@ -7,41 +7,41 @@ Function: addImpl
     head: consumed, move-safe yes
     env: consumed, move-safe yes
     result fresh: no
-  perceus [lambda_16]
-    dup:                  11
+  perceus [lambda_19]
+    dup:                  2
     drop:                 4
     uniqueness checks:    0
-  perceus [lambda_16$env_normalize]
+  perceus [lambda_19$env_normalize]
     dup:                  3
     drop:                 0
     uniqueness checks:    0
-  perceus [lambda_15]
+  perceus [lambda_18]
     dup:                  0
     drop:                 0
     uniqueness checks:    0
-  perceus [lambda_15$env_normalize]
+  perceus [lambda_18$env_normalize]
     dup:                  3
     drop:                 0
     uniqueness checks:    0
-  perceus [lambda_14]
+  perceus [lambda_17]
     dup:                  0
     drop:                 0
     uniqueness checks:    0
-  perceus [lambda_14$env_normalize]
+  perceus [lambda_17$env_normalize]
     dup:                  2
     drop:                 0
     uniqueness checks:    0
-  representation [lambda_16]
+  representation [lambda_19]
     conservative unknown: 20
     region:               10
-    runtime rc:           36
+    runtime rc:           11
     copy value:           5
-  representation [lambda_15]
+  representation [lambda_18]
     conservative unknown: 2
     region:               2
     runtime rc:           9
     copy value:           1
-  representation [lambda_14]
+  representation [lambda_17]
     conservative unknown: 3
     region:               2
     runtime rc:           9
@@ -53,11 +53,11 @@ Function: addTraitImplementation
     env: consumed, move-safe yes
     result fresh: no
   perceus [lambda_3]
-    dup:                  10
+    dup:                  1
     drop:                 2
     uniqueness checks:    1
   perceus [lambda_3$env_normalize]
-    dup:                  7
+    dup:                  5
     drop:                 0
     uniqueness checks:    0
   perceus [lambda_2]
@@ -75,11 +75,11 @@ Function: addTraitImplementation
   representation [lambda_3]
     conservative unknown: 15
     region:               21
-    runtime rc:           28
+    runtime rc:           41
   representation [lambda_2]
     conservative unknown: 2
     region:               2
-    runtime rc:           19
+    runtime rc:           13
   representation [lambda_1]
     conservative unknown: 1
     region:               2
@@ -89,22 +89,18 @@ Function: buildEnv
   ownership
     unit: borrowed, move-safe no
     result fresh: yes
-  perceus [lambda_21]
-    dup:                  10
-    drop:                 6
-    uniqueness checks:    0
-  perceus [lambda_21$env_normalize]
+  perceus [lambda_24]
     dup:                  1
-    drop:                 0
-    uniqueness checks:    0
-  perceus [lambda_21__scalarenv0]
-    dup:                  10
     drop:                 6
     uniqueness checks:    0
-  representation [lambda_21]
+  perceus [lambda_24__scalarenv0]
+    dup:                  1
+    drop:                 6
+    uniqueness checks:    0
+  representation [lambda_24]
     conservative unknown: 24
     region:               3
-    runtime rc:           29
+    runtime rc:           4
     copy value:           3
 
 Function: churn
@@ -112,20 +108,20 @@ Function: churn
     n: consumed, move-safe yes
     acc: consumed, move-safe yes
     result fresh: no
-  perceus [lambda_24]
+  perceus [lambda_26]
     dup:                  1
     drop:                 6
     uniqueness checks:    2
-  perceus [lambda_23]
+  perceus [lambda_25]
     dup:                  0
     drop:                 0
     uniqueness checks:    0
-  representation [lambda_24]
+  representation [lambda_26]
     conservative unknown: 2
     region:               3
     runtime rc:           11
     copy value:           7
-  representation [lambda_23]
+  representation [lambda_25]
     region:               3
     copy value:           1
 
@@ -134,22 +130,22 @@ Function: count
     items: consumed, move-safe yes
     acc: consumed, move-safe yes
     result fresh: no
-  perceus [lambda_26]
+  perceus [lambda_28]
     dup:                  2
     drop:                 9
     uniqueness checks:    3
-  perceus [lambda_26$env_normalize]
+  perceus [lambda_28$env_normalize]
     dup:                  1
     drop:                 0
     uniqueness checks:    0
-  perceus [lambda_25]
+  perceus [lambda_27]
     dup:                  0
     drop:                 0
     uniqueness checks:    0
-  representation [lambda_26]
+  representation [lambda_28]
     runtime rc:           7
     copy value:           6
-  representation [lambda_25]
+  representation [lambda_27]
     conservative unknown: 1
     region:               3
     runtime rc:           3
@@ -158,14 +154,14 @@ Function: firstNames
   ownership
     impls: consumed, move-safe yes
     result fresh: yes
-  perceus [lambda_28]
-    dup:                  10
+  perceus [lambda_30]
+    dup:                  3
     drop:                 8
     uniqueness checks:    3
-  representation [lambda_28]
+  representation [lambda_30]
     conservative unknown: 10
     region:               5
-    runtime rc:           37
+    runtime rc:           17
 
 Function: methodNameOf
   ownership

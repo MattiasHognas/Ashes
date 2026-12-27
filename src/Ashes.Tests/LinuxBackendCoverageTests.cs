@@ -3272,7 +3272,8 @@ public sealed class LinuxBackendCoverageTests
         // result); or a store into a freshly owned cell behind the arena, whose window reclaims the
         // value on every round the back edge takes. The consuming load sits on the path to the back
         // edge, or ahead of it: a gate branch inside the iteration may read the slot without its
-        // block dominating the whole release region.
+        // block dominating the whole release region. A read behind a gate that is constantly off is
+        // never taken and consumes nothing.
         instructions.OfType<IrInst.LoadLocal>().Count(load => load.Slot == predecessor
             && (IrControlFlowGraph.Dominates(dominators, IrControlFlowGraph.FindBlock(blocks, instructions.IndexOf(load)), edgeBlock)
                 || instructions.IndexOf(load) < jumpIndex)
@@ -3280,9 +3281,18 @@ public sealed class LinuxBackendCoverageTests
                     drop.ArgTemp == load.Target && drop.FuncLabel.StartsWith(dropperPrefix, StringComparison.Ordinal))
                 || instructions.OfType<IrInst.RcDrop>().Any(drop =>
                     drop.SourceTemp == load.Target && drop.RuntimeManaged && drop.StructuralDropperLabel is not null)
-                || instructions.OfType<IrInst.StoreMemOffset>().Any(store => store.Source == load.Target)))
+                || instructions.OfType<IrInst.StoreMemOffset>().Any(store => store.Source == load.Target))
+            && !IsBehindConstantlyOffGate(instructions, instructions.IndexOf(load)))
             .ShouldBe(1, $"the back edge at '{recursiveCall}' must release the predecessor saved at '{producerExpression}'");
     }
+
+    private static bool IsBehindConstantlyOffGate(List<IrInst> instructions, int index)
+        => Enumerable.Range(1, index - 1).Any(gateIndex =>
+            instructions[gateIndex] is IrInst.JumpIfFalse gate
+            && instructions[gateIndex - 1] is IrInst.LoadConstInt { Value: 0 } constant
+            && constant.Target == gate.CondTemp
+            && instructions.FindIndex(instruction =>
+                instruction is IrInst.Label label && string.Equals(label.Name, gate.Target, StringComparison.Ordinal)) > index);
 
     [Test]
     public async Task Linux_backend_generic_result_beside_owned_record_memory_should_plateau()
@@ -12629,9 +12639,12 @@ public sealed class LinuxBackendCoverageTests
                 RuntimeManaged: true
             }).ShouldBeTrue(
                 "Tag-dispatched normalization should use the owned-child variant's actual size.");
-        AllInstructions(probe).Count(instruction =>
-            instruction is IrInst.CopyOutList { RuntimeManaged: true }).ShouldBeGreaterThanOrEqualTo(1,
-                "The selected Full variant's complete list child should normalize with its replacement parent.");
+        // The list child is normalized cell by cell, so a cell already on the counted heap is shared
+        // rather than copied: the walk's cell copy stands where a whole-list copy would.
+        AllInstructions(probe).Any(instruction =>
+            instruction is IrInst.Label label
+            && label.Name.StartsWith("rc_normalize_list_cell_", StringComparison.Ordinal)).ShouldBeTrue(
+                "The selected Full variant's complete list child should normalize with its parent.");
         AllInstructions(probe).Any(instruction =>
             instruction is IrInst.RcDrop
             {

@@ -385,69 +385,46 @@ function lambda_5  [ClosureHelper from count]
     Return                Source=65   (mutual_recursion_later_sibling_call_requests_arena_result.ash:6:1)
 
 function __rc_cdrop_7  [RuntimeManagedClosureDropper]
-  locals=2 temps=6
+  locals=2 temps=4
     LoadLocal             Target=0 Slot=1   (mutual_recursion_later_sibling_call_requests_arena_result.ash:6:1)
-    LoadMemOffset         Target=1 BasePtr=0 OffsetBytes=0   (mutual_recursion_later_sibling_call_requests_arena_result.ash:6:1)
+    LoadMemOffset         Target=1 BasePtr=0 OffsetBytes=16   (mutual_recursion_later_sibling_call_requests_arena_result.ash:6:1)
     IsNull                Target=2 SourceTemp=1   (mutual_recursion_later_sibling_call_requests_arena_result.ash:6:1)
     JumpIfFalse           CondTemp=2 Target=rc_capture_released_47   (mutual_recursion_later_sibling_call_requests_arena_result.ash:6:1)
     Jump                  Target=rc_capture_release_skipped_48   (mutual_recursion_later_sibling_call_requests_arena_result.ash:6:1)
   rc_capture_released_47:
     RcDrop                SourceTemp=1 TypeName=Function RuntimeManaged=true
   rc_capture_release_skipped_48:
-    LoadMemOffset         Target=3 BasePtr=0 OffsetBytes=16   (mutual_recursion_later_sibling_call_requests_arena_result.ash:6:1)
-    IsNull                Target=4 SourceTemp=3   (mutual_recursion_later_sibling_call_requests_arena_result.ash:6:1)
-    JumpIfFalse           CondTemp=4 Target=rc_capture_released_49   (mutual_recursion_later_sibling_call_requests_arena_result.ash:6:1)
-    Jump                  Target=rc_capture_release_skipped_50   (mutual_recursion_later_sibling_call_requests_arena_result.ash:6:1)
-  rc_capture_released_49:
-    RcDrop                SourceTemp=3 TypeName=Function RuntimeManaged=true
-  rc_capture_release_skipped_50:
-    LoadConstInt          Target=5 Value=0   (mutual_recursion_later_sibling_call_requests_arena_result.ash:6:1)
-    Return                Source=5   (mutual_recursion_later_sibling_call_requests_arena_result.ash:6:1)
+    LoadConstInt          Target=3 Value=0   (mutual_recursion_later_sibling_call_requests_arena_result.ash:6:1)
+    Return                Source=3   (mutual_recursion_later_sibling_call_requests_arena_result.ash:6:1)
 
 function lambda_5$env_normalize  [ClosureEnvironmentNormalizer from count]
-  locals=4 temps=16
+  locals=3 temps=11
     LoadLocal             Target=0 Slot=0   (mutual_recursion_later_sibling_call_requests_arena_result.ash:6:1)
     LoadLocal             Target=1 Slot=1   (mutual_recursion_later_sibling_call_requests_arena_result.ash:6:1)
-    LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (mutual_recursion_later_sibling_call_requests_arena_result.ash:6:1)
+    LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=16   (mutual_recursion_later_sibling_call_requests_arena_result.ash:6:1)
     IsNull                Target=3 SourceTemp=2   (mutual_recursion_later_sibling_call_requests_arena_result.ash:6:1)
-    JumpIfFalse           CondTemp=3 Target=rc_capture_word_normalized_51   (mutual_recursion_later_sibling_call_requests_arena_result.ash:6:1)
-    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=2   (mutual_recursion_later_sibling_call_requests_arena_result.ash:6:1)
-    Jump                  Target=rc_capture_word_done_52   (mutual_recursion_later_sibling_call_requests_arena_result.ash:6:1)
-  rc_capture_word_normalized_51:
+    JumpIfFalse           CondTemp=3 Target=rc_capture_word_normalized_49   (mutual_recursion_later_sibling_call_requests_arena_result.ash:6:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=16 Source=2   (mutual_recursion_later_sibling_call_requests_arena_result.ash:6:1)
+    Jump                  Target=rc_capture_word_done_50   (mutual_recursion_later_sibling_call_requests_arena_result.ash:6:1)
+  rc_capture_word_normalized_49:
     IsReferenceCounted    Target=4 SourceTemp=2
-    JumpIfFalse           CondTemp=4 Target=rc_representation_copy_53   (mutual_recursion_later_sibling_call_requests_arena_result.ash:6:1)
+    JumpIfFalse           CondTemp=4 Target=rc_representation_copy_51   (mutual_recursion_later_sibling_call_requests_arena_result.ash:6:1)
     RcDup                 Target=5 SourceTemp=2 RuntimeManaged=true
     StoreLocal            Slot=2 Source=5   (mutual_recursion_later_sibling_call_requests_arena_result.ash:6:1)
-    Jump                  Target=rc_representation_done_54   (mutual_recursion_later_sibling_call_requests_arena_result.ash:6:1)
-  rc_representation_copy_53:
+    Jump                  Target=rc_representation_done_52   (mutual_recursion_later_sibling_call_requests_arena_result.ash:6:1)
+  rc_representation_copy_51:
     CopyOutClosure        DestTemp=6 SrcTemp=2 RuntimeManaged=true Purpose=RcNormalization   (mutual_recursion_later_sibling_call_requests_arena_result.ash:6:1)
     StoreLocal            Slot=2 Source=6   (mutual_recursion_later_sibling_call_requests_arena_result.ash:6:1)
-  rc_representation_done_54:
+  rc_representation_done_52:
     LoadLocal             Target=7 Slot=2   (mutual_recursion_later_sibling_call_requests_arena_result.ash:6:1)
-    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=7   (mutual_recursion_later_sibling_call_requests_arena_result.ash:6:1)
-  rc_capture_word_done_52:
-    LoadMemOffset         Target=8 BasePtr=0 OffsetBytes=16   (mutual_recursion_later_sibling_call_requests_arena_result.ash:6:1)
-    IsNull                Target=9 SourceTemp=8   (mutual_recursion_later_sibling_call_requests_arena_result.ash:6:1)
-    JumpIfFalse           CondTemp=9 Target=rc_capture_word_normalized_55   (mutual_recursion_later_sibling_call_requests_arena_result.ash:6:1)
-    StoreMemOffset        BasePtr=1 OffsetBytes=16 Source=8   (mutual_recursion_later_sibling_call_requests_arena_result.ash:6:1)
-    Jump                  Target=rc_capture_word_done_56   (mutual_recursion_later_sibling_call_requests_arena_result.ash:6:1)
-  rc_capture_word_normalized_55:
-    IsReferenceCounted    Target=10 SourceTemp=8
-    JumpIfFalse           CondTemp=10 Target=rc_representation_copy_57   (mutual_recursion_later_sibling_call_requests_arena_result.ash:6:1)
-    RcDup                 Target=11 SourceTemp=8 RuntimeManaged=true
-    StoreLocal            Slot=3 Source=11   (mutual_recursion_later_sibling_call_requests_arena_result.ash:6:1)
-    Jump                  Target=rc_representation_done_58   (mutual_recursion_later_sibling_call_requests_arena_result.ash:6:1)
-  rc_representation_copy_57:
-    CopyOutClosure        DestTemp=12 SrcTemp=8 RuntimeManaged=true Purpose=RcNormalization   (mutual_recursion_later_sibling_call_requests_arena_result.ash:6:1)
-    StoreLocal            Slot=3 Source=12   (mutual_recursion_later_sibling_call_requests_arena_result.ash:6:1)
-  rc_representation_done_58:
-    LoadLocal             Target=13 Slot=3   (mutual_recursion_later_sibling_call_requests_arena_result.ash:6:1)
-    StoreMemOffset        BasePtr=1 OffsetBytes=16 Source=13   (mutual_recursion_later_sibling_call_requests_arena_result.ash:6:1)
-  rc_capture_word_done_56:
-    LoadMemOffset         Target=14 BasePtr=0 OffsetBytes=8   (mutual_recursion_later_sibling_call_requests_arena_result.ash:6:1)
-    StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=14   (mutual_recursion_later_sibling_call_requests_arena_result.ash:6:1)
-    LoadFuncAddr          Target=15 FuncLabel=__rc_cdrop_7   (mutual_recursion_later_sibling_call_requests_arena_result.ash:6:1)
-    Return                Source=15   (mutual_recursion_later_sibling_call_requests_arena_result.ash:6:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=16 Source=7   (mutual_recursion_later_sibling_call_requests_arena_result.ash:6:1)
+  rc_capture_word_done_50:
+    LoadMemOffset         Target=8 BasePtr=0 OffsetBytes=0   (mutual_recursion_later_sibling_call_requests_arena_result.ash:6:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=8   (mutual_recursion_later_sibling_call_requests_arena_result.ash:6:1)
+    LoadMemOffset         Target=9 BasePtr=0 OffsetBytes=8   (mutual_recursion_later_sibling_call_requests_arena_result.ash:6:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=9   (mutual_recursion_later_sibling_call_requests_arena_result.ash:6:1)
+    LoadFuncAddr          Target=10 FuncLabel=__rc_cdrop_7   (mutual_recursion_later_sibling_call_requests_arena_result.ash:6:1)
+    Return                Source=10   (mutual_recursion_later_sibling_call_requests_arena_result.ash:6:1)
 
 function recgroup_3_count  [SourceFunction from count]
   locals=2 temps=6
@@ -467,11 +444,11 @@ function __rc_cdrop_8  [RuntimeManagedClosureDropper]
     LoadLocal             Target=0 Slot=1   (mutual_recursion_later_sibling_call_requests_arena_result.ash:6:1)
     LoadMemOffset         Target=1 BasePtr=0 OffsetBytes=0   (mutual_recursion_later_sibling_call_requests_arena_result.ash:6:1)
     IsNull                Target=2 SourceTemp=1   (mutual_recursion_later_sibling_call_requests_arena_result.ash:6:1)
-    JumpIfFalse           CondTemp=2 Target=rc_capture_released_59   (mutual_recursion_later_sibling_call_requests_arena_result.ash:6:1)
-    Jump                  Target=rc_capture_release_skipped_60   (mutual_recursion_later_sibling_call_requests_arena_result.ash:6:1)
-  rc_capture_released_59:
+    JumpIfFalse           CondTemp=2 Target=rc_capture_released_53   (mutual_recursion_later_sibling_call_requests_arena_result.ash:6:1)
+    Jump                  Target=rc_capture_release_skipped_54   (mutual_recursion_later_sibling_call_requests_arena_result.ash:6:1)
+  rc_capture_released_53:
     RcDrop                SourceTemp=1 TypeName=Function RuntimeManaged=true
-  rc_capture_release_skipped_60:
+  rc_capture_release_skipped_54:
     LoadConstInt          Target=3 Value=0   (mutual_recursion_later_sibling_call_requests_arena_result.ash:6:1)
     Return                Source=3   (mutual_recursion_later_sibling_call_requests_arena_result.ash:6:1)
 
@@ -481,22 +458,22 @@ function recgroup_3_count$env_normalize  [ClosureEnvironmentNormalizer from coun
     LoadLocal             Target=1 Slot=1   (mutual_recursion_later_sibling_call_requests_arena_result.ash:6:1)
     LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (mutual_recursion_later_sibling_call_requests_arena_result.ash:6:1)
     IsNull                Target=3 SourceTemp=2   (mutual_recursion_later_sibling_call_requests_arena_result.ash:6:1)
-    JumpIfFalse           CondTemp=3 Target=rc_capture_word_normalized_61   (mutual_recursion_later_sibling_call_requests_arena_result.ash:6:1)
+    JumpIfFalse           CondTemp=3 Target=rc_capture_word_normalized_55   (mutual_recursion_later_sibling_call_requests_arena_result.ash:6:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=2   (mutual_recursion_later_sibling_call_requests_arena_result.ash:6:1)
-    Jump                  Target=rc_capture_word_done_62   (mutual_recursion_later_sibling_call_requests_arena_result.ash:6:1)
-  rc_capture_word_normalized_61:
+    Jump                  Target=rc_capture_word_done_56   (mutual_recursion_later_sibling_call_requests_arena_result.ash:6:1)
+  rc_capture_word_normalized_55:
     IsReferenceCounted    Target=4 SourceTemp=2
-    JumpIfFalse           CondTemp=4 Target=rc_representation_copy_63   (mutual_recursion_later_sibling_call_requests_arena_result.ash:6:1)
+    JumpIfFalse           CondTemp=4 Target=rc_representation_copy_57   (mutual_recursion_later_sibling_call_requests_arena_result.ash:6:1)
     RcDup                 Target=5 SourceTemp=2 RuntimeManaged=true
     StoreLocal            Slot=2 Source=5   (mutual_recursion_later_sibling_call_requests_arena_result.ash:6:1)
-    Jump                  Target=rc_representation_done_64   (mutual_recursion_later_sibling_call_requests_arena_result.ash:6:1)
-  rc_representation_copy_63:
+    Jump                  Target=rc_representation_done_58   (mutual_recursion_later_sibling_call_requests_arena_result.ash:6:1)
+  rc_representation_copy_57:
     CopyOutClosure        DestTemp=6 SrcTemp=2 RuntimeManaged=true Purpose=RcNormalization   (mutual_recursion_later_sibling_call_requests_arena_result.ash:6:1)
     StoreLocal            Slot=2 Source=6   (mutual_recursion_later_sibling_call_requests_arena_result.ash:6:1)
-  rc_representation_done_64:
+  rc_representation_done_58:
     LoadLocal             Target=7 Slot=2   (mutual_recursion_later_sibling_call_requests_arena_result.ash:6:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=7   (mutual_recursion_later_sibling_call_requests_arena_result.ash:6:1)
-  rc_capture_word_done_62:
+  rc_capture_word_done_56:
     LoadFuncAddr          Target=8 FuncLabel=__rc_cdrop_8   (mutual_recursion_later_sibling_call_requests_arena_result.ash:6:1)
     Return                Source=8   (mutual_recursion_later_sibling_call_requests_arena_result.ash:6:1)
 
@@ -506,11 +483,11 @@ function lambda_10  [ClosureHelper from step]
     SaveArenaState        CursorLocalSlot=3 EndLocalSlot=4
     LoadConstInt          Target=1 Value=0   (mutual_recursion_later_sibling_call_requests_arena_result.ash:11:5)
     CmpIntNe              Target=2 Left=0 Right=1   (mutual_recursion_later_sibling_call_requests_arena_result.ash:11:5)
-    JumpIfFalse           CondTemp=2 Target=match_arm_cleanup_68   (mutual_recursion_later_sibling_call_requests_arena_result.ash:11:5)
+    JumpIfFalse           CondTemp=2 Target=match_arm_cleanup_62   (mutual_recursion_later_sibling_call_requests_arena_result.ash:11:5)
     GetAdtTag             Target=3 Ptr=0   (mutual_recursion_later_sibling_call_requests_arena_result.ash:11:5)
     LoadConstInt          Target=5 Value=1   (mutual_recursion_later_sibling_call_requests_arena_result.ash:11:5)
     CmpIntEq              Target=4 Left=3 Right=5   (mutual_recursion_later_sibling_call_requests_arena_result.ash:11:5)
-    JumpIfFalse           CondTemp=4 Target=match_arm_cleanup_68   (mutual_recursion_later_sibling_call_requests_arena_result.ash:11:5)
+    JumpIfFalse           CondTemp=4 Target=match_arm_cleanup_62   (mutual_recursion_later_sibling_call_requests_arena_result.ash:11:5)
     GetAdtField           Target=6 Ptr=0 FieldIndex=0   (mutual_recursion_later_sibling_call_requests_arena_result.ash:11:5)
     StoreLocal            Slot=5 Source=6   (mutual_recursion_later_sibling_call_requests_arena_result.ash:11:5)
     SaveArenaState        CursorLocalSlot=6 EndLocalSlot=7
@@ -529,20 +506,20 @@ function lambda_10  [ClosureHelper from step]
     StoreLocal            Slot=2 Source=13   (mutual_recursion_later_sibling_call_requests_arena_result.ash:11:5)
     RestoreArenaState     CursorLocalSlot=3 EndLocalSlot=4 PreRestoreEndSlot=9
     ReclaimArenaChunks    SavedEndSlot=4 PreRestoreEndSlot=9
-    Jump                  Target=match_end_65   (mutual_recursion_later_sibling_call_requests_arena_result.ash:11:5)
-  match_arm_cleanup_68:
+    Jump                  Target=match_end_59   (mutual_recursion_later_sibling_call_requests_arena_result.ash:11:5)
+  match_arm_cleanup_62:
     RestoreArenaState     CursorLocalSlot=3 EndLocalSlot=4 PreRestoreEndSlot=10
     ReclaimArenaChunks    SavedEndSlot=4 PreRestoreEndSlot=10
-    Jump                  Target=match_next_67   (mutual_recursion_later_sibling_call_requests_arena_result.ash:11:5)
-  match_next_67:
+    Jump                  Target=match_next_61   (mutual_recursion_later_sibling_call_requests_arena_result.ash:11:5)
+  match_next_61:
     SaveArenaState        CursorLocalSlot=11 EndLocalSlot=12
     LoadConstInt          Target=14 Value=0   (mutual_recursion_later_sibling_call_requests_arena_result.ash:11:5)
     CmpIntNe              Target=15 Left=0 Right=14   (mutual_recursion_later_sibling_call_requests_arena_result.ash:11:5)
-    JumpIfFalse           CondTemp=15 Target=match_arm_cleanup_69   (mutual_recursion_later_sibling_call_requests_arena_result.ash:11:5)
+    JumpIfFalse           CondTemp=15 Target=match_arm_cleanup_63   (mutual_recursion_later_sibling_call_requests_arena_result.ash:11:5)
     GetAdtTag             Target=16 Ptr=0   (mutual_recursion_later_sibling_call_requests_arena_result.ash:11:5)
     LoadConstInt          Target=18 Value=0   (mutual_recursion_later_sibling_call_requests_arena_result.ash:11:5)
     CmpIntEq              Target=17 Left=16 Right=18   (mutual_recursion_later_sibling_call_requests_arena_result.ash:11:5)
-    JumpIfFalse           CondTemp=17 Target=match_arm_cleanup_69   (mutual_recursion_later_sibling_call_requests_arena_result.ash:11:5)
+    JumpIfFalse           CondTemp=17 Target=match_arm_cleanup_63   (mutual_recursion_later_sibling_call_requests_arena_result.ash:11:5)
     SaveArenaState        CursorLocalSlot=13 EndLocalSlot=14
     LoadEnv               Target=19 Index=0   (mutual_recursion_later_sibling_call_requests_arena_result.ash:13:19)
     LoadEnv               Target=20 Index=1   (mutual_recursion_later_sibling_call_requests_arena_result.ash:13:25)
@@ -555,21 +532,21 @@ function lambda_10  [ClosureHelper from step]
     StoreLocal            Slot=2 Source=23   (mutual_recursion_later_sibling_call_requests_arena_result.ash:11:5)
     RestoreArenaState     CursorLocalSlot=11 EndLocalSlot=12 PreRestoreEndSlot=16
     ReclaimArenaChunks    SavedEndSlot=12 PreRestoreEndSlot=16
-    Jump                  Target=match_end_65   (mutual_recursion_later_sibling_call_requests_arena_result.ash:11:5)
-  match_arm_cleanup_69:
+    Jump                  Target=match_end_59   (mutual_recursion_later_sibling_call_requests_arena_result.ash:11:5)
+  match_arm_cleanup_63:
     RestoreArenaState     CursorLocalSlot=11 EndLocalSlot=12 PreRestoreEndSlot=17
     ReclaimArenaChunks    SavedEndSlot=12 PreRestoreEndSlot=17
-    Jump                  Target=match_none_66   (mutual_recursion_later_sibling_call_requests_arena_result.ash:11:5)
-  match_none_66:
+    Jump                  Target=match_none_60   (mutual_recursion_later_sibling_call_requests_arena_result.ash:11:5)
+  match_none_60:
     LoadConstInt          Target=24 Value=0   (mutual_recursion_later_sibling_call_requests_arena_result.ash:11:5)
     StoreLocal            Slot=2 Source=24   (mutual_recursion_later_sibling_call_requests_arena_result.ash:11:5)
-  match_end_65:
+  match_end_59:
     LoadLocal             Target=25 Slot=2   (mutual_recursion_later_sibling_call_requests_arena_result.ash:11:5)
     LoadArgumentOwnership Target=26   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
     LoadConstInt          Target=27 Value=1   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
     ShrInt                Target=28 Left=26 Right=27   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
     AndInt                Target=29 Left=28 Right=27   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
-    JumpIfFalse           CondTemp=29 Target=rc_result_owned_70   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
+    JumpIfFalse           CondTemp=29 Target=rc_result_owned_64   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
     Alloc                 Target=30 SizeBytes=16   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
     LoadMemOffset         Target=31 BasePtr=25 OffsetBytes=0   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
     CopyOutList           DestTemp=32 SrcTemp=31 HeadCopy=Inline Purpose=ArenaResultBoundary   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
@@ -577,31 +554,31 @@ function lambda_10  [ClosureHelper from step]
     LoadMemOffset         Target=33 BasePtr=25 OffsetBytes=8   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
     StoreMemOffset        BasePtr=30 OffsetBytes=8 Source=33   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
     RcIsUnique            Target=34 SourceTemp=25
-    JumpIfFalse           CondTemp=34 Target=rc_drop_tuple_shared_72   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
+    JumpIfFalse           CondTemp=34 Target=rc_drop_tuple_shared_66   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
     LoadMemOffset         Target=35 BasePtr=25 OffsetBytes=0   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
     StoreLocal            Slot=19 Source=35   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
-  rcdrop_list_73:
+  rcdrop_list_67:
     LoadLocal             Target=36 Slot=19   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
     LoadConstInt          Target=37 Value=0   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
     CmpIntNe              Target=38 Left=36 Right=37   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
-    JumpIfFalse           CondTemp=38 Target=rcdrop_list_end_75   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
+    JumpIfFalse           CondTemp=38 Target=rcdrop_list_end_69   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
     RcIsUnique            Target=39 SourceTemp=36
-    JumpIfFalse           CondTemp=39 Target=rcdrop_list_shared_74   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
+    JumpIfFalse           CondTemp=39 Target=rcdrop_list_shared_68   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
     LoadMemOffset         Target=40 BasePtr=36 OffsetBytes=8   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
     RcDrop                SourceTemp=36 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=19 Source=40   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
-    Jump                  Target=rcdrop_list_73   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
-  rcdrop_list_shared_74:
+    Jump                  Target=rcdrop_list_67   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
+  rcdrop_list_shared_68:
     RcDrop                SourceTemp=36 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_75   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
-  rcdrop_list_end_75:
-  rc_drop_tuple_shared_72:
+    Jump                  Target=rcdrop_list_end_69   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
+  rcdrop_list_end_69:
+  rc_drop_tuple_shared_66:
     RcDrop                SourceTemp=25 TypeName=Tuple RuntimeManaged=true
     StoreLocal            Slot=18 Source=30   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
-    Jump                  Target=rc_result_done_71   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
-  rc_result_owned_70:
+    Jump                  Target=rc_result_done_65   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
+  rc_result_owned_64:
     StoreLocal            Slot=18 Source=25   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
-  rc_result_done_71:
+  rc_result_done_65:
     LoadLocal             Target=41 Slot=18   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
     Return                Source=41   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
 
@@ -610,62 +587,62 @@ function __rc_cdrop_11  [RuntimeManagedClosureDropper]
     LoadLocal             Target=0 Slot=1   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
     LoadMemOffset         Target=1 BasePtr=0 OffsetBytes=0   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
     IsNull                Target=2 SourceTemp=1   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
-    JumpIfFalse           CondTemp=2 Target=rc_capture_released_76   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
-    Jump                  Target=rc_capture_release_skipped_77   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
-  rc_capture_released_76:
+    JumpIfFalse           CondTemp=2 Target=rc_capture_released_70   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
+    Jump                  Target=rc_capture_release_skipped_71   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
+  rc_capture_released_70:
     RcDrop                SourceTemp=1 TypeName=Function RuntimeManaged=true
-  rc_capture_release_skipped_77:
+  rc_capture_release_skipped_71:
     LoadMemOffset         Target=3 BasePtr=0 OffsetBytes=8   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
     IsNull                Target=4 SourceTemp=3   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
-    JumpIfFalse           CondTemp=4 Target=rc_capture_released_78   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
-    Jump                  Target=rc_capture_release_skipped_79   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
-  rc_capture_released_78:
+    JumpIfFalse           CondTemp=4 Target=rc_capture_released_72   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
+    Jump                  Target=rc_capture_release_skipped_73   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
+  rc_capture_released_72:
     StoreLocal            Slot=2 Source=3   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
-  rcdrop_list_80:
+  rcdrop_list_74:
     LoadLocal             Target=5 Slot=2   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
     LoadConstInt          Target=6 Value=0   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
     CmpIntNe              Target=7 Left=5 Right=6   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
-    JumpIfFalse           CondTemp=7 Target=rcdrop_list_end_82   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
+    JumpIfFalse           CondTemp=7 Target=rcdrop_list_end_76   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
     RcIsUnique            Target=8 SourceTemp=5
-    JumpIfFalse           CondTemp=8 Target=rcdrop_list_shared_81   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
+    JumpIfFalse           CondTemp=8 Target=rcdrop_list_shared_75   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
     LoadMemOffset         Target=9 BasePtr=5 OffsetBytes=8   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
     RcDrop                SourceTemp=5 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=2 Source=9   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
-    Jump                  Target=rcdrop_list_80   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
-  rcdrop_list_shared_81:
+    Jump                  Target=rcdrop_list_74   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
+  rcdrop_list_shared_75:
     RcDrop                SourceTemp=5 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_82   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
-  rcdrop_list_end_82:
-  rc_capture_release_skipped_79:
+    Jump                  Target=rcdrop_list_end_76   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
+  rcdrop_list_end_76:
+  rc_capture_release_skipped_73:
     LoadMemOffset         Target=10 BasePtr=0 OffsetBytes=16   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
     IsNull                Target=11 SourceTemp=10   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
-    JumpIfFalse           CondTemp=11 Target=rc_capture_released_83   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
-    Jump                  Target=rc_capture_release_skipped_84   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
-  rc_capture_released_83:
+    JumpIfFalse           CondTemp=11 Target=rc_capture_released_77   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
+    Jump                  Target=rc_capture_release_skipped_78   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
+  rc_capture_released_77:
     RcIsUnique            Target=12 SourceTemp=10
-    JumpIfFalse           CondTemp=12 Target=rc_drop_tuple_shared_85   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
+    JumpIfFalse           CondTemp=12 Target=rc_drop_tuple_shared_79   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
     LoadMemOffset         Target=13 BasePtr=10 OffsetBytes=0   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
     StoreLocal            Slot=3 Source=13   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
-  rcdrop_list_86:
+  rcdrop_list_80:
     LoadLocal             Target=14 Slot=3   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
     LoadConstInt          Target=15 Value=0   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
     CmpIntNe              Target=16 Left=14 Right=15   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
-    JumpIfFalse           CondTemp=16 Target=rcdrop_list_end_88   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
+    JumpIfFalse           CondTemp=16 Target=rcdrop_list_end_82   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
     RcIsUnique            Target=17 SourceTemp=14
-    JumpIfFalse           CondTemp=17 Target=rcdrop_list_shared_87   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
+    JumpIfFalse           CondTemp=17 Target=rcdrop_list_shared_81   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
     LoadMemOffset         Target=18 BasePtr=14 OffsetBytes=8   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
     RcDrop                SourceTemp=14 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=3 Source=18   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
-    Jump                  Target=rcdrop_list_86   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
-  rcdrop_list_shared_87:
+    Jump                  Target=rcdrop_list_80   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
+  rcdrop_list_shared_81:
     RcDrop                SourceTemp=14 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_88   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
-  rcdrop_list_end_88:
+    Jump                  Target=rcdrop_list_end_82   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
+  rcdrop_list_end_82:
     LoadMemOffset         Target=19 BasePtr=10 OffsetBytes=8   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
     RcDrop                SourceTemp=19 TypeName=String RuntimeManaged=true
-  rc_drop_tuple_shared_85:
+  rc_drop_tuple_shared_79:
     RcDrop                SourceTemp=10 TypeName=Tuple RuntimeManaged=true
-  rc_capture_release_skipped_84:
+  rc_capture_release_skipped_78:
     LoadConstInt          Target=20 Value=0   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
     Return                Source=20   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
 
@@ -675,82 +652,82 @@ function lambda_10$env_normalize  [ClosureEnvironmentNormalizer from step]
     LoadLocal             Target=1 Slot=1   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
     LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
     IsNull                Target=3 SourceTemp=2   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
-    JumpIfFalse           CondTemp=3 Target=rc_capture_word_normalized_89   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
+    JumpIfFalse           CondTemp=3 Target=rc_capture_word_normalized_83   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=2   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
-    Jump                  Target=rc_capture_word_done_90   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
-  rc_capture_word_normalized_89:
+    Jump                  Target=rc_capture_word_done_84   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
+  rc_capture_word_normalized_83:
     IsReferenceCounted    Target=4 SourceTemp=2
-    JumpIfFalse           CondTemp=4 Target=rc_representation_copy_91   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
+    JumpIfFalse           CondTemp=4 Target=rc_representation_copy_85   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
     RcDup                 Target=5 SourceTemp=2 RuntimeManaged=true
     StoreLocal            Slot=2 Source=5   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
-    Jump                  Target=rc_representation_done_92   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
-  rc_representation_copy_91:
+    Jump                  Target=rc_representation_done_86   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
+  rc_representation_copy_85:
     CopyOutClosure        DestTemp=6 SrcTemp=2 RuntimeManaged=true Purpose=RcNormalization   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
     StoreLocal            Slot=2 Source=6   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
-  rc_representation_done_92:
+  rc_representation_done_86:
     LoadLocal             Target=7 Slot=2   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=7   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
-  rc_capture_word_done_90:
+  rc_capture_word_done_84:
     LoadMemOffset         Target=8 BasePtr=0 OffsetBytes=8   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
     IsNull                Target=9 SourceTemp=8   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
-    JumpIfFalse           CondTemp=9 Target=rc_capture_word_normalized_93   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
+    JumpIfFalse           CondTemp=9 Target=rc_capture_word_normalized_87   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=8   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
-    Jump                  Target=rc_capture_word_done_94   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
-  rc_capture_word_normalized_93:
+    Jump                  Target=rc_capture_word_done_88   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
+  rc_capture_word_normalized_87:
     IsReferenceCounted    Target=10 SourceTemp=8
-    JumpIfFalse           CondTemp=10 Target=rc_representation_copy_95   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
+    JumpIfFalse           CondTemp=10 Target=rc_representation_copy_89   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
     RcDup                 Target=11 SourceTemp=8 RuntimeManaged=true
     StoreLocal            Slot=3 Source=11   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
-    Jump                  Target=rc_representation_done_96   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
-  rc_representation_copy_95:
+    Jump                  Target=rc_representation_done_90   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
+  rc_representation_copy_89:
     CopyOutList           DestTemp=13 SrcTemp=8 HeadCopy=Inline RuntimeManaged=true Purpose=RcNormalization   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
     StoreLocal            Slot=3 Source=13   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
-  rc_representation_done_96:
+  rc_representation_done_90:
     LoadLocal             Target=14 Slot=3   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=14   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
-  rc_capture_word_done_94:
+  rc_capture_word_done_88:
     LoadMemOffset         Target=15 BasePtr=0 OffsetBytes=16   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
     IsNull                Target=16 SourceTemp=15   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
-    JumpIfFalse           CondTemp=16 Target=rc_capture_word_normalized_97   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
+    JumpIfFalse           CondTemp=16 Target=rc_capture_word_normalized_91   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=16 Source=15   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
-    Jump                  Target=rc_capture_word_done_98   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
-  rc_capture_word_normalized_97:
+    Jump                  Target=rc_capture_word_done_92   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
+  rc_capture_word_normalized_91:
     IsReferenceCounted    Target=17 SourceTemp=15
-    JumpIfFalse           CondTemp=17 Target=rc_representation_copy_99   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
+    JumpIfFalse           CondTemp=17 Target=rc_representation_copy_93   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
     RcDup                 Target=18 SourceTemp=15 RuntimeManaged=true
     StoreLocal            Slot=4 Source=18   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
-    Jump                  Target=rc_representation_done_100   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
-  rc_representation_copy_99:
+    Jump                  Target=rc_representation_done_94   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
+  rc_representation_copy_93:
     Alloc                 Target=19 SizeBytes=16 RuntimeManaged=true   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
     LoadMemOffset         Target=20 BasePtr=15 OffsetBytes=0   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
     IsReferenceCounted    Target=21 SourceTemp=20
-    JumpIfFalse           CondTemp=21 Target=rc_representation_copy_101   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
+    JumpIfFalse           CondTemp=21 Target=rc_representation_copy_95   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
     RcDup                 Target=22 SourceTemp=20 RuntimeManaged=true
     StoreLocal            Slot=5 Source=22   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
-    Jump                  Target=rc_representation_done_102   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
-  rc_representation_copy_101:
+    Jump                  Target=rc_representation_done_96   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
+  rc_representation_copy_95:
     CopyOutList           DestTemp=24 SrcTemp=20 HeadCopy=Inline RuntimeManaged=true Purpose=RcNormalization   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
     StoreLocal            Slot=5 Source=24   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
-  rc_representation_done_102:
+  rc_representation_done_96:
     LoadLocal             Target=25 Slot=5   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
     StoreMemOffset        BasePtr=19 OffsetBytes=0 Source=25   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
     LoadMemOffset         Target=26 BasePtr=15 OffsetBytes=8   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
     IsReferenceCounted    Target=27 SourceTemp=26
-    JumpIfFalse           CondTemp=27 Target=rc_representation_copy_103   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
+    JumpIfFalse           CondTemp=27 Target=rc_representation_copy_97   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
     RcDup                 Target=28 SourceTemp=26 RuntimeManaged=true
     StoreLocal            Slot=6 Source=28   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
-    Jump                  Target=rc_representation_done_104   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
-  rc_representation_copy_103:
+    Jump                  Target=rc_representation_done_98   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
+  rc_representation_copy_97:
     CopyOutArena          DestTemp=29 SrcTemp=26 RuntimeManaged=true Purpose=RcNormalization
     StoreLocal            Slot=6 Source=29   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
-  rc_representation_done_104:
+  rc_representation_done_98:
     LoadLocal             Target=30 Slot=6   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
     StoreMemOffset        BasePtr=19 OffsetBytes=8 Source=30   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
     StoreLocal            Slot=4 Source=19   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
-  rc_representation_done_100:
+  rc_representation_done_94:
     LoadLocal             Target=31 Slot=4   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=16 Source=31   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
-  rc_capture_word_done_98:
+  rc_capture_word_done_92:
     LoadFuncAddr          Target=32 FuncLabel=__rc_cdrop_11   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
     Return                Source=32   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
 
@@ -771,11 +748,11 @@ function __rc_cdrop_12  [RuntimeManagedClosureDropper]
     LoadLocal             Target=0 Slot=1   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
     LoadMemOffset         Target=1 BasePtr=0 OffsetBytes=0   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
     IsNull                Target=2 SourceTemp=1   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
-    JumpIfFalse           CondTemp=2 Target=rc_capture_released_105   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
-    Jump                  Target=rc_capture_release_skipped_106   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
-  rc_capture_released_105:
+    JumpIfFalse           CondTemp=2 Target=rc_capture_released_99   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
+    Jump                  Target=rc_capture_release_skipped_100   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
+  rc_capture_released_99:
     RcDrop                SourceTemp=1 TypeName=Function RuntimeManaged=true
-  rc_capture_release_skipped_106:
+  rc_capture_release_skipped_100:
     LoadConstInt          Target=3 Value=0   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
     Return                Source=3   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
 
@@ -785,22 +762,22 @@ function lambda_9$env_normalize  [ClosureEnvironmentNormalizer from step]
     LoadLocal             Target=1 Slot=1   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
     LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
     IsNull                Target=3 SourceTemp=2   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
-    JumpIfFalse           CondTemp=3 Target=rc_capture_word_normalized_107   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
+    JumpIfFalse           CondTemp=3 Target=rc_capture_word_normalized_101   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=2   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
-    Jump                  Target=rc_capture_word_done_108   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
-  rc_capture_word_normalized_107:
+    Jump                  Target=rc_capture_word_done_102   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
+  rc_capture_word_normalized_101:
     IsReferenceCounted    Target=4 SourceTemp=2
-    JumpIfFalse           CondTemp=4 Target=rc_representation_copy_109   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
+    JumpIfFalse           CondTemp=4 Target=rc_representation_copy_103   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
     RcDup                 Target=5 SourceTemp=2 RuntimeManaged=true
     StoreLocal            Slot=2 Source=5   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
-    Jump                  Target=rc_representation_done_110   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
-  rc_representation_copy_109:
+    Jump                  Target=rc_representation_done_104   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
+  rc_representation_copy_103:
     CopyOutClosure        DestTemp=6 SrcTemp=2 RuntimeManaged=true Purpose=RcNormalization   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
     StoreLocal            Slot=2 Source=6   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
-  rc_representation_done_110:
+  rc_representation_done_104:
     LoadLocal             Target=7 Slot=2   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=7   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
-  rc_capture_word_done_108:
+  rc_capture_word_done_102:
     LoadMemOffset         Target=8 BasePtr=0 OffsetBytes=8   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=8   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
     LoadFuncAddr          Target=9 FuncLabel=__rc_cdrop_12   (mutual_recursion_later_sibling_call_requests_arena_result.ash:10:1)
@@ -823,22 +800,22 @@ function recgroup_4_step$env_normalize  [ClosureEnvironmentNormalizer from step]
     LoadLocal             Target=1 Slot=1   (mutual_recursion_later_sibling_call_requests_arena_result.ash:6:1)
     LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (mutual_recursion_later_sibling_call_requests_arena_result.ash:6:1)
     IsNull                Target=3 SourceTemp=2   (mutual_recursion_later_sibling_call_requests_arena_result.ash:6:1)
-    JumpIfFalse           CondTemp=3 Target=rc_capture_word_normalized_111   (mutual_recursion_later_sibling_call_requests_arena_result.ash:6:1)
+    JumpIfFalse           CondTemp=3 Target=rc_capture_word_normalized_105   (mutual_recursion_later_sibling_call_requests_arena_result.ash:6:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=2   (mutual_recursion_later_sibling_call_requests_arena_result.ash:6:1)
-    Jump                  Target=rc_capture_word_done_112   (mutual_recursion_later_sibling_call_requests_arena_result.ash:6:1)
-  rc_capture_word_normalized_111:
+    Jump                  Target=rc_capture_word_done_106   (mutual_recursion_later_sibling_call_requests_arena_result.ash:6:1)
+  rc_capture_word_normalized_105:
     IsReferenceCounted    Target=4 SourceTemp=2
-    JumpIfFalse           CondTemp=4 Target=rc_representation_copy_113   (mutual_recursion_later_sibling_call_requests_arena_result.ash:6:1)
+    JumpIfFalse           CondTemp=4 Target=rc_representation_copy_107   (mutual_recursion_later_sibling_call_requests_arena_result.ash:6:1)
     RcDup                 Target=5 SourceTemp=2 RuntimeManaged=true
     StoreLocal            Slot=2 Source=5   (mutual_recursion_later_sibling_call_requests_arena_result.ash:6:1)
-    Jump                  Target=rc_representation_done_114   (mutual_recursion_later_sibling_call_requests_arena_result.ash:6:1)
-  rc_representation_copy_113:
+    Jump                  Target=rc_representation_done_108   (mutual_recursion_later_sibling_call_requests_arena_result.ash:6:1)
+  rc_representation_copy_107:
     CopyOutClosure        DestTemp=6 SrcTemp=2 RuntimeManaged=true Purpose=RcNormalization   (mutual_recursion_later_sibling_call_requests_arena_result.ash:6:1)
     StoreLocal            Slot=2 Source=6   (mutual_recursion_later_sibling_call_requests_arena_result.ash:6:1)
-  rc_representation_done_114:
+  rc_representation_done_108:
     LoadLocal             Target=7 Slot=2   (mutual_recursion_later_sibling_call_requests_arena_result.ash:6:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=7   (mutual_recursion_later_sibling_call_requests_arena_result.ash:6:1)
-  rc_capture_word_done_112:
+  rc_capture_word_done_106:
     LoadFuncAddr          Target=8 FuncLabel=__rc_cdrop_8   (mutual_recursion_later_sibling_call_requests_arena_result.ash:6:1)
     Return                Source=8   (mutual_recursion_later_sibling_call_requests_arena_result.ash:6:1)
 
@@ -884,22 +861,22 @@ function lambda_13  [SourceFunction from run]
     SaveArenaState        CursorLocalSlot=12 EndLocalSlot=13
     LoadConstInt          Target=19 Value=0   (mutual_recursion_later_sibling_call_requests_arena_result.ash:18:13)
     CmpIntEq              Target=20 Left=18 Right=19   (mutual_recursion_later_sibling_call_requests_arena_result.ash:18:13)
-    JumpIfFalse           CondTemp=20 Target=match_arm_cleanup_121   (mutual_recursion_later_sibling_call_requests_arena_result.ash:18:13)
+    JumpIfFalse           CondTemp=20 Target=match_arm_cleanup_115   (mutual_recursion_later_sibling_call_requests_arena_result.ash:18:13)
     RcDrop                SourceTemp=15 TypeName=List OwnerSlot=8
     LoadLocal             Target=21 Slot=9   (mutual_recursion_later_sibling_call_requests_arena_result.ash:19:25)
     StoreLocal            Slot=11 Source=21   (mutual_recursion_later_sibling_call_requests_arena_result.ash:18:13)
     RestoreArenaState     CursorLocalSlot=12 EndLocalSlot=13 PreRestoreEndSlot=14
     ReclaimArenaChunks    SavedEndSlot=13 PreRestoreEndSlot=14
-    Jump                  Target=match_end_118   (mutual_recursion_later_sibling_call_requests_arena_result.ash:18:13)
-  match_arm_cleanup_121:
+    Jump                  Target=match_end_112   (mutual_recursion_later_sibling_call_requests_arena_result.ash:18:13)
+  match_arm_cleanup_115:
     RestoreArenaState     CursorLocalSlot=12 EndLocalSlot=13 PreRestoreEndSlot=15
     ReclaimArenaChunks    SavedEndSlot=13 PreRestoreEndSlot=15
-    Jump                  Target=match_next_120   (mutual_recursion_later_sibling_call_requests_arena_result.ash:18:13)
-  match_next_120:
+    Jump                  Target=match_next_114   (mutual_recursion_later_sibling_call_requests_arena_result.ash:18:13)
+  match_next_114:
     SaveArenaState        CursorLocalSlot=16 EndLocalSlot=17
     LoadConstInt          Target=22 Value=0   (mutual_recursion_later_sibling_call_requests_arena_result.ash:18:13)
     CmpIntNe              Target=23 Left=18 Right=22   (mutual_recursion_later_sibling_call_requests_arena_result.ash:18:13)
-    JumpIfFalse           CondTemp=23 Target=match_arm_cleanup_122   (mutual_recursion_later_sibling_call_requests_arena_result.ash:18:13)
+    JumpIfFalse           CondTemp=23 Target=match_arm_cleanup_116   (mutual_recursion_later_sibling_call_requests_arena_result.ash:18:13)
     LoadMemOffset         Target=24 BasePtr=18 OffsetBytes=0   (mutual_recursion_later_sibling_call_requests_arena_result.ash:18:13)
     LoadMemOffset         Target=25 BasePtr=18 OffsetBytes=8   (mutual_recursion_later_sibling_call_requests_arena_result.ash:18:13)
     RcDrop                SourceTemp=15 TypeName=List OwnerSlot=8
@@ -910,51 +887,51 @@ function lambda_13  [SourceFunction from run]
     StoreLocal            Slot=11 Source=28   (mutual_recursion_later_sibling_call_requests_arena_result.ash:18:13)
     RestoreArenaState     CursorLocalSlot=16 EndLocalSlot=17 PreRestoreEndSlot=19
     ReclaimArenaChunks    SavedEndSlot=17 PreRestoreEndSlot=19
-    Jump                  Target=match_end_118   (mutual_recursion_later_sibling_call_requests_arena_result.ash:18:13)
-  match_arm_cleanup_122:
+    Jump                  Target=match_end_112   (mutual_recursion_later_sibling_call_requests_arena_result.ash:18:13)
+  match_arm_cleanup_116:
     RcDrop                SourceTemp=15 TypeName=List OwnerSlot=8
     RestoreArenaState     CursorLocalSlot=16 EndLocalSlot=17 PreRestoreEndSlot=20
     ReclaimArenaChunks    SavedEndSlot=17 PreRestoreEndSlot=20
-    Jump                  Target=match_none_119   (mutual_recursion_later_sibling_call_requests_arena_result.ash:18:13)
-  match_none_119:
+    Jump                  Target=match_none_113   (mutual_recursion_later_sibling_call_requests_arena_result.ash:18:13)
+  match_none_113:
     LoadConstInt          Target=29 Value=0   (mutual_recursion_later_sibling_call_requests_arena_result.ash:18:13)
     StoreLocal            Slot=11 Source=29   (mutual_recursion_later_sibling_call_requests_arena_result.ash:18:13)
-  match_end_118:
+  match_end_112:
     LoadLocal             Target=30 Slot=11   (mutual_recursion_later_sibling_call_requests_arena_result.ash:18:13)
     StoreLocal            Slot=5 Source=30   (mutual_recursion_later_sibling_call_requests_arena_result.ash:16:5)
     LoadLocal             Target=32 Slot=10   (mutual_recursion_later_sibling_call_requests_arena_result.ash:16:5)
     RcIsUnique            Target=33 SourceTemp=32
-    JumpIfFalse           CondTemp=33 Target=rc_drop_tuple_shared_123   (mutual_recursion_later_sibling_call_requests_arena_result.ash:16:5)
+    JumpIfFalse           CondTemp=33 Target=rc_drop_tuple_shared_117   (mutual_recursion_later_sibling_call_requests_arena_result.ash:16:5)
     LoadMemOffset         Target=34 BasePtr=32 OffsetBytes=0   (mutual_recursion_later_sibling_call_requests_arena_result.ash:16:5)
     StoreLocal            Slot=21 Source=34   (mutual_recursion_later_sibling_call_requests_arena_result.ash:16:5)
-  rcdrop_list_124:
+  rcdrop_list_118:
     LoadLocal             Target=35 Slot=21   (mutual_recursion_later_sibling_call_requests_arena_result.ash:16:5)
     LoadConstInt          Target=36 Value=0   (mutual_recursion_later_sibling_call_requests_arena_result.ash:16:5)
     CmpIntNe              Target=37 Left=35 Right=36   (mutual_recursion_later_sibling_call_requests_arena_result.ash:16:5)
-    JumpIfFalse           CondTemp=37 Target=rcdrop_list_end_126   (mutual_recursion_later_sibling_call_requests_arena_result.ash:16:5)
+    JumpIfFalse           CondTemp=37 Target=rcdrop_list_end_120   (mutual_recursion_later_sibling_call_requests_arena_result.ash:16:5)
     RcIsUnique            Target=38 SourceTemp=35
-    JumpIfFalse           CondTemp=38 Target=rcdrop_list_shared_125   (mutual_recursion_later_sibling_call_requests_arena_result.ash:16:5)
+    JumpIfFalse           CondTemp=38 Target=rcdrop_list_shared_119   (mutual_recursion_later_sibling_call_requests_arena_result.ash:16:5)
     LoadMemOffset         Target=39 BasePtr=35 OffsetBytes=8   (mutual_recursion_later_sibling_call_requests_arena_result.ash:16:5)
     RcDrop                SourceTemp=35 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=21 Source=39   (mutual_recursion_later_sibling_call_requests_arena_result.ash:16:5)
-    Jump                  Target=rcdrop_list_124   (mutual_recursion_later_sibling_call_requests_arena_result.ash:16:5)
-  rcdrop_list_shared_125:
+    Jump                  Target=rcdrop_list_118   (mutual_recursion_later_sibling_call_requests_arena_result.ash:16:5)
+  rcdrop_list_shared_119:
     RcDrop                SourceTemp=35 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_126   (mutual_recursion_later_sibling_call_requests_arena_result.ash:16:5)
-  rcdrop_list_end_126:
-  rc_drop_tuple_shared_123:
+    Jump                  Target=rcdrop_list_end_120   (mutual_recursion_later_sibling_call_requests_arena_result.ash:16:5)
+  rcdrop_list_end_120:
+  rc_drop_tuple_shared_117:
     RcDrop                SourceTemp=32 TypeName=Tuple RuntimeManaged=true
     RestoreArenaState     CursorLocalSlot=6 EndLocalSlot=7 PreRestoreEndSlot=22
     ReclaimArenaChunks    SavedEndSlot=7 PreRestoreEndSlot=22
-    Jump                  Target=match_end_115   (mutual_recursion_later_sibling_call_requests_arena_result.ash:16:5)
-  match_arm_cleanup_117:
+    Jump                  Target=match_end_109   (mutual_recursion_later_sibling_call_requests_arena_result.ash:16:5)
+  match_arm_cleanup_111:
     RestoreArenaState     CursorLocalSlot=6 EndLocalSlot=7 PreRestoreEndSlot=23
     ReclaimArenaChunks    SavedEndSlot=7 PreRestoreEndSlot=23
-    Jump                  Target=match_none_116   (mutual_recursion_later_sibling_call_requests_arena_result.ash:16:5)
-  match_none_116:
+    Jump                  Target=match_none_110   (mutual_recursion_later_sibling_call_requests_arena_result.ash:16:5)
+  match_none_110:
     LoadConstInt          Target=40 Value=0   (mutual_recursion_later_sibling_call_requests_arena_result.ash:16:5)
     StoreLocal            Slot=5 Source=40   (mutual_recursion_later_sibling_call_requests_arena_result.ash:16:5)
-  match_end_115:
+  match_end_109:
     LoadLocal             Target=41 Slot=5   (mutual_recursion_later_sibling_call_requests_arena_result.ash:16:5)
     Return                Source=41   (mutual_recursion_later_sibling_call_requests_arena_result.ash:15:1)
 
@@ -964,22 +941,22 @@ function lambda_13$env_normalize  [ClosureEnvironmentNormalizer from run]
     LoadLocal             Target=1 Slot=1   (mutual_recursion_later_sibling_call_requests_arena_result.ash:15:1)
     LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (mutual_recursion_later_sibling_call_requests_arena_result.ash:15:1)
     IsNull                Target=3 SourceTemp=2   (mutual_recursion_later_sibling_call_requests_arena_result.ash:15:1)
-    JumpIfFalse           CondTemp=3 Target=rc_capture_word_normalized_127   (mutual_recursion_later_sibling_call_requests_arena_result.ash:15:1)
+    JumpIfFalse           CondTemp=3 Target=rc_capture_word_normalized_121   (mutual_recursion_later_sibling_call_requests_arena_result.ash:15:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=2   (mutual_recursion_later_sibling_call_requests_arena_result.ash:15:1)
-    Jump                  Target=rc_capture_word_done_128   (mutual_recursion_later_sibling_call_requests_arena_result.ash:15:1)
-  rc_capture_word_normalized_127:
+    Jump                  Target=rc_capture_word_done_122   (mutual_recursion_later_sibling_call_requests_arena_result.ash:15:1)
+  rc_capture_word_normalized_121:
     IsReferenceCounted    Target=4 SourceTemp=2
-    JumpIfFalse           CondTemp=4 Target=rc_representation_copy_129   (mutual_recursion_later_sibling_call_requests_arena_result.ash:15:1)
+    JumpIfFalse           CondTemp=4 Target=rc_representation_copy_123   (mutual_recursion_later_sibling_call_requests_arena_result.ash:15:1)
     RcDup                 Target=5 SourceTemp=2 RuntimeManaged=true
     StoreLocal            Slot=2 Source=5   (mutual_recursion_later_sibling_call_requests_arena_result.ash:15:1)
-    Jump                  Target=rc_representation_done_130   (mutual_recursion_later_sibling_call_requests_arena_result.ash:15:1)
-  rc_representation_copy_129:
+    Jump                  Target=rc_representation_done_124   (mutual_recursion_later_sibling_call_requests_arena_result.ash:15:1)
+  rc_representation_copy_123:
     CopyOutClosure        DestTemp=6 SrcTemp=2 RuntimeManaged=true Purpose=RcNormalization   (mutual_recursion_later_sibling_call_requests_arena_result.ash:15:1)
     StoreLocal            Slot=2 Source=6   (mutual_recursion_later_sibling_call_requests_arena_result.ash:15:1)
-  rc_representation_done_130:
+  rc_representation_done_124:
     LoadLocal             Target=7 Slot=2   (mutual_recursion_later_sibling_call_requests_arena_result.ash:15:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=7   (mutual_recursion_later_sibling_call_requests_arena_result.ash:15:1)
-  rc_capture_word_done_128:
+  rc_capture_word_done_122:
     LoadFuncAddr          Target=8 FuncLabel=__rc_cdrop_12   (mutual_recursion_later_sibling_call_requests_arena_result.ash:15:1)
     Return                Source=8   (mutual_recursion_later_sibling_call_requests_arena_result.ash:15:1)
 
@@ -999,17 +976,17 @@ function lambda_15  [ClosureHelper from rounds]
     SaveArenaState        CursorLocalSlot=12 EndLocalSlot=13
     LoadConstInt          Target=3 Value=0   (mutual_recursion_later_sibling_call_requests_arena_result.ash:23:5)
     CmpIntEq              Target=4 Left=2 Right=3   (mutual_recursion_later_sibling_call_requests_arena_result.ash:23:5)
-    JumpIfFalse           CondTemp=4 Target=match_arm_cleanup_134   (mutual_recursion_later_sibling_call_requests_arena_result.ash:23:5)
+    JumpIfFalse           CondTemp=4 Target=match_arm_cleanup_128   (mutual_recursion_later_sibling_call_requests_arena_result.ash:23:5)
     LoadLocal             Target=5 Slot=1   (mutual_recursion_later_sibling_call_requests_arena_result.ash:24:16)
     StoreLocal            Slot=11 Source=5   (mutual_recursion_later_sibling_call_requests_arena_result.ash:23:5)
     RestoreArenaState     CursorLocalSlot=12 EndLocalSlot=13 PreRestoreEndSlot=14
     ReclaimArenaChunks    SavedEndSlot=13 PreRestoreEndSlot=14
-    Jump                  Target=match_end_131   (mutual_recursion_later_sibling_call_requests_arena_result.ash:23:5)
-  match_arm_cleanup_134:
+    Jump                  Target=match_end_125   (mutual_recursion_later_sibling_call_requests_arena_result.ash:23:5)
+  match_arm_cleanup_128:
     RestoreArenaState     CursorLocalSlot=12 EndLocalSlot=13 PreRestoreEndSlot=15
     ReclaimArenaChunks    SavedEndSlot=13 PreRestoreEndSlot=15
-    Jump                  Target=match_next_133   (mutual_recursion_later_sibling_call_requests_arena_result.ash:23:5)
-  match_next_133:
+    Jump                  Target=match_next_127   (mutual_recursion_later_sibling_call_requests_arena_result.ash:23:5)
+  match_next_127:
     SaveArenaState        CursorLocalSlot=16 EndLocalSlot=17
     LoadLocal             Target=6 Slot=2   (mutual_recursion_later_sibling_call_requests_arena_result.ash:25:23)
     LoadConstInt          Target=7 Value=1   (mutual_recursion_later_sibling_call_requests_arena_result.ash:25:27)
@@ -1040,15 +1017,15 @@ function lambda_15  [ClosureHelper from rounds]
     StoreLocal            Slot=11 Source=22   (mutual_recursion_later_sibling_call_requests_arena_result.ash:23:5)
     RestoreArenaState     CursorLocalSlot=16 EndLocalSlot=17 PreRestoreEndSlot=21
     ReclaimArenaChunks    SavedEndSlot=17 PreRestoreEndSlot=21
-    Jump                  Target=match_end_131   (mutual_recursion_later_sibling_call_requests_arena_result.ash:23:5)
-  match_arm_cleanup_135:
+    Jump                  Target=match_end_125   (mutual_recursion_later_sibling_call_requests_arena_result.ash:23:5)
+  match_arm_cleanup_129:
     RestoreArenaState     CursorLocalSlot=16 EndLocalSlot=17 PreRestoreEndSlot=22
     ReclaimArenaChunks    SavedEndSlot=17 PreRestoreEndSlot=22
-    Jump                  Target=match_none_132   (mutual_recursion_later_sibling_call_requests_arena_result.ash:23:5)
-  match_none_132:
+    Jump                  Target=match_none_126   (mutual_recursion_later_sibling_call_requests_arena_result.ash:23:5)
+  match_none_126:
     LoadConstInt          Target=23 Value=0   (mutual_recursion_later_sibling_call_requests_arena_result.ash:23:5)
     StoreLocal            Slot=11 Source=23   (mutual_recursion_later_sibling_call_requests_arena_result.ash:23:5)
-  match_end_131:
+  match_end_125:
     LoadLocal             Target=24 Slot=11   (mutual_recursion_later_sibling_call_requests_arena_result.ash:23:5)
     Return                Source=24   (mutual_recursion_later_sibling_call_requests_arena_result.ash:22:1)
 
@@ -1057,11 +1034,11 @@ function __rc_cdrop_16  [RuntimeManagedClosureDropper]
     LoadLocal             Target=0 Slot=1   (mutual_recursion_later_sibling_call_requests_arena_result.ash:22:1)
     LoadMemOffset         Target=1 BasePtr=0 OffsetBytes=8   (mutual_recursion_later_sibling_call_requests_arena_result.ash:22:1)
     IsNull                Target=2 SourceTemp=1   (mutual_recursion_later_sibling_call_requests_arena_result.ash:22:1)
-    JumpIfFalse           CondTemp=2 Target=rc_capture_released_136   (mutual_recursion_later_sibling_call_requests_arena_result.ash:22:1)
-    Jump                  Target=rc_capture_release_skipped_137   (mutual_recursion_later_sibling_call_requests_arena_result.ash:22:1)
-  rc_capture_released_136:
+    JumpIfFalse           CondTemp=2 Target=rc_capture_released_130   (mutual_recursion_later_sibling_call_requests_arena_result.ash:22:1)
+    Jump                  Target=rc_capture_release_skipped_131   (mutual_recursion_later_sibling_call_requests_arena_result.ash:22:1)
+  rc_capture_released_130:
     RcDrop                SourceTemp=1 TypeName=Function RuntimeManaged=true
-  rc_capture_release_skipped_137:
+  rc_capture_release_skipped_131:
     LoadConstInt          Target=3 Value=0   (mutual_recursion_later_sibling_call_requests_arena_result.ash:22:1)
     Return                Source=3   (mutual_recursion_later_sibling_call_requests_arena_result.ash:22:1)
 
@@ -1071,30 +1048,30 @@ function lambda_15$env_normalize  [ClosureEnvironmentNormalizer from rounds]
     LoadLocal             Target=1 Slot=1   (mutual_recursion_later_sibling_call_requests_arena_result.ash:22:1)
     LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (mutual_recursion_later_sibling_call_requests_arena_result.ash:22:1)
     IsNull                Target=3 SourceTemp=2   (mutual_recursion_later_sibling_call_requests_arena_result.ash:22:1)
-    JumpIfFalse           CondTemp=3 Target=rc_capture_word_normalized_138   (mutual_recursion_later_sibling_call_requests_arena_result.ash:22:1)
+    JumpIfFalse           CondTemp=3 Target=rc_capture_word_normalized_132   (mutual_recursion_later_sibling_call_requests_arena_result.ash:22:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=2   (mutual_recursion_later_sibling_call_requests_arena_result.ash:22:1)
-    Jump                  Target=rc_capture_word_done_139   (mutual_recursion_later_sibling_call_requests_arena_result.ash:22:1)
-  rc_capture_word_normalized_138:
+    Jump                  Target=rc_capture_word_done_133   (mutual_recursion_later_sibling_call_requests_arena_result.ash:22:1)
+  rc_capture_word_normalized_132:
     StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=2   (mutual_recursion_later_sibling_call_requests_arena_result.ash:22:1)
-  rc_capture_word_done_139:
+  rc_capture_word_done_133:
     LoadMemOffset         Target=4 BasePtr=0 OffsetBytes=8   (mutual_recursion_later_sibling_call_requests_arena_result.ash:22:1)
     IsNull                Target=5 SourceTemp=4   (mutual_recursion_later_sibling_call_requests_arena_result.ash:22:1)
-    JumpIfFalse           CondTemp=5 Target=rc_capture_word_normalized_140   (mutual_recursion_later_sibling_call_requests_arena_result.ash:22:1)
+    JumpIfFalse           CondTemp=5 Target=rc_capture_word_normalized_134   (mutual_recursion_later_sibling_call_requests_arena_result.ash:22:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=4   (mutual_recursion_later_sibling_call_requests_arena_result.ash:22:1)
-    Jump                  Target=rc_capture_word_done_141   (mutual_recursion_later_sibling_call_requests_arena_result.ash:22:1)
-  rc_capture_word_normalized_140:
+    Jump                  Target=rc_capture_word_done_135   (mutual_recursion_later_sibling_call_requests_arena_result.ash:22:1)
+  rc_capture_word_normalized_134:
     IsReferenceCounted    Target=6 SourceTemp=4
-    JumpIfFalse           CondTemp=6 Target=rc_representation_copy_142   (mutual_recursion_later_sibling_call_requests_arena_result.ash:22:1)
+    JumpIfFalse           CondTemp=6 Target=rc_representation_copy_136   (mutual_recursion_later_sibling_call_requests_arena_result.ash:22:1)
     RcDup                 Target=7 SourceTemp=4 RuntimeManaged=true
     StoreLocal            Slot=2 Source=7   (mutual_recursion_later_sibling_call_requests_arena_result.ash:22:1)
-    Jump                  Target=rc_representation_done_143   (mutual_recursion_later_sibling_call_requests_arena_result.ash:22:1)
-  rc_representation_copy_142:
+    Jump                  Target=rc_representation_done_137   (mutual_recursion_later_sibling_call_requests_arena_result.ash:22:1)
+  rc_representation_copy_136:
     CopyOutClosure        DestTemp=8 SrcTemp=4 RuntimeManaged=true Purpose=RcNormalization   (mutual_recursion_later_sibling_call_requests_arena_result.ash:22:1)
     StoreLocal            Slot=2 Source=8   (mutual_recursion_later_sibling_call_requests_arena_result.ash:22:1)
-  rc_representation_done_143:
+  rc_representation_done_137:
     LoadLocal             Target=9 Slot=2   (mutual_recursion_later_sibling_call_requests_arena_result.ash:22:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=9   (mutual_recursion_later_sibling_call_requests_arena_result.ash:22:1)
-  rc_capture_word_done_141:
+  rc_capture_word_done_135:
     LoadFuncAddr          Target=10 FuncLabel=__rc_cdrop_16   (mutual_recursion_later_sibling_call_requests_arena_result.ash:22:1)
     Return                Source=10   (mutual_recursion_later_sibling_call_requests_arena_result.ash:22:1)
 
@@ -1114,11 +1091,11 @@ function __rc_cdrop_17  [RuntimeManagedClosureDropper]
     LoadLocal             Target=0 Slot=1   (mutual_recursion_later_sibling_call_requests_arena_result.ash:22:1)
     LoadMemOffset         Target=1 BasePtr=0 OffsetBytes=0   (mutual_recursion_later_sibling_call_requests_arena_result.ash:22:1)
     IsNull                Target=2 SourceTemp=1   (mutual_recursion_later_sibling_call_requests_arena_result.ash:22:1)
-    JumpIfFalse           CondTemp=2 Target=rc_capture_released_144   (mutual_recursion_later_sibling_call_requests_arena_result.ash:22:1)
-    Jump                  Target=rc_capture_release_skipped_145   (mutual_recursion_later_sibling_call_requests_arena_result.ash:22:1)
-  rc_capture_released_144:
+    JumpIfFalse           CondTemp=2 Target=rc_capture_released_138   (mutual_recursion_later_sibling_call_requests_arena_result.ash:22:1)
+    Jump                  Target=rc_capture_release_skipped_139   (mutual_recursion_later_sibling_call_requests_arena_result.ash:22:1)
+  rc_capture_released_138:
     RcDrop                SourceTemp=1 TypeName=Function RuntimeManaged=true
-  rc_capture_release_skipped_145:
+  rc_capture_release_skipped_139:
     LoadConstInt          Target=3 Value=0   (mutual_recursion_later_sibling_call_requests_arena_result.ash:22:1)
     Return                Source=3   (mutual_recursion_later_sibling_call_requests_arena_result.ash:22:1)
 
@@ -1128,22 +1105,22 @@ function lambda_14$env_normalize  [ClosureEnvironmentNormalizer from rounds]
     LoadLocal             Target=1 Slot=1   (mutual_recursion_later_sibling_call_requests_arena_result.ash:22:1)
     LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (mutual_recursion_later_sibling_call_requests_arena_result.ash:22:1)
     IsNull                Target=3 SourceTemp=2   (mutual_recursion_later_sibling_call_requests_arena_result.ash:22:1)
-    JumpIfFalse           CondTemp=3 Target=rc_capture_word_normalized_146   (mutual_recursion_later_sibling_call_requests_arena_result.ash:22:1)
+    JumpIfFalse           CondTemp=3 Target=rc_capture_word_normalized_140   (mutual_recursion_later_sibling_call_requests_arena_result.ash:22:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=2   (mutual_recursion_later_sibling_call_requests_arena_result.ash:22:1)
-    Jump                  Target=rc_capture_word_done_147   (mutual_recursion_later_sibling_call_requests_arena_result.ash:22:1)
-  rc_capture_word_normalized_146:
+    Jump                  Target=rc_capture_word_done_141   (mutual_recursion_later_sibling_call_requests_arena_result.ash:22:1)
+  rc_capture_word_normalized_140:
     IsReferenceCounted    Target=4 SourceTemp=2
-    JumpIfFalse           CondTemp=4 Target=rc_representation_copy_148   (mutual_recursion_later_sibling_call_requests_arena_result.ash:22:1)
+    JumpIfFalse           CondTemp=4 Target=rc_representation_copy_142   (mutual_recursion_later_sibling_call_requests_arena_result.ash:22:1)
     RcDup                 Target=5 SourceTemp=2 RuntimeManaged=true
     StoreLocal            Slot=2 Source=5   (mutual_recursion_later_sibling_call_requests_arena_result.ash:22:1)
-    Jump                  Target=rc_representation_done_149   (mutual_recursion_later_sibling_call_requests_arena_result.ash:22:1)
-  rc_representation_copy_148:
+    Jump                  Target=rc_representation_done_143   (mutual_recursion_later_sibling_call_requests_arena_result.ash:22:1)
+  rc_representation_copy_142:
     CopyOutClosure        DestTemp=6 SrcTemp=2 RuntimeManaged=true Purpose=RcNormalization   (mutual_recursion_later_sibling_call_requests_arena_result.ash:22:1)
     StoreLocal            Slot=2 Source=6   (mutual_recursion_later_sibling_call_requests_arena_result.ash:22:1)
-  rc_representation_done_149:
+  rc_representation_done_143:
     LoadLocal             Target=7 Slot=2   (mutual_recursion_later_sibling_call_requests_arena_result.ash:22:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=7   (mutual_recursion_later_sibling_call_requests_arena_result.ash:22:1)
-  rc_capture_word_done_147:
+  rc_capture_word_done_141:
     LoadFuncAddr          Target=8 FuncLabel=__rc_cdrop_17   (mutual_recursion_later_sibling_call_requests_arena_result.ash:22:1)
     Return                Source=8   (mutual_recursion_later_sibling_call_requests_arena_result.ash:22:1)
 

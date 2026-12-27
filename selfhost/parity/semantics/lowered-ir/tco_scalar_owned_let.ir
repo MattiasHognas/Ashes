@@ -2,7 +2,7 @@ IR (lowered)
 ============
 
 function lambda_1  [ClosureHelper from count]
-  locals=20 temps=29
+  locals=19 temps=27
     LoadEnv               Target=0 Index=0   (tco_scalar_owned_let.ash:1:1)
     StoreLocal            Slot=2 Source=0   (tco_scalar_owned_let.ash:1:1)
     LoadConstInt          Target=1 Value=0   (tco_scalar_owned_let.ash:1:1)
@@ -20,52 +20,48 @@ function lambda_1  [ClosureHelper from count]
     JumpIfFalse           CondTemp=5 Target=else_0   (tco_scalar_owned_let.ash:2:5)
     LoadLocal             Target=6 Slot=1   (tco_scalar_owned_let.ash:3:10)
     StoreLocal            Slot=11 Source=6   (tco_scalar_owned_let.ash:2:5)
-    LoadConstInt          Target=7 Value=0   (tco_scalar_owned_let.ash:2:5)
-    StoreLocal            Slot=12 Source=7   (tco_scalar_owned_let.ash:2:5)
     Jump                  Target=endif_1   (tco_scalar_owned_let.ash:2:5)
   else_0:
-    SaveArenaState        CursorLocalSlot=13 EndLocalSlot=14
-    LoadLocal             Target=8 Slot=2   (tco_scalar_owned_let.ash:5:36)
-    TextFromInt           Target=9 ValueTemp=8   (tco_scalar_owned_let.ash:5:17)
-    StoreLocal            Slot=15 Source=9   (tco_scalar_owned_let.ash:5:9)
-    LoadLocal             Target=10 Slot=2   (tco_scalar_owned_let.ash:7:19)
-    LoadConstInt          Target=11 Value=1   (tco_scalar_owned_let.ash:7:23)
-    SubInt                Target=12 Left=10 Right=11   (tco_scalar_owned_let.ash:7:19)
-    LoadLocal             Target=13 Slot=15   (tco_scalar_owned_let.ash:7:29)
-    Borrow                Target=14 SourceTemp=13
-    LoadConstStr          Target=15 StrLabel=str_0   (tco_scalar_owned_let.ash:7:34)
-    CmpStrEq              Target=16 Left=14 Right=15   (tco_scalar_owned_let.ash:7:29)
-    RcDrop                SourceTemp=9 TypeName=String OwnerSlot=15
-    JumpIfFalse           CondTemp=16 Target=else_2   (tco_scalar_owned_let.ash:7:26)
-    LoadLocal             Target=17 Slot=1   (tco_scalar_owned_let.ash:8:18)
-    LoadConstInt          Target=18 Value=1   (tco_scalar_owned_let.ash:8:24)
-    AddInt                Target=19 Left=17 Right=18   (tco_scalar_owned_let.ash:8:18)
-    StoreLocal            Slot=16 Source=19   (tco_scalar_owned_let.ash:7:26)
+    SaveArenaState        CursorLocalSlot=12 EndLocalSlot=13
+    LoadLocal             Target=7 Slot=2   (tco_scalar_owned_let.ash:5:36)
+    TextFromInt           Target=8 ValueTemp=7   (tco_scalar_owned_let.ash:5:17)
+    StoreLocal            Slot=14 Source=8   (tco_scalar_owned_let.ash:5:9)
+    LoadLocal             Target=9 Slot=2   (tco_scalar_owned_let.ash:7:19)
+    LoadConstInt          Target=10 Value=1   (tco_scalar_owned_let.ash:7:23)
+    SubInt                Target=11 Left=9 Right=10   (tco_scalar_owned_let.ash:7:19)
+    LoadLocal             Target=12 Slot=14   (tco_scalar_owned_let.ash:7:29)
+    Borrow                Target=13 SourceTemp=12
+    LoadConstStr          Target=14 StrLabel=str_0   (tco_scalar_owned_let.ash:7:34)
+    CmpStrEq              Target=15 Left=13 Right=14   (tco_scalar_owned_let.ash:7:29)
+    RcDrop                SourceTemp=8 TypeName=String OwnerSlot=14
+    JumpIfFalse           CondTemp=15 Target=else_2   (tco_scalar_owned_let.ash:7:26)
+    LoadLocal             Target=16 Slot=1   (tco_scalar_owned_let.ash:8:18)
+    LoadConstInt          Target=17 Value=1   (tco_scalar_owned_let.ash:8:24)
+    AddInt                Target=18 Left=16 Right=17   (tco_scalar_owned_let.ash:8:18)
+    StoreLocal            Slot=15 Source=18   (tco_scalar_owned_let.ash:7:26)
     Jump                  Target=endif_3   (tco_scalar_owned_let.ash:7:26)
   else_2:
-    LoadLocal             Target=20 Slot=1   (tco_scalar_owned_let.ash:9:18)
-    StoreLocal            Slot=16 Source=20   (tco_scalar_owned_let.ash:7:26)
+    LoadLocal             Target=19 Slot=1   (tco_scalar_owned_let.ash:9:18)
+    StoreLocal            Slot=15 Source=19   (tco_scalar_owned_let.ash:7:26)
   endif_3:
-    LoadLocal             Target=21 Slot=16   (tco_scalar_owned_let.ash:7:26)
-    LoadLocal             Target=22 Slot=2   (tco_scalar_owned_let.ash:7:13)
-    LoadLocal             Target=23 Slot=1   (tco_scalar_owned_let.ash:7:13)
-    StoreLocal            Slot=2 Source=12   (tco_scalar_owned_let.ash:7:13)
-    StoreLocal            Slot=1 Source=21   (tco_scalar_owned_let.ash:7:13)
-    RestoreArenaState     CursorLocalSlot=8 EndLocalSlot=9 PreRestoreEndSlot=19
-    ReclaimArenaChunks    SavedEndSlot=9 PreRestoreEndSlot=19
+    LoadLocal             Target=20 Slot=15   (tco_scalar_owned_let.ash:7:26)
+    LoadLocal             Target=21 Slot=2   (tco_scalar_owned_let.ash:7:13)
+    LoadLocal             Target=22 Slot=1   (tco_scalar_owned_let.ash:7:13)
+    StoreLocal            Slot=2 Source=11   (tco_scalar_owned_let.ash:7:13)
+    StoreLocal            Slot=1 Source=20   (tco_scalar_owned_let.ash:7:13)
+    RestoreArenaState     CursorLocalSlot=8 EndLocalSlot=9 PreRestoreEndSlot=18
+    ReclaimArenaChunks    SavedEndSlot=9 PreRestoreEndSlot=18
     RestoreStackPointer   Slot=10   (tco_scalar_owned_let.ash:7:13)
     Jump                  Target=lambda_1_body   (tco_scalar_owned_let.ash:7:13)
-    LoadConstInt          Target=24 Value=0   (tco_scalar_owned_let.ash:7:13)
-    StoreLocal            Slot=17 Source=24   (tco_scalar_owned_let.ash:5:9)
-    RestoreArenaState     CursorLocalSlot=13 EndLocalSlot=14 PreRestoreEndSlot=18
-    ReclaimArenaChunks    SavedEndSlot=14 PreRestoreEndSlot=18
-    LoadLocal             Target=26 Slot=17   (tco_scalar_owned_let.ash:5:9)
-    StoreLocal            Slot=11 Source=26   (tco_scalar_owned_let.ash:2:5)
-    LoadConstInt          Target=27 Value=1   (tco_scalar_owned_let.ash:2:5)
-    StoreLocal            Slot=12 Source=27   (tco_scalar_owned_let.ash:2:5)
+    LoadConstInt          Target=23 Value=0   (tco_scalar_owned_let.ash:7:13)
+    StoreLocal            Slot=16 Source=23   (tco_scalar_owned_let.ash:5:9)
+    RestoreArenaState     CursorLocalSlot=12 EndLocalSlot=13 PreRestoreEndSlot=17
+    ReclaimArenaChunks    SavedEndSlot=13 PreRestoreEndSlot=17
+    LoadLocal             Target=25 Slot=16   (tco_scalar_owned_let.ash:5:9)
+    StoreLocal            Slot=11 Source=25   (tco_scalar_owned_let.ash:2:5)
   endif_1:
-    LoadLocal             Target=28 Slot=11   (tco_scalar_owned_let.ash:2:5)
-    Return                Source=28   (tco_scalar_owned_let.ash:1:1)
+    LoadLocal             Target=26 Slot=11   (tco_scalar_owned_let.ash:2:5)
+    Return                Source=26   (tco_scalar_owned_let.ash:1:1)
 
 function lambda_1$env_normalize  [ClosureEnvironmentNormalizer from count]
   locals=2 temps=5

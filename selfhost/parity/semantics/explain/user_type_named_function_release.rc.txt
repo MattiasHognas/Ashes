@@ -1,6 +1,26 @@
 RC report
 =========
 
+Function: __rcnorm_1
+  Operations
+    dup:                  4
+    drop:                 0
+    uniqueness checks:    0
+    allocations:          0
+    reused allocations:   0
+    reuse tokens:         0
+    copies:               5
+
+Function: __deepcopy_3
+  Operations
+    dup:                  0
+    drop:                 0
+    uniqueness checks:    0
+    allocations:          2
+    reused allocations:   0
+    reuse tokens:         0
+    copies:               1
+
 Function: __deepcopy_2
   Operations
     dup:                  0
@@ -11,17 +31,7 @@ Function: __deepcopy_2
     reuse tokens:         0
     copies:               1
 
-Function: __deepcopy_1
-  Operations
-    dup:                  0
-    drop:                 0
-    uniqueness checks:    0
-    allocations:          2
-    reused allocations:   0
-    reuse tokens:         0
-    copies:               1
-
-Function: __rcdrop_4
+Function: __rcdrop_5
   Operations
     dup:                  0
     drop:                 2
@@ -31,7 +41,7 @@ Function: __rcdrop_4
     reuse tokens:         0
     copies:               0
 
-Function: __rcdrop_record_3
+Function: __rcdrop_record_4
   Operations
     dup:                  0
     drop:                 2
@@ -43,15 +53,15 @@ Function: __rcdrop_record_3
 
 Function: makeFunction
   Operations
-    dup:                  5
-    drop:                 0
+    dup:                  6
+    drop:                 1
     uniqueness checks:    0
     allocations:          3
     reused allocations:   0
     reuse tokens:         0
     copies:               6
 
-Function: __deepcopy_list_6
+Function: __deepcopy_list_7
   Operations
     dup:                  0
     drop:                 0
@@ -63,25 +73,25 @@ Function: __deepcopy_list_6
 
 Function: mark
   Operations
-    dup:                  19
+    dup:                  10
     drop:                 13
     uniqueness checks:    5
     allocations:          8
     reused allocations:   0
     reuse tokens:         0
-    copies:               15
+    copies:               0
 
-Function: count [lambda_8]
+Function: count [lambda_9]
   Operations
-    dup:                  6
+    dup:                  3
     drop:                 6
     uniqueness checks:    3
     allocations:          1
     reused allocations:   0
     reuse tokens:         0
-    copies:               5
+    copies:               0
 
-Function: __rc_cdrop_9
+Function: __rc_cdrop_10
   Operations
     dup:                  0
     drop:                 2
@@ -91,15 +101,15 @@ Function: __rc_cdrop_9
     reuse tokens:         0
     copies:               0
 
-Function: count [lambda_8$env_normalize]
+Function: count [lambda_9$env_normalize]
   Operations
-    dup:                  7
+    dup:                  4
     drop:                 0
     uniqueness checks:    0
     allocations:          1
     reused allocations:   0
     reuse tokens:         0
-    copies:               5
+    copies:               0
 
 Function: count
   Operations
@@ -111,7 +121,7 @@ Function: count
     reuse tokens:         0
     copies:               0
 
-Function: __rc_stage_release_10
+Function: __rc_stage_release_11
   Operations
     dup:                  0
     drop:                 1

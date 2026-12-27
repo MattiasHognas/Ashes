@@ -346,177 +346,79 @@ function __rcdrop_general_9  [RuntimeManagedAdtDropper]
   locals=3 temps=16
     LoadLocal             Target=0 Slot=1   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
     RcIsUnique            Target=1 SourceTemp=0
-    JumpIfFalse           CondTemp=1 Target=rcdrop_general_shared_84   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
+    JumpIfFalse           CondTemp=1 Target=rcdrop_general_shared_66   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
     GetAdtTag             Target=2 Ptr=0   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-    SwitchTag             TagTemp=2 Cases=[2] DefaultLabel=rcdrop_general_shared_84   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-  rcdrop_general_ctor_85:
-    Jump                  Target=rcdrop_general_shared_84   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-  rcdrop_general_ctor_86:
+    SwitchTag             TagTemp=2 Cases=[2] DefaultLabel=rcdrop_general_shared_66   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
+  rcdrop_general_ctor_67:
+    Jump                  Target=rcdrop_general_shared_66   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
+  rcdrop_general_ctor_68:
     GetAdtField           Target=3 Ptr=0 FieldIndex=0   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
     RcDrop                SourceTemp=3 TypeName=String RuntimeManaged=true
     GetAdtField           Target=4 Ptr=0 FieldIndex=1   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
     StoreLocal            Slot=2 Source=4   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-  rcdrop_list_87:
+  rcdrop_list_69:
     LoadLocal             Target=5 Slot=2   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
     LoadConstInt          Target=6 Value=0   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
     CmpIntNe              Target=7 Left=5 Right=6   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-    JumpIfFalse           CondTemp=7 Target=rcdrop_list_end_89   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
+    JumpIfFalse           CondTemp=7 Target=rcdrop_list_end_71   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
     RcIsUnique            Target=8 SourceTemp=5
-    JumpIfFalse           CondTemp=8 Target=rcdrop_list_shared_88   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
+    JumpIfFalse           CondTemp=8 Target=rcdrop_list_shared_70   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
     LoadMemOffset         Target=9 BasePtr=5 OffsetBytes=0   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
     RcDrop                SourceTemp=9 TypeName=String RuntimeManaged=true
     LoadMemOffset         Target=10 BasePtr=5 OffsetBytes=8   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
     RcDrop                SourceTemp=5 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=2 Source=10   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-    Jump                  Target=rcdrop_list_87   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-  rcdrop_list_shared_88:
+    Jump                  Target=rcdrop_list_69   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
+  rcdrop_list_shared_70:
     RcDrop                SourceTemp=5 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_89   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-  rcdrop_list_end_89:
+    Jump                  Target=rcdrop_list_end_71   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
+  rcdrop_list_end_71:
     GetAdtField           Target=11 Ptr=0 FieldIndex=2   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
     RcIsUnique            Target=12 SourceTemp=11
-    JumpIfFalse           CondTemp=12 Target=rcdrop_general_child_shared_92   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-    Jump                  Target=rcdrop_general_child_unique_91   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-  rcdrop_general_child_shared_92:
+    JumpIfFalse           CondTemp=12 Target=rcdrop_general_child_shared_74   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
+    Jump                  Target=rcdrop_general_child_unique_73   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
+  rcdrop_general_child_shared_74:
     RcDrop                SourceTemp=11 TypeName=Bag RuntimeManaged=true
-    Jump                  Target=rcdrop_general_child_done_90   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-  rcdrop_general_child_unique_91:
+    Jump                  Target=rcdrop_general_child_done_72   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
+  rcdrop_general_child_unique_73:
     LoadConstInt          Target=13 Value=0   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
     CallKnown             Target=14 FuncLabel=__rcdrop_general_9 EnvTemp=13 ArgTemp=11   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-  rcdrop_general_child_done_90:
-    Jump                  Target=rcdrop_general_shared_84   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-  rcdrop_general_shared_84:
+  rcdrop_general_child_done_72:
+    Jump                  Target=rcdrop_general_shared_66   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
+  rcdrop_general_shared_66:
     RcDrop                SourceTemp=0 TypeName=Bag RuntimeManaged=true
     LoadConstInt          Target=15 Value=0   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
     Return                Source=15   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
 
 function lambda_7  [ClosureHelper from fill]
-  locals=51 temps=180
+  locals=34 temps=104
     LoadEnv               Target=0 Index=0   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
     StoreLocal            Slot=2 Source=0   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-    LoadLocal             Target=51 Slot=1   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-    LoadArgumentOwnership Target=52   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-    LoadConstInt          Target=53 Value=1   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-    AndInt                Target=54 Left=52 Right=53   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-    JumpIfFalse           CondTemp=54 Target=rc_arg_normalize_copy_61   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-    StoreLocal            Slot=30 Source=51   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
+    LoadLocal             Target=49 Slot=1   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
+    LoadArgumentOwnership Target=50   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
+    LoadConstInt          Target=51 Value=1   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
+    AndInt                Target=52 Left=50 Right=51   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
+    JumpIfFalse           CondTemp=52 Target=rc_arg_normalize_copy_61   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
+    StoreLocal            Slot=29 Source=49   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
     Jump                  Target=rc_arg_normalize_done_62   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
   rc_arg_normalize_copy_61:
-    IsReferenceCounted    Target=55 SourceTemp=51
-    JumpIfFalse           CondTemp=55 Target=rc_representation_copy_63   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-    RcDup                 Target=56 SourceTemp=51 RuntimeManaged=true
-    StoreLocal            Slot=31 Source=56   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
+    IsReferenceCounted    Target=53 SourceTemp=49
+    JumpIfFalse           CondTemp=53 Target=rc_representation_copy_63   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
+    RcDup                 Target=54 SourceTemp=49 RuntimeManaged=true
+    StoreLocal            Slot=30 Source=54   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
     Jump                  Target=rc_representation_done_64   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
   rc_representation_copy_63:
-    GetAdtTag             Target=59 Ptr=51   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-    SwitchTag             TagTemp=59 Cases=[2] DefaultLabel=rc_normalize_adt_65   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-  rc_normalize_adt_65:
-    CopyOutArena          DestTemp=60 SrcTemp=51 StaticSizeBytes=8 RuntimeManaged=true Purpose=RcNormalization
-    StoreLocal            Slot=32 Source=60   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-    Jump                  Target=rc_normalize_adt_end_67   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-  rc_normalize_adt_66:
-    CopyOutArena          DestTemp=61 SrcTemp=51 StaticSizeBytes=32 RuntimeManaged=true Purpose=RcNormalization
-    GetAdtField           Target=62 Ptr=51 FieldIndex=0   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-    IsReferenceCounted    Target=63 SourceTemp=62
-    JumpIfFalse           CondTemp=63 Target=rc_representation_copy_68   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-    RcDup                 Target=64 SourceTemp=62 RuntimeManaged=true
-    StoreLocal            Slot=33 Source=64   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-    Jump                  Target=rc_representation_done_69   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-  rc_representation_copy_68:
-    CopyOutArena          DestTemp=65 SrcTemp=62 RuntimeManaged=true Purpose=RcNormalization
-    StoreLocal            Slot=33 Source=65   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-  rc_representation_done_69:
-    LoadLocal             Target=66 Slot=33   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-    SetAdtField           Ptr=61 FieldIndex=0 Source=66   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-    GetAdtField           Target=67 Ptr=51 FieldIndex=1   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-    IsReferenceCounted    Target=68 SourceTemp=67
-    JumpIfFalse           CondTemp=68 Target=rc_representation_copy_70   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-    RcDup                 Target=69 SourceTemp=67 RuntimeManaged=true
-    StoreLocal            Slot=34 Source=69   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-    Jump                  Target=rc_representation_done_71   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-  rc_representation_copy_70:
-    LoadConstInt          Target=70 Value=0   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-    StoreLocal            Slot=35 Source=67   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-    StoreLocal            Slot=36 Source=70   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-    StoreLocal            Slot=37 Source=70   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-  rc_normalize_list_72:
-    LoadLocal             Target=71 Slot=35   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-    CmpIntNe              Target=72 Left=71 Right=70   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-    JumpIfFalse           CondTemp=72 Target=rc_normalize_list_end_73   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-    IsReferenceCounted    Target=73 SourceTemp=71
-    JumpIfFalse           CondTemp=73 Target=rc_normalize_list_cell_74   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-    RcDup                 Target=74 SourceTemp=71 RuntimeManaged=true
-    LoadLocal             Target=75 Slot=36   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-    CmpIntNe              Target=76 Left=75 Right=70   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-    JumpIfFalse           CondTemp=76 Target=rc_normalize_list_first_75   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-    LoadLocal             Target=77 Slot=37   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-    StoreMemOffset        BasePtr=77 OffsetBytes=8 Source=74   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-    Jump                  Target=rc_normalize_list_linked_76   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-  rc_normalize_list_first_75:
-    StoreLocal            Slot=36 Source=74   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-  rc_normalize_list_linked_76:
-    StoreLocal            Slot=37 Source=74   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-    Jump                  Target=rc_normalize_list_end_73   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-  rc_normalize_list_cell_74:
-    LoadMemOffset         Target=78 BasePtr=71 OffsetBytes=0   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-    LoadMemOffset         Target=79 BasePtr=71 OffsetBytes=8   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-    IsReferenceCounted    Target=80 SourceTemp=78
-    JumpIfFalse           CondTemp=80 Target=rc_representation_copy_77   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-    RcDup                 Target=81 SourceTemp=78 RuntimeManaged=true
-    StoreLocal            Slot=38 Source=81   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-    Jump                  Target=rc_representation_done_78   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-  rc_representation_copy_77:
-    CopyOutArena          DestTemp=82 SrcTemp=78 RuntimeManaged=true Purpose=RcNormalization
-    StoreLocal            Slot=38 Source=82   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-  rc_representation_done_78:
-    LoadLocal             Target=83 Slot=38   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-    Alloc                 Target=84 SizeBytes=16 RuntimeManaged=true   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-    StoreMemOffset        BasePtr=84 OffsetBytes=0 Source=83   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-    StoreMemOffset        BasePtr=84 OffsetBytes=8 Source=70   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-    LoadLocal             Target=85 Slot=36   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-    CmpIntNe              Target=86 Left=85 Right=70   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-    JumpIfFalse           CondTemp=86 Target=rc_normalize_list_first_79   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-    LoadLocal             Target=87 Slot=37   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-    StoreMemOffset        BasePtr=87 OffsetBytes=8 Source=84   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-    Jump                  Target=rc_normalize_list_linked_80   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-  rc_normalize_list_first_79:
-    StoreLocal            Slot=36 Source=84   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-  rc_normalize_list_linked_80:
-    StoreLocal            Slot=37 Source=84   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-    StoreLocal            Slot=35 Source=79   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-    Jump                  Target=rc_normalize_list_72   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-  rc_normalize_list_end_73:
-    LoadLocal             Target=88 Slot=36   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-    StoreLocal            Slot=34 Source=88   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-  rc_representation_done_71:
-    LoadLocal             Target=89 Slot=34   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-    SetAdtField           Ptr=61 FieldIndex=1 Source=89   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-    GetAdtField           Target=90 Ptr=51 FieldIndex=2   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-    IsReferenceCounted    Target=91 SourceTemp=90
-    JumpIfFalse           CondTemp=91 Target=rc_representation_copy_81   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-    RcDup                 Target=92 SourceTemp=90 RuntimeManaged=true
-    StoreLocal            Slot=39 Source=92   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-    Jump                  Target=rc_representation_done_82   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-  rc_representation_copy_81:
-    LoadConstInt          Target=94 Value=0   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-    CallKnown             Target=95 FuncLabel=__rcnorm_3 EnvTemp=94 ArgTemp=90   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-    StoreLocal            Slot=39 Source=95   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-  rc_representation_done_82:
-    LoadLocal             Target=96 Slot=39   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-    SetAdtField           Ptr=61 FieldIndex=2 Source=96   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-    StoreLocal            Slot=32 Source=61   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-    Jump                  Target=rc_normalize_adt_end_67   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-  rc_normalize_adt_end_67:
-    LoadLocal             Target=97 Slot=32   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-    StoreLocal            Slot=31 Source=97   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
+    LoadConstInt          Target=57 Value=0   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
+    CallKnown             Target=58 FuncLabel=__rcnorm_3 EnvTemp=57 ArgTemp=49   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
+    StoreLocal            Slot=30 Source=58   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
   rc_representation_done_64:
-    LoadLocal             Target=98 Slot=31   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-    StoreLocal            Slot=30 Source=98   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
+    LoadLocal             Target=59 Slot=30   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
+    StoreLocal            Slot=29 Source=59   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
   rc_arg_normalize_done_62:
-    LoadLocal             Target=99 Slot=30   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-    StoreLocal            Slot=1 Source=99   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-    LoadConstInt          Target=100 Value=1   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-    StoreLocal            Slot=6 Source=100   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
+    LoadLocal             Target=60 Slot=29   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
+    StoreLocal            Slot=1 Source=60   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
+    LoadConstInt          Target=61 Value=1   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
+    StoreLocal            Slot=6 Source=61   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
     SaveArenaState        CursorLocalSlot=3 EndLocalSlot=4
     LoadConstInt          Target=1 Value=0   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
     StoreLocal            Slot=5 Source=1   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
@@ -528,7 +430,7 @@ function lambda_7  [ClosureHelper from fill]
     CmpIntEq              Target=4 Left=2 Right=3   (collection_threaded_through_helper_releases_by_slot.ash:8:8)
     JumpIfFalse           CondTemp=4 Target=else_53   (collection_threaded_through_helper_releases_by_slot.ash:8:5)
     LoadLocal             Target=5 Slot=1   (collection_threaded_through_helper_releases_by_slot.ash:10:15)
-    SaveArenaState        CursorLocalSlot=13 EndLocalSlot=14
+    SaveArenaState        CursorLocalSlot=12 EndLocalSlot=13
     LoadConstInt          Target=6 Value=0   (collection_threaded_through_helper_releases_by_slot.ash:10:9)
     CmpIntNe              Target=7 Left=5 Right=6   (collection_threaded_through_helper_releases_by_slot.ash:10:9)
     JumpIfFalse           CondTemp=7 Target=match_arm_cleanup_58   (collection_threaded_through_helper_releases_by_slot.ash:10:9)
@@ -537,16 +439,16 @@ function lambda_7  [ClosureHelper from fill]
     CmpIntEq              Target=9 Left=8 Right=10   (collection_threaded_through_helper_releases_by_slot.ash:10:9)
     JumpIfFalse           CondTemp=9 Target=match_arm_cleanup_58   (collection_threaded_through_helper_releases_by_slot.ash:10:9)
     LoadConstInt          Target=11 Value=0   (collection_threaded_through_helper_releases_by_slot.ash:11:24)
-    StoreLocal            Slot=12 Source=11   (collection_threaded_through_helper_releases_by_slot.ash:10:9)
-    RestoreArenaState     CursorLocalSlot=13 EndLocalSlot=14 PreRestoreEndSlot=15
-    ReclaimArenaChunks    SavedEndSlot=14 PreRestoreEndSlot=15
+    StoreLocal            Slot=11 Source=11   (collection_threaded_through_helper_releases_by_slot.ash:10:9)
+    RestoreArenaState     CursorLocalSlot=12 EndLocalSlot=13 PreRestoreEndSlot=14
+    ReclaimArenaChunks    SavedEndSlot=13 PreRestoreEndSlot=14
     Jump                  Target=match_end_55   (collection_threaded_through_helper_releases_by_slot.ash:10:9)
   match_arm_cleanup_58:
-    RestoreArenaState     CursorLocalSlot=13 EndLocalSlot=14 PreRestoreEndSlot=16
-    ReclaimArenaChunks    SavedEndSlot=14 PreRestoreEndSlot=16
+    RestoreArenaState     CursorLocalSlot=12 EndLocalSlot=13 PreRestoreEndSlot=15
+    ReclaimArenaChunks    SavedEndSlot=13 PreRestoreEndSlot=15
     Jump                  Target=match_next_57   (collection_threaded_through_helper_releases_by_slot.ash:10:9)
   match_next_57:
-    SaveArenaState        CursorLocalSlot=17 EndLocalSlot=18
+    SaveArenaState        CursorLocalSlot=16 EndLocalSlot=17
     LoadConstInt          Target=12 Value=0   (collection_threaded_through_helper_releases_by_slot.ash:10:9)
     CmpIntNe              Target=13 Left=5 Right=12   (collection_threaded_through_helper_releases_by_slot.ash:10:9)
     JumpIfFalse           CondTemp=13 Target=match_arm_cleanup_59   (collection_threaded_through_helper_releases_by_slot.ash:10:9)
@@ -555,264 +457,162 @@ function lambda_7  [ClosureHelper from fill]
     CmpIntEq              Target=15 Left=14 Right=16   (collection_threaded_through_helper_releases_by_slot.ash:10:9)
     JumpIfFalse           CondTemp=15 Target=match_arm_cleanup_59   (collection_threaded_through_helper_releases_by_slot.ash:10:9)
     GetAdtField           Target=17 Ptr=5 FieldIndex=0   (collection_threaded_through_helper_releases_by_slot.ash:10:9)
-    StoreLocal            Slot=19 Source=17   (collection_threaded_through_helper_releases_by_slot.ash:10:9)
-    RcDrop                SourceTemp=17 TypeName=String OwnerSlot=19
+    StoreLocal            Slot=18 Source=17   (collection_threaded_through_helper_releases_by_slot.ash:10:9)
+    RcDrop                SourceTemp=17 TypeName=String OwnerSlot=18
     GetAdtField           Target=18 Ptr=5 FieldIndex=1   (collection_threaded_through_helper_releases_by_slot.ash:10:9)
-    StoreLocal            Slot=20 Source=18   (collection_threaded_through_helper_releases_by_slot.ash:10:9)
-    RcDrop                SourceTemp=18 TypeName=List OwnerSlot=20
+    StoreLocal            Slot=19 Source=18   (collection_threaded_through_helper_releases_by_slot.ash:10:9)
+    RcDrop                SourceTemp=18 TypeName=List OwnerSlot=19
     GetAdtField           Target=19 Ptr=5 FieldIndex=2   (collection_threaded_through_helper_releases_by_slot.ash:10:9)
-    StoreLocal            Slot=21 Source=19   (collection_threaded_through_helper_releases_by_slot.ash:10:9)
-    RcDrop                SourceTemp=19 TypeName=Bag OwnerSlot=21
+    StoreLocal            Slot=20 Source=19   (collection_threaded_through_helper_releases_by_slot.ash:10:9)
+    RcDrop                SourceTemp=19 TypeName=Bag OwnerSlot=20
     LoadConstInt          Target=20 Value=1   (collection_threaded_through_helper_releases_by_slot.ash:12:44)
-    StoreLocal            Slot=12 Source=20   (collection_threaded_through_helper_releases_by_slot.ash:10:9)
-    RestoreArenaState     CursorLocalSlot=17 EndLocalSlot=18 PreRestoreEndSlot=22
-    ReclaimArenaChunks    SavedEndSlot=18 PreRestoreEndSlot=22
+    StoreLocal            Slot=11 Source=20   (collection_threaded_through_helper_releases_by_slot.ash:10:9)
+    RestoreArenaState     CursorLocalSlot=16 EndLocalSlot=17 PreRestoreEndSlot=21
+    ReclaimArenaChunks    SavedEndSlot=17 PreRestoreEndSlot=21
     Jump                  Target=match_end_55   (collection_threaded_through_helper_releases_by_slot.ash:10:9)
   match_arm_cleanup_59:
-    RestoreArenaState     CursorLocalSlot=17 EndLocalSlot=18 PreRestoreEndSlot=23
-    ReclaimArenaChunks    SavedEndSlot=18 PreRestoreEndSlot=23
+    RestoreArenaState     CursorLocalSlot=16 EndLocalSlot=17 PreRestoreEndSlot=22
+    ReclaimArenaChunks    SavedEndSlot=17 PreRestoreEndSlot=22
     Jump                  Target=match_none_56   (collection_threaded_through_helper_releases_by_slot.ash:10:9)
   match_none_56:
     LoadConstInt          Target=24 Value=0   (collection_threaded_through_helper_releases_by_slot.ash:10:9)
-    StoreLocal            Slot=12 Source=24   (collection_threaded_through_helper_releases_by_slot.ash:10:9)
+    StoreLocal            Slot=11 Source=24   (collection_threaded_through_helper_releases_by_slot.ash:10:9)
   match_end_55:
-    LoadLocal             Target=25 Slot=12   (collection_threaded_through_helper_releases_by_slot.ash:10:9)
+    LoadLocal             Target=25 Slot=11   (collection_threaded_through_helper_releases_by_slot.ash:10:9)
     StoreLocal            Slot=10 Source=25   (collection_threaded_through_helper_releases_by_slot.ash:8:5)
-    LoadConstInt          Target=26 Value=0   (collection_threaded_through_helper_releases_by_slot.ash:8:5)
-    StoreLocal            Slot=11 Source=26   (collection_threaded_through_helper_releases_by_slot.ash:8:5)
     Jump                  Target=endif_54   (collection_threaded_through_helper_releases_by_slot.ash:8:5)
   else_53:
-    LoadLocal             Target=27 Slot=2   (collection_threaded_through_helper_releases_by_slot.ash:16:17)
-    LoadConstInt          Target=28 Value=1   (collection_threaded_through_helper_releases_by_slot.ash:16:21)
-    SubInt                Target=29 Left=27 Right=28   (collection_threaded_through_helper_releases_by_slot.ash:16:17)
-    SaveArenaState        CursorLocalSlot=24 EndLocalSlot=25
-    LoadEnv               Target=30 Index=1   (collection_threaded_through_helper_releases_by_slot.ash:15:12)
-    Borrow                Target=31 SourceTemp=30
-    LoadConstStr          Target=32 StrLabel=str_0   (collection_threaded_through_helper_releases_by_slot.ash:15:16)
-    LoadLocal             Target=33 Slot=2   (collection_threaded_through_helper_releases_by_slot.ash:15:41)
-    TextFromInt           Target=34 ValueTemp=33   (collection_threaded_through_helper_releases_by_slot.ash:15:22)
-    ConcatStr             Target=35 Left=32 Right=34   (collection_threaded_through_helper_releases_by_slot.ash:15:16)
-    CallClosure           Target=36 ClosureTemp=31 ArgTemp=35   (collection_threaded_through_helper_releases_by_slot.ash:14:9)
-    LoadConstInt          Target=37 Value=0   (collection_threaded_through_helper_releases_by_slot.ash:15:45)
-    LoadConstStr          Target=38 StrLabel=str_1   (collection_threaded_through_helper_releases_by_slot.ash:15:46)
-    Alloc                 Target=39 SizeBytes=16   (collection_threaded_through_helper_releases_by_slot.ash:15:45)
-    StoreMemOffset        BasePtr=39 OffsetBytes=0 Source=38   (collection_threaded_through_helper_releases_by_slot.ash:15:45)
-    StoreMemOffset        BasePtr=39 OffsetBytes=8 Source=37   (collection_threaded_through_helper_releases_by_slot.ash:15:45)
-    CallClosure           Target=40 ClosureTemp=36 ArgTemp=39   (collection_threaded_through_helper_releases_by_slot.ash:14:9)
-    LoadLocal             Target=41 Slot=1   (collection_threaded_through_helper_releases_by_slot.ash:14:9)
-    CallClosure           Target=42 ClosureTemp=40 ArgTemp=41   (collection_threaded_through_helper_releases_by_slot.ash:14:9)
-    LoadLocal             Target=43 Slot=27   (collection_threaded_through_helper_releases_by_slot.ash:14:9)
-    StoreLocal            Slot=28 Source=43   (collection_threaded_through_helper_releases_by_slot.ash:14:9)
+    LoadLocal             Target=26 Slot=2   (collection_threaded_through_helper_releases_by_slot.ash:16:17)
+    LoadConstInt          Target=27 Value=1   (collection_threaded_through_helper_releases_by_slot.ash:16:21)
+    SubInt                Target=28 Left=26 Right=27   (collection_threaded_through_helper_releases_by_slot.ash:16:17)
+    SaveArenaState        CursorLocalSlot=23 EndLocalSlot=24
+    LoadEnv               Target=29 Index=1   (collection_threaded_through_helper_releases_by_slot.ash:15:12)
+    Borrow                Target=30 SourceTemp=29
+    LoadConstStr          Target=31 StrLabel=str_0   (collection_threaded_through_helper_releases_by_slot.ash:15:16)
+    LoadLocal             Target=32 Slot=2   (collection_threaded_through_helper_releases_by_slot.ash:15:41)
+    TextFromInt           Target=33 ValueTemp=32   (collection_threaded_through_helper_releases_by_slot.ash:15:22)
+    ConcatStr             Target=34 Left=31 Right=33   (collection_threaded_through_helper_releases_by_slot.ash:15:16)
+    CallClosure           Target=35 ClosureTemp=30 ArgTemp=34   (collection_threaded_through_helper_releases_by_slot.ash:14:9)
+    LoadConstInt          Target=36 Value=0   (collection_threaded_through_helper_releases_by_slot.ash:15:45)
+    LoadConstStr          Target=37 StrLabel=str_1   (collection_threaded_through_helper_releases_by_slot.ash:15:46)
+    Alloc                 Target=38 SizeBytes=16   (collection_threaded_through_helper_releases_by_slot.ash:15:45)
+    StoreMemOffset        BasePtr=38 OffsetBytes=0 Source=37   (collection_threaded_through_helper_releases_by_slot.ash:15:45)
+    StoreMemOffset        BasePtr=38 OffsetBytes=8 Source=36   (collection_threaded_through_helper_releases_by_slot.ash:15:45)
+    CallClosure           Target=39 ClosureTemp=35 ArgTemp=38   (collection_threaded_through_helper_releases_by_slot.ash:14:9)
+    LoadLocal             Target=40 Slot=1   (collection_threaded_through_helper_releases_by_slot.ash:14:9)
+    CallClosure           Target=41 ClosureTemp=39 ArgTemp=40   (collection_threaded_through_helper_releases_by_slot.ash:14:9)
+    LoadLocal             Target=42 Slot=26   (collection_threaded_through_helper_releases_by_slot.ash:14:9)
     StoreLocal            Slot=27 Source=42   (collection_threaded_through_helper_releases_by_slot.ash:14:9)
-    RestoreArenaState     CursorLocalSlot=24 EndLocalSlot=25 PreRestoreEndSlot=26
-    ReclaimArenaChunks    SavedEndSlot=25 PreRestoreEndSlot=26
-    LoadConstInt          Target=44 Value=1   (collection_threaded_through_helper_releases_by_slot.ash:14:9)
-    StoreLocal            Slot=29 Source=44   (collection_threaded_through_helper_releases_by_slot.ash:14:9)
-    LoadLocal             Target=45 Slot=27   (collection_threaded_through_helper_releases_by_slot.ash:14:9)
-    RcDrop                SourceTemp=36 TypeName=Function RuntimeManaged=true StructuralDropperLabel=__rc_stage_release_8
-    RcDrop                SourceTemp=40 TypeName=Function RuntimeManaged=true StructuralDropperLabel=__rc_stage_release_8
-    LoadLocal             Target=46 Slot=2   (collection_threaded_through_helper_releases_by_slot.ash:14:9)
-    LoadLocal             Target=47 Slot=1   (collection_threaded_through_helper_releases_by_slot.ash:14:9)
-    StoreLocal            Slot=2 Source=29   (collection_threaded_through_helper_releases_by_slot.ash:14:9)
-    StoreLocal            Slot=1 Source=45   (collection_threaded_through_helper_releases_by_slot.ash:14:9)
-    IsReferenceCounted    Target=117 SourceTemp=45
-    JumpIfFalse           CondTemp=117 Target=rc_representation_copy_112
-    RcDup                 Target=118 SourceTemp=45 RuntimeManaged=true
-    StoreLocal            Slot=41 Source=118
-    Jump                  Target=rc_representation_done_113
-  rc_representation_copy_112:
-    IsReferenceCounted    Target=120 SourceTemp=45
-    JumpIfFalse           CondTemp=120 Target=rc_representation_copy_114
-    RcDup                 Target=121 SourceTemp=45 RuntimeManaged=true
-    StoreLocal            Slot=42 Source=121
-    Jump                  Target=rc_representation_done_115
-  rc_representation_copy_114:
-    GetAdtTag             Target=123 Ptr=45
-    SwitchTag             TagTemp=123 Cases=[2] DefaultLabel=rc_normalize_adt_116
-  rc_normalize_adt_116:
-    CopyOutArena          DestTemp=124 SrcTemp=45 StaticSizeBytes=8 RuntimeManaged=true Purpose=RcNormalization
-    StoreLocal            Slot=43 Source=124
-    Jump                  Target=rc_normalize_adt_end_118
-  rc_normalize_adt_117:
-    CopyOutArena          DestTemp=125 SrcTemp=45 StaticSizeBytes=32 RuntimeManaged=true Purpose=RcNormalization
-    GetAdtField           Target=126 Ptr=45 FieldIndex=0
-    IsReferenceCounted    Target=127 SourceTemp=126
-    JumpIfFalse           CondTemp=127 Target=rc_representation_copy_119
-    RcDup                 Target=128 SourceTemp=126 RuntimeManaged=true
-    StoreLocal            Slot=44 Source=128
-    Jump                  Target=rc_representation_done_120
-  rc_representation_copy_119:
-    CopyOutArena          DestTemp=129 SrcTemp=126 RuntimeManaged=true Purpose=RcNormalization
-    StoreLocal            Slot=44 Source=129
-  rc_representation_done_120:
-    LoadLocal             Target=130 Slot=44
-    SetAdtField           Ptr=125 FieldIndex=0 Source=130
-    GetAdtField           Target=131 Ptr=45 FieldIndex=1
-    IsReferenceCounted    Target=132 SourceTemp=131
-    JumpIfFalse           CondTemp=132 Target=rc_representation_copy_121
-    RcDup                 Target=133 SourceTemp=131 RuntimeManaged=true
-    StoreLocal            Slot=45 Source=133
-    Jump                  Target=rc_representation_done_122
-  rc_representation_copy_121:
-    LoadConstInt          Target=134 Value=0
-    StoreLocal            Slot=46 Source=131
-    StoreLocal            Slot=47 Source=134
-    StoreLocal            Slot=48 Source=134
-  rc_normalize_list_123:
-    LoadLocal             Target=135 Slot=46
-    CmpIntNe              Target=136 Left=135 Right=134
-    JumpIfFalse           CondTemp=136 Target=rc_normalize_list_end_124
-    IsReferenceCounted    Target=137 SourceTemp=135
-    JumpIfFalse           CondTemp=137 Target=rc_normalize_list_cell_125
-    RcDup                 Target=138 SourceTemp=135 RuntimeManaged=true
-    LoadLocal             Target=139 Slot=47
-    CmpIntNe              Target=140 Left=139 Right=134
-    JumpIfFalse           CondTemp=140 Target=rc_normalize_list_first_126
-    LoadLocal             Target=141 Slot=48
-    StoreMemOffset        BasePtr=141 OffsetBytes=8 Source=138
-    Jump                  Target=rc_normalize_list_linked_127
-  rc_normalize_list_first_126:
-    StoreLocal            Slot=47 Source=138
-  rc_normalize_list_linked_127:
-    StoreLocal            Slot=48 Source=138
-    Jump                  Target=rc_normalize_list_end_124
-  rc_normalize_list_cell_125:
-    LoadMemOffset         Target=142 BasePtr=135 OffsetBytes=0
-    LoadMemOffset         Target=143 BasePtr=135 OffsetBytes=8
-    IsReferenceCounted    Target=144 SourceTemp=142
-    JumpIfFalse           CondTemp=144 Target=rc_representation_copy_128
-    RcDup                 Target=145 SourceTemp=142 RuntimeManaged=true
-    StoreLocal            Slot=49 Source=145
-    Jump                  Target=rc_representation_done_129
-  rc_representation_copy_128:
-    CopyOutArena          DestTemp=146 SrcTemp=142 RuntimeManaged=true Purpose=RcNormalization
-    StoreLocal            Slot=49 Source=146
-  rc_representation_done_129:
-    LoadLocal             Target=147 Slot=49
-    Alloc                 Target=148 SizeBytes=16 RuntimeManaged=true
-    StoreMemOffset        BasePtr=148 OffsetBytes=0 Source=147
-    StoreMemOffset        BasePtr=148 OffsetBytes=8 Source=134
-    LoadLocal             Target=149 Slot=47
-    CmpIntNe              Target=150 Left=149 Right=134
-    JumpIfFalse           CondTemp=150 Target=rc_normalize_list_first_130
-    LoadLocal             Target=151 Slot=48
-    StoreMemOffset        BasePtr=151 OffsetBytes=8 Source=148
-    Jump                  Target=rc_normalize_list_linked_131
-  rc_normalize_list_first_130:
-    StoreLocal            Slot=47 Source=148
-  rc_normalize_list_linked_131:
-    StoreLocal            Slot=48 Source=148
-    StoreLocal            Slot=46 Source=143
-    Jump                  Target=rc_normalize_list_123
-  rc_normalize_list_end_124:
-    LoadLocal             Target=152 Slot=47
-    StoreLocal            Slot=45 Source=152
-  rc_representation_done_122:
-    LoadLocal             Target=153 Slot=45
-    SetAdtField           Ptr=125 FieldIndex=1 Source=153
-    GetAdtField           Target=154 Ptr=45 FieldIndex=2
-    IsReferenceCounted    Target=155 SourceTemp=154
-    JumpIfFalse           CondTemp=155 Target=rc_representation_copy_132
-    RcDup                 Target=156 SourceTemp=154 RuntimeManaged=true
-    StoreLocal            Slot=50 Source=156
-    Jump                  Target=rc_representation_done_133
-  rc_representation_copy_132:
-    LoadConstInt          Target=158 Value=0
-    CallKnown             Target=159 FuncLabel=__rcnorm_3 EnvTemp=158 ArgTemp=154
-    StoreLocal            Slot=50 Source=159
-  rc_representation_done_133:
-    LoadLocal             Target=160 Slot=50
-    SetAdtField           Ptr=125 FieldIndex=2 Source=160
-    StoreLocal            Slot=43 Source=125
-    Jump                  Target=rc_normalize_adt_end_118
-  rc_normalize_adt_end_118:
-    LoadLocal             Target=161 Slot=43
-    StoreLocal            Slot=42 Source=161
-  rc_representation_done_115:
-    LoadLocal             Target=162 Slot=42
-    StoreLocal            Slot=41 Source=162
-  rc_representation_done_113:
-    LoadLocal             Target=163 Slot=41
-    LoadLocal             Target=164 Slot=6
-    JumpIfFalse           CondTemp=164 Target=rc_tco_drop_inactive_134
-    LoadConstInt          Target=165 Value=0
-    CallKnown             Target=166 FuncLabel=__rcdrop_general_9 EnvTemp=165 ArgTemp=47
-  rcdrop_general_child_done_135:
-  rc_tco_drop_inactive_134:
-    LoadLocal             Target=167 Slot=28
-    LoadConstInt          Target=168 Value=0
-    CmpIntNe              Target=169 Left=167 Right=168
-    JumpIfFalse           CondTemp=169 Target=general_rc_owned_absent_136
-    IsReferenceCounted    Target=170 SourceTemp=167
-    JumpIfFalse           CondTemp=170 Target=general_rc_owned_absent_136
-    LoadConstInt          Target=171 Value=0
-    CallKnown             Target=172 FuncLabel=__rcdrop_general_9 EnvTemp=171 ArgTemp=167
-  rcdrop_general_child_done_137:
-    StoreLocal            Slot=28 Source=168
-  general_rc_owned_absent_136:
-    LoadLocal             Target=173 Slot=27
-    LoadConstInt          Target=174 Value=0
-    CmpIntNe              Target=175 Left=173 Right=174
-    JumpIfFalse           CondTemp=175 Target=general_rc_owned_absent_138
-    IsReferenceCounted    Target=176 SourceTemp=173
-    JumpIfFalse           CondTemp=176 Target=general_rc_owned_absent_138
-    LoadConstInt          Target=177 Value=0
-    CallKnown             Target=178 FuncLabel=__rcdrop_general_9 EnvTemp=177 ArgTemp=173
-  rcdrop_general_child_done_139:
-    StoreLocal            Slot=27 Source=174
-  general_rc_owned_absent_138:
-    StoreLocal            Slot=1 Source=163
-    LoadConstInt          Target=179 Value=1
-    StoreLocal            Slot=6 Source=179
+    StoreLocal            Slot=26 Source=41   (collection_threaded_through_helper_releases_by_slot.ash:14:9)
+    RestoreArenaState     CursorLocalSlot=23 EndLocalSlot=24 PreRestoreEndSlot=25
+    ReclaimArenaChunks    SavedEndSlot=24 PreRestoreEndSlot=25
+    LoadConstInt          Target=43 Value=1   (collection_threaded_through_helper_releases_by_slot.ash:14:9)
+    StoreLocal            Slot=28 Source=43   (collection_threaded_through_helper_releases_by_slot.ash:14:9)
+    LoadLocal             Target=44 Slot=26   (collection_threaded_through_helper_releases_by_slot.ash:14:9)
+    RcDrop                SourceTemp=35 TypeName=Function RuntimeManaged=true StructuralDropperLabel=__rc_stage_release_8
+    RcDrop                SourceTemp=39 TypeName=Function RuntimeManaged=true StructuralDropperLabel=__rc_stage_release_8
+    LoadLocal             Target=45 Slot=2   (collection_threaded_through_helper_releases_by_slot.ash:14:9)
+    LoadLocal             Target=46 Slot=1   (collection_threaded_through_helper_releases_by_slot.ash:14:9)
+    StoreLocal            Slot=2 Source=28   (collection_threaded_through_helper_releases_by_slot.ash:14:9)
+    StoreLocal            Slot=1 Source=44   (collection_threaded_through_helper_releases_by_slot.ash:14:9)
+    IsReferenceCounted    Target=78 SourceTemp=44
+    JumpIfFalse           CondTemp=78 Target=rc_representation_copy_94
+    RcDup                 Target=79 SourceTemp=44 RuntimeManaged=true
+    StoreLocal            Slot=32 Source=79
+    Jump                  Target=rc_representation_done_95
+  rc_representation_copy_94:
+    IsReferenceCounted    Target=81 SourceTemp=44
+    JumpIfFalse           CondTemp=81 Target=rc_representation_copy_96
+    RcDup                 Target=82 SourceTemp=44 RuntimeManaged=true
+    StoreLocal            Slot=33 Source=82
+    Jump                  Target=rc_representation_done_97
+  rc_representation_copy_96:
+    LoadConstInt          Target=84 Value=0
+    CallKnown             Target=85 FuncLabel=__rcnorm_3 EnvTemp=84 ArgTemp=44
+    StoreLocal            Slot=33 Source=85
+  rc_representation_done_97:
+    LoadLocal             Target=86 Slot=33
+    StoreLocal            Slot=32 Source=86
+  rc_representation_done_95:
+    LoadLocal             Target=87 Slot=32
+    LoadLocal             Target=88 Slot=6
+    JumpIfFalse           CondTemp=88 Target=rc_tco_drop_inactive_98
+    LoadConstInt          Target=89 Value=0
+    CallKnown             Target=90 FuncLabel=__rcdrop_general_9 EnvTemp=89 ArgTemp=46
+  rcdrop_general_child_done_99:
+  rc_tco_drop_inactive_98:
+    LoadLocal             Target=91 Slot=27
+    LoadConstInt          Target=92 Value=0
+    CmpIntNe              Target=93 Left=91 Right=92
+    JumpIfFalse           CondTemp=93 Target=general_rc_owned_absent_100
+    IsReferenceCounted    Target=94 SourceTemp=91
+    JumpIfFalse           CondTemp=94 Target=general_rc_owned_absent_100
+    LoadConstInt          Target=95 Value=0
+    CallKnown             Target=96 FuncLabel=__rcdrop_general_9 EnvTemp=95 ArgTemp=91
+  rcdrop_general_child_done_101:
+    StoreLocal            Slot=27 Source=92
+  general_rc_owned_absent_100:
+    LoadLocal             Target=97 Slot=26
+    LoadConstInt          Target=98 Value=0
+    CmpIntNe              Target=99 Left=97 Right=98
+    JumpIfFalse           CondTemp=99 Target=general_rc_owned_absent_102
+    IsReferenceCounted    Target=100 SourceTemp=97
+    JumpIfFalse           CondTemp=100 Target=general_rc_owned_absent_102
+    LoadConstInt          Target=101 Value=0
+    CallKnown             Target=102 FuncLabel=__rcdrop_general_9 EnvTemp=101 ArgTemp=97
+  rcdrop_general_child_done_103:
+    StoreLocal            Slot=26 Source=98
+  general_rc_owned_absent_102:
+    StoreLocal            Slot=1 Source=87
+    LoadConstInt          Target=103 Value=1
+    StoreLocal            Slot=6 Source=103
     RestoreStackPointer   Slot=9   (collection_threaded_through_helper_releases_by_slot.ash:14:9)
     Jump                  Target=lambda_7_body   (collection_threaded_through_helper_releases_by_slot.ash:14:9)
-    LoadConstInt          Target=48 Value=0   (collection_threaded_through_helper_releases_by_slot.ash:14:9)
-    StoreLocal            Slot=10 Source=48   (collection_threaded_through_helper_releases_by_slot.ash:8:5)
-    LoadConstInt          Target=49 Value=1   (collection_threaded_through_helper_releases_by_slot.ash:8:5)
-    StoreLocal            Slot=11 Source=49   (collection_threaded_through_helper_releases_by_slot.ash:8:5)
+    LoadConstInt          Target=47 Value=0   (collection_threaded_through_helper_releases_by_slot.ash:14:9)
+    StoreLocal            Slot=10 Source=47   (collection_threaded_through_helper_releases_by_slot.ash:8:5)
   endif_54:
-    LoadLocal             Target=50 Slot=10   (collection_threaded_through_helper_releases_by_slot.ash:8:5)
-    LoadLocal             Target=101 Slot=27   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-    LoadConstInt          Target=102 Value=0   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-    CmpIntNe              Target=103 Left=101 Right=102   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-    JumpIfFalse           CondTemp=103 Target=general_rc_owned_absent_83   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-    IsReferenceCounted    Target=104 SourceTemp=101
-    JumpIfFalse           CondTemp=104 Target=general_rc_owned_absent_83   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-    LoadConstInt          Target=105 Value=0   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-    CallKnown             Target=106 FuncLabel=__rcdrop_general_9 EnvTemp=105 ArgTemp=101   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-  rcdrop_general_child_done_93:
-    StoreLocal            Slot=27 Source=102   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-  general_rc_owned_absent_83:
-    LoadLocal             Target=107 Slot=28   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-    LoadConstInt          Target=108 Value=0   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-    CmpIntNe              Target=109 Left=107 Right=108   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-    JumpIfFalse           CondTemp=109 Target=general_rc_owned_absent_94   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-    IsReferenceCounted    Target=110 SourceTemp=107
-    JumpIfFalse           CondTemp=110 Target=general_rc_owned_absent_94   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-    LoadConstInt          Target=111 Value=0   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-    CallKnown             Target=112 FuncLabel=__rcdrop_general_9 EnvTemp=111 ArgTemp=107   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-  rcdrop_general_child_done_95:
-    StoreLocal            Slot=28 Source=108   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-  general_rc_owned_absent_94:
-    LoadLocal             Target=113 Slot=1   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-    LoadLocal             Target=114 Slot=6   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-    JumpIfFalse           CondTemp=114 Target=rc_tco_exit_drop_inactive_96   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-    LoadConstInt          Target=115 Value=0   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-    CallKnown             Target=116 FuncLabel=__rcdrop_general_9 EnvTemp=115 ArgTemp=113   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-  rcdrop_general_child_done_97:
-  rc_tco_exit_drop_inactive_96:
-    Return                Source=50   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
+    LoadLocal             Target=48 Slot=10   (collection_threaded_through_helper_releases_by_slot.ash:8:5)
+    LoadLocal             Target=62 Slot=26   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
+    LoadConstInt          Target=63 Value=0   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
+    CmpIntNe              Target=64 Left=62 Right=63   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
+    JumpIfFalse           CondTemp=64 Target=general_rc_owned_absent_65   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
+    IsReferenceCounted    Target=65 SourceTemp=62
+    JumpIfFalse           CondTemp=65 Target=general_rc_owned_absent_65   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
+    LoadConstInt          Target=66 Value=0   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
+    CallKnown             Target=67 FuncLabel=__rcdrop_general_9 EnvTemp=66 ArgTemp=62   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
+  rcdrop_general_child_done_75:
+    StoreLocal            Slot=26 Source=63   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
+  general_rc_owned_absent_65:
+    LoadLocal             Target=68 Slot=27   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
+    LoadConstInt          Target=69 Value=0   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
+    CmpIntNe              Target=70 Left=68 Right=69   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
+    JumpIfFalse           CondTemp=70 Target=general_rc_owned_absent_76   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
+    IsReferenceCounted    Target=71 SourceTemp=68
+    JumpIfFalse           CondTemp=71 Target=general_rc_owned_absent_76   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
+    LoadConstInt          Target=72 Value=0   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
+    CallKnown             Target=73 FuncLabel=__rcdrop_general_9 EnvTemp=72 ArgTemp=68   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
+  rcdrop_general_child_done_77:
+    StoreLocal            Slot=27 Source=69   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
+  general_rc_owned_absent_76:
+    LoadLocal             Target=74 Slot=1   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
+    LoadLocal             Target=75 Slot=6   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
+    JumpIfFalse           CondTemp=75 Target=rc_tco_exit_drop_inactive_78   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
+    LoadConstInt          Target=76 Value=0   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
+    CallKnown             Target=77 FuncLabel=__rcdrop_general_9 EnvTemp=76 ArgTemp=74   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
+  rcdrop_general_child_done_79:
+  rc_tco_exit_drop_inactive_78:
+    Return                Source=48   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
 
 function __rc_cdrop_10  [RuntimeManagedClosureDropper]
   locals=2 temps=4
     LoadLocal             Target=0 Slot=1   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
     LoadMemOffset         Target=1 BasePtr=0 OffsetBytes=8   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
     IsNull                Target=2 SourceTemp=1   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-    JumpIfFalse           CondTemp=2 Target=rc_capture_released_98   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-    Jump                  Target=rc_capture_release_skipped_99   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-  rc_capture_released_98:
+    JumpIfFalse           CondTemp=2 Target=rc_capture_released_80   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
+    Jump                  Target=rc_capture_release_skipped_81   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
+  rc_capture_released_80:
     RcDrop                SourceTemp=1 TypeName=Function RuntimeManaged=true
-  rc_capture_release_skipped_99:
+  rc_capture_release_skipped_81:
     LoadConstInt          Target=3 Value=0   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
     Return                Source=3   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
 
@@ -822,30 +622,30 @@ function lambda_7$env_normalize  [ClosureEnvironmentNormalizer from fill]
     LoadLocal             Target=1 Slot=1   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
     LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
     IsNull                Target=3 SourceTemp=2   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-    JumpIfFalse           CondTemp=3 Target=rc_capture_word_normalized_100   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
+    JumpIfFalse           CondTemp=3 Target=rc_capture_word_normalized_82   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=2   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-    Jump                  Target=rc_capture_word_done_101   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-  rc_capture_word_normalized_100:
+    Jump                  Target=rc_capture_word_done_83   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
+  rc_capture_word_normalized_82:
     StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=2   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-  rc_capture_word_done_101:
+  rc_capture_word_done_83:
     LoadMemOffset         Target=4 BasePtr=0 OffsetBytes=8   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
     IsNull                Target=5 SourceTemp=4   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-    JumpIfFalse           CondTemp=5 Target=rc_capture_word_normalized_102   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
+    JumpIfFalse           CondTemp=5 Target=rc_capture_word_normalized_84   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=4   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-    Jump                  Target=rc_capture_word_done_103   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-  rc_capture_word_normalized_102:
+    Jump                  Target=rc_capture_word_done_85   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
+  rc_capture_word_normalized_84:
     IsReferenceCounted    Target=6 SourceTemp=4
-    JumpIfFalse           CondTemp=6 Target=rc_representation_copy_104   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
+    JumpIfFalse           CondTemp=6 Target=rc_representation_copy_86   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
     RcDup                 Target=7 SourceTemp=4 RuntimeManaged=true
     StoreLocal            Slot=2 Source=7   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-    Jump                  Target=rc_representation_done_105   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-  rc_representation_copy_104:
+    Jump                  Target=rc_representation_done_87   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
+  rc_representation_copy_86:
     CopyOutClosure        DestTemp=8 SrcTemp=4 RuntimeManaged=true Purpose=RcNormalization   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
     StoreLocal            Slot=2 Source=8   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-  rc_representation_done_105:
+  rc_representation_done_87:
     LoadLocal             Target=9 Slot=2   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=9   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-  rc_capture_word_done_103:
+  rc_capture_word_done_85:
     LoadFuncAddr          Target=10 FuncLabel=__rc_cdrop_10   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
     Return                Source=10   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
 
@@ -865,11 +665,11 @@ function __rc_cdrop_11  [RuntimeManagedClosureDropper]
     LoadLocal             Target=0 Slot=1   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
     LoadMemOffset         Target=1 BasePtr=0 OffsetBytes=0   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
     IsNull                Target=2 SourceTemp=1   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-    JumpIfFalse           CondTemp=2 Target=rc_capture_released_106   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-    Jump                  Target=rc_capture_release_skipped_107   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-  rc_capture_released_106:
+    JumpIfFalse           CondTemp=2 Target=rc_capture_released_88   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
+    Jump                  Target=rc_capture_release_skipped_89   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
+  rc_capture_released_88:
     RcDrop                SourceTemp=1 TypeName=Function RuntimeManaged=true
-  rc_capture_release_skipped_107:
+  rc_capture_release_skipped_89:
     LoadConstInt          Target=3 Value=0   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
     Return                Source=3   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
 
@@ -879,22 +679,22 @@ function lambda_6$env_normalize  [ClosureEnvironmentNormalizer from fill]
     LoadLocal             Target=1 Slot=1   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
     LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
     IsNull                Target=3 SourceTemp=2   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-    JumpIfFalse           CondTemp=3 Target=rc_capture_word_normalized_108   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
+    JumpIfFalse           CondTemp=3 Target=rc_capture_word_normalized_90   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=2   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-    Jump                  Target=rc_capture_word_done_109   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-  rc_capture_word_normalized_108:
+    Jump                  Target=rc_capture_word_done_91   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
+  rc_capture_word_normalized_90:
     IsReferenceCounted    Target=4 SourceTemp=2
-    JumpIfFalse           CondTemp=4 Target=rc_representation_copy_110   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
+    JumpIfFalse           CondTemp=4 Target=rc_representation_copy_92   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
     RcDup                 Target=5 SourceTemp=2 RuntimeManaged=true
     StoreLocal            Slot=2 Source=5   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-    Jump                  Target=rc_representation_done_111   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-  rc_representation_copy_110:
+    Jump                  Target=rc_representation_done_93   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
+  rc_representation_copy_92:
     CopyOutClosure        DestTemp=6 SrcTemp=2 RuntimeManaged=true Purpose=RcNormalization   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
     StoreLocal            Slot=2 Source=6   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-  rc_representation_done_111:
+  rc_representation_done_93:
     LoadLocal             Target=7 Slot=2   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=7   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
-  rc_capture_word_done_109:
+  rc_capture_word_done_91:
     LoadFuncAddr          Target=8 FuncLabel=__rc_cdrop_11   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
     Return                Source=8   (collection_threaded_through_helper_releases_by_slot.ash:7:1)
 

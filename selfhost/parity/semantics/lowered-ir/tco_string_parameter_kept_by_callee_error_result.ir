@@ -532,7 +532,7 @@ function lambda_7  [ClosureHelper from validateAll]
     LoadLocal             Target=277 Slot=71
     LoadConstInt          Target=278 Value=0
     CmpIntNe              Target=279 Left=277 Right=278
-    JumpIfFalse           CondTemp=279 Target=parked_beyond_reach_none_166
+    JumpIfFalse           CondTemp=279 Target=parked_beyond_reach_none_160
     LoadMemOffset         Target=280 BasePtr=277 OffsetBytes=8
     LoadConstInt          Target=281 Value=0
     StoreMemOffset        BasePtr=277 OffsetBytes=8 Source=281
@@ -540,36 +540,36 @@ function lambda_7  [ClosureHelper from validateAll]
     LoadLocal             Target=282 Slot=72
     LoadConstInt          Target=283 Value=0
     CmpIntNe              Target=284 Left=282 Right=283
-    JumpIfFalse           CondTemp=284 Target=general_rc_owned_absent_167
+    JumpIfFalse           CondTemp=284 Target=general_rc_owned_absent_161
     IsReferenceCounted    Target=285 SourceTemp=282
-    JumpIfFalse           CondTemp=285 Target=general_rc_owned_absent_167
+    JumpIfFalse           CondTemp=285 Target=general_rc_owned_absent_161
     StoreLocal            Slot=73 Source=282
-  rcdrop_list_168:
+  rcdrop_list_162:
     LoadLocal             Target=286 Slot=73
     LoadConstInt          Target=287 Value=0
     CmpIntNe              Target=288 Left=286 Right=287
-    JumpIfFalse           CondTemp=288 Target=rcdrop_list_end_170
+    JumpIfFalse           CondTemp=288 Target=rcdrop_list_end_164
     RcIsUnique            Target=289 SourceTemp=286
-    JumpIfFalse           CondTemp=289 Target=rcdrop_list_shared_169
+    JumpIfFalse           CondTemp=289 Target=rcdrop_list_shared_163
     LoadMemOffset         Target=290 BasePtr=286 OffsetBytes=0
     RcDrop                SourceTemp=290 TypeName=String RuntimeManaged=true
     LoadMemOffset         Target=291 BasePtr=286 OffsetBytes=8
     RcDrop                SourceTemp=286 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=73 Source=291
-    Jump                  Target=rcdrop_list_168
-  rcdrop_list_shared_169:
+    Jump                  Target=rcdrop_list_162
+  rcdrop_list_shared_163:
     RcDrop                SourceTemp=286 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_170
-  rcdrop_list_end_170:
+    Jump                  Target=rcdrop_list_end_164
+  rcdrop_list_end_164:
     StoreLocal            Slot=72 Source=283
-  general_rc_owned_absent_167:
-  parked_beyond_reach_none_166:
+  general_rc_owned_absent_161:
+  parked_beyond_reach_none_160:
     LoadLocal             Target=292 Slot=27
     StoreLocal            Slot=71 Source=292
     LoadLocal             Target=293 Slot=74
     LoadConstInt          Target=294 Value=0
     CmpIntNe              Target=295 Left=293 Right=294
-    JumpIfFalse           CondTemp=295 Target=parked_beyond_reach_none_171
+    JumpIfFalse           CondTemp=295 Target=parked_beyond_reach_none_165
     LoadMemOffset         Target=296 BasePtr=293 OffsetBytes=8
     LoadConstInt          Target=297 Value=0
     StoreMemOffset        BasePtr=293 OffsetBytes=8 Source=297
@@ -577,36 +577,36 @@ function lambda_7  [ClosureHelper from validateAll]
     LoadLocal             Target=298 Slot=75
     LoadConstInt          Target=299 Value=0
     CmpIntNe              Target=300 Left=298 Right=299
-    JumpIfFalse           CondTemp=300 Target=general_rc_owned_absent_172
+    JumpIfFalse           CondTemp=300 Target=general_rc_owned_absent_166
     IsReferenceCounted    Target=301 SourceTemp=298
-    JumpIfFalse           CondTemp=301 Target=general_rc_owned_absent_172
+    JumpIfFalse           CondTemp=301 Target=general_rc_owned_absent_166
     StoreLocal            Slot=76 Source=298
-  rcdrop_list_173:
+  rcdrop_list_167:
     LoadLocal             Target=302 Slot=76
     LoadConstInt          Target=303 Value=0
     CmpIntNe              Target=304 Left=302 Right=303
-    JumpIfFalse           CondTemp=304 Target=rcdrop_list_end_175
+    JumpIfFalse           CondTemp=304 Target=rcdrop_list_end_169
     RcIsUnique            Target=305 SourceTemp=302
-    JumpIfFalse           CondTemp=305 Target=rcdrop_list_shared_174
+    JumpIfFalse           CondTemp=305 Target=rcdrop_list_shared_168
     LoadMemOffset         Target=306 BasePtr=302 OffsetBytes=0
     RcDrop                SourceTemp=306 TypeName=String RuntimeManaged=true
     LoadMemOffset         Target=307 BasePtr=302 OffsetBytes=8
     RcDrop                SourceTemp=302 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=76 Source=307
-    Jump                  Target=rcdrop_list_173
-  rcdrop_list_shared_174:
+    Jump                  Target=rcdrop_list_167
+  rcdrop_list_shared_168:
     RcDrop                SourceTemp=302 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_175
-  rcdrop_list_end_175:
+    Jump                  Target=rcdrop_list_end_169
+  rcdrop_list_end_169:
     StoreLocal            Slot=75 Source=299
-  general_rc_owned_absent_172:
-  parked_beyond_reach_none_171:
+  general_rc_owned_absent_166:
+  parked_beyond_reach_none_165:
     LoadLocal             Target=308 Slot=31
     StoreLocal            Slot=74 Source=308
     LoadLocal             Target=309 Slot=77
     LoadConstInt          Target=310 Value=0
     CmpIntNe              Target=311 Left=309 Right=310
-    JumpIfFalse           CondTemp=311 Target=parked_beyond_reach_none_176
+    JumpIfFalse           CondTemp=311 Target=parked_beyond_reach_none_170
     LoadMemOffset         Target=312 BasePtr=309 OffsetBytes=8
     LoadConstInt          Target=313 Value=0
     StoreMemOffset        BasePtr=309 OffsetBytes=8 Source=313
@@ -614,125 +614,125 @@ function lambda_7  [ClosureHelper from validateAll]
     LoadLocal             Target=314 Slot=78
     LoadConstInt          Target=315 Value=0
     CmpIntNe              Target=316 Left=314 Right=315
-    JumpIfFalse           CondTemp=316 Target=general_rc_owned_absent_177
+    JumpIfFalse           CondTemp=316 Target=general_rc_owned_absent_171
     IsReferenceCounted    Target=317 SourceTemp=314
-    JumpIfFalse           CondTemp=317 Target=general_rc_owned_absent_177
+    JumpIfFalse           CondTemp=317 Target=general_rc_owned_absent_171
     StoreLocal            Slot=79 Source=314
-  rcdrop_list_178:
+  rcdrop_list_172:
     LoadLocal             Target=318 Slot=79
     LoadConstInt          Target=319 Value=0
     CmpIntNe              Target=320 Left=318 Right=319
-    JumpIfFalse           CondTemp=320 Target=rcdrop_list_end_180
+    JumpIfFalse           CondTemp=320 Target=rcdrop_list_end_174
     RcIsUnique            Target=321 SourceTemp=318
-    JumpIfFalse           CondTemp=321 Target=rcdrop_list_shared_179
+    JumpIfFalse           CondTemp=321 Target=rcdrop_list_shared_173
     LoadMemOffset         Target=322 BasePtr=318 OffsetBytes=0
     RcDrop                SourceTemp=322 TypeName=String RuntimeManaged=true
     LoadMemOffset         Target=323 BasePtr=318 OffsetBytes=8
     RcDrop                SourceTemp=318 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=79 Source=323
-    Jump                  Target=rcdrop_list_178
-  rcdrop_list_shared_179:
+    Jump                  Target=rcdrop_list_172
+  rcdrop_list_shared_173:
     RcDrop                SourceTemp=318 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_180
-  rcdrop_list_end_180:
+    Jump                  Target=rcdrop_list_end_174
+  rcdrop_list_end_174:
     StoreLocal            Slot=78 Source=315
-  general_rc_owned_absent_177:
-  parked_beyond_reach_none_176:
+  general_rc_owned_absent_171:
+  parked_beyond_reach_none_170:
     LoadLocal             Target=324 Slot=35
     StoreLocal            Slot=77 Source=324
     LoadLocal             Target=325 Slot=46
-    JumpIfFalse           CondTemp=325 Target=rc_tco_drop_inactive_181
+    JumpIfFalse           CondTemp=325 Target=rc_tco_drop_inactive_175
     StoreLocal            Slot=81 Source=106
-  rcdrop_list_182:
+  rcdrop_list_176:
     LoadLocal             Target=326 Slot=81
     LoadConstInt          Target=327 Value=0
     CmpIntNe              Target=328 Left=326 Right=327
-    JumpIfFalse           CondTemp=328 Target=rcdrop_list_end_184
+    JumpIfFalse           CondTemp=328 Target=rcdrop_list_end_178
     RcIsUnique            Target=329 SourceTemp=326
-    JumpIfFalse           CondTemp=329 Target=rcdrop_list_shared_183
+    JumpIfFalse           CondTemp=329 Target=rcdrop_list_shared_177
     LoadMemOffset         Target=330 BasePtr=326 OffsetBytes=0
     RcDrop                SourceTemp=330 TypeName=String RuntimeManaged=true
     LoadMemOffset         Target=331 BasePtr=326 OffsetBytes=8
     RcDrop                SourceTemp=326 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=81 Source=331
-    Jump                  Target=rcdrop_list_182
-  rcdrop_list_shared_183:
+    Jump                  Target=rcdrop_list_176
+  rcdrop_list_shared_177:
     RcDrop                SourceTemp=326 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_184
-  rcdrop_list_end_184:
-  rc_tco_drop_inactive_181:
+    Jump                  Target=rcdrop_list_end_178
+  rcdrop_list_end_178:
+  rc_tco_drop_inactive_175:
     StoreLocal            Slot=82 Source=102
-  rcdrop_list_185:
+  rcdrop_list_179:
     LoadLocal             Target=332 Slot=82
     LoadConstInt          Target=333 Value=0
     CmpIntNe              Target=334 Left=332 Right=333
-    JumpIfFalse           CondTemp=334 Target=rcdrop_list_end_187
+    JumpIfFalse           CondTemp=334 Target=rcdrop_list_end_181
     RcIsUnique            Target=335 SourceTemp=332
-    JumpIfFalse           CondTemp=335 Target=rcdrop_list_shared_186
+    JumpIfFalse           CondTemp=335 Target=rcdrop_list_shared_180
     LoadMemOffset         Target=336 BasePtr=332 OffsetBytes=0
     RcDrop                SourceTemp=336 TypeName=String RuntimeManaged=true
     LoadMemOffset         Target=337 BasePtr=332 OffsetBytes=8
     RcDrop                SourceTemp=332 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=82 Source=337
-    Jump                  Target=rcdrop_list_185
-  rcdrop_list_shared_186:
+    Jump                  Target=rcdrop_list_179
+  rcdrop_list_shared_180:
     RcDrop                SourceTemp=332 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_187
-  rcdrop_list_end_187:
+    Jump                  Target=rcdrop_list_end_181
+  rcdrop_list_end_181:
     LoadLocal             Target=338 Slot=26
     LoadConstInt          Target=339 Value=0
     CmpIntNe              Target=340 Left=338 Right=339
-    JumpIfFalse           CondTemp=340 Target=general_rc_owned_absent_188
+    JumpIfFalse           CondTemp=340 Target=general_rc_owned_absent_182
     IsReferenceCounted    Target=341 SourceTemp=338
-    JumpIfFalse           CondTemp=341 Target=general_rc_owned_absent_188
+    JumpIfFalse           CondTemp=341 Target=general_rc_owned_absent_182
     RcDrop                SourceTemp=338 TypeName=String RuntimeManaged=true
     StoreLocal            Slot=26 Source=339
-  general_rc_owned_absent_188:
+  general_rc_owned_absent_182:
     LoadLocal             Target=342 Slot=30
     LoadConstInt          Target=343 Value=0
     CmpIntNe              Target=344 Left=342 Right=343
-    JumpIfFalse           CondTemp=344 Target=general_rc_owned_absent_189
+    JumpIfFalse           CondTemp=344 Target=general_rc_owned_absent_183
     IsReferenceCounted    Target=345 SourceTemp=342
-    JumpIfFalse           CondTemp=345 Target=general_rc_owned_absent_189
+    JumpIfFalse           CondTemp=345 Target=general_rc_owned_absent_183
     RcDrop                SourceTemp=342 TypeName=String RuntimeManaged=true
     StoreLocal            Slot=30 Source=343
-  general_rc_owned_absent_189:
+  general_rc_owned_absent_183:
     LoadLocal             Target=346 Slot=34
     LoadConstInt          Target=347 Value=0
     CmpIntNe              Target=348 Left=346 Right=347
-    JumpIfFalse           CondTemp=348 Target=general_rc_owned_absent_190
+    JumpIfFalse           CondTemp=348 Target=general_rc_owned_absent_184
     IsReferenceCounted    Target=349 SourceTemp=346
-    JumpIfFalse           CondTemp=349 Target=general_rc_owned_absent_190
+    JumpIfFalse           CondTemp=349 Target=general_rc_owned_absent_184
     RcDrop                SourceTemp=346 TypeName=String RuntimeManaged=true
     StoreLocal            Slot=34 Source=347
-  general_rc_owned_absent_190:
+  general_rc_owned_absent_184:
     LoadLocal             Target=350 Slot=25
     LoadConstInt          Target=351 Value=0
     CmpIntNe              Target=352 Left=350 Right=351
-    JumpIfFalse           CondTemp=352 Target=general_rc_owned_absent_191
+    JumpIfFalse           CondTemp=352 Target=general_rc_owned_absent_185
     IsReferenceCounted    Target=353 SourceTemp=350
-    JumpIfFalse           CondTemp=353 Target=general_rc_owned_absent_191
+    JumpIfFalse           CondTemp=353 Target=general_rc_owned_absent_185
     RcDrop                SourceTemp=350 TypeName=String RuntimeManaged=true
     StoreLocal            Slot=25 Source=351
-  general_rc_owned_absent_191:
+  general_rc_owned_absent_185:
     LoadLocal             Target=354 Slot=29
     LoadConstInt          Target=355 Value=0
     CmpIntNe              Target=356 Left=354 Right=355
-    JumpIfFalse           CondTemp=356 Target=general_rc_owned_absent_192
+    JumpIfFalse           CondTemp=356 Target=general_rc_owned_absent_186
     IsReferenceCounted    Target=357 SourceTemp=354
-    JumpIfFalse           CondTemp=357 Target=general_rc_owned_absent_192
+    JumpIfFalse           CondTemp=357 Target=general_rc_owned_absent_186
     RcDrop                SourceTemp=354 TypeName=String RuntimeManaged=true
     StoreLocal            Slot=29 Source=355
-  general_rc_owned_absent_192:
+  general_rc_owned_absent_186:
     LoadLocal             Target=358 Slot=33
     LoadConstInt          Target=359 Value=0
     CmpIntNe              Target=360 Left=358 Right=359
-    JumpIfFalse           CondTemp=360 Target=general_rc_owned_absent_193
+    JumpIfFalse           CondTemp=360 Target=general_rc_owned_absent_187
     IsReferenceCounted    Target=361 SourceTemp=358
-    JumpIfFalse           CondTemp=361 Target=general_rc_owned_absent_193
+    JumpIfFalse           CondTemp=361 Target=general_rc_owned_absent_187
     RcDrop                SourceTemp=358 TypeName=String RuntimeManaged=true
     StoreLocal            Slot=33 Source=359
-  general_rc_owned_absent_193:
+  general_rc_owned_absent_187:
     RestoreArenaState     CursorLocalSlot=4 EndLocalSlot=5 PreRestoreEndSlot=80
     StoreLocal            Slot=1 Source=101
     LoadConstInt          Target=362 Value=1
@@ -1195,7 +1195,7 @@ function lambda_6  [ClosureHelper from validateAll]
     StoreMemOffset        BasePtr=0 OffsetBytes=8 Source=3   (tco_string_parameter_kept_by_callee_error_result.ash:13:1)
     LoadLocal             Target=4 Slot=1   (tco_string_parameter_kept_by_callee_error_result.ash:13:1)
     StoreMemOffset        BasePtr=0 OffsetBytes=16 Source=4   (tco_string_parameter_kept_by_callee_error_result.ash:13:1)
-    MakeClosure           Target=6 FuncLabel=lambda_7 EnvPtrTemp=0 EnvSizeBytes=24 ReturnsRuntimeManaged=true AcceptsRuntimeManagedArgument=true ReturnsGeneralRcOwned=true   (tco_string_parameter_kept_by_callee_error_result.ash:13:1)
+    MakeClosure           Target=6 FuncLabel=lambda_7 EnvPtrTemp=0 EnvSizeBytes=24 ReturnsRuntimeManaged=true AcceptsRuntimeManagedArgument=true   (tco_string_parameter_kept_by_callee_error_result.ash:13:1)
     Return                Source=6   (tco_string_parameter_kept_by_callee_error_result.ash:13:1)
 
 function __rc_cdrop_15  [RuntimeManagedClosureDropper]
@@ -1509,44 +1509,6 @@ function lambda_18  [SourceFunction from run]
     LoadLocal             Target=24 Slot=5   (tco_string_parameter_kept_by_callee_error_result.ash:27:1)
     Return                Source=24   (tco_string_parameter_kept_by_callee_error_result.ash:27:1)
 
-function __rc_cdrop_19  [RuntimeManagedClosureDropper]
-  locals=2 temps=4
-    LoadLocal             Target=0 Slot=1   (tco_string_parameter_kept_by_callee_error_result.ash:27:1)
-    LoadMemOffset         Target=1 BasePtr=0 OffsetBytes=0   (tco_string_parameter_kept_by_callee_error_result.ash:27:1)
-    IsNull                Target=2 SourceTemp=1   (tco_string_parameter_kept_by_callee_error_result.ash:27:1)
-    JumpIfFalse           CondTemp=2 Target=rc_capture_released_153   (tco_string_parameter_kept_by_callee_error_result.ash:27:1)
-    Jump                  Target=rc_capture_release_skipped_154   (tco_string_parameter_kept_by_callee_error_result.ash:27:1)
-  rc_capture_released_153:
-    RcDrop                SourceTemp=1 TypeName=Function RuntimeManaged=true
-  rc_capture_release_skipped_154:
-    LoadConstInt          Target=3 Value=0   (tco_string_parameter_kept_by_callee_error_result.ash:27:1)
-    Return                Source=3   (tco_string_parameter_kept_by_callee_error_result.ash:27:1)
-
-function lambda_18$env_normalize  [ClosureEnvironmentNormalizer from run]
-  locals=3 temps=9
-    LoadLocal             Target=0 Slot=0   (tco_string_parameter_kept_by_callee_error_result.ash:27:1)
-    LoadLocal             Target=1 Slot=1   (tco_string_parameter_kept_by_callee_error_result.ash:27:1)
-    LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (tco_string_parameter_kept_by_callee_error_result.ash:27:1)
-    IsNull                Target=3 SourceTemp=2   (tco_string_parameter_kept_by_callee_error_result.ash:27:1)
-    JumpIfFalse           CondTemp=3 Target=rc_capture_word_normalized_155   (tco_string_parameter_kept_by_callee_error_result.ash:27:1)
-    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=2   (tco_string_parameter_kept_by_callee_error_result.ash:27:1)
-    Jump                  Target=rc_capture_word_done_156   (tco_string_parameter_kept_by_callee_error_result.ash:27:1)
-  rc_capture_word_normalized_155:
-    IsReferenceCounted    Target=4 SourceTemp=2
-    JumpIfFalse           CondTemp=4 Target=rc_representation_copy_157   (tco_string_parameter_kept_by_callee_error_result.ash:27:1)
-    RcDup                 Target=5 SourceTemp=2 RuntimeManaged=true
-    StoreLocal            Slot=2 Source=5   (tco_string_parameter_kept_by_callee_error_result.ash:27:1)
-    Jump                  Target=rc_representation_done_158   (tco_string_parameter_kept_by_callee_error_result.ash:27:1)
-  rc_representation_copy_157:
-    CopyOutClosure        DestTemp=6 SrcTemp=2 RuntimeManaged=true Purpose=RcNormalization   (tco_string_parameter_kept_by_callee_error_result.ash:27:1)
-    StoreLocal            Slot=2 Source=6   (tco_string_parameter_kept_by_callee_error_result.ash:27:1)
-  rc_representation_done_158:
-    LoadLocal             Target=7 Slot=2   (tco_string_parameter_kept_by_callee_error_result.ash:27:1)
-    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=7   (tco_string_parameter_kept_by_callee_error_result.ash:27:1)
-  rc_capture_word_done_156:
-    LoadFuncAddr          Target=8 FuncLabel=__rc_cdrop_19   (tco_string_parameter_kept_by_callee_error_result.ash:27:1)
-    Return                Source=8   (tco_string_parameter_kept_by_callee_error_result.ash:27:1)
-
 function _start_main  [ProgramEntry]
   locals=35 temps=54
     SaveArenaState        CursorLocalSlot=0 EndLocalSlot=1
@@ -1594,10 +1556,10 @@ function _start_main  [ProgramEntry]
     LoadConstInt          Target=25 Value=1   (tco_string_parameter_kept_by_callee_error_result.ash:32:39)
     AndInt                Target=26 Left=24 Right=25   (tco_string_parameter_kept_by_callee_error_result.ash:32:39)
     StoreLocal            Slot=23 Source=21   (tco_string_parameter_kept_by_callee_error_result.ash:32:39)
-    JumpIfFalse           CondTemp=26 Target=rc_call_argument_not_retained_165   (tco_string_parameter_kept_by_callee_error_result.ash:32:39)
+    JumpIfFalse           CondTemp=26 Target=rc_call_argument_not_retained_159   (tco_string_parameter_kept_by_callee_error_result.ash:32:39)
     RcDup                 Target=27 SourceTemp=21 RuntimeManaged=true
     StoreLocal            Slot=23 Source=27   (tco_string_parameter_kept_by_callee_error_result.ash:32:39)
-  rc_call_argument_not_retained_165:
+  rc_call_argument_not_retained_159:
     LoadLocal             Target=28 Slot=23   (tco_string_parameter_kept_by_callee_error_result.ash:32:39)
     LoadMemOffset         Target=29 BasePtr=19 OffsetBytes=16   (tco_string_parameter_kept_by_callee_error_result.ash:32:39)
     LoadConstInt          Target=30 Value=63   (tco_string_parameter_kept_by_callee_error_result.ash:32:39)
@@ -1619,15 +1581,15 @@ function _start_main  [ProgramEntry]
     AllocAdt              Target=40 Tag=0 FieldCount=0 RuntimeManaged=true   (tco_string_parameter_kept_by_callee_error_result.ash:31:9)
     ReclaimArenaChunks    SavedEndSlot=19 PreRestoreEndSlot=25
     StoreLocal            Slot=17 Source=40   (tco_string_parameter_kept_by_callee_error_result.ash:31:9)
-    Jump                  Target=match_end_162   (tco_string_parameter_kept_by_callee_error_result.ash:31:9)
-  match_arm_cleanup_164:
+    Jump                  Target=match_end_156   (tco_string_parameter_kept_by_callee_error_result.ash:31:9)
+  match_arm_cleanup_158:
     RestoreArenaState     CursorLocalSlot=18 EndLocalSlot=19 PreRestoreEndSlot=26
     ReclaimArenaChunks    SavedEndSlot=19 PreRestoreEndSlot=26
-    Jump                  Target=match_none_163   (tco_string_parameter_kept_by_callee_error_result.ash:31:9)
-  match_none_163:
+    Jump                  Target=match_none_157   (tco_string_parameter_kept_by_callee_error_result.ash:31:9)
+  match_none_157:
     LoadConstInt          Target=41 Value=0   (tco_string_parameter_kept_by_callee_error_result.ash:31:9)
     StoreLocal            Slot=17 Source=41   (tco_string_parameter_kept_by_callee_error_result.ash:31:9)
-  match_end_162:
+  match_end_156:
     LoadLocal             Target=42 Slot=17   (tco_string_parameter_kept_by_callee_error_result.ash:31:9)
     StoreLocal            Slot=13 Source=42   (tco_string_parameter_kept_by_callee_error_result.ash:29:1)
     LoadLocal             Target=43 Slot=16   (tco_string_parameter_kept_by_callee_error_result.ash:29:1)
@@ -1635,15 +1597,15 @@ function _start_main  [ProgramEntry]
     CallKnown             Target=45 FuncLabel=__rcdrop_12 EnvTemp=44 ArgTemp=43   (tco_string_parameter_kept_by_callee_error_result.ash:29:1)
     RestoreArenaState     CursorLocalSlot=14 EndLocalSlot=15 PreRestoreEndSlot=27
     ReclaimArenaChunks    SavedEndSlot=15 PreRestoreEndSlot=27
-    Jump                  Target=match_end_159   (tco_string_parameter_kept_by_callee_error_result.ash:29:1)
-  match_arm_cleanup_161:
+    Jump                  Target=match_end_153   (tco_string_parameter_kept_by_callee_error_result.ash:29:1)
+  match_arm_cleanup_155:
     RestoreArenaState     CursorLocalSlot=14 EndLocalSlot=15 PreRestoreEndSlot=28
     ReclaimArenaChunks    SavedEndSlot=15 PreRestoreEndSlot=28
-    Jump                  Target=match_none_160   (tco_string_parameter_kept_by_callee_error_result.ash:29:1)
-  match_none_160:
+    Jump                  Target=match_none_154   (tco_string_parameter_kept_by_callee_error_result.ash:29:1)
+  match_none_154:
     LoadConstInt          Target=46 Value=0   (tco_string_parameter_kept_by_callee_error_result.ash:29:1)
     StoreLocal            Slot=13 Source=46   (tco_string_parameter_kept_by_callee_error_result.ash:29:1)
-  match_end_159:
+  match_end_153:
     LoadLocal             Target=47 Slot=13   (tco_string_parameter_kept_by_callee_error_result.ash:29:1)
     StoreLocal            Slot=29 Source=47   (tco_string_parameter_kept_by_callee_error_result.ash:27:1)
     LoadLocal             Target=48 Slot=9   (tco_string_parameter_kept_by_callee_error_result.ash:27:1)

@@ -2,39 +2,39 @@ IR (lowered)
 ============
 
 function lambda_2  [ClosureHelper from enqueue]
-  locals=41 temps=157
+  locals=40 temps=155
     LoadEnv               Target=0 Index=0   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
     StoreLocal            Slot=2 Source=0   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
     LoadEnv               Target=1 Index=1   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
     StoreLocal            Slot=3 Source=1   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
-    LoadLocal             Target=52 Slot=2   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
-    IsReferenceCounted    Target=53 SourceTemp=52
-    JumpIfFalse           CondTemp=53 Target=rc_representation_copy_7   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
-    RcDup                 Target=54 SourceTemp=52 RuntimeManaged=true
-    StoreLocal            Slot=25 Source=54   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
+    LoadLocal             Target=50 Slot=2   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
+    IsReferenceCounted    Target=51 SourceTemp=50
+    JumpIfFalse           CondTemp=51 Target=rc_representation_copy_7   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
+    RcDup                 Target=52 SourceTemp=50 RuntimeManaged=true
+    StoreLocal            Slot=24 Source=52   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
     Jump                  Target=rc_representation_done_8   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
   rc_representation_copy_7:
-    CopyOutList           DestTemp=55 SrcTemp=52 HeadCopy=String RuntimeManaged=true Purpose=RcNormalization   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
-    StoreLocal            Slot=25 Source=55   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
+    CopyOutList           DestTemp=53 SrcTemp=50 HeadCopy=String RuntimeManaged=true Purpose=RcNormalization   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
+    StoreLocal            Slot=24 Source=53   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
   rc_representation_done_8:
-    LoadLocal             Target=56 Slot=25   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
-    StoreLocal            Slot=2 Source=56   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
-    LoadConstInt          Target=57 Value=1   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
-    StoreLocal            Slot=7 Source=57   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
-    LoadLocal             Target=58 Slot=3   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
-    IsReferenceCounted    Target=59 SourceTemp=58
-    JumpIfFalse           CondTemp=59 Target=rc_representation_copy_9   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
-    RcDup                 Target=60 SourceTemp=58 RuntimeManaged=true
-    StoreLocal            Slot=26 Source=60   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
+    LoadLocal             Target=54 Slot=24   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
+    StoreLocal            Slot=2 Source=54   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
+    LoadConstInt          Target=55 Value=1   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
+    StoreLocal            Slot=7 Source=55   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
+    LoadLocal             Target=56 Slot=3   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
+    IsReferenceCounted    Target=57 SourceTemp=56
+    JumpIfFalse           CondTemp=57 Target=rc_representation_copy_9   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
+    RcDup                 Target=58 SourceTemp=56 RuntimeManaged=true
+    StoreLocal            Slot=25 Source=58   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
     Jump                  Target=rc_representation_done_10   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
   rc_representation_copy_9:
-    CopyOutList           DestTemp=61 SrcTemp=58 HeadCopy=String RuntimeManaged=true Purpose=RcNormalization   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
-    StoreLocal            Slot=26 Source=61   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
+    CopyOutList           DestTemp=59 SrcTemp=56 HeadCopy=String RuntimeManaged=true Purpose=RcNormalization   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
+    StoreLocal            Slot=25 Source=59   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
   rc_representation_done_10:
-    LoadLocal             Target=62 Slot=26   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
-    StoreLocal            Slot=3 Source=62   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
-    LoadConstInt          Target=63 Value=1   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
-    StoreLocal            Slot=8 Source=63   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
+    LoadLocal             Target=60 Slot=25   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
+    StoreLocal            Slot=3 Source=60   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
+    LoadConstInt          Target=61 Value=1   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
+    StoreLocal            Slot=8 Source=61   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
     SaveArenaState        CursorLocalSlot=4 EndLocalSlot=5
     LoadConstInt          Target=2 Value=0   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
     StoreLocal            Slot=6 Source=2   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
@@ -64,9 +64,9 @@ function lambda_2  [ClosureHelper from enqueue]
     LoadMemOffset         Target=10 BasePtr=3 OffsetBytes=8   (choice_accumulator_cell_borrows_pattern_head.ash:5:5)
     StoreLocal            Slot=19 Source=9   (choice_accumulator_cell_borrows_pattern_head.ash:5:5)
     StoreLocal            Slot=20 Source=10   (choice_accumulator_cell_borrows_pattern_head.ash:5:5)
-    LoadLocal             Target=50 Slot=19   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
-    RcDup                 Target=51 SourceTemp=50 RuntimeManaged=true
-    StoreLocal            Slot=19 Source=51   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
+    LoadLocal             Target=48 Slot=19   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
+    RcDup                 Target=49 SourceTemp=48 RuntimeManaged=true
+    StoreLocal            Slot=19 Source=49   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
     LoadLocal             Target=11 Slot=1   (choice_accumulator_cell_borrows_pattern_head.ash:8:16)
     LoadConstInt          Target=12 Value=1   (choice_accumulator_cell_borrows_pattern_head.ash:8:25)
     CmpIntEq              Target=13 Left=11 Right=12   (choice_accumulator_cell_borrows_pattern_head.ash:8:16)
@@ -88,303 +88,299 @@ function lambda_2  [ClosureHelper from enqueue]
     StoreLocal            Slot=2 Source=20   (choice_accumulator_cell_borrows_pattern_head.ash:9:18)
     StoreLocal            Slot=3 Source=16   (choice_accumulator_cell_borrows_pattern_head.ash:9:18)
     StoreLocal            Slot=1 Source=19   (choice_accumulator_cell_borrows_pattern_head.ash:9:18)
-    RcDup                 Target=107 SourceTemp=16 RuntimeManaged=true MayBeEmpty=true
-    LoadLocal             Target=108 Slot=7
-    JumpIfFalse           CondTemp=108 Target=rc_tco_drop_inactive_103
-    StoreLocal            Slot=33 Source=23
+    RcDup                 Target=105 SourceTemp=16 RuntimeManaged=true MayBeEmpty=true
+    LoadLocal             Target=106 Slot=7
+    JumpIfFalse           CondTemp=106 Target=rc_tco_drop_inactive_103
+    StoreLocal            Slot=32 Source=23
   rcdrop_list_104:
-    LoadLocal             Target=109 Slot=33
-    LoadConstInt          Target=110 Value=0
-    CmpIntNe              Target=111 Left=109 Right=110
-    JumpIfFalse           CondTemp=111 Target=rcdrop_list_end_106
-    RcIsUnique            Target=112 SourceTemp=109
-    JumpIfFalse           CondTemp=112 Target=rcdrop_list_shared_105
-    LoadMemOffset         Target=113 BasePtr=109 OffsetBytes=0
-    RcDrop                SourceTemp=113 TypeName=String RuntimeManaged=true
-    LoadMemOffset         Target=114 BasePtr=109 OffsetBytes=8
-    RcDrop                SourceTemp=109 TypeName=List RuntimeManaged=true
-    StoreLocal            Slot=33 Source=114
+    LoadLocal             Target=107 Slot=32
+    LoadConstInt          Target=108 Value=0
+    CmpIntNe              Target=109 Left=107 Right=108
+    JumpIfFalse           CondTemp=109 Target=rcdrop_list_end_106
+    RcIsUnique            Target=110 SourceTemp=107
+    JumpIfFalse           CondTemp=110 Target=rcdrop_list_shared_105
+    LoadMemOffset         Target=111 BasePtr=107 OffsetBytes=0
+    RcDrop                SourceTemp=111 TypeName=String RuntimeManaged=true
+    LoadMemOffset         Target=112 BasePtr=107 OffsetBytes=8
+    RcDrop                SourceTemp=107 TypeName=List RuntimeManaged=true
+    StoreLocal            Slot=32 Source=112
     Jump                  Target=rcdrop_list_104
   rcdrop_list_shared_105:
-    RcDrop                SourceTemp=109 TypeName=List RuntimeManaged=true
+    RcDrop                SourceTemp=107 TypeName=List RuntimeManaged=true
     Jump                  Target=rcdrop_list_end_106
   rcdrop_list_end_106:
   rc_tco_drop_inactive_103:
-    LoadLocal             Target=115 Slot=8
-    JumpIfFalse           CondTemp=115 Target=lambda_2_rc_edge_19_19
-    StoreLocal            Slot=34 Source=24
+    LoadLocal             Target=113 Slot=8
+    JumpIfFalse           CondTemp=113 Target=lambda_2_rc_edge_19_19
+    StoreLocal            Slot=33 Source=24
   rcdrop_list_108:
-    LoadLocal             Target=116 Slot=34
-    LoadConstInt          Target=117 Value=0
-    CmpIntNe              Target=118 Left=116 Right=117
-    JumpIfFalse           CondTemp=118 Target=lambda_2_rc_edge_19_21
-    RcIsUnique            Target=119 SourceTemp=116
-    JumpIfFalse           CondTemp=119 Target=rcdrop_list_shared_109
-    LoadMemOffset         Target=120 BasePtr=116 OffsetBytes=0
-    RcDrop                SourceTemp=120 TypeName=String RuntimeManaged=true
-    LoadMemOffset         Target=121 BasePtr=116 OffsetBytes=8
-    RcDrop                SourceTemp=116 TypeName=List RuntimeManaged=true
-    StoreLocal            Slot=34 Source=121
+    LoadLocal             Target=114 Slot=33
+    LoadConstInt          Target=115 Value=0
+    CmpIntNe              Target=116 Left=114 Right=115
+    JumpIfFalse           CondTemp=116 Target=lambda_2_rc_edge_19_21
+    RcIsUnique            Target=117 SourceTemp=114
+    JumpIfFalse           CondTemp=117 Target=rcdrop_list_shared_109
+    LoadMemOffset         Target=118 BasePtr=114 OffsetBytes=0
+    RcDrop                SourceTemp=118 TypeName=String RuntimeManaged=true
+    LoadMemOffset         Target=119 BasePtr=114 OffsetBytes=8
+    RcDrop                SourceTemp=114 TypeName=List RuntimeManaged=true
+    StoreLocal            Slot=33 Source=119
     Jump                  Target=rcdrop_list_108
   rcdrop_list_shared_109:
-    RcDrop                SourceTemp=116 TypeName=List RuntimeManaged=true
+    RcDrop                SourceTemp=114 TypeName=List RuntimeManaged=true
     RcDrop                SourceTemp=9 TypeName=String OwnerSlot=19 RuntimeManaged=true
     Jump                  Target=rcdrop_list_end_110
   rcdrop_list_end_110:
   rc_tco_drop_inactive_107:
-    StoreLocal            Slot=35 Source=21
+    StoreLocal            Slot=34 Source=21
   rcdrop_list_111:
-    LoadLocal             Target=122 Slot=35
-    LoadConstInt          Target=123 Value=0
-    CmpIntNe              Target=124 Left=122 Right=123
-    JumpIfFalse           CondTemp=124 Target=rcdrop_list_end_113
-    RcIsUnique            Target=125 SourceTemp=122
-    JumpIfFalse           CondTemp=125 Target=rcdrop_list_shared_112
-    LoadMemOffset         Target=126 BasePtr=122 OffsetBytes=0
-    RcDrop                SourceTemp=126 TypeName=String RuntimeManaged=true
-    LoadMemOffset         Target=127 BasePtr=122 OffsetBytes=8
-    RcDrop                SourceTemp=122 TypeName=List RuntimeManaged=true
-    StoreLocal            Slot=35 Source=127
+    LoadLocal             Target=120 Slot=34
+    LoadConstInt          Target=121 Value=0
+    CmpIntNe              Target=122 Left=120 Right=121
+    JumpIfFalse           CondTemp=122 Target=rcdrop_list_end_113
+    RcIsUnique            Target=123 SourceTemp=120
+    JumpIfFalse           CondTemp=123 Target=rcdrop_list_shared_112
+    LoadMemOffset         Target=124 BasePtr=120 OffsetBytes=0
+    RcDrop                SourceTemp=124 TypeName=String RuntimeManaged=true
+    LoadMemOffset         Target=125 BasePtr=120 OffsetBytes=8
+    RcDrop                SourceTemp=120 TypeName=List RuntimeManaged=true
+    StoreLocal            Slot=34 Source=125
     Jump                  Target=rcdrop_list_111
   rcdrop_list_shared_112:
-    RcDrop                SourceTemp=122 TypeName=List RuntimeManaged=true
+    RcDrop                SourceTemp=120 TypeName=List RuntimeManaged=true
     Jump                  Target=rcdrop_list_end_113
   rcdrop_list_end_113:
     StoreLocal            Slot=2 Source=20
-    LoadConstInt          Target=128 Value=1
-    StoreLocal            Slot=7 Source=128
-    StoreLocal            Slot=3 Source=107
-    LoadConstInt          Target=129 Value=1
-    StoreLocal            Slot=8 Source=129
+    LoadConstInt          Target=126 Value=1
+    StoreLocal            Slot=7 Source=126
+    StoreLocal            Slot=3 Source=105
+    LoadConstInt          Target=127 Value=1
+    StoreLocal            Slot=8 Source=127
     RestoreStackPointer   Slot=11   (choice_accumulator_cell_borrows_pattern_head.ash:9:18)
     Jump                  Target=lambda_2_body   (choice_accumulator_cell_borrows_pattern_head.ash:9:18)
     LoadConstInt          Target=26 Value=0   (choice_accumulator_cell_borrows_pattern_head.ash:9:18)
     StoreLocal            Slot=21 Source=26   (choice_accumulator_cell_borrows_pattern_head.ash:8:13)
-    LoadConstInt          Target=27 Value=1   (choice_accumulator_cell_borrows_pattern_head.ash:8:13)
-    StoreLocal            Slot=22 Source=27   (choice_accumulator_cell_borrows_pattern_head.ash:8:13)
     Jump                  Target=endif_6   (choice_accumulator_cell_borrows_pattern_head.ash:8:13)
   else_5:
-    LoadLocal             Target=28 Slot=20   (choice_accumulator_cell_borrows_pattern_head.ash:10:26)
-    Borrow                Target=29 SourceTemp=28
-    LoadLocal             Target=30 Slot=19   (choice_accumulator_cell_borrows_pattern_head.ash:10:32)
-    Borrow                Target=31 SourceTemp=30
-    LoadLocal             Target=32 Slot=3   (choice_accumulator_cell_borrows_pattern_head.ash:10:39)
-    Alloc                 Target=33 SizeBytes=16   (choice_accumulator_cell_borrows_pattern_head.ash:10:32)
-    StoreMemOffset        BasePtr=33 OffsetBytes=0 Source=31   (choice_accumulator_cell_borrows_pattern_head.ash:10:32)
-    StoreMemOffset        BasePtr=33 OffsetBytes=8 Source=32   (choice_accumulator_cell_borrows_pattern_head.ash:10:32)
-    LoadLocal             Target=34 Slot=1   (choice_accumulator_cell_borrows_pattern_head.ash:10:45)
-    LoadConstInt          Target=35 Value=1   (choice_accumulator_cell_borrows_pattern_head.ash:10:53)
-    AddInt                Target=36 Left=34 Right=35   (choice_accumulator_cell_borrows_pattern_head.ash:10:45)
-    RcDup                 Target=37 SourceTemp=29 RuntimeManaged=true MayBeEmpty=true
+    LoadLocal             Target=27 Slot=20   (choice_accumulator_cell_borrows_pattern_head.ash:10:26)
+    Borrow                Target=28 SourceTemp=27
+    LoadLocal             Target=29 Slot=19   (choice_accumulator_cell_borrows_pattern_head.ash:10:32)
+    Borrow                Target=30 SourceTemp=29
+    LoadLocal             Target=31 Slot=3   (choice_accumulator_cell_borrows_pattern_head.ash:10:39)
+    Alloc                 Target=32 SizeBytes=16   (choice_accumulator_cell_borrows_pattern_head.ash:10:32)
+    StoreMemOffset        BasePtr=32 OffsetBytes=0 Source=30   (choice_accumulator_cell_borrows_pattern_head.ash:10:32)
+    StoreMemOffset        BasePtr=32 OffsetBytes=8 Source=31   (choice_accumulator_cell_borrows_pattern_head.ash:10:32)
+    LoadLocal             Target=33 Slot=1   (choice_accumulator_cell_borrows_pattern_head.ash:10:45)
+    LoadConstInt          Target=34 Value=1   (choice_accumulator_cell_borrows_pattern_head.ash:10:53)
+    AddInt                Target=35 Left=33 Right=34   (choice_accumulator_cell_borrows_pattern_head.ash:10:45)
+    RcDup                 Target=36 SourceTemp=28 RuntimeManaged=true MayBeEmpty=true
     RcDrop                SourceTemp=10 TypeName=List OwnerSlot=20
-    LoadLocal             Target=38 Slot=2   (choice_accumulator_cell_borrows_pattern_head.ash:10:18)
-    LoadConstInt          Target=39 Value=0   (choice_accumulator_cell_borrows_pattern_head.ash:10:18)
-    StoreLocal            Slot=7 Source=39   (choice_accumulator_cell_borrows_pattern_head.ash:10:18)
-    LoadLocal             Target=40 Slot=2   (choice_accumulator_cell_borrows_pattern_head.ash:10:18)
-    LoadLocal             Target=41 Slot=3   (choice_accumulator_cell_borrows_pattern_head.ash:10:18)
-    LoadLocal             Target=42 Slot=1   (choice_accumulator_cell_borrows_pattern_head.ash:10:18)
-    StoreLocal            Slot=2 Source=37   (choice_accumulator_cell_borrows_pattern_head.ash:10:18)
-    StoreLocal            Slot=3 Source=33   (choice_accumulator_cell_borrows_pattern_head.ash:10:18)
-    StoreLocal            Slot=1 Source=36   (choice_accumulator_cell_borrows_pattern_head.ash:10:18)
-    IsReferenceCounted    Target=130 SourceTemp=33
-    JumpIfFalse           CondTemp=130 Target=rc_representation_copy_114
-    RcDup                 Target=131 SourceTemp=33 RuntimeManaged=true
-    StoreLocal            Slot=37 Source=131
+    LoadLocal             Target=37 Slot=2   (choice_accumulator_cell_borrows_pattern_head.ash:10:18)
+    LoadConstInt          Target=38 Value=0   (choice_accumulator_cell_borrows_pattern_head.ash:10:18)
+    StoreLocal            Slot=7 Source=38   (choice_accumulator_cell_borrows_pattern_head.ash:10:18)
+    LoadLocal             Target=39 Slot=2   (choice_accumulator_cell_borrows_pattern_head.ash:10:18)
+    LoadLocal             Target=40 Slot=3   (choice_accumulator_cell_borrows_pattern_head.ash:10:18)
+    LoadLocal             Target=41 Slot=1   (choice_accumulator_cell_borrows_pattern_head.ash:10:18)
+    StoreLocal            Slot=2 Source=36   (choice_accumulator_cell_borrows_pattern_head.ash:10:18)
+    StoreLocal            Slot=3 Source=32   (choice_accumulator_cell_borrows_pattern_head.ash:10:18)
+    StoreLocal            Slot=1 Source=35   (choice_accumulator_cell_borrows_pattern_head.ash:10:18)
+    IsReferenceCounted    Target=128 SourceTemp=32
+    JumpIfFalse           CondTemp=128 Target=rc_representation_copy_114
+    RcDup                 Target=129 SourceTemp=32 RuntimeManaged=true
+    StoreLocal            Slot=36 Source=129
     Jump                  Target=rc_representation_done_115
   rc_representation_copy_114:
-    CopyOutList           DestTemp=133 SrcTemp=33 HeadCopy=String RuntimeManaged=true Purpose=RcNormalization
-    StoreLocal            Slot=37 Source=133
+    CopyOutList           DestTemp=131 SrcTemp=32 HeadCopy=String RuntimeManaged=true Purpose=RcNormalization
+    StoreLocal            Slot=36 Source=131
   rc_representation_done_115:
-    LoadLocal             Target=134 Slot=37
-    LoadLocal             Target=135 Slot=7
-    JumpIfFalse           CondTemp=135 Target=rc_tco_drop_inactive_116
-    StoreLocal            Slot=38 Source=40
+    LoadLocal             Target=132 Slot=36
+    LoadLocal             Target=133 Slot=7
+    JumpIfFalse           CondTemp=133 Target=rc_tco_drop_inactive_116
+    StoreLocal            Slot=37 Source=39
   rcdrop_list_117:
-    LoadLocal             Target=136 Slot=38
-    LoadConstInt          Target=137 Value=0
-    CmpIntNe              Target=138 Left=136 Right=137
-    JumpIfFalse           CondTemp=138 Target=rcdrop_list_end_119
-    RcIsUnique            Target=139 SourceTemp=136
-    JumpIfFalse           CondTemp=139 Target=rcdrop_list_shared_118
-    LoadMemOffset         Target=140 BasePtr=136 OffsetBytes=0
-    RcDrop                SourceTemp=140 TypeName=String RuntimeManaged=true
-    LoadMemOffset         Target=141 BasePtr=136 OffsetBytes=8
-    RcDrop                SourceTemp=136 TypeName=List RuntimeManaged=true
-    StoreLocal            Slot=38 Source=141
+    LoadLocal             Target=134 Slot=37
+    LoadConstInt          Target=135 Value=0
+    CmpIntNe              Target=136 Left=134 Right=135
+    JumpIfFalse           CondTemp=136 Target=rcdrop_list_end_119
+    RcIsUnique            Target=137 SourceTemp=134
+    JumpIfFalse           CondTemp=137 Target=rcdrop_list_shared_118
+    LoadMemOffset         Target=138 BasePtr=134 OffsetBytes=0
+    RcDrop                SourceTemp=138 TypeName=String RuntimeManaged=true
+    LoadMemOffset         Target=139 BasePtr=134 OffsetBytes=8
+    RcDrop                SourceTemp=134 TypeName=List RuntimeManaged=true
+    StoreLocal            Slot=37 Source=139
     Jump                  Target=rcdrop_list_117
   rcdrop_list_shared_118:
-    RcDrop                SourceTemp=136 TypeName=List RuntimeManaged=true
+    RcDrop                SourceTemp=134 TypeName=List RuntimeManaged=true
     Jump                  Target=rcdrop_list_end_119
   rcdrop_list_end_119:
   rc_tco_drop_inactive_116:
-    LoadLocal             Target=142 Slot=8
-    JumpIfFalse           CondTemp=142 Target=lambda_2_rc_edge_19_43
-    StoreLocal            Slot=39 Source=41
+    LoadLocal             Target=140 Slot=8
+    JumpIfFalse           CondTemp=140 Target=lambda_2_rc_edge_19_43
+    StoreLocal            Slot=38 Source=40
   rcdrop_list_121:
-    LoadLocal             Target=143 Slot=39
-    LoadConstInt          Target=144 Value=0
-    CmpIntNe              Target=145 Left=143 Right=144
-    JumpIfFalse           CondTemp=145 Target=lambda_2_rc_edge_19_45
-    RcIsUnique            Target=146 SourceTemp=143
-    JumpIfFalse           CondTemp=146 Target=rcdrop_list_shared_122
-    LoadMemOffset         Target=147 BasePtr=143 OffsetBytes=0
-    RcDrop                SourceTemp=147 TypeName=String RuntimeManaged=true
-    LoadMemOffset         Target=148 BasePtr=143 OffsetBytes=8
-    RcDrop                SourceTemp=143 TypeName=List RuntimeManaged=true
-    StoreLocal            Slot=39 Source=148
+    LoadLocal             Target=141 Slot=38
+    LoadConstInt          Target=142 Value=0
+    CmpIntNe              Target=143 Left=141 Right=142
+    JumpIfFalse           CondTemp=143 Target=lambda_2_rc_edge_19_45
+    RcIsUnique            Target=144 SourceTemp=141
+    JumpIfFalse           CondTemp=144 Target=rcdrop_list_shared_122
+    LoadMemOffset         Target=145 BasePtr=141 OffsetBytes=0
+    RcDrop                SourceTemp=145 TypeName=String RuntimeManaged=true
+    LoadMemOffset         Target=146 BasePtr=141 OffsetBytes=8
+    RcDrop                SourceTemp=141 TypeName=List RuntimeManaged=true
+    StoreLocal            Slot=38 Source=146
     Jump                  Target=rcdrop_list_121
   rcdrop_list_shared_122:
-    RcDrop                SourceTemp=143 TypeName=List RuntimeManaged=true
+    RcDrop                SourceTemp=141 TypeName=List RuntimeManaged=true
     RcDrop                SourceTemp=9 TypeName=String OwnerSlot=19 RuntimeManaged=true
     Jump                  Target=rcdrop_list_end_123
   rcdrop_list_end_123:
   rc_tco_drop_inactive_120:
-    StoreLocal            Slot=40 Source=38
+    StoreLocal            Slot=39 Source=37
   rcdrop_list_124:
-    LoadLocal             Target=149 Slot=40
-    LoadConstInt          Target=150 Value=0
-    CmpIntNe              Target=151 Left=149 Right=150
-    JumpIfFalse           CondTemp=151 Target=rcdrop_list_end_126
-    RcIsUnique            Target=152 SourceTemp=149
-    JumpIfFalse           CondTemp=152 Target=rcdrop_list_shared_125
-    LoadMemOffset         Target=153 BasePtr=149 OffsetBytes=0
-    RcDrop                SourceTemp=153 TypeName=String RuntimeManaged=true
-    LoadMemOffset         Target=154 BasePtr=149 OffsetBytes=8
-    RcDrop                SourceTemp=149 TypeName=List RuntimeManaged=true
-    StoreLocal            Slot=40 Source=154
+    LoadLocal             Target=147 Slot=39
+    LoadConstInt          Target=148 Value=0
+    CmpIntNe              Target=149 Left=147 Right=148
+    JumpIfFalse           CondTemp=149 Target=rcdrop_list_end_126
+    RcIsUnique            Target=150 SourceTemp=147
+    JumpIfFalse           CondTemp=150 Target=rcdrop_list_shared_125
+    LoadMemOffset         Target=151 BasePtr=147 OffsetBytes=0
+    RcDrop                SourceTemp=151 TypeName=String RuntimeManaged=true
+    LoadMemOffset         Target=152 BasePtr=147 OffsetBytes=8
+    RcDrop                SourceTemp=147 TypeName=List RuntimeManaged=true
+    StoreLocal            Slot=39 Source=152
     Jump                  Target=rcdrop_list_124
   rcdrop_list_shared_125:
-    RcDrop                SourceTemp=149 TypeName=List RuntimeManaged=true
+    RcDrop                SourceTemp=147 TypeName=List RuntimeManaged=true
     Jump                  Target=rcdrop_list_end_126
   rcdrop_list_end_126:
-    StoreLocal            Slot=2 Source=37
-    LoadConstInt          Target=155 Value=1
-    StoreLocal            Slot=7 Source=155
-    StoreLocal            Slot=3 Source=134
-    LoadConstInt          Target=156 Value=1
-    StoreLocal            Slot=8 Source=156
+    StoreLocal            Slot=2 Source=36
+    LoadConstInt          Target=153 Value=1
+    StoreLocal            Slot=7 Source=153
+    StoreLocal            Slot=3 Source=132
+    LoadConstInt          Target=154 Value=1
+    StoreLocal            Slot=8 Source=154
     RestoreStackPointer   Slot=11   (choice_accumulator_cell_borrows_pattern_head.ash:10:18)
     Jump                  Target=lambda_2_body   (choice_accumulator_cell_borrows_pattern_head.ash:10:18)
-    LoadConstInt          Target=43 Value=0   (choice_accumulator_cell_borrows_pattern_head.ash:10:18)
-    StoreLocal            Slot=21 Source=43   (choice_accumulator_cell_borrows_pattern_head.ash:8:13)
-    LoadConstInt          Target=44 Value=1   (choice_accumulator_cell_borrows_pattern_head.ash:8:13)
-    StoreLocal            Slot=22 Source=44   (choice_accumulator_cell_borrows_pattern_head.ash:8:13)
+    LoadConstInt          Target=42 Value=0   (choice_accumulator_cell_borrows_pattern_head.ash:10:18)
+    StoreLocal            Slot=21 Source=42   (choice_accumulator_cell_borrows_pattern_head.ash:8:13)
   endif_6:
-    LoadLocal             Target=45 Slot=21   (choice_accumulator_cell_borrows_pattern_head.ash:8:13)
-    StoreLocal            Slot=12 Source=45   (choice_accumulator_cell_borrows_pattern_head.ash:5:5)
-    RestoreArenaState     CursorLocalSlot=17 EndLocalSlot=18 PreRestoreEndSlot=23
-    ReclaimArenaChunks    SavedEndSlot=18 PreRestoreEndSlot=23
+    LoadLocal             Target=43 Slot=21   (choice_accumulator_cell_borrows_pattern_head.ash:8:13)
+    StoreLocal            Slot=12 Source=43   (choice_accumulator_cell_borrows_pattern_head.ash:5:5)
+    RestoreArenaState     CursorLocalSlot=17 EndLocalSlot=18 PreRestoreEndSlot=22
+    ReclaimArenaChunks    SavedEndSlot=18 PreRestoreEndSlot=22
     Jump                  Target=match_end_0   (choice_accumulator_cell_borrows_pattern_head.ash:5:5)
   match_arm_cleanup_4:
-    RestoreArenaState     CursorLocalSlot=17 EndLocalSlot=18 PreRestoreEndSlot=24
-    ReclaimArenaChunks    SavedEndSlot=18 PreRestoreEndSlot=24
+    RestoreArenaState     CursorLocalSlot=17 EndLocalSlot=18 PreRestoreEndSlot=23
+    ReclaimArenaChunks    SavedEndSlot=18 PreRestoreEndSlot=23
     Jump                  Target=match_none_1   (choice_accumulator_cell_borrows_pattern_head.ash:5:5)
   match_none_1:
-    LoadConstInt          Target=48 Value=0   (choice_accumulator_cell_borrows_pattern_head.ash:5:5)
-    StoreLocal            Slot=12 Source=48   (choice_accumulator_cell_borrows_pattern_head.ash:5:5)
+    LoadConstInt          Target=46 Value=0   (choice_accumulator_cell_borrows_pattern_head.ash:5:5)
+    StoreLocal            Slot=12 Source=46   (choice_accumulator_cell_borrows_pattern_head.ash:5:5)
   match_end_0:
-    LoadLocal             Target=49 Slot=12   (choice_accumulator_cell_borrows_pattern_head.ash:5:5)
-    LoadConstInt          Target=64 Value=0   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
-    StoreLocal            Slot=27 Source=64   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
-    LoadLocal             Target=65 Slot=2   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
-    LoadLocal             Target=66 Slot=7   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
-    CmpIntEq              Target=67 Left=65 Right=49   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
-    LoadLocal             Target=68 Slot=27   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
-    CmpIntEq              Target=69 Left=68 Right=64   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
-    AndInt                Target=70 Left=66 Right=67   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
-    AndInt                Target=71 Left=70 Right=69   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
-    JumpIfFalse           CondTemp=71 Target=rc_tco_exit_transfer_not_selected_11   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
-    LoadConstInt          Target=72 Value=1   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
-    StoreLocal            Slot=27 Source=72   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
+    LoadLocal             Target=47 Slot=12   (choice_accumulator_cell_borrows_pattern_head.ash:5:5)
+    LoadConstInt          Target=62 Value=0   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
+    StoreLocal            Slot=26 Source=62   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
+    LoadLocal             Target=63 Slot=2   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
+    LoadLocal             Target=64 Slot=7   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
+    CmpIntEq              Target=65 Left=63 Right=47   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
+    LoadLocal             Target=66 Slot=26   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
+    CmpIntEq              Target=67 Left=66 Right=62   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
+    AndInt                Target=68 Left=64 Right=65   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
+    AndInt                Target=69 Left=68 Right=67   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
+    JumpIfFalse           CondTemp=69 Target=rc_tco_exit_transfer_not_selected_11   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
+    LoadConstInt          Target=70 Value=1   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
+    StoreLocal            Slot=26 Source=70   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
     Jump                  Target=rc_tco_exit_transfer_done_12   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
   rc_tco_exit_transfer_not_selected_11:
-    LoadLocal             Target=73 Slot=7   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
-    JumpIfFalse           CondTemp=73 Target=rc_tco_exit_drop_inactive_13   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
-    StoreLocal            Slot=28 Source=65   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
+    LoadLocal             Target=71 Slot=7   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
+    JumpIfFalse           CondTemp=71 Target=rc_tco_exit_drop_inactive_13   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
+    StoreLocal            Slot=27 Source=63   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
   rcdrop_list_14:
-    LoadLocal             Target=74 Slot=28   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
-    LoadConstInt          Target=75 Value=0   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
-    CmpIntNe              Target=76 Left=74 Right=75   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
-    JumpIfFalse           CondTemp=76 Target=rcdrop_list_end_16   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
-    RcIsUnique            Target=77 SourceTemp=74
-    JumpIfFalse           CondTemp=77 Target=rcdrop_list_shared_15   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
-    LoadMemOffset         Target=78 BasePtr=74 OffsetBytes=0   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
-    RcDrop                SourceTemp=78 TypeName=String RuntimeManaged=true
-    LoadMemOffset         Target=79 BasePtr=74 OffsetBytes=8   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
-    RcDrop                SourceTemp=74 TypeName=List RuntimeManaged=true
-    StoreLocal            Slot=28 Source=79   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
+    LoadLocal             Target=72 Slot=27   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
+    LoadConstInt          Target=73 Value=0   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
+    CmpIntNe              Target=74 Left=72 Right=73   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
+    JumpIfFalse           CondTemp=74 Target=rcdrop_list_end_16   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
+    RcIsUnique            Target=75 SourceTemp=72
+    JumpIfFalse           CondTemp=75 Target=rcdrop_list_shared_15   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
+    LoadMemOffset         Target=76 BasePtr=72 OffsetBytes=0   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
+    RcDrop                SourceTemp=76 TypeName=String RuntimeManaged=true
+    LoadMemOffset         Target=77 BasePtr=72 OffsetBytes=8   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
+    RcDrop                SourceTemp=72 TypeName=List RuntimeManaged=true
+    StoreLocal            Slot=27 Source=77   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
     Jump                  Target=rcdrop_list_14   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
   rcdrop_list_shared_15:
-    RcDrop                SourceTemp=74 TypeName=List RuntimeManaged=true
+    RcDrop                SourceTemp=72 TypeName=List RuntimeManaged=true
     Jump                  Target=rcdrop_list_end_16   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
   rcdrop_list_end_16:
   rc_tco_exit_drop_inactive_13:
   rc_tco_exit_transfer_done_12:
-    LoadLocal             Target=80 Slot=3   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
-    LoadLocal             Target=81 Slot=8   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
-    CmpIntEq              Target=82 Left=80 Right=49   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
-    LoadLocal             Target=83 Slot=27   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
-    CmpIntEq              Target=84 Left=83 Right=64   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
-    AndInt                Target=85 Left=81 Right=82   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
-    AndInt                Target=86 Left=85 Right=84   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
-    JumpIfFalse           CondTemp=86 Target=rc_tco_exit_transfer_not_selected_17   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
-    LoadConstInt          Target=87 Value=1   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
-    StoreLocal            Slot=27 Source=87   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
+    LoadLocal             Target=78 Slot=3   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
+    LoadLocal             Target=79 Slot=8   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
+    CmpIntEq              Target=80 Left=78 Right=47   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
+    LoadLocal             Target=81 Slot=26   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
+    CmpIntEq              Target=82 Left=81 Right=62   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
+    AndInt                Target=83 Left=79 Right=80   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
+    AndInt                Target=84 Left=83 Right=82   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
+    JumpIfFalse           CondTemp=84 Target=rc_tco_exit_transfer_not_selected_17   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
+    LoadConstInt          Target=85 Value=1   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
+    StoreLocal            Slot=26 Source=85   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
     Jump                  Target=rc_tco_exit_transfer_done_18   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
   rc_tco_exit_transfer_not_selected_17:
-    LoadLocal             Target=88 Slot=8   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
-    JumpIfFalse           CondTemp=88 Target=rc_tco_exit_drop_inactive_19   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
-    StoreLocal            Slot=29 Source=80   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
+    LoadLocal             Target=86 Slot=8   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
+    JumpIfFalse           CondTemp=86 Target=rc_tco_exit_drop_inactive_19   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
+    StoreLocal            Slot=28 Source=78   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
   rcdrop_list_20:
-    LoadLocal             Target=89 Slot=29   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
-    LoadConstInt          Target=90 Value=0   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
-    CmpIntNe              Target=91 Left=89 Right=90   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
-    JumpIfFalse           CondTemp=91 Target=rcdrop_list_end_22   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
-    RcIsUnique            Target=92 SourceTemp=89
-    JumpIfFalse           CondTemp=92 Target=rcdrop_list_shared_21   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
-    LoadMemOffset         Target=93 BasePtr=89 OffsetBytes=0   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
-    RcDrop                SourceTemp=93 TypeName=String RuntimeManaged=true
-    LoadMemOffset         Target=94 BasePtr=89 OffsetBytes=8   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
-    RcDrop                SourceTemp=89 TypeName=List RuntimeManaged=true
-    StoreLocal            Slot=29 Source=94   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
+    LoadLocal             Target=87 Slot=28   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
+    LoadConstInt          Target=88 Value=0   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
+    CmpIntNe              Target=89 Left=87 Right=88   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
+    JumpIfFalse           CondTemp=89 Target=rcdrop_list_end_22   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
+    RcIsUnique            Target=90 SourceTemp=87
+    JumpIfFalse           CondTemp=90 Target=rcdrop_list_shared_21   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
+    LoadMemOffset         Target=91 BasePtr=87 OffsetBytes=0   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
+    RcDrop                SourceTemp=91 TypeName=String RuntimeManaged=true
+    LoadMemOffset         Target=92 BasePtr=87 OffsetBytes=8   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
+    RcDrop                SourceTemp=87 TypeName=List RuntimeManaged=true
+    StoreLocal            Slot=28 Source=92   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
     Jump                  Target=rcdrop_list_20   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
   rcdrop_list_shared_21:
-    RcDrop                SourceTemp=89 TypeName=List RuntimeManaged=true
+    RcDrop                SourceTemp=87 TypeName=List RuntimeManaged=true
     Jump                  Target=rcdrop_list_end_22   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
   rcdrop_list_end_22:
   rc_tco_exit_drop_inactive_19:
   rc_tco_exit_transfer_done_18:
-    LoadArgumentOwnership Target=95   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
-    LoadConstInt          Target=96 Value=1   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
-    ShrInt                Target=97 Left=95 Right=96   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
-    AndInt                Target=98 Left=97 Right=96   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
-    JumpIfFalse           CondTemp=98 Target=rc_result_owned_23   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
-    CopyOutList           DestTemp=99 SrcTemp=49 HeadCopy=String Purpose=ArenaResultBoundary   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
-    StoreLocal            Slot=31 Source=49   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
+    LoadArgumentOwnership Target=93   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
+    LoadConstInt          Target=94 Value=1   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
+    ShrInt                Target=95 Left=93 Right=94   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
+    AndInt                Target=96 Left=95 Right=94   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
+    JumpIfFalse           CondTemp=96 Target=rc_result_owned_23   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
+    CopyOutList           DestTemp=97 SrcTemp=47 HeadCopy=String Purpose=ArenaResultBoundary   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
+    StoreLocal            Slot=30 Source=47   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
   rcdrop_list_25:
-    LoadLocal             Target=100 Slot=31   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
-    LoadConstInt          Target=101 Value=0   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
-    CmpIntNe              Target=102 Left=100 Right=101   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
-    JumpIfFalse           CondTemp=102 Target=rcdrop_list_end_27   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
-    RcIsUnique            Target=103 SourceTemp=100
-    JumpIfFalse           CondTemp=103 Target=rcdrop_list_shared_26   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
-    LoadMemOffset         Target=104 BasePtr=100 OffsetBytes=0   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
-    RcDrop                SourceTemp=104 TypeName=String RuntimeManaged=true
-    LoadMemOffset         Target=105 BasePtr=100 OffsetBytes=8   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
-    RcDrop                SourceTemp=100 TypeName=List RuntimeManaged=true
-    StoreLocal            Slot=31 Source=105   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
+    LoadLocal             Target=98 Slot=30   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
+    LoadConstInt          Target=99 Value=0   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
+    CmpIntNe              Target=100 Left=98 Right=99   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
+    JumpIfFalse           CondTemp=100 Target=rcdrop_list_end_27   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
+    RcIsUnique            Target=101 SourceTemp=98
+    JumpIfFalse           CondTemp=101 Target=rcdrop_list_shared_26   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
+    LoadMemOffset         Target=102 BasePtr=98 OffsetBytes=0   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
+    RcDrop                SourceTemp=102 TypeName=String RuntimeManaged=true
+    LoadMemOffset         Target=103 BasePtr=98 OffsetBytes=8   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
+    RcDrop                SourceTemp=98 TypeName=List RuntimeManaged=true
+    StoreLocal            Slot=30 Source=103   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
     Jump                  Target=rcdrop_list_25   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
   rcdrop_list_shared_26:
-    RcDrop                SourceTemp=100 TypeName=List RuntimeManaged=true
+    RcDrop                SourceTemp=98 TypeName=List RuntimeManaged=true
     Jump                  Target=rcdrop_list_end_27   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
   rcdrop_list_end_27:
-    StoreLocal            Slot=30 Source=99   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
+    StoreLocal            Slot=29 Source=97   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
     Jump                  Target=rc_result_done_24   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
   rc_result_owned_23:
-    StoreLocal            Slot=30 Source=49   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
+    StoreLocal            Slot=29 Source=47   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
   rc_result_done_24:
-    LoadLocal             Target=106 Slot=30   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
-    Return                Source=106   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
+    LoadLocal             Target=104 Slot=29   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
+    Return                Source=104   (choice_accumulator_cell_borrows_pattern_head.ash:4:1)
   lambda_2_rc_edge_19_21:
     RcDrop                SourceTemp=9 TypeName=String OwnerSlot=19 RuntimeManaged=true
     Jump                  Target=rcdrop_list_end_110
@@ -763,7 +759,7 @@ function __rc_stage_release_9  [StructuralOwnerDropper]
     Return                Source=2   (choice_accumulator_cell_borrows_pattern_head.ash:22:43)
 
 function lambda_8  [ClosureHelper from rounds]
-  locals=27 temps=65
+  locals=26 temps=63
     LoadEnv               Target=0 Index=0   (choice_accumulator_cell_borrows_pattern_head.ash:17:1)
     StoreLocal            Slot=2 Source=0   (choice_accumulator_cell_borrows_pattern_head.ash:17:1)
     SaveArenaState        CursorLocalSlot=3 EndLocalSlot=4
@@ -780,116 +776,112 @@ function lambda_8  [ClosureHelper from rounds]
     JumpIfFalse           CondTemp=4 Target=else_70   (choice_accumulator_cell_borrows_pattern_head.ash:18:5)
     LoadLocal             Target=5 Slot=1   (choice_accumulator_cell_borrows_pattern_head.ash:19:10)
     StoreLocal            Slot=11 Source=5   (choice_accumulator_cell_borrows_pattern_head.ash:18:5)
-    LoadConstInt          Target=6 Value=0   (choice_accumulator_cell_borrows_pattern_head.ash:18:5)
-    StoreLocal            Slot=12 Source=6   (choice_accumulator_cell_borrows_pattern_head.ash:18:5)
     Jump                  Target=endif_71   (choice_accumulator_cell_borrows_pattern_head.ash:18:5)
   else_70:
-    SaveArenaState        CursorLocalSlot=13 EndLocalSlot=14
-    LoadConstInt          Target=7 Value=0   (choice_accumulator_cell_borrows_pattern_head.ash:21:20)
-    LoadConstStr          Target=8 StrLabel=str_0   (choice_accumulator_cell_borrows_pattern_head.ash:21:54)
-    LoadConstStr          Target=9 StrLabel=str_1   (choice_accumulator_cell_borrows_pattern_head.ash:21:60)
-    ConcatStr             Target=10 Left=8 Right=9   (choice_accumulator_cell_borrows_pattern_head.ash:21:54)
-    Alloc                 Target=11 SizeBytes=16   (choice_accumulator_cell_borrows_pattern_head.ash:21:20)
-    StoreMemOffset        BasePtr=11 OffsetBytes=0 Source=10   (choice_accumulator_cell_borrows_pattern_head.ash:21:20)
-    StoreMemOffset        BasePtr=11 OffsetBytes=8 Source=7   (choice_accumulator_cell_borrows_pattern_head.ash:21:20)
-    LoadConstStr          Target=12 StrLabel=str_2   (choice_accumulator_cell_borrows_pattern_head.ash:21:43)
-    LoadConstStr          Target=13 StrLabel=str_3   (choice_accumulator_cell_borrows_pattern_head.ash:21:49)
-    ConcatStr             Target=14 Left=12 Right=13   (choice_accumulator_cell_borrows_pattern_head.ash:21:43)
-    Alloc                 Target=15 SizeBytes=16   (choice_accumulator_cell_borrows_pattern_head.ash:21:20)
-    StoreMemOffset        BasePtr=15 OffsetBytes=0 Source=14   (choice_accumulator_cell_borrows_pattern_head.ash:21:20)
-    StoreMemOffset        BasePtr=15 OffsetBytes=8 Source=11   (choice_accumulator_cell_borrows_pattern_head.ash:21:20)
-    LoadConstStr          Target=16 StrLabel=str_4   (choice_accumulator_cell_borrows_pattern_head.ash:21:32)
-    LoadConstStr          Target=17 StrLabel=str_5   (choice_accumulator_cell_borrows_pattern_head.ash:21:38)
-    ConcatStr             Target=18 Left=16 Right=17   (choice_accumulator_cell_borrows_pattern_head.ash:21:32)
-    Alloc                 Target=19 SizeBytes=16   (choice_accumulator_cell_borrows_pattern_head.ash:21:20)
-    StoreMemOffset        BasePtr=19 OffsetBytes=0 Source=18   (choice_accumulator_cell_borrows_pattern_head.ash:21:20)
-    StoreMemOffset        BasePtr=19 OffsetBytes=8 Source=15   (choice_accumulator_cell_borrows_pattern_head.ash:21:20)
-    LoadConstStr          Target=20 StrLabel=str_6   (choice_accumulator_cell_borrows_pattern_head.ash:21:21)
-    LoadConstStr          Target=21 StrLabel=str_7   (choice_accumulator_cell_borrows_pattern_head.ash:21:27)
-    ConcatStr             Target=22 Left=20 Right=21   (choice_accumulator_cell_borrows_pattern_head.ash:21:21)
-    Alloc                 Target=23 SizeBytes=16   (choice_accumulator_cell_borrows_pattern_head.ash:21:20)
-    StoreMemOffset        BasePtr=23 OffsetBytes=0 Source=22   (choice_accumulator_cell_borrows_pattern_head.ash:21:20)
-    StoreMemOffset        BasePtr=23 OffsetBytes=8 Source=19   (choice_accumulator_cell_borrows_pattern_head.ash:21:20)
-    StoreLocal            Slot=15 Source=23   (choice_accumulator_cell_borrows_pattern_head.ash:21:9)
-    LoadLocal             Target=24 Slot=2   (choice_accumulator_cell_borrows_pattern_head.ash:22:19)
-    LoadConstInt          Target=25 Value=1   (choice_accumulator_cell_borrows_pattern_head.ash:22:23)
-    SubInt                Target=26 Left=24 Right=25   (choice_accumulator_cell_borrows_pattern_head.ash:22:19)
-    LoadLocal             Target=27 Slot=1   (choice_accumulator_cell_borrows_pattern_head.ash:22:26)
-    SaveArenaState        CursorLocalSlot=16 EndLocalSlot=17
-    LoadEnv               Target=28 Index=1   (choice_accumulator_cell_borrows_pattern_head.ash:22:34)
-    SaveArenaState        CursorLocalSlot=18 EndLocalSlot=19
-    LoadEnv               Target=29 Index=2   (choice_accumulator_cell_borrows_pattern_head.ash:22:43)
-    LoadLocal             Target=30 Slot=15   (choice_accumulator_cell_borrows_pattern_head.ash:22:51)
-    Borrow                Target=31 SourceTemp=30
-    RcDup                 Target=64 SourceTemp=31   (choice_accumulator_cell_borrows_pattern_head.ash:22:43)
-    CallClosure           Target=32 ClosureTemp=29 ArgTemp=31   (choice_accumulator_cell_borrows_pattern_head.ash:22:43)
-    LoadConstInt          Target=33 Value=0   (choice_accumulator_cell_borrows_pattern_head.ash:22:57)
-    CallClosure           Target=34 ClosureTemp=32 ArgTemp=33   (choice_accumulator_cell_borrows_pattern_head.ash:22:43)
-    LoadConstInt          Target=35 Value=0   (choice_accumulator_cell_borrows_pattern_head.ash:22:61)
-    LoadMemOffset         Target=36 BasePtr=34 OffsetBytes=16   (choice_accumulator_cell_borrows_pattern_head.ash:22:43)
-    LoadConstInt          Target=37 Value=63   (choice_accumulator_cell_borrows_pattern_head.ash:22:43)
-    ShrInt                Target=38 Left=36 Right=37   (choice_accumulator_cell_borrows_pattern_head.ash:22:43)
-    CallClosure           Target=39 ClosureTemp=34 ArgTemp=35   (choice_accumulator_cell_borrows_pattern_head.ash:22:43)
-    RestoreArenaState     CursorLocalSlot=18 EndLocalSlot=19 PreRestoreEndSlot=20
-    ReclaimArenaChunks    SavedEndSlot=19 PreRestoreEndSlot=20
-    RcDrop                SourceTemp=32 TypeName=Function RuntimeManaged=true StructuralDropperLabel=__rc_stage_release_9
-    RcDrop                SourceTemp=34 TypeName=Function RuntimeManaged=true StructuralDropperLabel=__rc_stage_release_9
-    LoadMemOffset         Target=40 BasePtr=28 OffsetBytes=16   (choice_accumulator_cell_borrows_pattern_head.ash:22:34)
-    LoadConstInt          Target=41 Value=62   (choice_accumulator_cell_borrows_pattern_head.ash:22:34)
-    ShrInt                Target=42 Left=40 Right=41   (choice_accumulator_cell_borrows_pattern_head.ash:22:34)
-    LoadConstInt          Target=43 Value=1   (choice_accumulator_cell_borrows_pattern_head.ash:22:34)
-    AndInt                Target=44 Left=42 Right=43   (choice_accumulator_cell_borrows_pattern_head.ash:22:34)
-    StoreLocal            Slot=21 Source=39   (choice_accumulator_cell_borrows_pattern_head.ash:22:34)
-    JumpIfFalse           CondTemp=44 Target=rc_call_argument_not_retained_73   (choice_accumulator_cell_borrows_pattern_head.ash:22:34)
-    RcDup                 Target=45 SourceTemp=39 RuntimeManaged=true MayBeEmpty=true
-    StoreLocal            Slot=21 Source=45   (choice_accumulator_cell_borrows_pattern_head.ash:22:34)
+    SaveArenaState        CursorLocalSlot=12 EndLocalSlot=13
+    LoadConstInt          Target=6 Value=0   (choice_accumulator_cell_borrows_pattern_head.ash:21:20)
+    LoadConstStr          Target=7 StrLabel=str_0   (choice_accumulator_cell_borrows_pattern_head.ash:21:54)
+    LoadConstStr          Target=8 StrLabel=str_1   (choice_accumulator_cell_borrows_pattern_head.ash:21:60)
+    ConcatStr             Target=9 Left=7 Right=8   (choice_accumulator_cell_borrows_pattern_head.ash:21:54)
+    Alloc                 Target=10 SizeBytes=16   (choice_accumulator_cell_borrows_pattern_head.ash:21:20)
+    StoreMemOffset        BasePtr=10 OffsetBytes=0 Source=9   (choice_accumulator_cell_borrows_pattern_head.ash:21:20)
+    StoreMemOffset        BasePtr=10 OffsetBytes=8 Source=6   (choice_accumulator_cell_borrows_pattern_head.ash:21:20)
+    LoadConstStr          Target=11 StrLabel=str_2   (choice_accumulator_cell_borrows_pattern_head.ash:21:43)
+    LoadConstStr          Target=12 StrLabel=str_3   (choice_accumulator_cell_borrows_pattern_head.ash:21:49)
+    ConcatStr             Target=13 Left=11 Right=12   (choice_accumulator_cell_borrows_pattern_head.ash:21:43)
+    Alloc                 Target=14 SizeBytes=16   (choice_accumulator_cell_borrows_pattern_head.ash:21:20)
+    StoreMemOffset        BasePtr=14 OffsetBytes=0 Source=13   (choice_accumulator_cell_borrows_pattern_head.ash:21:20)
+    StoreMemOffset        BasePtr=14 OffsetBytes=8 Source=10   (choice_accumulator_cell_borrows_pattern_head.ash:21:20)
+    LoadConstStr          Target=15 StrLabel=str_4   (choice_accumulator_cell_borrows_pattern_head.ash:21:32)
+    LoadConstStr          Target=16 StrLabel=str_5   (choice_accumulator_cell_borrows_pattern_head.ash:21:38)
+    ConcatStr             Target=17 Left=15 Right=16   (choice_accumulator_cell_borrows_pattern_head.ash:21:32)
+    Alloc                 Target=18 SizeBytes=16   (choice_accumulator_cell_borrows_pattern_head.ash:21:20)
+    StoreMemOffset        BasePtr=18 OffsetBytes=0 Source=17   (choice_accumulator_cell_borrows_pattern_head.ash:21:20)
+    StoreMemOffset        BasePtr=18 OffsetBytes=8 Source=14   (choice_accumulator_cell_borrows_pattern_head.ash:21:20)
+    LoadConstStr          Target=19 StrLabel=str_6   (choice_accumulator_cell_borrows_pattern_head.ash:21:21)
+    LoadConstStr          Target=20 StrLabel=str_7   (choice_accumulator_cell_borrows_pattern_head.ash:21:27)
+    ConcatStr             Target=21 Left=19 Right=20   (choice_accumulator_cell_borrows_pattern_head.ash:21:21)
+    Alloc                 Target=22 SizeBytes=16   (choice_accumulator_cell_borrows_pattern_head.ash:21:20)
+    StoreMemOffset        BasePtr=22 OffsetBytes=0 Source=21   (choice_accumulator_cell_borrows_pattern_head.ash:21:20)
+    StoreMemOffset        BasePtr=22 OffsetBytes=8 Source=18   (choice_accumulator_cell_borrows_pattern_head.ash:21:20)
+    StoreLocal            Slot=14 Source=22   (choice_accumulator_cell_borrows_pattern_head.ash:21:9)
+    LoadLocal             Target=23 Slot=2   (choice_accumulator_cell_borrows_pattern_head.ash:22:19)
+    LoadConstInt          Target=24 Value=1   (choice_accumulator_cell_borrows_pattern_head.ash:22:23)
+    SubInt                Target=25 Left=23 Right=24   (choice_accumulator_cell_borrows_pattern_head.ash:22:19)
+    LoadLocal             Target=26 Slot=1   (choice_accumulator_cell_borrows_pattern_head.ash:22:26)
+    SaveArenaState        CursorLocalSlot=15 EndLocalSlot=16
+    LoadEnv               Target=27 Index=1   (choice_accumulator_cell_borrows_pattern_head.ash:22:34)
+    SaveArenaState        CursorLocalSlot=17 EndLocalSlot=18
+    LoadEnv               Target=28 Index=2   (choice_accumulator_cell_borrows_pattern_head.ash:22:43)
+    LoadLocal             Target=29 Slot=14   (choice_accumulator_cell_borrows_pattern_head.ash:22:51)
+    Borrow                Target=30 SourceTemp=29
+    RcDup                 Target=62 SourceTemp=30   (choice_accumulator_cell_borrows_pattern_head.ash:22:43)
+    CallClosure           Target=31 ClosureTemp=28 ArgTemp=30   (choice_accumulator_cell_borrows_pattern_head.ash:22:43)
+    LoadConstInt          Target=32 Value=0   (choice_accumulator_cell_borrows_pattern_head.ash:22:57)
+    CallClosure           Target=33 ClosureTemp=31 ArgTemp=32   (choice_accumulator_cell_borrows_pattern_head.ash:22:43)
+    LoadConstInt          Target=34 Value=0   (choice_accumulator_cell_borrows_pattern_head.ash:22:61)
+    LoadMemOffset         Target=35 BasePtr=33 OffsetBytes=16   (choice_accumulator_cell_borrows_pattern_head.ash:22:43)
+    LoadConstInt          Target=36 Value=63   (choice_accumulator_cell_borrows_pattern_head.ash:22:43)
+    ShrInt                Target=37 Left=35 Right=36   (choice_accumulator_cell_borrows_pattern_head.ash:22:43)
+    CallClosure           Target=38 ClosureTemp=33 ArgTemp=34   (choice_accumulator_cell_borrows_pattern_head.ash:22:43)
+    RestoreArenaState     CursorLocalSlot=17 EndLocalSlot=18 PreRestoreEndSlot=19
+    ReclaimArenaChunks    SavedEndSlot=18 PreRestoreEndSlot=19
+    RcDrop                SourceTemp=31 TypeName=Function RuntimeManaged=true StructuralDropperLabel=__rc_stage_release_9
+    RcDrop                SourceTemp=33 TypeName=Function RuntimeManaged=true StructuralDropperLabel=__rc_stage_release_9
+    LoadMemOffset         Target=39 BasePtr=27 OffsetBytes=16   (choice_accumulator_cell_borrows_pattern_head.ash:22:34)
+    LoadConstInt          Target=40 Value=62   (choice_accumulator_cell_borrows_pattern_head.ash:22:34)
+    ShrInt                Target=41 Left=39 Right=40   (choice_accumulator_cell_borrows_pattern_head.ash:22:34)
+    LoadConstInt          Target=42 Value=1   (choice_accumulator_cell_borrows_pattern_head.ash:22:34)
+    AndInt                Target=43 Left=41 Right=42   (choice_accumulator_cell_borrows_pattern_head.ash:22:34)
+    StoreLocal            Slot=20 Source=38   (choice_accumulator_cell_borrows_pattern_head.ash:22:34)
+    JumpIfFalse           CondTemp=43 Target=rc_call_argument_not_retained_73   (choice_accumulator_cell_borrows_pattern_head.ash:22:34)
+    RcDup                 Target=44 SourceTemp=38 RuntimeManaged=true MayBeEmpty=true
+    StoreLocal            Slot=20 Source=44   (choice_accumulator_cell_borrows_pattern_head.ash:22:34)
   rc_call_argument_not_retained_73:
-    LoadLocal             Target=46 Slot=21   (choice_accumulator_cell_borrows_pattern_head.ash:22:34)
-    CallClosure           Target=47 ClosureTemp=28 ArgTemp=46 RuntimeManagedArgumentFlagTemp=44   (choice_accumulator_cell_borrows_pattern_head.ash:22:34)
-    LoadConstInt          Target=48 Value=0   (choice_accumulator_cell_borrows_pattern_head.ash:22:65)
-    CallClosure           Target=49 ClosureTemp=47 ArgTemp=48   (choice_accumulator_cell_borrows_pattern_head.ash:22:34)
-    RestoreArenaState     CursorLocalSlot=16 EndLocalSlot=17 PreRestoreEndSlot=22
-    ReclaimArenaChunks    SavedEndSlot=17 PreRestoreEndSlot=22
-    StoreLocal            Slot=23 Source=39   (choice_accumulator_cell_borrows_pattern_head.ash:22:34)
+    LoadLocal             Target=45 Slot=20   (choice_accumulator_cell_borrows_pattern_head.ash:22:34)
+    CallClosure           Target=46 ClosureTemp=27 ArgTemp=45 RuntimeManagedArgumentFlagTemp=43   (choice_accumulator_cell_borrows_pattern_head.ash:22:34)
+    LoadConstInt          Target=47 Value=0   (choice_accumulator_cell_borrows_pattern_head.ash:22:65)
+    CallClosure           Target=48 ClosureTemp=46 ArgTemp=47   (choice_accumulator_cell_borrows_pattern_head.ash:22:34)
+    RestoreArenaState     CursorLocalSlot=15 EndLocalSlot=16 PreRestoreEndSlot=21
+    ReclaimArenaChunks    SavedEndSlot=16 PreRestoreEndSlot=21
+    StoreLocal            Slot=22 Source=38   (choice_accumulator_cell_borrows_pattern_head.ash:22:34)
   rcdrop_list_74:
-    LoadLocal             Target=50 Slot=23   (choice_accumulator_cell_borrows_pattern_head.ash:22:34)
-    LoadConstInt          Target=51 Value=0   (choice_accumulator_cell_borrows_pattern_head.ash:22:34)
-    CmpIntNe              Target=52 Left=50 Right=51   (choice_accumulator_cell_borrows_pattern_head.ash:22:34)
-    JumpIfFalse           CondTemp=52 Target=rcdrop_list_end_76   (choice_accumulator_cell_borrows_pattern_head.ash:22:34)
-    RcIsUnique            Target=53 SourceTemp=50
-    JumpIfFalse           CondTemp=53 Target=rcdrop_list_shared_75   (choice_accumulator_cell_borrows_pattern_head.ash:22:34)
-    LoadMemOffset         Target=54 BasePtr=50 OffsetBytes=0   (choice_accumulator_cell_borrows_pattern_head.ash:22:34)
-    RcDrop                SourceTemp=54 TypeName=String RuntimeManaged=true
-    LoadMemOffset         Target=55 BasePtr=50 OffsetBytes=8   (choice_accumulator_cell_borrows_pattern_head.ash:22:34)
-    RcDrop                SourceTemp=50 TypeName=List RuntimeManaged=true
-    StoreLocal            Slot=23 Source=55   (choice_accumulator_cell_borrows_pattern_head.ash:22:34)
+    LoadLocal             Target=49 Slot=22   (choice_accumulator_cell_borrows_pattern_head.ash:22:34)
+    LoadConstInt          Target=50 Value=0   (choice_accumulator_cell_borrows_pattern_head.ash:22:34)
+    CmpIntNe              Target=51 Left=49 Right=50   (choice_accumulator_cell_borrows_pattern_head.ash:22:34)
+    JumpIfFalse           CondTemp=51 Target=rcdrop_list_end_76   (choice_accumulator_cell_borrows_pattern_head.ash:22:34)
+    RcIsUnique            Target=52 SourceTemp=49
+    JumpIfFalse           CondTemp=52 Target=rcdrop_list_shared_75   (choice_accumulator_cell_borrows_pattern_head.ash:22:34)
+    LoadMemOffset         Target=53 BasePtr=49 OffsetBytes=0   (choice_accumulator_cell_borrows_pattern_head.ash:22:34)
+    RcDrop                SourceTemp=53 TypeName=String RuntimeManaged=true
+    LoadMemOffset         Target=54 BasePtr=49 OffsetBytes=8   (choice_accumulator_cell_borrows_pattern_head.ash:22:34)
+    RcDrop                SourceTemp=49 TypeName=List RuntimeManaged=true
+    StoreLocal            Slot=22 Source=54   (choice_accumulator_cell_borrows_pattern_head.ash:22:34)
     Jump                  Target=rcdrop_list_74   (choice_accumulator_cell_borrows_pattern_head.ash:22:34)
   rcdrop_list_shared_75:
-    RcDrop                SourceTemp=50 TypeName=List RuntimeManaged=true
+    RcDrop                SourceTemp=49 TypeName=List RuntimeManaged=true
     Jump                  Target=rcdrop_list_end_76   (choice_accumulator_cell_borrows_pattern_head.ash:22:34)
   rcdrop_list_end_76:
-    RcDrop                SourceTemp=47 TypeName=Function RuntimeManaged=true StructuralDropperLabel=__rc_stage_release_9
-    RcDrop                SourceTemp=23 TypeName=List OwnerSlot=15
-    AddInt                Target=56 Left=27 Right=49   (choice_accumulator_cell_borrows_pattern_head.ash:22:26)
-    LoadLocal             Target=57 Slot=2   (choice_accumulator_cell_borrows_pattern_head.ash:22:12)
-    LoadLocal             Target=58 Slot=1   (choice_accumulator_cell_borrows_pattern_head.ash:22:12)
-    StoreLocal            Slot=2 Source=26   (choice_accumulator_cell_borrows_pattern_head.ash:22:12)
-    StoreLocal            Slot=1 Source=56   (choice_accumulator_cell_borrows_pattern_head.ash:22:12)
-    RestoreArenaState     CursorLocalSlot=8 EndLocalSlot=9 PreRestoreEndSlot=26
-    ReclaimArenaChunks    SavedEndSlot=9 PreRestoreEndSlot=26
+    RcDrop                SourceTemp=46 TypeName=Function RuntimeManaged=true StructuralDropperLabel=__rc_stage_release_9
+    RcDrop                SourceTemp=22 TypeName=List OwnerSlot=14
+    AddInt                Target=55 Left=26 Right=48   (choice_accumulator_cell_borrows_pattern_head.ash:22:26)
+    LoadLocal             Target=56 Slot=2   (choice_accumulator_cell_borrows_pattern_head.ash:22:12)
+    LoadLocal             Target=57 Slot=1   (choice_accumulator_cell_borrows_pattern_head.ash:22:12)
+    StoreLocal            Slot=2 Source=25   (choice_accumulator_cell_borrows_pattern_head.ash:22:12)
+    StoreLocal            Slot=1 Source=55   (choice_accumulator_cell_borrows_pattern_head.ash:22:12)
+    RestoreArenaState     CursorLocalSlot=8 EndLocalSlot=9 PreRestoreEndSlot=25
+    ReclaimArenaChunks    SavedEndSlot=9 PreRestoreEndSlot=25
     RestoreStackPointer   Slot=10   (choice_accumulator_cell_borrows_pattern_head.ash:22:12)
     Jump                  Target=lambda_8_body   (choice_accumulator_cell_borrows_pattern_head.ash:22:12)
-    LoadConstInt          Target=59 Value=0   (choice_accumulator_cell_borrows_pattern_head.ash:22:12)
-    StoreLocal            Slot=24 Source=59   (choice_accumulator_cell_borrows_pattern_head.ash:21:9)
-    RestoreArenaState     CursorLocalSlot=13 EndLocalSlot=14 PreRestoreEndSlot=25
-    ReclaimArenaChunks    SavedEndSlot=14 PreRestoreEndSlot=25
-    LoadLocal             Target=61 Slot=24   (choice_accumulator_cell_borrows_pattern_head.ash:21:9)
-    StoreLocal            Slot=11 Source=61   (choice_accumulator_cell_borrows_pattern_head.ash:18:5)
-    LoadConstInt          Target=62 Value=1   (choice_accumulator_cell_borrows_pattern_head.ash:18:5)
-    StoreLocal            Slot=12 Source=62   (choice_accumulator_cell_borrows_pattern_head.ash:18:5)
+    LoadConstInt          Target=58 Value=0   (choice_accumulator_cell_borrows_pattern_head.ash:22:12)
+    StoreLocal            Slot=23 Source=58   (choice_accumulator_cell_borrows_pattern_head.ash:21:9)
+    RestoreArenaState     CursorLocalSlot=12 EndLocalSlot=13 PreRestoreEndSlot=24
+    ReclaimArenaChunks    SavedEndSlot=13 PreRestoreEndSlot=24
+    LoadLocal             Target=60 Slot=23   (choice_accumulator_cell_borrows_pattern_head.ash:21:9)
+    StoreLocal            Slot=11 Source=60   (choice_accumulator_cell_borrows_pattern_head.ash:18:5)
   endif_71:
-    LoadLocal             Target=63 Slot=11   (choice_accumulator_cell_borrows_pattern_head.ash:18:5)
-    Return                Source=63   (choice_accumulator_cell_borrows_pattern_head.ash:17:1)
+    LoadLocal             Target=61 Slot=11   (choice_accumulator_cell_borrows_pattern_head.ash:18:5)
+    Return                Source=61   (choice_accumulator_cell_borrows_pattern_head.ash:17:1)
 
 function __rc_cdrop_10  [RuntimeManagedClosureDropper]
   locals=2 temps=6

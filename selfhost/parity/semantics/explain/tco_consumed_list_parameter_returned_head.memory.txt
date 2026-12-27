@@ -28,8 +28,8 @@ Function: findLong
     limit: consumed, move-safe yes
     result fresh: no
   perceus [lambda_3]
-    dup:                  5
-    drop:                 13
+    dup:                  4
+    drop:                 12
     uniqueness checks:    3
   perceus [lambda_3$env_normalize]
     dup:                  1
@@ -41,7 +41,7 @@ Function: findLong
     uniqueness checks:    0
   representation [lambda_3]
     region:               1
-    runtime rc:           21
+    runtime rc:           18
     copy value:           4
   representation [lambda_2]
     conservative unknown: 1

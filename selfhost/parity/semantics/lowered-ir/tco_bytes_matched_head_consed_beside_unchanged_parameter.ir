@@ -769,7 +769,7 @@ function lambda_1  [ClosureHelper from pieces]
     StoreMemOffset        BasePtr=0 OffsetBytes=0 Source=1   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
     LoadEnv               Target=2 Index=0   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
     StoreMemOffset        BasePtr=0 OffsetBytes=8 Source=2   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
-    MakeClosure           Target=4 FuncLabel=lambda_2 EnvPtrTemp=0 EnvSizeBytes=16 ReturnsRuntimeManaged=true AcceptsRuntimeManagedArgument=true ReturnsGeneralRcOwned=true   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
+    MakeClosure           Target=4 FuncLabel=lambda_2 EnvPtrTemp=0 EnvSizeBytes=16 ReturnsRuntimeManaged=true AcceptsRuntimeManagedArgument=true   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
     Return                Source=4   (tco_bytes_matched_head_consed_beside_unchanged_parameter.ash:1:1)
 
 function __rc_cdrop_5  [RuntimeManagedClosureDropper]

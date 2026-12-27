@@ -3,13 +3,13 @@ RC report
 
 Function: collect [lambda_2]
   Operations
-    dup:                  3
-    drop:                 4
+    dup:                  2
+    drop:                 3
     uniqueness checks:    0
     allocations:          0
     reused allocations:   0
     reuse tokens:         0
-    copies:               4
+    copies:               3
 
 Function: __rc_cdrop_3
   Operations

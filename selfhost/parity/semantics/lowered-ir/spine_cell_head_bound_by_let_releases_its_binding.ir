@@ -691,7 +691,7 @@ function _start_main  [ProgramEntry]
     LoadLocal             Target=3 Slot=2   (spine_cell_head_bound_by_let_releases_its_binding.ash:11:1)
     Borrow                Target=4 SourceTemp=3
     StoreMemOffset        BasePtr=2 OffsetBytes=0 Source=4   (spine_cell_head_bound_by_let_releases_its_binding.ash:11:1)
-    MakeClosure           Target=5 FuncLabel=lambda_2 EnvPtrTemp=2 EnvSizeBytes=8 ReturnsRuntimeManaged=true ReturnsGeneralRcOwned=true   (spine_cell_head_bound_by_let_releases_its_binding.ash:11:1)
+    MakeClosure           Target=5 FuncLabel=lambda_2 EnvPtrTemp=2 EnvSizeBytes=8 ReturnsRuntimeManaged=true   (spine_cell_head_bound_by_let_releases_its_binding.ash:11:1)
     StoreLocal            Slot=3 Source=5   (spine_cell_head_bound_by_let_releases_its_binding.ash:11:1)
     LoadConstInt          Target=6 Value=0   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)
     MakeClosure           Target=7 FuncLabel=lambda_5 EnvPtrTemp=6 EnvSizeBytes=0   (spine_cell_head_bound_by_let_releases_its_binding.ash:18:1)

@@ -241,26 +241,6 @@ Function: run
     reuse tokens:         0
     copies:               0
 
-Function: __rc_cdrop_19
-  Operations
-    dup:                  0
-    drop:                 1
-    uniqueness checks:    0
-    allocations:          0
-    reused allocations:   0
-    reuse tokens:         0
-    copies:               0
-
-Function: run [lambda_18$env_normalize]
-  Operations
-    dup:                  1
-    drop:                 0
-    uniqueness checks:    0
-    allocations:          0
-    reused allocations:   0
-    reuse tokens:         0
-    copies:               0
-
 Function: run
   Operations
     dup:                  0

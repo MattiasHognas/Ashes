@@ -23,13 +23,13 @@ Function: build
 
 Function: findLong [lambda_3]
   Operations
-    dup:                  5
-    drop:                 13
+    dup:                  4
+    drop:                 12
     uniqueness checks:    3
     allocations:          0
     reused allocations:   0
     reuse tokens:         0
-    copies:               4
+    copies:               3
 
 Function: __rc_cdrop_4
   Operations

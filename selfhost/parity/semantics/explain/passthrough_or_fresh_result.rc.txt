@@ -144,7 +144,7 @@ Function: bumpTimes [lambda_10]
 Function: __rc_cdrop_12
   Operations
     dup:                  0
-    drop:                 2
+    drop:                 1
     uniqueness checks:    0
     allocations:          0
     reused allocations:   0
@@ -153,7 +153,7 @@ Function: __rc_cdrop_12
 
 Function: bumpTimes [lambda_10$env_normalize]
   Operations
-    dup:                  2
+    dup:                  1
     drop:                 0
     uniqueness checks:    0
     allocations:          0

@@ -62,16 +62,8 @@ Function: loop
     dup:                  0
     drop:                 3
     uniqueness checks:    1
-  perceus [lambda_8$env_normalize]
-    dup:                  1
-    drop:                 0
-    uniqueness checks:    0
   perceus [lambda_7]
     dup:                  0
-    drop:                 0
-    uniqueness checks:    0
-  perceus [lambda_7$env_normalize]
-    dup:                  2
     drop:                 0
     uniqueness checks:    0
   representation [lambda_8]
@@ -82,7 +74,6 @@ Function: loop
   representation [lambda_7]
     conservative unknown: 2
     region:               3
-    runtime rc:           3
     copy value:           1
 
 Function: wrap

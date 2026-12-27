@@ -567,7 +567,7 @@ function lambda_0  [SourceFunction from build]
     Alloc                 Target=0 SizeBytes=8   (tco_bytes_matched_head_under_fresh_head_chain.ash:1:1)
     LoadLocal             Target=1 Slot=1   (tco_bytes_matched_head_under_fresh_head_chain.ash:1:1)
     StoreMemOffset        BasePtr=0 OffsetBytes=0 Source=1   (tco_bytes_matched_head_under_fresh_head_chain.ash:1:1)
-    MakeClosure           Target=4 FuncLabel=lambda_1 EnvPtrTemp=0 EnvSizeBytes=8 ReturnsRuntimeManaged=true AcceptsRuntimeManagedArgument=true ReturnsGeneralRcOwned=true   (tco_bytes_matched_head_under_fresh_head_chain.ash:1:1)
+    MakeClosure           Target=4 FuncLabel=lambda_1 EnvPtrTemp=0 EnvSizeBytes=8 ReturnsRuntimeManaged=true AcceptsRuntimeManagedArgument=true   (tco_bytes_matched_head_under_fresh_head_chain.ash:1:1)
     Return                Source=4
 
 function lambda_5  [ClosureHelper from count]
