@@ -12636,10 +12636,15 @@ public sealed partial class Lowering
         // A hidden dictionary parameter's body is the binding's own value: once the binding's source
         // type is known it is the type that value is lowered against, so a reference to another
         // constrained binding there is settled before its evidence is chosen.
-        // The body inherits the representation this lambda's own value was requested under (minus
-        // the expected type, which already seeded the function's parameter), so a placement
-        // decision made at the creation site reaches the nested curried stages inside the body.
-        LoweredValueRequest propagatedRequest = request.WithoutExpectedType();
+        // A lambda whose body is its next curried stage hands that stage the closure placement its
+        // own value was requested under (minus the expected type, which already seeded the
+        // function's parameter), so a placement decision made at the creation site reaches the
+        // nested stages (GRC_NO_UNOWNEDCAPTUREPARTIALAPP). Any other body is the function's result,
+        // a different value from the closure the demand was made of, and is lowered under no demand.
+        bool stageBodyTakesClosureDemand = RuleSwitches.UNOWNEDCAPTUREPARTIALAPP
+            && lam.Body is Expr.Lambda
+            && request.EmitsRuntime(LoweredValueRuntimeRepresentation.Closure);
+        LoweredValueRequest propagatedRequest = stageBodyTakesClosureDemand ? request.WithoutExpectedType() : default;
         LoweredValueRequest bodyRequest = (TakesOpenResultCopyType(lam) || traitDictionaryScope is not null) && Prune(resultType) is not TypeRef.TVar
             ? propagatedRequest.WithExpectedType(resultType)
             : propagatedRequest;
