@@ -281,6 +281,7 @@ internal static class RuleSwitches
     internal static readonly bool CALLERHELDLOOPRESULT = IsOn("GRC_NO_CALLERHELDLOOPRESULT");
     internal static readonly bool CALLONLYCELLCLOSURE = IsOn("GRC_NO_CALLONLYCELLCLOSURE");
     internal static readonly bool CALLONLYCELLCLOSURESTAGES = IsOn("GRC_NO_CALLONLYCELLCLOSURESTAGES");
+    internal static readonly bool CALLONLYSTAGERELEASEUSE = IsOn("GRC_NO_CALLONLYSTAGERELEASEUSE");
     internal static readonly bool CALLPARTACCUMULATOR = IsOn("GRC_NO_CALLPARTACCUMULATOR");
     internal static readonly bool CALLPARTEDGE = IsOn("GRC_NO_CALLPARTEDGE");
     internal static readonly bool CALLPARTREBUILD = IsOn("GRC_NO_CALLPARTREBUILD");
