@@ -1546,6 +1546,7 @@ internal static class RuleSwitches
     internal static readonly bool SCALARCTORJOINARM = IsOn("GRC_NO_SCALARCTORJOINARM");
     internal static readonly bool SCALAREXITLETRELEASE = IsOn("GRC_NO_SCALAREXITLETRELEASE");
     internal static readonly bool SCALARFIELDACCUMULATOR = IsOn("GRC_NO_SCALARFIELDACCUMULATOR");
+    internal static readonly bool SCALARINLINEDARGUMENTNORELEASE = IsOn("GRC_NO_SCALARINLINEDARGUMENTNORELEASE");
     internal static readonly bool SCALARLISTCOPYPARTS = IsOn("GRC_NO_SCALARLISTCOPYPARTS");
     internal static readonly bool SCALARRESULTCALL = IsOn("GRC_NO_SCALARRESULTCALL");
     internal static readonly bool SCALARRESULTCALLBORROWS = IsOn("GRC_NO_SCALARRESULTCALLBORROWS");
