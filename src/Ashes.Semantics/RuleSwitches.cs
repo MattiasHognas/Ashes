@@ -798,6 +798,7 @@ internal static class RuleSwitches
     internal static readonly bool GUARDEDCALLCOPYOWNED = IsOn("GRC_NO_GUARDEDCALLCOPYOWNED");
     internal static readonly bool GUARDEDOWNERRESULT = IsOn("GRC_NO_GUARDEDOWNERRESULT");
     internal static readonly bool GUARDEDSCALARCALLBORROW = IsOn("GRC_NO_GUARDEDSCALARCALLBORROW");
+    internal static readonly bool GUARDEDSCOPECOPYISOWNVALUE = IsOn("GRC_NO_GUARDEDSCOPECOPYISOWNVALUE");
     internal static readonly bool HANDEDARGUMENTBEHINDARENARESULT = IsOn("GRC_NO_HANDEDARGUMENTBEHINDARENARESULT");
     internal static readonly bool HANDEDBAGINLIST = IsOn("GRC_NO_HANDEDBAGINLIST");
     internal static readonly bool HANDEDCLOSUREARGSLOT = IsOn("GRC_NO_HANDEDCLOSUREARGSLOT");
