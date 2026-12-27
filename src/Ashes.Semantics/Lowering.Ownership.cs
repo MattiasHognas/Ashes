@@ -1796,11 +1796,6 @@ public sealed partial class Lowering
     private void EmitRuntimeManagedListHeadDrop(int cellTemp, TypeRef elementType)
     {
         TypeRef childType = Prune(elementType);
-        if (TryEmitOpenListHeadRelease(cellTemp, childType))
-        {
-            return;
-        }
-
         if (CanArenaReset(childType))
         {
             return;

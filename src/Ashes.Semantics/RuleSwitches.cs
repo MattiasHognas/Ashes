@@ -1199,9 +1199,7 @@ internal static class RuleSwitches
     internal static readonly bool OPENCLOSURERESULTOWNERS = IsOn("GRC_NO_OPENCLOSURERESULTOWNERS");
     internal static readonly bool OPENCLOSURESELFCALLASKS = IsOn("GRC_NO_OPENCLOSURESELFCALLASKS");
     internal static readonly bool OPENDECLINEDCLOSURERESULT = IsOn("GRC_NO_OPENDECLINEDCLOSURERESULT");
-    internal static readonly bool OPENFIELDINTYPECOPY = IsOn("GRC_NO_OPENFIELDINTYPECOPY");
     internal static readonly bool OPENLISTELEMENTPART = IsOn("GRC_NO_OPENLISTELEMENTPART");
-    internal static readonly bool OPENLISTHEADEXITRELEASE = IsOn("GRC_NO_OPENLISTHEADEXITRELEASE");
     internal static readonly bool OPENRESULTPARAMETERTYPES = IsOn("GRC_NO_OPENRESULTPARAMETERTYPES");
     internal static readonly bool OPENRESULTTYPECOPIES = IsOn("GRC_NO_OPENRESULTTYPECOPIES");
     internal static readonly bool OPENTUPLEELEMENTWORD = IsOn("GRC_NO_OPENTUPLEELEMENTWORD");
