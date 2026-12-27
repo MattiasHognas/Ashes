@@ -13114,7 +13114,7 @@ public sealed partial class Lowering
         }
         else
         {
-            EmitRuntimeManagedTcoParamDropIfActive(tco, slot, sourceTemp, activeSlot);
+            EmitWithOpenListHeadsReleased(tco, slot, () => EmitRuntimeManagedTcoParamDropIfActive(tco, slot, sourceTemp, activeSlot));
         }
     }
 

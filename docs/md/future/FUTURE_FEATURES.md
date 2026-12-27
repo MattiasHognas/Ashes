@@ -114,6 +114,17 @@ Fixes that are correct today but pay a cost a better design would not, and the c
 open. Each entry records what was chosen, what it costs, and the design judged workable, so the
 analysis is not repeated.
 
+- **A list of an element still open, owned in a function lowered at its caller's types.** The
+  entry copy of a loop parameter holding such a list (`let q = (i, s, []) in let recursive inner j a
+  = .. q .. in inner(0)(st)`, admitted by `GRC_NO_OPENFIELDINTYPECOPY`) reads every head as a text
+  cell. `inner` is generalized over the element, so the variable is never settled: with `st` over a
+  `List(Int)` the copy reads a number as a cell and the program crashes, with a list of tuples it
+  copies a tuple as text and the allocation fails. Text heads work, and their release at the exit
+  is `GRC_NO_OPENLISTHEADEXITRELEASE`. Workable: decline the admission for a parameter of a local
+  function generalized over the open element, or hand the element's copy and release functions to
+  the function as it is called. A record bound by a `let` before it is consed into a state rebuilt
+  with `with` (`let b = Binding(name = name, ..) in b :: state.bindings`) still leaves one reference
+  of `name` a round; the inline form is `GRC_NO_LISTHEADCELLCOPYRELEASESNOTHING`.
 - **Stage release of a runtime-parameter callee root.** The intermediate-stage release resolves the
   entry label from the callee's name, so in a higher-order body whose root is a parameter (a
   `reduceGrained`-style combinator applying a passed closure such as `combine`) the curried call's
