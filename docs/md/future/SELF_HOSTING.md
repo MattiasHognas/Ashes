@@ -19,8 +19,129 @@ A successful stage-1 build or a focused test is never a substitute for these gat
 
 ## Tasks
 
-This is the only task list. Each task ends with a pull request that is merged before the next
-starts.
+This is the only task list: the order of work first, then the tasks it refers to. Each task ends
+with a pull request that is merged before the next starts.
+
+### Order of work
+
+Decided 2026-12-27. This section orders the tasks in the two tables below and adds the work that
+has to happen around them; the tables keep each task's "done when". Where the two disagree on
+order, this section wins.
+
+The governing decisions:
+
+- Stage 0 is finished first and frozen. The frozen compiler is the reference for every stage-1
+  question: same program, compare output, exit code, live cells and, where it helps, the final IR.
+  Frozen means it passes the gate in phase B; it can be changed and frozen again at any time.
+- The stage-0 ownership rules are reduced before any of them is ported. Every rule has to be
+  ported, so a smaller and clearer set is ported once instead of a large one being ported and then
+  merged in two compilers.
+- In stage 1, crashes and wrong output come before leaks, and the raw lowering is deleted (tasks 5
+  and 6) before the rules are ported, so they are ported onto one lowering.
+- A stage-0 fix made while the rules are being reduced is not ported one by one; its row under
+  [Stage-0 rules awaiting a stage-1 port](#stage-0-rules-awaiting-a-stage-1-port) records what the
+  port needs, and the port follows the reduced set.
+
+#### A. Finish stage-0 batch 15 (PR #1178)
+
+1. The batch head must build stage 1; a stage-0 change that the test suites pass can still fail on
+   the compiler's own source, so this is checked before the merge and belongs in the gate below.
+2. On the final head: build, format, the C# and language-server suites, the fuzzing tests, the
+   end-to-end suite plain and under `ASHES_RC_POISON=1` and `ASHES_ARENA_POISON=1`, the formatting
+   of every `.ash` test and example, the published self-contained CLI.
+3. Live cells at exit for every test and example, and for the generated programs
+   (500 programs of six cases, in all four modes): zero everywhere.
+4. The self-hosted semantics and backend suites.
+5. Stage 1 built by stage 0, with time and peak memory; the frontend package, the leak replica and
+   the self-compile at zero live cells; stage 3 byte-identical to stage 2.
+6. The same build measured with main's compiler. No regression in time or memory is accepted
+   without being stated in the pull request.
+
+#### B. Freeze stage 0
+
+7. One gate script that takes a compiler path and runs steps 2 to 5, so the same gate applies to
+   a compiler built by any stage. The stage-1 build and the self-hosted suites are part of it:
+   end-to-end and poison runs have been green while the self-hosted suites were broken.
+8. Record the frozen commit, the hash of the binary and the numbers it was accepted on in
+   [Where the compiler stands](#where-the-compiler-stands), and bring that table up to date.
+
+#### C. Stage-0 leftovers, before the rules are reduced
+
+Each is measured on the frozen compiler first; what still reproduces is fixed or recorded here as
+an accepted exception with its reason.
+
+9. The two leaks left open in batch 15 by decision: a loop that awaits while it carries functions
+   along, and 40 bytes a round in loops over functions of a type that cannot be copied (counted
+   closure parameters).
+10. Regular expressions used by several `Ashes.Task.Parallel` workers at once
+    ([Known open defects](#known-open-defects)).
+11. Values not released when `exit` is called from inside a function (full unwinding; touches
+    every function's generated code), values of a self-growing (non-regular) type, and a declared
+    destructor that can run twice behind a function that gives its value away only sometimes.
+    None of the three is an exception to the zero rule, and no test in the gate covers them yet.
+12. Older findings never closed: a lifted function reading a local slot beyond its own frame (the
+    IR verifier reports it, the compiler does not); the stage-0 lifetime defect behind the
+    self-hosted memo-key workaround, never reproduced; the `requires` diagnostic that can point at
+    the wrong declaration and is printed twice.
+13. Task 13 (the layout of an unconstrained element type) needs its language decision here: it
+    leaks in both compilers.
+
+#### D. Reduce the stage-0 rules
+
+14. A trace of which rules fire for which program, taken once over the tests, the generated
+    programs and the saved reproducers. Switching each of about two thousand rules off against
+    every program is not feasible; the trace says where each one matters.
+15. Rules that fire nowhere are removed, in groups, with the gate after each group.
+16. Rules that fire are switched off only on the programs where they fire. A rule that changes no
+    test is not thereby unneeded (several leaks were visible only in generated programs), so the
+    generated programs and the reproducers count as much as the tests.
+17. The remaining rules are grouped by the question they answer and merged group by group, with
+    the gate after each. Groups that exist only because a type was still open at the point of
+    decision are noted: settling the type first may remove more than merging does.
+18. The repeated lowering: stage 0 lowers every function body four times (the closure gate lowers
+    the program twice, each with a discovery and an emitting pass), which is most of the time it
+    takes to build stage 1. Reducing it shortens every later bisect and stage build.
+19. A target count is set after step 16. When it is reached, stage 0 is frozen again and the
+    tables under [Stage-0 rules awaiting a stage-1 port](#stage-0-rules-awaiting-a-stage-1-port)
+    are rewritten from the reduced set.
+
+#### E. Stage 1: correct first
+
+20. Build stage 1 with the frozen stage 0. Find out which of `ASHES_RC_LEAKCHECK`,
+    `ASHES_RC_POISON` and `ASHES_ARENA_POISON` it honours, and add what is missing: leak work
+    without the poison modes is slow.
+21. Widen the behaviour check (`selfhost/tests/behaviour`) from its 1,309 programs to every test
+    plus the generated programs, and take the baseline: same, refused, crash, wrong output, more
+    live cells; grouped by cause.
+22. Fix refusals, then crashes, then wrong output, largest group first. The value rebuilt in place
+    ([Known open defects](#known-open-defects)) and `sort` through trait dispatch are known
+    members.
+23. Stages 2 and 3 stay byte-identical after each group.
+
+#### F. Stage 1: one lowering
+
+24. Task 5: the remaining step 8 entries.
+25. Task 6: step 9, deleting the raw lowering and the fixtures that pin it.
+
+#### G. Stage 1: leaks
+
+26. Task 4: port the reduced rule set by family, each checked against the tests that needed it in
+    stage 0.
+27. The self-compile's exit census by cause, largest first. The measure is live cells at exit
+    minus the entry's own top-level cells; the census's "unreachable" figure has undercounted by
+    three orders of magnitude before, because its conservative roots reach almost everything.
+28. Close on the gate of phase B, applied to a compiler built by stage 1.
+
+#### H. Replacing stage 0
+
+29. Task 7 (remaining differences, static images), task 8 (CLI parity), task 9 (other targets),
+    task 10 (debug information), task 11 (tools in Ashes).
+30. Task 12 (performance and memory). The map-then-fold fusion, never ported, belongs here.
+31. CI for the self-hosted compiler: no job in `ci/` or `.github/` builds or bootstraps it today.
+32. Task 14: the self-hosted compiler becomes the default toolchain.
+
+Not part of this plan: benchmark and optimizer work unrelated to the bootstrap, and the registry
+and server follow-ups in [FUTURE_FEATURES.md](FUTURE_FEATURES.md).
 
 ### Current
 
