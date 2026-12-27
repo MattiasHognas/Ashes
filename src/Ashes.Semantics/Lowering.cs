@@ -10194,8 +10194,9 @@ public sealed partial class Lowering
     // its reference-counted form.
     private int LowerLambdaCoreNormalizeRequestedArenaResult(int bodyTemp, TypeRef bodyType, bool bodyRuntimeManaged)
     {
-        TypeRef? withEmptyLists = RequestedTupleWithEmptyOpenLists(bodyType);
-        TypeRef resultType = withEmptyLists ?? Prune(bodyType);
+        TypeRef? withOpenWords = RequestedTupleWithOpenWords(bodyType);
+        TypeRef? withEmptyLists = RequestedTupleWithEmptyOpenLists(withOpenWords ?? bodyType);
+        TypeRef resultType = withEmptyLists ?? withOpenWords ?? Prune(bodyType);
         if (!bodyRuntimeManaged
             || _inCoroutineBody
             || !CanNormalizeRuntimeManagedResultIntoArena(resultType))
@@ -13031,7 +13032,7 @@ public sealed partial class Lowering
         // Only the lifted lambda's direct argument (local slot 1) can observe the hidden
         // ownership flag. Earlier arguments in a curried chain have already been captured in an
         // environment by the time the innermost TCO body normalizes them.
-        if (slot != 1)
+        if (slot != 1 || LeavesOpenTupleWordsWithTheCaller(tco.GetRuntimeManagedType(slot)))
         {
             return;
         }

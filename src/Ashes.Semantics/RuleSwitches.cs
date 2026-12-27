@@ -1435,6 +1435,7 @@ internal static class RuleSwitches
     internal static readonly bool REPLACEDTUPLEELEMENT = IsOn("GRC_NO_REPLACEDTUPLEELEMENT");
     internal static readonly bool REPLACEDTUPLEELEMENTKEPT = IsOn("GRC_NO_REPLACEDTUPLEELEMENTKEPT");
     internal static readonly bool REQUESTEDTUPLEWITHOPENLIST = IsOn("GRC_NO_REQUESTEDTUPLEWITHOPENLIST");
+    internal static readonly bool REQUESTEDTUPLEWITHOPENWORD = IsOn("GRC_NO_REQUESTEDTUPLEWITHOPENWORD");
     internal static readonly bool RESETACCUMULATOR = IsOn("GRC_NO_RESETACCUMULATOR");
     internal static readonly bool RESETLITERAL = IsOn("GRC_NO_RESETLITERAL");
     internal static readonly bool RESETSITE = IsOn("GRC_NO_RESETSITE");
