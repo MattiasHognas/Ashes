@@ -72,6 +72,7 @@ internal static class RuleSwitches
     internal static readonly bool ARENACELLARMCOPY = IsOn("GRC_NO_ARENACELLARMCOPY");
     internal static readonly bool ARENACELLCLOSURECOPYDEMOTED = IsOn("GRC_NO_ARENACELLCLOSURECOPYDEMOTED");
     internal static readonly bool ARENACELLCOPY = IsOn("GRC_NO_ARENACELLCOPY");
+    internal static readonly bool ARENACELLCOUNTEDPARTUNDERPOST = IsOn("GRC_NO_ARENACELLCOUNTEDPARTUNDERPOST");
     internal static readonly bool ARENACELLFRESHBYTES = IsOn("GRC_NO_ARENACELLFRESHBYTES");
     internal static readonly bool ARENACELLFRESHCLOSUREHEAD = IsOn("GRC_NO_ARENACELLFRESHCLOSUREHEAD");
     internal static readonly bool ARENACELLFRESHCTORHEAD = IsOn("GRC_NO_ARENACELLFRESHCTORHEAD");

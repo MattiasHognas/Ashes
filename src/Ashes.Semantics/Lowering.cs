@@ -20597,7 +20597,7 @@ public sealed partial class Lowering
             head = tailIsFreshCell ? head : CopyFreshClosureHeadIntoArenaCell(list, list.Elements[i], head, request, lateDuplicate: false);
             int headTemp = tailIsFreshCell
                 ? CopyArenaHeadOverReferenceCountedTail(head.Temp, elemType, request)
-                : CopyCoroutineArenaCellFreshHead(head, request);
+                : CopyArenaCellFreshHeadUnderPendingPost(head with { Temp = CopyCoroutineArenaCellFreshHead(head, request) }, request);
             int storedTemp = DuplicateLoopResultLiteralPatternPart(list, StoringListedElement(list, list.Elements[i]), headTemp, savedTailPos, request);
             (tailTemp, tailType) = LowerConsCell(
                 storedTemp,

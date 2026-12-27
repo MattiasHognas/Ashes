@@ -1770,6 +1770,7 @@ public sealed partial class Lowering
         if (!runtimeManagedCandidate)
         {
             CopyFreshFieldsIntoArenaCell(argumentTemps, argumentTypes);
+            CopyRetainedStringFieldsIntoArenaCellUnderPendingPost(argumentTemps, argumentTypes);
             return;
         }
 
