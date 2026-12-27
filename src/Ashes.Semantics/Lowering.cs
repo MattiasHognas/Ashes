@@ -2818,7 +2818,7 @@ public sealed partial class Lowering
                 }
                 else if (valueType is TypeRef.TNamedType moving)
                 {
-                    return releaseAdtSourceChildren || ConstructedFieldChildRetainEnabled
+                    return releaseAdtSourceChildren || (ConstructedFieldChildRetainEnabled && !IsUnseenCell(sourceTemp, sourceExpression))
                         ? EmitConstructedFieldChildReleasingCopy(sourceTemp, moving, releaseAdtSourceChildren, sourceExpression)
                         : EmitRuntimeManagedAdtNormalizerCall(sourceTemp, valueType, releaseAdtSourceChildren);
                 }
@@ -2828,6 +2828,16 @@ public sealed partial class Lowering
         MarkRuntimeManagedTemp(resultTemp);
         return resultTemp;
     }
+
+    // A cell this function neither built (no field store of its own names it) nor writes as a
+    // constructor where it is copied — a call's result, a field read, a binding's value — shows the
+    // copy no construction: a copy added to release its field children would pass every one of
+    // them, so the cell keeps its normalizer, whose call says to the placement that the copy is a
+    // counted value holding no arena cell (GRC_NO_UNSEENCELLNORMALIZERKEPT).
+    private bool IsUnseenCell(int sourceTemp, Expr? sourceExpression)
+        => RuleSwitches.UNSEENCELLNORMALIZERKEPT
+            && FindLastInstruction(instruction => instruction is IrInst.SetAdtField field && field.Ptr == sourceTemp) < 0
+            && (sourceExpression is null || !TryDescribeConstructorExpression(sourceExpression, out _, out _, out _));
 
     // True while the constructor copy being emitted releases its source's children only because
     // the constructed-field-child rule asked (GRC_NO_CONSTRUCTEDFIELDCHILDRETAIN): its guard
