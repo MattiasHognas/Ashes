@@ -16498,7 +16498,9 @@ public sealed partial class Lowering
 
     // Whether a known callee returns, within the first stageCount stages, a closure whose object holds
     // reference-counted captures: the chain of returned closure labels is followed from its entry.
-    private bool CalleeBuildsRuntimeManagedStages(Expr rootExpr, int stageCount, bool dictionaryEntry = false)
+    // A caller deciding a release also takes a chain that resolves every applied stage; a caller
+    // deciding to keep the stages asks for a counted capture alone.
+    private bool CalleeBuildsRuntimeManagedStages(Expr rootExpr, int stageCount, bool dictionaryEntry = false, bool resolvedChainSuffices = true)
     {
         bool trace = Environment.GetEnvironmentVariable("ASHES_TCO_ARGS_TRACE") is not null;
         if (!TryResolveStageEntryLabel(rootExpr, out string label))
@@ -16546,13 +16548,16 @@ public sealed partial class Lowering
         // whatever the captures classify as — the release helper tests the value's representation at
         // run time. A chain that stops short leaves a later stage that is a value the callee read
         // out of something else (a closure matched out of a tuple), which its holder releases
-        // (GRC_NO_COUNTEDSTAGERELEASE falls back to requiring a counted capture on a stage).
-        if (RuleSwitches.COUNTEDSTAGERELEASE && trace)
+        // (GRC_NO_COUNTEDSTAGERELEASE falls back to requiring a counted capture on a stage). That
+        // answers for a release, whose helper leaves an arena stage alone; keeping the stages behind
+        // a closure result puts an owner list into the calling function, which is for stages holding
+        // counted captures only.
+        if (resolvedChainSuffices && RuleSwitches.COUNTEDSTAGERELEASE && trace)
         {
             Console.Error.WriteLine($"[stage-chain] {label} ends a chain of {stageCount} resolved stages; stages released");
         }
 
-        return RuleSwitches.COUNTEDSTAGERELEASE;
+        return resolvedChainSuffices && RuleSwitches.COUNTEDSTAGERELEASE;
     }
 
     // The tail of LowerCallGeneral once every argument is applied: unify the result type, normalize

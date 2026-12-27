@@ -217,6 +217,7 @@ public sealed partial class Lowering
                 IrInst.Borrow => true,
                 IrInst.CleanupResource => true,
                 IrInst.IsReferenceCounted => true,
+                IrInst.RcDrop drop => IsStageReleaseOfCallOnlyClosure(drop),
                 IrInst.RcDup dup => GuardedByCountedCheck(dup),
                 IrInst.CopyOutClosure copy => copy is { RuntimeManaged: true, Purpose: IrInst.CopyOutPurpose.RcNormalization }
                     && IsEnvironmentOwnedWhenCopiedLabel(label),
@@ -235,6 +236,15 @@ public sealed partial class Lowering
 
         return true;
     }
+
+    // The release of a stage a curried call applied (`inner(j + 1)(..)`, the stage `inner(j + 1)`):
+    // the helper frees a counted stage and leaves an arena one alone, so the stage is called and
+    // then gone, and the round is as done with the cell (GRC_NO_CALLONLYSTAGERELEASEUSE).
+    private bool IsStageReleaseOfCallOnlyClosure(IrInst.RcDrop drop)
+        => RuleSwitches.CALLONLYSTAGERELEASEUSE
+            && drop.StructuralDropperLabel is { } releaser
+            && (string.Equals(releaser, _stageClosureReleaserLabel, StringComparison.Ordinal)
+                || string.Equals(releaser, _owningStageClosureReleaserLabel, StringComparison.Ordinal));
 
     // Another arm of a join the closure is stored into (`let g = if .. then emit("p")(fresh(i)) else
     // given (k) -> nameOf(context) ..`): the arm's value is a call or closure built from none of the

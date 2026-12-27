@@ -281,6 +281,7 @@ internal static class RuleSwitches
     internal static readonly bool CALLERHELDLOOPRESULT = IsOn("GRC_NO_CALLERHELDLOOPRESULT");
     internal static readonly bool CALLONLYCELLCLOSURE = IsOn("GRC_NO_CALLONLYCELLCLOSURE");
     internal static readonly bool CALLONLYCELLCLOSURESTAGES = IsOn("GRC_NO_CALLONLYCELLCLOSURESTAGES");
+    internal static readonly bool CALLONLYSTAGERELEASEUSE = IsOn("GRC_NO_CALLONLYSTAGERELEASEUSE");
     internal static readonly bool CALLPARTACCUMULATOR = IsOn("GRC_NO_CALLPARTACCUMULATOR");
     internal static readonly bool CALLPARTEDGE = IsOn("GRC_NO_CALLPARTEDGE");
     internal static readonly bool CALLPARTREBUILD = IsOn("GRC_NO_CALLPARTREBUILD");
@@ -1833,7 +1834,6 @@ internal static class RuleSwitches
     internal static readonly bool UNNAMEDVALUEBESIDEARENASUCCESSORS = IsOn("GRC_NO_UNNAMEDVALUEBESIDEARENASUCCESSORS");
     internal static readonly bool UNNAMEDVALUEOFANOTHERBACKEDGE = IsOn("GRC_NO_UNNAMEDVALUEOFANOTHERBACKEDGE");
     internal static readonly bool UNOWNEDCAPTUREPARTIALAPP = IsOn("GRC_NO_UNOWNEDCAPTUREPARTIALAPP");
-    internal static readonly bool UNOWNEDCAPTURERETAIN = IsOn("GRC_NO_UNOWNEDCAPTURERETAIN");
     internal static readonly bool UNOWNEDRESOURCEVALUEARM = IsOn("GRC_NO_UNOWNEDRESOURCEVALUEARM");
     internal static readonly bool UNOWNEDRESULTSUCCESSORPOSITIONS = IsOn("GRC_NO_UNOWNEDRESULTSUCCESSORPOSITIONS");
     internal static readonly bool UNOWNEDUSEAFTERCLOSE = IsOn("GRC_NO_UNOWNEDUSEAFTERCLOSE");
