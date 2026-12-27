@@ -24,9 +24,48 @@ public sealed partial class Lowering
             return resultTemp;
         }
 
-        _inst.Insert(call + 1, wait with { Location = _inst[call].Location });
-        ShiftRecordedInstructionIndices(call + 1, 1);
+        int behind = AwaitPositionBehindOwnerSlotStores(call + 1);
+        _inst.Insert(behind, wait with { Location = _inst[call].Location });
+        ShiftRecordedInstructionIndices(behind, 1);
         return resultTemp;
+    }
+
+    // The call may first park a handed-over argument in an owner slot (a store, and a clear under the
+    // callee's adoption flag). Those stores stay in front of the await: the frame's dropper releases
+    // what the owner slots hold when the task is given up while it waits, and a reference living only
+    // in a saved temporary is released by no one (GRC_NO_OWNERSLOTSAHEADOFHELPERAWAIT). The position
+    // answered is the last one behind such a run that no branch of the run jumps across.
+    private int AwaitPositionBehindOwnerSlotStores(int start)
+    {
+        if (!RuleSwitches.OWNERSLOTSAHEADOFHELPERAWAIT)
+        {
+            return start;
+        }
+
+        int position = start;
+        HashSet<string> pendingLabels = new(StringComparer.Ordinal);
+        for (int index = start; index < _inst.Count; index++)
+        {
+            switch (_inst[index])
+            {
+                case IrInst.StoreLocal or IrInst.LoadConstInt:
+                    break;
+                case IrInst.JumpIfFalse branch:
+                    pendingLabels.Add(branch.Target);
+                    break;
+                case IrInst.Label label when pendingLabels.Remove(label.Name):
+                    break;
+                default:
+                    return position;
+            }
+
+            if (pendingLabels.Count == 0)
+            {
+                position = index + 1;
+            }
+        }
+
+        return position;
     }
 
     private static bool IsStructuralDropCall(IrInst instruction)

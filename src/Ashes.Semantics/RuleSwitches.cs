@@ -1004,6 +1004,7 @@ internal static class RuleSwitches
     internal static readonly bool LISTCOPIERLOOP = IsOn("GRC_NO_LISTCOPIERLOOP");
     internal static readonly bool LISTCOPYNOBACKEDGE = IsOn("GRC_NO_LISTCOPYNOBACKEDGE");
     internal static readonly bool LISTEDCHOICE = IsOn("GRC_NO_LISTEDCHOICE");
+    internal static readonly bool LISTHEADCELLCOPYRELEASESNOTHING = IsOn("GRC_NO_LISTHEADCELLCOPYRELEASESNOTHING");
     internal static readonly bool LISTHEADHANDOVER = IsOn("GRC_NO_LISTHEADHANDOVER");
     internal static readonly bool LISTOFSELFCOPY = IsOn("GRC_NO_LISTOFSELFCOPY");
     internal static readonly bool LISTS = IsOn("GRC_NO_LISTS");
@@ -1196,6 +1197,7 @@ internal static class RuleSwitches
     internal static readonly bool OPENDECLINEDCLOSURERESULT = IsOn("GRC_NO_OPENDECLINEDCLOSURERESULT");
     internal static readonly bool OPENFIELDINTYPECOPY = IsOn("GRC_NO_OPENFIELDINTYPECOPY");
     internal static readonly bool OPENLISTELEMENTPART = IsOn("GRC_NO_OPENLISTELEMENTPART");
+    internal static readonly bool OPENLISTHEADEXITRELEASE = IsOn("GRC_NO_OPENLISTHEADEXITRELEASE");
     internal static readonly bool OPENRESULTPARAMETERTYPES = IsOn("GRC_NO_OPENRESULTPARAMETERTYPES");
     internal static readonly bool OPENRESULTTYPECOPIES = IsOn("GRC_NO_OPENRESULTTYPECOPIES");
     internal static readonly bool OPENTUPLEELEMENTWORD = IsOn("GRC_NO_OPENTUPLEELEMENTWORD");
@@ -1281,6 +1283,7 @@ internal static class RuleSwitches
     internal static readonly bool OWNERSBEHINDHOLDERCOPY = IsOn("GRC_NO_OWNERSBEHINDHOLDERCOPY");
     internal static readonly bool OWNERSBESIDEOPENCONSTRUCTOR = IsOn("GRC_NO_OWNERSBESIDEOPENCONSTRUCTOR");
     internal static readonly bool OWNERSBESIDEOPENELEMENT = IsOn("GRC_NO_OWNERSBESIDEOPENELEMENT");
+    internal static readonly bool OWNERSLOTSAHEADOFHELPERAWAIT = IsOn("GRC_NO_OWNERSLOTSAHEADOFHELPERAWAIT");
     internal static readonly bool OWNERSOFOPENSTAGERESULT = IsOn("GRC_NO_OWNERSOFOPENSTAGERESULT");
     internal static readonly bool OWNERSTHROUGHLISTRESULT = IsOn("GRC_NO_OWNERSTHROUGHLISTRESULT");
     internal static readonly bool OWNEVIDENCESTAGE = IsOn("GRC_NO_OWNEVIDENCESTAGE");

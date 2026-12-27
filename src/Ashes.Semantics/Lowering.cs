@@ -3190,6 +3190,7 @@ public sealed partial class Lowering
                 // Under the releasing rule an aggregate child is settled by its own copy machinery,
                 // so the arena tuple/list release paths yield to the field-child decision.
                 bool arenaHandled = !_fieldChildReleaseAddedByCopy
+                NoteListHeadCellsCopiedWithoutRelease(ConstructionFieldSource(sourceTemp, index), childType);
                     && (TryEmitArenaTupleChildRelease(sourceTemp, constructor, index, childTemp, childType, fieldExpressions is null)
                         || TryEmitArenaListChildRelease(sourceTemp, constructor, index, childTemp, childType, fieldExpressions is null));
                 if (!arenaHandled)
@@ -6228,6 +6229,14 @@ public sealed partial class Lowering
 
         List<Expr> arguments = [];
         if (CollectCallArgs(call, arguments) is not Expr.Var root)
+        {
+            return false;
+        }
+
+        // A coroutine helper's reference is the eta-expansion the call site builds and applies in
+        // place: no binding holds its stages, so nothing would release counted ones. They stay
+        // arena closures of the body, like the stages of an applied lambda literal.
+        if (Lookup(root.Name) is { CoroutineHelperArity: > 0 })
         {
             return false;
         }
@@ -13137,7 +13146,7 @@ public sealed partial class Lowering
         }
         else
         {
-            EmitRuntimeManagedTcoParamDropIfActive(tco, slot, sourceTemp, activeSlot);
+            EmitWithOpenListHeadsReleased(tco, slot, () => EmitRuntimeManagedTcoParamDropIfActive(tco, slot, sourceTemp, activeSlot));
         }
     }
 
