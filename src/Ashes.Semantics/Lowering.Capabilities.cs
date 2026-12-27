@@ -1159,7 +1159,7 @@ public sealed partial class Lowering
 
         Emit(new IrInst.Label(doneLabel));
         Emit(new IrInst.LoadLocal(resultTemp, resultSlot));
-        ReleaseFreshStringArgumentsOfPerform(argTemps, resultTemp, resultType);
+        ReleaseFreshArgumentsOfPerform(argTemps, resultTemp, resultType, resultPlan.Ownership == PerformResultOwnership.Adopt);
         if (resultPlan.Ownership == PerformResultOwnership.Adopt)
         {
             MarkRuntimeManagedTemp(resultTemp, LoweredTempOwnershipReason.UnknownCallResult, type: resultType);

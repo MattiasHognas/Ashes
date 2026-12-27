@@ -1361,6 +1361,7 @@ internal static class RuleSwitches
     internal static readonly bool PENDINGLOOPRESULTPARAMCOPY = IsOn("GRC_NO_PENDINGLOOPRESULTPARAMCOPY");
     internal static readonly bool PENDINGPOSTGUARD = IsOn("GRC_NO_PENDINGPOSTGUARD");
     internal static readonly bool PEREDGESETTLEDCELLCLOSURE = IsOn("GRC_NO_PEREDGESETTLEDCELLCLOSURE");
+    internal static readonly bool PERFORMFRESHHEAPARGUMENT = IsOn("GRC_NO_PERFORMFRESHHEAPARGUMENT");
     internal static readonly bool PERFORMFRESHSTRINGARGUMENT = IsOn("GRC_NO_PERFORMFRESHSTRINGARGUMENT");
     internal static readonly bool PERFORMSCRUTINEE = IsOn("GRC_NO_PERFORMSCRUTINEE");
     internal static readonly bool PHANTOM = IsOn("GRC_NO_PHANTOM");
