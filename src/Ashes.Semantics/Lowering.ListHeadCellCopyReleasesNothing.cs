@@ -25,23 +25,80 @@ public sealed partial class Lowering
 
         int headOffset = HeapLayouts.List.PayloadWordOffsetBytes(HeapLayouts.ListHeadIndex);
         int tailOffset = HeapLayouts.List.PayloadWordOffsetBytes(HeapLayouts.ListTailIndex);
+        List<IrInst.LoadLocal>? sharedHeadReads = null;
         for (int hops = 0; hops < ListHeadCellWalkLimit && listTemp is int cell; hops++)
         {
             if (SingleReadSource(cell) is not int listCell
                 || DefinitionOf(listCell) is not IrInst.Alloc { RuntimeManaged: false })
             {
-                return;
+                break;
             }
 
             if (ConstructionWordSource(listCell, headOffset) is int stored
-                && IsMovedInChild(stored)
-                && SingleReadSource(stored) is int head
+                && IsMovedInChild(stored))
+            {
+                if (SingleReadSource(stored) is int head)
+                {
+                    if (DefinitionOf(head) is IrInst.AllocAdt { RuntimeManaged: false })
+                    {
+                        NameCellCopiedWithoutRelease(head);
+                    }
+                }
+                else if (RuleSwitches.LETBOUNDLISTHEADCELLCONSEDAGAIN
+                    && DefinitionOf(stored) is IrInst.Borrow borrow
+                    && IsMovedInChild(borrow.SourceTemp)
+                    && DefinitionOf(borrow.SourceTemp) is IrInst.LoadLocal read)
+                {
+                    (sharedHeadReads ??= []).Add(read);
+                }
+            }
+
+            listTemp = ConstructionWordSource(listCell, tailOffset);
+        }
+
+        if (sharedHeadReads is not null)
+        {
+            NameLetBoundHeadsReadOnlyByTheList(sharedHeadReads);
+        }
+    }
+
+    // A record bound by a `let` and consed more than once into the list (`let b = Binding(name =
+    // name, ..) in b :: b :: state.bindings`): its slot is read once for every cell it heads. The
+    // list's copy takes its own references for each of those cells and releases none, exactly as for
+    // one cell, so the record is named when its slot is written once, with the arena record, and
+    // every read of the slot besides the `let`'s own scope-end release is the head of a cell of this
+    // list (GRC_NO_LETBOUNDLISTHEADCELLCONSEDAGAIN).
+    private void NameLetBoundHeadsReadOnlyByTheList(List<IrInst.LoadLocal> headReads)
+    {
+        foreach (IrInst.LoadLocal headRead in headReads)
+        {
+            int stores = 0;
+            int source = -1;
+            bool onlyHeads = true;
+            foreach (IrInst instruction in _inst)
+            {
+                if (instruction is IrInst.StoreLocal store && store.Slot == headRead.Slot)
+                {
+                    stores++;
+                    source = store.Source;
+                }
+                else if (instruction is IrInst.LoadLocal other
+                    && other.Slot == headRead.Slot
+                    && !IsLetOwnerReleaseRead(other)
+                    && !headReads.Contains(other))
+                {
+                    onlyHeads = false;
+                    break;
+                }
+            }
+
+            if (onlyHeads
+                && stores == 1
+                && SingleReadSource(source) is int head
                 && DefinitionOf(head) is IrInst.AllocAdt { RuntimeManaged: false })
             {
                 NameCellCopiedWithoutRelease(head);
             }
-
-            listTemp = ConstructionWordSource(listCell, tailOffset);
         }
     }
 
