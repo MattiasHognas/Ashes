@@ -161,16 +161,6 @@ analysis is not repeated.
   make the representation test type-aware (a type known to be a scalar word never tests), or reserve
   address ranges that scalar-tagged payloads and counted cells cannot overlap, so the range check is
   sound for every word rather than for pointers alone.
-- **A loop that answers with a value it rebuilt each round.** The exit normalization keeps the owned
-  answer beside the parameters it settled, but the reduced shapes of this family still leave a small
-  fixed residue at exit (4 to 12 cells: the answer aggregate and its string and list fields) on top of
-  one cell retained per round — a slope the b94bd4b79 baseline shows too, while the batch-14 parity
-  compiler retained none of these shapes. The measured wide family (the both-fail gate shapes) runs
-  from 567 to about 1.4 million live cells, 6 to 22 per round. What is chosen: correct output and no
-  crash, with the residue deferred. The design judged workable: release each round's superseded
-  intermediate (the answer tuple of a round the next round replaces) at the back edge once the exit
-  has settled it beside the result, so only the owned answer leaves the loop and the per-round cell
-  goes with the round's arena reset.
 - **A per-round release for every counted placement shape.** The counted placements of this batch put
   values on the reference-counted heap in more loop shapes than the back-edge release machinery
   balances: the plateau/memory-efficiency tests grow a few hundred bytes to about a kilobyte per round
