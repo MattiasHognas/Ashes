@@ -2792,7 +2792,7 @@ public sealed partial class Lowering
                 // the round's arena words with the successor. A flat record keeps the shallow copy.
                 if (ConstructedFieldChildRetainEnabled && HasAggregateFieldChild(named))
                 {
-                    return EmitRuntimeManagedTcoAdtDeepCopy(sourceTemp, named, releaseSourceChildren: releaseAdtSourceChildren || ConstructedFieldChildRetainEnabled, sourceExpression);
+                    return EmitConstructedFieldChildReleasingCopy(sourceTemp, named, releaseAdtSourceChildren, sourceExpression);
                 }
 
                 EmitAdtRcNormalizationCopy(resultTemp, sourceTemp, sizeBytes, named);
@@ -2801,7 +2801,7 @@ public sealed partial class Lowering
                 // A copy that releases the source's children is a move: the dying arena cell owns
                 // the references its construction stored, and the copy carries its own once taken
                 // (GRC_NO_CONSTRUCTEDFIELDCHILDRETAIN). The guards pass a borrowed child through.
-                return EmitRuntimeManagedTcoAdtDeepCopy(sourceTemp, named, releaseSourceChildren: releaseAdtSourceChildren || ConstructedFieldChildRetainEnabled, sourceExpression);
+                return EmitConstructedFieldChildReleasingCopy(sourceTemp, named, releaseAdtSourceChildren, sourceExpression);
             case TypeRef.TFun:
                 // The environment normalizer copies each capture and attaches the new dropper.
                 Emit(new IrInst.CopyOutClosure(resultTemp, sourceTemp, RuntimeManaged: true, IrInst.CopyOutPurpose.RcNormalization));
@@ -2818,8 +2818,8 @@ public sealed partial class Lowering
                 }
                 else if (valueType is TypeRef.TNamedType moving)
                 {
-                    return releaseAdtSourceChildren || ConstructedFieldChildRetainEnabled
-                        ? EmitRuntimeManagedTcoAdtDeepCopy(sourceTemp, moving, releaseSourceChildren: true, sourceExpression)
+                    return releaseAdtSourceChildren || (ConstructedFieldChildRetainEnabled && !IsUnseenCell(sourceTemp, sourceExpression))
+                        ? EmitConstructedFieldChildReleasingCopy(sourceTemp, moving, releaseAdtSourceChildren, sourceExpression)
                         : EmitRuntimeManagedAdtNormalizerCall(sourceTemp, valueType, releaseAdtSourceChildren);
                 }
                 break;
@@ -2827,6 +2827,38 @@ public sealed partial class Lowering
 
         MarkRuntimeManagedTemp(resultTemp);
         return resultTemp;
+    }
+
+    // A cell this function neither built (no field store of its own names it) nor writes as a
+    // constructor where it is copied — a call's result, a field read, a binding's value — shows the
+    // copy no construction: a copy added to release its field children would pass every one of
+    // them, so the cell keeps its normalizer, whose call says to the placement that the copy is a
+    // counted value holding no arena cell (GRC_NO_UNSEENCELLNORMALIZERKEPT).
+    private bool IsUnseenCell(int sourceTemp, Expr? sourceExpression)
+        => RuleSwitches.UNSEENCELLNORMALIZERKEPT
+            && FindLastInstruction(instruction => instruction is IrInst.SetAdtField field && field.Ptr == sourceTemp) < 0
+            && (sourceExpression is null || !TryDescribeConstructorExpression(sourceExpression, out _, out _, out _));
+
+    // True while the constructor copy being emitted releases its source's children only because
+    // the constructed-field-child rule asked (GRC_NO_CONSTRUCTEDFIELDCHILDRETAIN): its guard
+    // chain then decides each child. A copy whose caller asked for the release is a move the
+    // caller already paired with the construction's retains, and keeps the move's own releases.
+    private bool _fieldChildReleaseAddedByCopy;
+
+    // A named aggregate's constructor-by-constructor copy that releases the source's children:
+    // as the move its caller asked for, or as the release the constructed-field-child rule adds.
+    private int EmitConstructedFieldChildReleasingCopy(int sourceTemp, TypeRef.TNamedType named, bool releaseAdtSourceChildren, Expr? sourceExpression)
+    {
+        bool addedByOuterCopy = _fieldChildReleaseAddedByCopy;
+        _fieldChildReleaseAddedByCopy = !releaseAdtSourceChildren || !RuleSwitches.CALLERASKEDCHILDRELEASEKEPT;
+        try
+        {
+            return EmitRuntimeManagedTcoAdtDeepCopy(sourceTemp, named, releaseSourceChildren: true, sourceExpression);
+        }
+        finally
+        {
+            _fieldChildReleaseAddedByCopy = addedByOuterCopy;
+        }
     }
 
     // A list's counted copy: a shallow head copy when the element shape admits one, otherwise the
@@ -3157,7 +3189,7 @@ public sealed partial class Lowering
 
                 // Under the releasing rule an aggregate child is settled by its own copy machinery,
                 // so the arena tuple/list release paths yield to the field-child decision.
-                bool arenaHandled = !ConstructedFieldChildRetainEnabled
+                bool arenaHandled = !_fieldChildReleaseAddedByCopy
                     && (TryEmitArenaTupleChildRelease(sourceTemp, constructor, index, childTemp, childType, fieldExpressions is null)
                         || TryEmitArenaListChildRelease(sourceTemp, constructor, index, childTemp, childType, fieldExpressions is null));
                 if (!arenaHandled)
@@ -3353,7 +3385,7 @@ public sealed partial class Lowering
     {
         // A named aggregate or container child is settled by its own copy machinery, so it passes
         // the release behind the copy; only scalar children join it.
-        if (ConstructedFieldChildRetainEnabled
+        if (_fieldChildReleaseAddedByCopy
             && Prune(childType) is TypeRef.TNamedType or TypeRef.TList or TypeRef.TTuple)
         {
             return "g2:aggregate-child-settled";
@@ -3402,7 +3434,7 @@ public sealed partial class Lowering
 
         // Otherwise the scalar shapes pass or drop: unseen construction, a bare binding read, an
         // RcDup-stored duplicate, or a call's result each pass, settled by their own machinery.
-        if (ConstructedFieldChildRetainEnabled)
+        if (_fieldChildReleaseAddedByCopy)
         {
             string reason = G2ConstructionSkipReason(storedTemp);
             return reason.Length == 0 ? "" : "g2:" + reason;
