@@ -184,6 +184,7 @@ public sealed partial class Lowering
     {
         if (_dispatchSlotStandIns.Count > 0 && RuleSwitches.PARAMETERSTANDINSTAYS)
         {
+            KeepAggregateParameterStandIns(parameter);
             _ = HoldsStandIn(PruneConstraintType(parameter), standIn =>
             {
                 if (_dispatchSlotStandIns.Contains(standIn))
@@ -193,6 +194,48 @@ public sealed partial class Lowering
 
                 return false;
             });
+        }
+    }
+
+    // A stand-in that is itself a type with parts (`ping i n st = if i == n then st else pong ..`
+    // used at `Maybe(Str)` alone: the whole state is the variable) is told from another value of its
+    // type by reference, so it is looked for in the parameter's own type and not in a rebuilt one.
+    // Unseen, it was opened again in the result alone, `ping : Int -> Int -> Maybe(Str) -> a`: a
+    // caller's binding of the answer (`let kept = walk(3)`) had no layout to own it by, and the
+    // counted state the loop answered was released by nobody
+    // (GRC_NO_AGGREGATEPARAMETERSTANDINSTAYS).
+    private void KeepAggregateParameterStandIns(TypeRef parameter)
+    {
+        if (!RuleSwitches.AGGREGATEPARAMETERSTANDINSTAYS)
+        {
+            return;
+        }
+
+        TypeRef pruned = Prune(parameter);
+        if (_dispatchSlotStandIns.Contains(pruned))
+        {
+            _ = _valueStandIns.Remove(pruned);
+        }
+
+        switch (pruned)
+        {
+            case TypeRef.TList list:
+                KeepAggregateParameterStandIns(list.Element);
+                break;
+            case TypeRef.TTuple tuple:
+                foreach (TypeRef element in tuple.Elements)
+                {
+                    KeepAggregateParameterStandIns(element);
+                }
+
+                break;
+            case TypeRef.TNamedType named:
+                foreach (TypeRef argument in named.TypeArgs)
+                {
+                    KeepAggregateParameterStandIns(argument);
+                }
+
+                break;
         }
     }
 
