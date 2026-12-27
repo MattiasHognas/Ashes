@@ -16526,20 +16526,6 @@ public sealed partial class Lowering
                 return stage == 0 && dictionaryEntry && DictionaryEntryBuildsRuntimeManagedStage(label);
             }
 
-            // A chain the callee records resolves the stages it builds: a curried call owns its
-            // intermediate closures and releases them once the final result is settled, whatever the
-            // captures classify as — the release helper tests the value's representation at run time
-            // (GRC_NO_COUNTEDSTAGERELEASE falls back to requiring a counted capture on the stage).
-            if (RuleSwitches.COUNTEDSTAGERELEASE)
-            {
-                if (trace)
-                {
-                    Console.Error.WriteLine($"[stage-chain] {label} -> {returned} resolves; stages released");
-                }
-
-                return true;
-            }
-
             if (_runtimeManagedCaptureLambdaLabels.Contains(returned))
             {
                 if (trace)
@@ -16553,7 +16539,18 @@ public sealed partial class Lowering
             label = returned;
         }
 
-        return false;
+        // Every stage the call applies is a closure the callee's recorded chain builds: the curried
+        // call owns those intermediate closures and releases them once the final result is settled,
+        // whatever the captures classify as — the release helper tests the value's representation at
+        // run time. A chain that stops short leaves a later stage that is a value the callee read
+        // out of something else (a closure matched out of a tuple), which its holder releases
+        // (GRC_NO_COUNTEDSTAGERELEASE falls back to requiring a counted capture on a stage).
+        if (RuleSwitches.COUNTEDSTAGERELEASE && trace)
+        {
+            Console.Error.WriteLine($"[stage-chain] {label} ends a chain of {stageCount} resolved stages; stages released");
+        }
+
+        return RuleSwitches.COUNTEDSTAGERELEASE;
     }
 
     // The tail of LowerCallGeneral once every argument is applied: unify the result type, normalize
