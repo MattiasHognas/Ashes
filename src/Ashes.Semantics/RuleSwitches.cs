@@ -1000,6 +1000,7 @@ internal static class RuleSwitches
     internal static readonly bool LISTCOPIERLOOP = IsOn("GRC_NO_LISTCOPIERLOOP");
     internal static readonly bool LISTCOPYNOBACKEDGE = IsOn("GRC_NO_LISTCOPYNOBACKEDGE");
     internal static readonly bool LISTEDCHOICE = IsOn("GRC_NO_LISTEDCHOICE");
+    internal static readonly bool LISTHEADCELLCOPYRELEASESNOTHING = IsOn("GRC_NO_LISTHEADCELLCOPYRELEASESNOTHING");
     internal static readonly bool LISTHEADHANDOVER = IsOn("GRC_NO_LISTHEADHANDOVER");
     internal static readonly bool LISTOFSELFCOPY = IsOn("GRC_NO_LISTOFSELFCOPY");
     internal static readonly bool LISTS = IsOn("GRC_NO_LISTS");
