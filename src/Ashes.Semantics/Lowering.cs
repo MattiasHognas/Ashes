@@ -74,6 +74,14 @@ public sealed partial class Lowering
     // `await` still lowers to a blocking RunTask, preserving today's eager semantics.
     private bool _inCoroutineBody;
 
+    // How many enclosing functions of the code being lowered are written inside a coroutine body: a
+    // closure literal there, or one nested in it, is built by the coroutine's own code, in the arena
+    // a coroutine loop resets every round.
+    private int _lambdasInsideCoroutineBody;
+
+    private bool WrittenInsideCoroutineBody
+        => _inCoroutineBody || _lambdasInsideCoroutineBody > 0;
+
     // True only while lowering an operation arm closure's OWN top-level body (LowerHandleLowerArmClosures'
     // LowerExpr(armLambda, ...) call) — NOT while lowering any other function merely reachable from a
     // live handler post. AllowsOrdinaryRcPlacement stays conservative for the latter (an
@@ -6206,11 +6214,32 @@ public sealed partial class Lowering
             return false;
         }
 
-        lowered = LowerExpr(
-            let.Value,
-            request.AddRuntime(
-                condition: true,
-                LoweredValueRuntimeRepresentation.Closure)).AsPair();
+        // A partial application is a call: its arguments are settled as the arena placement of the
+        // same let settles them, so an owner the call was handed as a copy is not taken for viewed
+        // by the scope's result.
+        List<Expr.Call>? escapingCalls = let.Value is Expr.Call ? EnterEscapingLetValueCalls(let) : null;
+        List<Expr.Call>? loopKeptCalls = let.Value is Expr.Call ? EnterLoopKeptLetCalls(let) : null;
+        try
+        {
+            lowered = LowerExpr(
+                let.Value,
+                request.AddRuntime(
+                    condition: true,
+                    LoweredValueRuntimeRepresentation.Closure)).AsPair();
+        }
+        finally
+        {
+            if (loopKeptCalls is not null)
+            {
+                _loopKeptClosureCalls.ExceptWith(loopKeptCalls);
+            }
+
+            if (escapingCalls is not null)
+            {
+                LeaveEscapingLetValueCalls(let, escapingCalls);
+            }
+        }
+
         return true;
     }
 
@@ -11772,6 +11801,11 @@ public sealed partial class Lowering
         // `_inCoroutineBody` leaks from an enclosing async into nested lambdas, emitting AwaitTask into a
         // never-split function — which corrupts heap results across the un-split await (segfault).
         var savedInCoroutineBody = _inCoroutineBody;
+        if (savedInCoroutineBody)
+        {
+            _lambdasInsideCoroutineBody++;
+        }
+
         _inCoroutineBody = false;
 
         return LowerLambdaCoreTakeFrameCollections(savedInst, savedTemp, savedLocal, savedScopes, savedInCoroutineBody);
@@ -13311,6 +13345,10 @@ public sealed partial class Lowering
 
         _lambdaDepth--;
         _inCoroutineBody = frame.InCoroutineBody;
+        if (frame.InCoroutineBody)
+        {
+            _lambdasInsideCoroutineBody--;
+        }
 
         RestoreFunctionFrameCollections(frame);
     }
