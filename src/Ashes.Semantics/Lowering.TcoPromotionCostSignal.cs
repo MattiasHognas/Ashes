@@ -499,7 +499,7 @@ public sealed partial class Lowering
                         ? TcoRcEligibilityReason.MissingListOwnershipShape
                         : TcoRcEligibilityReason.UnsupportedListElementLayout;
         return new TcoRcEligibility(
-            freshRebuiltList || facts.AffineConsList || consumedTail || generalAccumulator,
+            freshRebuiltList || facts.AffineConsList || consumedTail || generalAccumulator || IsCoroutineLoopRebuiltList(tco, facts, list),
             layoutEligible,
             TcoRuntimeManagedKind.List,
             reason);

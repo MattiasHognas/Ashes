@@ -51,7 +51,7 @@ internal static partial class PerceusLifetimePlacement
                 case IrInst.Return ret:
                     pending.Push((ret.Source, true));
                     break;
-                case IrInst.StoreMemOffset store when !graph.IsAllocation(store.BasePtr):
+                case IrInst.StoreMemOffset store when !graph.IsAllocation(store.BasePtr) && callResultCopies?.Contains(store) != true:
                     pending.Push((store.Source, true));
                     break;
                 case IrInst.SetAdtField store when !graph.IsAllocation(store.Ptr):

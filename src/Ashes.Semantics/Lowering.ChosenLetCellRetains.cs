@@ -26,11 +26,13 @@ public sealed partial class Lowering
         _backEdgeCellOwner = outer;
     }
 
-    private void EmitSuccessorChildRelease(int successorTemp, int field, Action emit)
+    // A release emitted in the copy branch of a constructor the cell was not built with never runs,
+    // so it is not noted as the release of that field (GRC_NO_OTHERCONSTRUCTORRELEASEUNNOTED).
+    private void EmitSuccessorChildRelease(int successorTemp, int field, Action emit, bool otherConstructor = false)
     {
         int before = _inst.Count;
         emit();
-        if (_inst.Count > before)
+        if (_inst.Count > before && !otherConstructor)
         {
             _ = _childrenReleasedBySuccessorCopy.Add((TempNoteScopeKey, successorTemp, field));
         }
@@ -60,6 +62,13 @@ public sealed partial class Lowering
             }
         }
     }
+
+    // True when this function built the cell with a constructor other than the one whose copy
+    // branch is being emitted: the tag switch of the copy never enters that branch for this cell.
+    private bool IsBuiltWithAnotherConstructor(int cellTemp, ConstructorSymbol constructor)
+        => RuleSwitches.OTHERCONSTRUCTORRELEASEUNNOTED
+            && DefinitionOf(cellTemp) is IrInst.AllocAdt built
+            && built.Tag != GetConstructorTag(constructor);
 
     private bool IsStoredInSlot(int temp, int slot)
         => _inst.Exists(instruction => instruction is IrInst.StoreLocal store && store.Slot == slot && store.Source == temp);
