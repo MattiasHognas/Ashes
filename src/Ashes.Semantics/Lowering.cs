@@ -10986,9 +10986,10 @@ public sealed partial class Lowering
     {
         HashSet<int> mixedJoinSources = MixedJoinSources(tco, managedTemps, managedLocals, reachableInstructions);
         HashSet<int> loopBound = TempsFlowingToLoopParameters(tco, reachableInstructions, bodyTemp);
+        HashSet<int> copiedOut = UnconditionallyCopiedOutTemps(reachableInstructions);
         PromoteRuntimeManagedStringConcats(
             managedTemps,
-            temp => loopBound.Contains(temp) && !mixedJoinSources.Contains(temp) && !IsJoinNormalizedArmSource(temp));
+            temp => loopBound.Contains(temp) && !mixedJoinSources.Contains(temp) && !IsJoinNormalizedArmSource(temp) && !copiedOut.Contains(temp));
 
         if (managedTemps.Contains(bodyTemp))
         {
