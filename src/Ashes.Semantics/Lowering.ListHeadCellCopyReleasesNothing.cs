@@ -66,7 +66,7 @@ public sealed partial class Lowering
                             stores++;
                             source = store.Source;
                         }
-                        else if (instruction is IrInst.LoadLocal other && other.Slot == load.Slot)
+                        else if (instruction is IrInst.LoadLocal other && other.Slot == load.Slot && !IsLetOwnerReleaseRead(other))
                         {
                             loads++;
                         }
@@ -85,5 +85,32 @@ public sealed partial class Lowering
         }
 
         return null;
+    }
+
+    // The read a `let` makes of its own slot where its scope ends, for the release of the arena cell
+    // it binds (`let b = Binding(name = name, ..) in b :: state.bindings`): the release frees nothing
+    // of an arena cell and hands the value to nobody, so the slot is still read once
+    // (GRC_NO_LETBOUNDLISTHEADCELL).
+    private bool IsLetOwnerReleaseRead(IrInst.LoadLocal read)
+    {
+        if (!RuleSwitches.LETBOUNDLISTHEADCELL)
+        {
+            return false;
+        }
+
+        bool released = false;
+        foreach (IrInst instruction in _inst)
+        {
+            if (instruction is IrInst.RcDrop { RuntimeManaged: false } drop && drop.SourceTemp == read.Target && drop.OwnerSlot == read.Slot)
+            {
+                released = true;
+            }
+            else if (StateMachineTransform.GetUsedTemps(instruction).Contains(read.Target))
+            {
+                return false;
+            }
+        }
+
+        return released;
     }
 }
