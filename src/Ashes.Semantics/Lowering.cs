@@ -6205,11 +6205,32 @@ public sealed partial class Lowering
             return false;
         }
 
-        lowered = LowerExpr(
-            let.Value,
-            request.AddRuntime(
-                condition: true,
-                LoweredValueRuntimeRepresentation.Closure)).AsPair();
+        // A partial application is a call: its arguments are settled as the arena placement of the
+        // same let settles them, so an owner the call was handed as a copy is not taken for viewed
+        // by the scope's result.
+        List<Expr.Call>? escapingCalls = let.Value is Expr.Call ? EnterEscapingLetValueCalls(let) : null;
+        List<Expr.Call>? loopKeptCalls = let.Value is Expr.Call ? EnterLoopKeptLetCalls(let) : null;
+        try
+        {
+            lowered = LowerExpr(
+                let.Value,
+                request.AddRuntime(
+                    condition: true,
+                    LoweredValueRuntimeRepresentation.Closure)).AsPair();
+        }
+        finally
+        {
+            if (loopKeptCalls is not null)
+            {
+                _loopKeptClosureCalls.ExceptWith(loopKeptCalls);
+            }
+
+            if (escapingCalls is not null)
+            {
+                LeaveEscapingLetValueCalls(let, escapingCalls);
+            }
+        }
+
         return true;
     }
 
