@@ -57,7 +57,8 @@ public sealed partial class Lowering
             List<IrInst.StoreMemOffset> stores = [.. _inst.OfType<IrInst.StoreMemOffset>().Where(store
                 => reached.Contains(store.BasePtr)
                     && DefinitionOf(store.BasePtr) is IrInst.Alloc { RuntimeManaged: false }
-                    && IsReadOfSlot(store.Source, slot))];
+                    && IsReadOfSlot(store.Source, slot)
+                    && !IsCaptureTheExitSettles(tco, store.Source))];
             if (stores.Count == 0)
             {
                 continue;
@@ -75,6 +76,18 @@ public sealed partial class Lowering
             ForgetEntryCopyBehindOtherSuccessors(slot, copySlot);
         }
     }
+
+    // A capture of one of the loop's exit closures that the exit settles itself: stored as an arena
+    // copy while the loop alone holds the parameter (Lowering.LoopExitClosureCapture.cs). The copy is
+    // found by the stored temp, so the store keeps it.
+    private bool IsCaptureTheExitSettles(TcoContext tco, int temp)
+        => LoopExitClosureCaptureEnabled
+            && ArmClosureRulesApply
+            && !_inCoroutineBody
+            && _loopExitClosureCaptures.Exists(capture => ReferenceEquals(capture.Tco, tco)
+                && capture.CaptureTemp == temp
+                && !CanArenaReset(Prune(capture.Type))
+                && HasArenaCopyForLoopExit(Prune(capture.Type)));
 
     private bool IsReadOfSlot(int temp, int slot)
     {
