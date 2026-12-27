@@ -48,6 +48,16 @@ public sealed partial class Lowering
             return false;
         }
 
+        // A counted let that an arena closure of the turn borrows (`let t = tx(i) in let r =
+        // Hold(t)(given (j) -> t + tx(j)) in go(i - 1)(r)`) has no release at its scope's end to
+        // move: the closure's environment names the value until the back edge has copied the
+        // successors, each copy taking its own reference. The back edge releases the let's own
+        // reference behind those copies (GRC_NO_COROUTINETURNBORROWEDOWNER).
+        if (RuleSwitches.COROUTINETURNBORROWEDOWNER && info is { BorrowedByArenaClosure: true, RuntimeManaged: true })
+        {
+            return false;
+        }
+
         return !IsArenaCellRetainOwner(info);
     }
 
