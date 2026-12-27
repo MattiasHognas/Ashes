@@ -8868,10 +8868,7 @@ public sealed partial class Lowering
 
         var releaseKindsAtIf = SnapshotForClosureBranches(iff, request);
         int slot = NewLocal();
-        // Only the outermost tail if of a loop body registers an exit-released join slot; a nested
-        // one's value flows into its parent's slot — a stale flag would outlive the path that skips it.
-        int? branchFlagSlot = _tcoCtx is not null && savedTailPos && _loopBodyTailIfNesting == 0 ? NewLocal() : null;
-        if (branchFlagSlot is not null) _loopBodyTailIfNesting++;
+        int? branchFlagSlot = _tcoCtx is not null && savedTailPos ? NewLocal() : null;
         EnterGeneralRcBranch(endLabel, 0, settlesMoves: releaseKindsAtIf is not null);
         var (tTemp, thenType) = LowerIfBranchIntoSlot(iff.Then, iff.Else, request, null, normalizeStaticStringBranches, slot, branchFlagSlot, out IrInst.StoreLocal thenStore);
         LeaveGeneralRcBranch();
@@ -8883,26 +8880,8 @@ public sealed partial class Lowering
         EnterGeneralRcBranch(endLabel, 1, settlesMoves: releaseKindsAtIf is not null);
         var (eTemp, elseType) = LowerIfBranchIntoSlot(iff.Else, iff.Then, request, thenType, normalizeStaticStringBranches, slot, branchFlagSlot, out IrInst.StoreLocal elseStore);
         LeaveGeneralRcBranch();
-        if (branchFlagSlot is not null) _loopBodyTailIfNesting--;
         resources.JoinBefore(() => SettleClosureBranchMoves(closureMoves, endLabel));
-        return FinishIfJoin(iff, slot, endLabel, elseStore, branchFlagSlot, savedTailPos, tTemp, thenType, thenStore, eTemp, elseType);
-    }
 
-    // The if expression's result assembly: the phi temp the chosen branch answer is read from, the
-    // loop body's exit-release registration for its outermost tail if, and the join's arm records.
-    private (int Target, TypeRef Type) FinishIfJoin(
-        Expr.If iff,
-        int slot,
-        string endLabel,
-        IrInst.StoreLocal elseStore,
-        int? branchFlagSlot,
-        bool savedTailPos,
-        int tTemp,
-        TypeRef thenType,
-        IrInst.StoreLocal thenStore,
-        int eTemp,
-        TypeRef elseType)
-    {
         // if expression result: put into a temp (phi) by storing chosen into target
         int target = NewTemp();
         EmitArmEnd(elseStore, new IrInst.Label(endLabel));
@@ -8910,7 +8889,7 @@ public sealed partial class Lowering
 
         if (_tcoCtx is not null) _tcoCtx.InTailPosition = false;
 
-        TypeRef resultType = JoinIfBranchTypes(thenType, elseType);
+        var resultType = JoinIfBranchTypes(thenType, elseType);
         if (branchFlagSlot is int flag) RegisterLoopBodyBranchResultSlot(slot, flag, Prune(resultType));
         JoinArm[] joinArms = JudgedAsLoopAnswer(savedTailPos, () => MarkIfJoinResult(target, iff, (tTemp, thenType, thenStore), (eTemp, elseType, elseStore), Prune(resultType)));
         target = DemoteScalarTupleJoin(target, joinArms, resultType);

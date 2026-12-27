@@ -352,20 +352,15 @@ public sealed partial class Lowering
     // A tail `if` of a loop body stores its branch into the join slot. Where the result machinery
     // built its own representation of the answer (a copy or retained duplicate replacing the body
     // temp), the value the slot holds was left behind by that flow: at the exit each such slot's
-    // own references are released child-preservingly — a list gives up its spine, an aggregate its
-    // header — leaving the children to whatever takes the value on. A pass-through branch, and a
-    // result whose body temp flows through unchanged for the stage-result normalization to
-    // consume, leave only an alias in the slot and are marked inactive instead
-    // (GRC_NO_BRANCHRESULTSLOTEXITRELEASE).
+    // reference is released — a structural drop whose runtime uniqueness gates adapt to whatever
+    // the flow kept sharing. A pass-through branch, and a result whose body temp flows through
+    // unchanged for the stage-result normalization to consume, leave only an alias in the slot and
+    // are marked inactive instead (GRC_NO_BRANCHRESULTSLOTEXITRELEASE).
     private readonly Dictionary<List<IrInst>, HashSet<(int Slot, int FlagSlot, TypeRef Type)>> _loopBodyBranchResultSlots = new();
 
     // Functions whose result-representation flow took a reference of its own, leaving the join slot's
     // value behind: only those release their registered branch-result slots at the exit.
     private readonly HashSet<List<IrInst>> _loopExitResultTookOwnReference = [];
-
-    // Nesting depth of loop-body tail ifs currently lowering: only the outermost one registers an
-    // exit-released join slot; a nested one's value flows into its parent's slot instead.
-    private int _loopBodyTailIfNesting;
 
     /// <summary>
     /// The result-representation flow of a loop body: the predicted-result promise, the normalized
@@ -427,19 +422,9 @@ public sealed partial class Lowering
 
         foreach ((int slot, int flagSlot, TypeRef type) in slots)
         {
-            if (IsScalarJoinType(Prune(type)))
-            {
-                EmitLoopBodyBranchResultSlotRelease(slot, flagSlot, Prune(type));
-            }
+            EmitLoopBodyBranchResultSlotRelease(slot, flagSlot, Prune(type));
         }
     }
-
-    // An aggregate result is absorbed by the machinery that settles and represents it: the value
-    // the slot holds is consumed there, and an exit release would take a second reference. A scalar
-    // counted result has no such absorption — when the representation flow copies it out, the
-    // slot's reference is all that is left, and the exit releases it.
-    private static bool IsScalarJoinType(TypeRef prunedType)
-        => prunedType is not (TypeRef.TTuple or TypeRef.TList or TypeRef.TNamedType);
 
     private void EmitLoopBodyBranchResultSlotRelease(int slot, int flagSlot, TypeRef type)
     {
@@ -449,10 +434,26 @@ public sealed partial class Lowering
         Emit(new IrInst.JumpIfFalse(flagTemp, skipLabel));
         int sourceTemp = NewTemp();
         Emit(new IrInst.LoadLocal(sourceTemp, slot));
-        // The slot gives up only its own references: a list releases its spine, an aggregate its
-        // header — the children the result flow keeps or copies stay referenced by whatever takes
-        // the value on (EmitRuntimeManagedChildPreservingDrop).
-        EmitRuntimeManagedChildPreservingDrop(sourceTemp, type);
+        if (type is TypeRef.TList list)
+        {
+            EmitRuntimeManagedListDrop(sourceTemp, list.Element);
+        }
+        else if (type is TypeRef.TTuple tuple)
+        {
+            EmitRuntimeManagedTupleDrop(sourceTemp, tuple);
+        }
+        else if (type is TypeRef.TNamedType named)
+        {
+            EmitRuntimeManagedAdtDrop(sourceTemp, named);
+        }
+        else
+        {
+            Emit(new IrInst.RcDrop(
+                sourceTemp,
+                TcoRuntimeManagedTypeName(type),
+                OwnerSlot: -1,
+                RuntimeManaged: true));
+        }
 
         Emit(new IrInst.Label(skipLabel));
     }
