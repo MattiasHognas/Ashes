@@ -77,7 +77,17 @@ public sealed partial class Lowering
         }
 
         EmitIterationOwnedDropBesideKeepingBackEdge(info, owned);
+        if (!ParksScopeOwnerBehindArenaAnswer(info, owned))
+        {
+            Emit(new IrInst.Label(keptLabel));
+            return;
+        }
+
+        string doneLabel = NewLabel("scope_owner_behind_answer_done");
+        Emit(new IrInst.Jump(doneLabel));
         Emit(new IrInst.Label(keptLabel));
+        EmitScopeOwnerParkBehindArenaAnswer(info, owned);
+        Emit(new IrInst.Label(doneLabel));
     }
 
     private void EmitStoreZero(int slot)
