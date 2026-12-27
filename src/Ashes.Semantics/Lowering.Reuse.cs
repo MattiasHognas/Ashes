@@ -824,6 +824,7 @@ public sealed partial class Lowering
                 || released.Contains(i)
                 || argTemps[i] == resultTemp
                 || !IsRuntimeManagedResultTemp(argTemps[i])
+                || IsScalarInlinedArgument(argTypes[i])
                 || IsBorrowedOwnershipTemp(argTemps[i])
                 || ((summary is null
                         || summary.ResultPoisoned
