@@ -419,6 +419,28 @@ public sealed class TraitInferenceTests
         lowering.FormatType(lowering.LastLoweredType!).ShouldBe("(Int, List<List<a>>)");
     }
 
+    [Test]
+    public void AnElementTypeOnlyItsUseSettlesIsShownAsTheTypeOfTheUse()
+    {
+        const string source = """
+            let recursive count n =
+                if n == 0
+                then 0
+                else count(n - 1)
+
+            let pair : (Str, List(Str)) =
+                let texts = []
+                in ("a", texts)
+
+            pair
+            """;
+
+        Lowering lowering = Lower(source, out Diagnostics diagnostics);
+
+        diagnostics.StructuredErrors.ShouldBeEmpty();
+        lowering.FormatType(lowering.LastLoweredType!).ShouldBe("(Str, List<Str>)");
+    }
+
     private static Lowering Lower(string source, out Diagnostics diagnostics)
     {
         diagnostics = new Diagnostics();

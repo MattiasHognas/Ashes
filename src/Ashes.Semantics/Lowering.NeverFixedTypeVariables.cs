@@ -99,6 +99,7 @@ public sealed partial class Lowering
             _shownVariables[standIn] = NewTypeVar();
         }
 
+        KeepDiscoveredTypes(discovery);
         _valueStandIns.UnionWith(discovery._valueStandIns);
         foreach (int variable in discovery._dispatchSlotUses)
         {
@@ -109,10 +110,39 @@ public sealed partial class Lowering
         }
     }
 
-    // The type as a reader of the program sees it (a hover, the interactive prompt): every stand-in
-    // is the open variable again. GetTypeAtPosition and LastLoweredType hand types out through it; any
-    // other reader of inferred types outside code generation must do the same, or it shows Int.
-    private TypeRef ShownType(TypeRef type)
+    // The discovery pass, kept where types are shown: it inferred the program with every variable
+    // open, so it tells a part no use settled from one that has the stand-in's type at that place.
+    private Lowering? _discoveryOfShownTypes;
+
+    // The type of the whole program as the discovery pass inferred it.
+    private TypeRef? _discoveredProgramType;
+
+    private void KeepDiscoveredTypes(Lowering discovery)
+    {
+        _discoveryOfShownTypes = _shownVariables.Count > 0 && _configuration.CollectHoverTypes ? discovery : null;
+        _discoveredProgramType = _shownVariables.Count > 0 && discovery.LastLoweredType is { } type
+            ? discovery.PruneConstraintType(type)
+            : null;
+    }
+
+    private HoverTypeInfo ShownHover(HoverTypeInfo hover, int position)
+    {
+        TypeRef? discovered = _discoveryOfShownTypes?.NarrowestHoverAt(position) is { } found
+            && found.Span.Equals(hover.Span)
+            && found.IsDefinition == hover.IsDefinition
+            && string.Equals(found.Name, hover.Name, StringComparison.Ordinal)
+                ? _discoveryOfShownTypes.PruneConstraintType(found.Type)
+                : null;
+        return hover with { Type = ShownType(hover.Type, discovered) };
+    }
+
+    // The type as a reader of the program sees it (a hover, the interactive prompt): a stand-in is the
+    // open variable again, unless the discovery pass settled that part. `let xs = [] in ("a", xs)` read
+    // as a `(Str, List(Int))` keeps the stand-in in the binding, and the pair's list is one of Int
+    // while the binding's own is of any type. GetTypeAtPosition and LastLoweredType hand types out
+    // through it; any other reader of inferred types outside code generation must do the same, or it
+    // shows a stand-in where nothing settled the type.
+    private TypeRef ShownType(TypeRef type, TypeRef? discovered)
     {
         if (_shownVariables.Count == 0)
         {
@@ -122,26 +152,33 @@ public sealed partial class Lowering
         TypeRef pruned = Prune(type);
         if (_shownVariables.TryGetValue(pruned, out TypeRef? variable))
         {
-            return variable;
+            return discovered is null or TypeRef.TVar ? variable : pruned;
         }
 
         return pruned switch
         {
-            TypeRef.TList list => new TypeRef.TList(ShownType(list.Element)),
-            TypeRef.TTuple tuple => new TypeRef.TTuple([.. tuple.Elements.Select(ShownType)]),
-            TypeRef.TNamedType named => new TypeRef.TNamedType(named.Symbol, [.. named.TypeArgs.Select(ShownType)]),
-            TypeRef.TPtr pointer => new TypeRef.TPtr(ShownType(pointer.Pointee)),
-            TypeRef.TFun function => new TypeRef.TFun(ShownType(function.Arg), ShownType(function.Ret))
+            TypeRef.TList list => new TypeRef.TList(ShownType(list.Element, (discovered as TypeRef.TList)?.Element)),
+            TypeRef.TTuple tuple => new TypeRef.TTuple(ShownTypes(tuple.Elements, (discovered as TypeRef.TTuple)?.Elements)),
+            TypeRef.TNamedType named => new TypeRef.TNamedType(
+                named.Symbol,
+                ShownTypes(named.TypeArgs, (discovered as TypeRef.TNamedType)?.TypeArgs)),
+            TypeRef.TPtr pointer => new TypeRef.TPtr(ShownType(pointer.Pointee, (discovered as TypeRef.TPtr)?.Pointee)),
+            TypeRef.TFun function => new TypeRef.TFun(
+                ShownType(function.Arg, (discovered as TypeRef.TFun)?.Arg),
+                ShownType(function.Ret, (discovered as TypeRef.TFun)?.Ret))
             {
-                Row = function.Row is null ? null : ShownType(function.Row),
+                Row = function.Row is null ? null : ShownType(function.Row, null),
             },
-            TypeRef.TCapability capability => new TypeRef.TCapability(capability.Symbol, [.. capability.Args.Select(ShownType)]),
+            TypeRef.TCapability capability => new TypeRef.TCapability(capability.Symbol, ShownTypes(capability.Args, null)),
             TypeRef.TRow row => new TypeRef.TRow(
-                [.. row.Capabilities.Select(capability => (TypeRef.TCapability)ShownType(capability))],
-                row.Tail is null ? null : ShownType(row.Tail)),
+                [.. row.Capabilities.Select(capability => (TypeRef.TCapability)ShownType(capability, null))],
+                row.Tail is null ? null : ShownType(row.Tail, null)),
             _ => pruned,
         };
     }
+
+    private TypeRef[] ShownTypes(IReadOnlyList<TypeRef> types, IReadOnlyList<TypeRef>? discovered)
+        => [.. types.Select((type, index) => ShownType(type, discovered?.Count == types.Count ? discovered[index] : null))];
 
     private TypeRef FixNeverFixedVariables(TypeRef resolved, HashSet<int> generalized)
         => resolved switch

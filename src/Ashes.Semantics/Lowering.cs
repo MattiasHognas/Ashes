@@ -889,6 +889,9 @@ public sealed partial class Lowering
     /// language server for hover and type-at-cursor.
     /// </summary>
     public HoverTypeInfo? GetTypeAtPosition(int position)
+        => NarrowestHoverAt(position) is { } found ? ShownHover(found, position) : null;
+
+    private HoverTypeInfo? NarrowestHoverAt(int position)
     {
         HoverTypeInfo? best = null;
 
@@ -905,7 +908,7 @@ public sealed partial class Lowering
             }
         }
 
-        return best is { } found ? found with { Type = ShownType(found.Type) } : null;
+        return best;
     }
 
     /// <summary>Renders <paramref name="type"/> in the canonical human-readable form used for hovers and diagnostics.</summary>
@@ -1363,7 +1366,7 @@ public sealed partial class Lowering
         }
         SynthesizeSharedNormalizerHelpers();
         CheckUnhandledCapabilities();
-        LastLoweredType = ShownType(Prune(resultType));
+        LastLoweredType = ShownType(Prune(resultType), _discoveredProgramType);
     }
 
     /// <summary>

@@ -226,6 +226,26 @@ public sealed class LspHoverCoverageTests
         HoverAt(source, "texts = [").ShouldContain("texts : List<List<Str>>");
     }
 
+    [Test]
+    public void Hover_shows_an_element_type_only_a_use_settles_open_in_the_binding_and_settled_at_the_use()
+    {
+        const string source = """
+            let recursive count n =
+                if n == 0
+                then 0
+                else count(n - 1)
+
+            let pair : (Str, List(Str)) =
+                let texts = []
+                in ("a", texts)
+
+            Ashes.IO.print(match pair with | (first, _) -> first)
+            """;
+
+        HoverAt(source, "texts = []").ShouldContain("texts : List<a>");
+        HoverAt(source, "texts)").ShouldContain("texts : List<Str>");
+    }
+
     private static string HoverAt(string source, string marker)
     {
         int position = source.IndexOf(marker, StringComparison.Ordinal);
