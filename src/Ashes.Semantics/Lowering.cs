@@ -3193,7 +3193,7 @@ public sealed partial class Lowering
         // copy) owns the references its construction stored; under the move protocol each counted
         // child's retain moved into the copy and each arena child was materialized for it, so what
         // is left to settle is only the bookkeeping the surrounding machinery keys on.
-        if (releaseSourceChildren)
+        if (releaseSourceChildren && !OmitsReleaseOfAnotherConstructor(sourceTemp, constructor))
         {
             IReadOnlyList<Expr>? fieldExpressions = ConstructorFieldExpressions(sourceExpression, constructor);
             string? sharedCellLabel = BeginSharedSuccessorCellGuard(sourceTemp, fieldExpressions is null);
@@ -21003,6 +21003,7 @@ public sealed partial class Lowering
         RetainRuntimeManagedTupleChildren(tuple, elements, elementRequest, runtimeManaged, demoted, normalized);
         CopyFreshClosuresIntoArenaTuple(tuple.Elements, elements, runtimeManaged, elementRequest);
         Emit(new IrInst.Alloc(tupleTemp, tuple.Elements.Count * 8, runtimeManaged));
+        NoteTupleLiteralCell(tupleTemp);
         for (int i = 0; i < elements.Count; i++)
         {
             Emit(new IrInst.StoreMemOffset(tupleTemp, i * 8, elements[i].Temp));
