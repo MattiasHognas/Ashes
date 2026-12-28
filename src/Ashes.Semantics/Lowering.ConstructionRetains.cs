@@ -565,7 +565,8 @@ public sealed partial class Lowering
             if (instruction is IrInst.StoreMemOffset store
                 && store.OffsetBytes == tailOffset
                 && values.Contains(store.Source)
-                && IsArenaListCellAllocation(store.BasePtr))
+                && IsArenaListCellAllocation(store.BasePtr)
+                && !IsTupleLiteralCell(store.BasePtr))
             {
                 return true;
             }

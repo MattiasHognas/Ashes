@@ -1803,6 +1803,7 @@ internal static class RuleSwitches
     internal static readonly bool TUPLEBEHINDPARAM = IsOn("GRC_NO_TUPLEBEHINDPARAM");
     internal static readonly bool TUPLEBINDERPASSTHROUGH = IsOn("GRC_NO_TUPLEBINDERPASSTHROUGH");
     internal static readonly bool TUPLECALLSCRUTINEEPARTS = IsOn("GRC_NO_TUPLECALLSCRUTINEEPARTS");
+    internal static readonly bool TUPLECELLNOTLISTTAIL = IsOn("GRC_NO_TUPLECELLNOTLISTTAIL");
     internal static readonly bool TUPLECHAINTAIL = IsOn("GRC_NO_TUPLECHAINTAIL");
     internal static readonly bool TUPLECLOSUREPARTS = IsOn("GRC_NO_TUPLECLOSUREPARTS");
     internal static readonly bool TUPLEELEMENTCELLRETAINS = IsOn("GRC_NO_TUPLEELEMENTCELLRETAINS");
