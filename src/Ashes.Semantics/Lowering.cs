@@ -3190,7 +3190,7 @@ public sealed partial class Lowering
         // copy) owns the references its construction stored; under the move protocol each counted
         // child's retain moved into the copy and each arena child was materialized for it, so what
         // is left to settle is only the bookkeeping the surrounding machinery keys on.
-        if (releaseSourceChildren)
+        if (releaseSourceChildren && !OmitsReleaseOfAnotherConstructor(sourceTemp, constructor))
         {
             IReadOnlyList<Expr>? fieldExpressions = ConstructorFieldExpressions(sourceExpression, constructor);
             string? sharedCellLabel = BeginSharedSuccessorCellGuard(sourceTemp, fieldExpressions is null);
