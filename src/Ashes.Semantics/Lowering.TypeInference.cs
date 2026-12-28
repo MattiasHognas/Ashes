@@ -610,17 +610,17 @@ public sealed partial class Lowering
         name = SourceNameOfRenamedLet(name);
         // A compiler-generated binding (trait evidence, a derived implementation, a recursive-group
         // wrapper) borrows the span of the source it was generated from; it is never a hover target.
-        if (_collectInferredTraitElaboration || _suppressHoverRecording || !IsValidSpan(span)
+        if (_suppressHoverRecording || !IsValidSpan(span)
             || name?.StartsWith("__", StringComparison.Ordinal) == true)
         {
             return;
         }
 
-        if (parameterNames is { Count: > 0 })
+        if (!_collectInferredTraitElaboration && parameterNames is { Count: > 0 })
         {
             _hoverParameterNamesByDefinitionStart[span.Start] = parameterNames;
         }
-        if (isParameter)
+        if (!_collectInferredTraitElaboration && isParameter)
         {
             _hoverParameterDefinitionStarts.Add(span.Start);
         }
