@@ -914,6 +914,17 @@ analysis is not repeated.
   rules, and to about three times the bytes. The added code is releases, hand-overs and copies on the
   paths a caller may ask for. The remedy is fewer rules with one form of the answer (the first entry of
   this section), so that a function whose callers are all known contains only what they ask for.
+- **A loop of `Ashes.Collection.Map` inserts builds fresh nodes.** The counted reuse specialization
+  moves a matched node's children into the arm, so it takes only a rewriter that uses each child
+  exactly once on every path (`CountedReuseArmUsesChildrenLinearly`). `Map.setStr` and `Map.setInt`
+  do not have that shape: the key is compared and kept, and the old value is dropped in the arm that
+  replaces it. A loop threading a map therefore takes the ordinary insert, which rebuilds the path
+  and releases the old one. What it costs: one million inserts over 5,000 keys take 0.61 s
+  (`setStr`) and 0.58 s (`setInt`), against 0.08 s and 0.06 s for the in-place rewrite in the
+  persistent region, which leaked the replaced values (about four cells per insert when the values
+  are maps). Lifting the check alone is unsound: both loops then read a freed cell. The design judged
+  workable: count a comparison of the key as a read and not as a use, release a child on the paths
+  that drop it, and carry the same accounting through the inlined `makeNode` and `balance`.
 
 ---
 
