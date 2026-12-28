@@ -720,6 +720,7 @@ internal static class RuleSwitches
     internal static readonly bool EXITTUPLESCLOSUREMOVE = IsOn("GRC_NO_EXITTUPLESCLOSUREMOVE");
     internal static readonly bool EXITTUPLESMATCHEDMOVE = IsOn("GRC_NO_EXITTUPLESMATCHEDMOVE");
     internal static readonly bool EXPANDEDINSTANCE = IsOn("GRC_NO_EXPANDEDINSTANCE");
+    internal static readonly bool FIELDCHILDCOPYRELEASESNOTHING = IsOn("GRC_NO_FIELDCHILDCOPYRELEASESNOTHING");
     internal static readonly bool FIELDINSTANCE = IsOn("GRC_NO_FIELDINSTANCE");
     internal static readonly bool FIELDREADNAMESPARAMETER = IsOn("GRC_NO_FIELDREADNAMESPARAMETER");
     internal static readonly bool FIELDSTOREDUPPASTSKIP = IsOn("GRC_NO_FIELDSTOREDUPPASTSKIP");

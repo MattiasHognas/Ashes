@@ -2865,7 +2865,11 @@ public sealed partial class Lowering
         _fieldChildReleaseAddedByCopy = !releaseAdtSourceChildren || !RuleSwitches.CALLERASKEDCHILDRELEASEKEPT;
         try
         {
-            return EmitRuntimeManagedTcoAdtDeepCopy(sourceTemp, named, releaseSourceChildren: true, sourceExpression);
+            int copyStart = _inst.Count;
+            int releasesLeftToCaller = _childReleasesLeftToCopyCaller;
+            int copiedTemp = EmitRuntimeManagedTcoAdtDeepCopy(sourceTemp, named, releaseSourceChildren: true, sourceExpression);
+            NoteFieldChildCopyReleasingNothing(copyStart, releaseAdtSourceChildren || releasesLeftToCaller != _childReleasesLeftToCopyCaller);
+            return copiedTemp;
         }
         finally
         {
@@ -3458,6 +3462,7 @@ public sealed partial class Lowering
         if (_fieldChildReleaseAddedByCopy)
         {
             string reason = G2ConstructionSkipReason(storedTemp);
+            _childReleasesLeftToCopyCaller += string.Equals(reason, "retain-released-after-copy", StringComparison.Ordinal) ? 1 : 0;
             return reason.Length == 0 ? "" : "g2:" + reason;
         }
 
