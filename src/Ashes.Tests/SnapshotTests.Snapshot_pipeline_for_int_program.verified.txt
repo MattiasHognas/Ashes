@@ -185,7 +185,8 @@
           Name: program entry
         }
       },
-      LifetimesPlaced: true
+      LifetimesPlaced: true,
+      ReturnsScalar: false
     },
     UsesPrintInt: true,
     UsesPrintStr: false,
@@ -195,5 +196,5 @@
     UsesAsync: false,
     TraitEvidence: {}
   },
-  ElfSha256: A96F3972A940286B71AA9598079A46407317A7B56E706A5DB62710BAA593DCE2
+  ElfSha256: 3F44677D27E418CD65A0474CA95046ABAE8854D1F37EF26E96376F7133AD4B22
 }

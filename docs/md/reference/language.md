@@ -630,18 +630,18 @@ From lowest precedence to highest:
 | 1     | `|>`, `|?>`, `|!>`             | left          |
 | 2     | `\|\|`                         | left          |
 | 3     | `&&`                           | left          |
-| 4     | `>=`, `<=`, `==`, `!=`         | left          |
+| 4     | `<`, `>`, `>=`, `<=`, `==`, `!=` | left        |
 | 5     | `\|`                           | left          |
 | 6     | `^`                            | left          |
 | 7     | `&`                            | left          |
 | 8     | `::`                           | right         |
 | 9     | `<<`, `>>`                     | left          |
 | 10    | `+`, `-`                       | left          |
-| 11    | `*`, `/`                       | left          |
+| 11    | `*`, `/`, `%`                  | left          |
 | 12    | unary `-`, `!`, `~`            | right         |
 | 13    | function application           | left          |
 
-`>=`, `<=`, `==`, and `!=` share the same precedence level in the current grammar.
+`<`, `>`, `>=`, `<=`, `==`, and `!=` share the same precedence level in the current grammar.
 Function application (both `f(x)` and `f x` whitespace syntax) binds tighter than
 all operators above.
 
@@ -1069,8 +1069,8 @@ polymorphically.
 Self-recursive calls in tail position are guaranteed not to consume additional stack
 frames. Tail-position arguments are still evaluated strictly before the recursive jump is
 performed. Cross-member tail calls in a `let recursive ... and ...` group are also
-constant-stack, including across members whose arities or parameter types differ, as long
-as every differing parameter type has a constructible default value; non-tail recursive
+constant-stack, including across members whose arities or parameter types differ, as long as
+every parameter that not all members take has a constructible default value; non-tail recursive
 calls consume one stack frame per active call. See §18.3 for the exact conditions and
 stack-depth limits.
 
@@ -2487,6 +2487,13 @@ Ashes is:
 
 Iteration is expressed using recursion and pattern matching.
 
+**Evaluation order.** The parts of an expression are evaluated from left to right in the order they
+are written: a function before its arguments, the elements of a list or tuple literal, the head of
+`::` before its tail, the operands of an operator, the fields of a record literal in the order they
+are written there (not the order the type declares them), and the target of a record update before
+its new field values. `x |> f` is `f(x)`, so `f` is evaluated before `x`; `&&`, `||`, `if` and
+`match` evaluate only the operand or branch they need (§3, §8, §11).
+
 **Purity contract.** Every standard library and user-defined function
 is pure in the following sense:
 
@@ -2568,9 +2575,11 @@ Resources may be closed explicitly using the appropriate API:
 
 - `Ashes.Net.Tcp.close(socket)` — closes a socket
 - `Ashes.Net.Tls.close(socket)` — closes a TLS session
+- `Ashes.IO.File.close(file)` — closes a file
 
 When a resource is closed explicitly, the automatic cleanup for that
-resource is skipped (no double close).
+resource is skipped (no double close). A second close of the same binding is an `ASH007`, also when the
+binding is a function's parameter.
 
 ### 16.3.1 Move on Transfer
 
@@ -2595,11 +2604,87 @@ automatically; a parameter is treated as borrowed only when the compiler can pro
 callee is a read. External functions instead use the explicit markers in §16.1 because native code
 cannot be inspected. Anything the compiler cannot prove is a pure read is conservatively a move.
 
+Storing a resource, or a value holding one, a second time in the same function is an `ASH008`
+(`let t = (file, 1) in let u = (file, 2)`, `[file, file]`), as each aggregate would close it. So is
+returning a function that reads a resource stored in front of it. Only a certain second store is refused:
+one behind a call that is not proven to keep or close the resource, or behind an `if` or `match` that
+stored it on some branches only, stays accepted.
+
 Using or closing a resource *after* its ownership has moved is a compile-time error (`ASH008`),
 distinct from use-after-close (`ASH006`): the resource was not closed here, its ownership was
 transferred. Storing a resource into an aggregate that then escapes and is never referenced again by
 the original binding is the intended pattern and stays valid — the error only fires when the moved-out
-binding is used again.
+binding is used again. `Ashes.IO.File.close(file)` has one exception: behind a call of a function that is
+not proven to read the file, close it or keep it, the close is accepted, because nothing else closes the
+file when the function only read it. Behind a function that closes its parameter on every path it is an
+`ASH008`.
+
+Only one branch of an `if` and one arm of a `match` runs, so each is judged by itself: a resource every
+branch closes or moves is accepted, in whatever order they do it. After the `if` or `match` a resource
+that any branch closed or moved counts as closed or moved. Where a branch that did neither ran, the
+resource is still closed when its binding goes out of scope.
+
+A binding whose value is chosen by a branch (`let chosen = if c then first else second`, or a `match`
+answering one of them) takes over the resource it was given: `chosen` closes that one, and the other is
+closed by its own binding. When `first` or `second` is named again behind the binding, was captured by a
+function, or belongs to somebody else, nothing is taken over: `chosen` is another name for one of them,
+all may be read, and each is closed by its own binding. Closing `chosen`, or storing it, closes or stores
+only the one it is; the other is still closed by its own binding. Using, closing or storing `first` or
+`second` behind that is accepted, as it may be the other one, and so is `chosen` behind a close or a store
+of one of them. When it is the same resource after all, the name stands for a closed one: reading it and
+closing it answer `Error` (a line read answers `None`), nothing is closed twice, and an aggregate storing
+it holds a closed resource. It is refused when every resource `chosen` may be was closed or stored. Behind a
+close of `chosen`, `first` and `second` stay refused inside a function literal that captures them. A
+resource of a type with a declared destructor (§16.1) has no closed form an external function could be
+given: its destructor is not called a second time, but reading it through another external function is an
+error of the program that nothing reports. Handing `chosen` to a function that is not proven to read it
+counts as a move for `first` and `second` both. The same holds between a binding chosen among parameters
+and those parameters.
+
+The same holds for a call of a function that answers a resource from outside itself (`let pick n = first`,
+then `let chosen = pick(1)`): `chosen` is another name for `first`, which its own binding closes. When the
+function may also answer a resource it opened, `chosen` closes that one. Where the compiler cannot tell the
+two apart, the resource stays open.
+
+**Resources inside values.** A value that holds a resource (the `Result` an `open` returns, a tuple,
+a list, a constructor) is owned like a resource: by the binding of the value, or, for a value written
+as a call's argument without a name, by the caller for the length of the call. The owner closes the
+resource once, at the end of its scope or behind the call.
+
+```ash
+let size opened =
+    match opened with
+        | Ok(file) -> length(file)
+        | Error(_e) -> 0
+
+let opened = Ashes.IO.File.open(path)
+in size(opened) + size(opened)
+```
+
+- A `match` arm that takes the resource out of a value its scope does not own (a parameter, or a
+  binding that is used again afterwards) and only reads it **borrows** it: the arm does not close it,
+  and the value may be matched or passed again. Above, the file is closed once, when `opened` goes
+  out of scope.
+- An arm that closes the resource, returns it, stores it, or lets a function capture it **consumes**
+  the value: the resource leaves with what took it (§16.6 for a function), the owner of the value
+  does not close it, and a later use of the value's binding in the same function is an `ASH008` as for
+  a resource binding.
+- A value passed to a function that is not proven to only read the resources inside it moves to that
+  function. Unlike for a resource passed by itself, using the value again afterwards is **not** an
+  error: whether the function closed the resource cannot always be known, and a program that only
+  reads must not be rejected. The caller does not close the resource then. If the function closed it,
+  a later read answers `Error`; if it did not, the resource stays open until the program ends.
+- An arm over a parameter that lets a function capture the resource
+  (`let hold r = match r with | Ok(file) -> given (n) -> ...`) makes that function the resource's
+  holder (§16.6) only when every call of `hold` in the program hands over a value just opened, which
+  nothing names again. When one call's value may be used again, the resource stays open for all of
+  them: two such functions over one resource would otherwise close it under each other.
+- An arm over a value nothing else owns or uses again (the result of a call matched where it is
+  made, a binding matched as its last use) owns the resource and closes it at its end, as before.
+- The same holds for a value handed to a function the compiler cannot name: the resource stays open
+  until the program ends unless something closes it explicitly. Leaving a resource open is always
+  preferred to closing it too early: a resource is never closed twice, and never while a value holding
+  it can still be read. A program that opens many resources this way closes them explicitly.
 
 A closure that captures a resource uses it each time the closure is applied, so the same rule holds
 whether the later use is written directly or inside a pipeline stage. Both spellings below agree: when
@@ -2626,7 +2711,8 @@ The compiler enforces resource safety with three rules:
 
 1. **No use-after-close.** Using a resource after it has been closed
    (passing it to `send` or `receive`) is a compile-time error
-   (diagnostic `ASH006`).
+   (diagnostic `ASH006`), also when the binding is a function's parameter that
+   the function closed.
 
 2. **No double-close.** Calling `close` on an already-closed resource
    is a compile-time error (diagnostic `ASH007`).
@@ -2643,11 +2729,62 @@ types. Ordinary immutable heap values (`Str`, `Bytes`, `List`, tuples, ADTs,
 records, `BigInt`, and closures) use compiler-inferred ownership and RC/region
 lowering but introduce no use-after-move restriction in source code — see §17.
 
-### 16.6 No Garbage Collection
+### 16.6 Resources Held by Functions
 
-All resource cleanup is deterministic and compile-time verified. It does not
-depend on ordinary reference counts or a garbage collector. The compiler
-guarantees exactly-once cleanup for every resource ownership path.
+A function value that captures a resource and leaves the scope that owned the resource takes the
+resource with it: the scope does not close it, and the function reads an open resource for as long
+as anything can still apply it.
+
+```ash
+let reader path =
+    match Ashes.IO.File.open(path) with
+        | Error(_e) ->
+            given (n) -> ""
+        | Ok(file) ->
+            given (n) ->
+                match Ashes.IO.File.readChunk(file)(n) with
+                    | Ok(chunk) -> chunk
+                    | Error(_e) -> ""
+```
+
+The resource is closed when the last holder of the function is gone, and never before. A holder is a
+binding of the function, an aggregate storing it (a tuple, a list, a record, a constructor), or
+another function that captured it. The rule is the same for every resource type of this chapter.
+
+- The resource is closed at most once, however many holders the function had, and also when the
+  function was never applied.
+- Closing the resource explicitly, in the scope that owns it, stays immediate and is not delayed by
+  a function that captured it. Using the resource in that scope afterwards is `ASH006` as before; a
+  function that captured it and is applied afterwards fails the way any use of a closed resource
+  fails at run time (a read answers `Error`).
+- The scope that owns the resource is a holder too: a function that captured the resource and is
+  gone before that scope ends does not close it under a later use in the scope.
+- When the compiler cannot follow the holders of a function, the resource stays open until the
+  program ends. A resource left open is always preferred to one closed under a function that can
+  still be applied. The holders are followed for a resource bound by a `match` arm
+  (`| Ok(file) -> ...`) or by a `let?`, and captured by a function literal in that arm or body,
+  wherever the function goes afterwards: bound by a `let`, returned through other functions, stored
+  in a tuple, an option, a list, a record or a constructor, captured by another function, applied or
+  never applied; the literal may itself be written inside a tuple, an option, a list or a record in
+  that arm. Three cases are not followed and keep the resource open:
+  - a resource bound inside an `async` body;
+  - a resource bound in any other way than by a `match` arm or a `let?`;
+  - a function holding a resource that is passed to a loop as the call that makes it
+    (`loop(3)(reader(path))(0)`) rather than through a `let`, in a program that also stores
+    functions of the same type the compiler cannot copy; in any other program the resource is closed
+    behind the loop.
+
+  A list of such functions built in the body of a loop is held by the loop: its resources are closed
+  when the loop ends, not at each step.
+- A function holding a resource may be handed to a parallel worker or to an `async` body like any
+  other value. Neither closes the resource: it stays open at least as long as the value that handed
+  the function over holds it. A parallel worker cannot apply such a function, and cannot open
+  a resource of its own, since its work must need no capabilities (`ASH018`).
+
+### 16.7 No Garbage Collection
+
+Resource cleanup is deterministic: where a resource is closed is decided at compile time and does
+not depend on a garbage collector. A resource is never closed twice.
 
 ---
 
@@ -2808,23 +2945,27 @@ to constant-stack loops when all of the following hold:
 
 - every member of the group is a function of at least one parameter,
 - at least one member makes a genuine cross-member call in tail position, and
-- at every parameter position where the members' parameter types differ (or
-  where only some members have a parameter at all), each distinct type is one
-  that has a constructible default value: `Int`, `Bool`, `Float`, `Str`, a
-  character, a fixed-width unsigned integer, or a list.
+- every parameter that not all members take is of a type that has a
+  constructible default value: `Int`, `Bool`, `Float`, `Str`, a character, a
+  fixed-width unsigned integer, or a list.
 
-Members do not need to share an arity or identical parameter types. When these
+Members do not need to share an arity or identical parameter types, and a
+parameter all of them take may stand at a different position in each, as long as
+such parameters come in the same order. Its type can be any type, a type variable
+included, so leaving out annotations does not cost the loop. When these
 conditions hold, the compiler merges the group into a single dispatch function
-with one parameter slot per position where all members agree and one slot per
-distinct parameter type where they do not; in-group tail calls become back-edge
+with one parameter slot for each parameter the members have in common and one for
+each of the others; in-group tail calls become back-edge
 jumps that fill the callee's slots with its arguments and every other slot with
 that slot type's default value, so a mutually tail-recursive pair such as
 `isEven`/`isOdd` — or a parser whose members carry accumulators of different
-types — runs in constant stack space. A parameter position whose types differ
-and include a type with no constructible default (a user-declared type, a tuple,
+types — runs in constant stack space. A parameter only some members take whose
+type has no constructible default (a user-declared type, a tuple,
 a function, or an unresolved type variable) keeps the whole group on the closure
 path: cross-member calls are then ordinary closure calls and each one consumes a
-stack frame. Non-tail in-group calls always consume stack frames, exactly like
+stack frame. So does a member whose type carries a trait constraint (`acc + acc`
+over a parameter whose type stays open); annotating the parameter restores the
+loop. Non-tail in-group calls always consume stack frames, exactly like
 non-tail self-calls.
 
 #### 18.3.2 Stack Depth and Non-Tail Recursion
@@ -2944,7 +3085,10 @@ Desugars to:
 cooperatively whenever any `Ashes.Task.run` drive is blocked waiting (on a socket or timer), and
 its result is dropped when it completes. Ownership of any resources the task references (for
 example an accepted socket) moves into the detached task — the spawning scope no longer closes
-them, so the task must release its own resources. Detached tasks still in flight when the driving
+them, so the task must release its own resources. Every other value the task was given stays valid for
+as long as the task runs, whatever becomes of the scope that spawned it. A detached run is apart from the
+task it was started from: a task spawned twice runs twice, and one that was spawned can still be awaited
+or forked, which runs it once more. Spawning a task that was awaited or forked before starts nothing. Detached tasks still in flight when the driving
 `run` completes (and the program exits) are abandoned. This is the concurrency primitive behind
 `Ashes.Net.Tcp.Server.serve`'s concurrent connection handling.
 
@@ -2955,6 +3099,11 @@ nearest active group and returns a task whose successful value is an affine `Joi
 `join(handle)` consumes the handle exactly once and returns a task with the child's original result.
 A second join or any later use of that handle is `ASH008`, the ordinary use-after-move resource
 diagnostic. Because the compiler supplies the active group, user code cannot pass the wrong scope.
+A `let recursive` loop inside an `async` body that awaits is a part of that body and no activation: a
+child it forks belongs to the `async` that calls the loop and may outlive the loop. A function inside an
+`async` body is not a part of it: it can neither `fork` nor call a loop that does. What a child was
+given stays valid until its group ends. A task runs once in its group: forking the same one twice gives two handles
+of one child, and each answers its result.
 
 `Task.scope(task)` optionally introduces a shorter nested boundary inside an enclosing async task.
 It is useful when a parent should finish or cancel one group of children and then continue. It

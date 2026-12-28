@@ -11,7 +11,7 @@ public sealed partial class Lowering
     // (`GRC_NO_LETBOUNDARENACELLARMCOPY`).
     private static bool IsLetBoundFreshArenaCell(List<IrInst> body, int sourceTemp)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_LETBOUNDARENACELLARMCOPY") is not null
+        if (!RuleSwitches.LETBOUNDARENACELLARMCOPY
             || body.FindLast(instruction => instruction is IrInst.LoadLocal load && load.Target == sourceTemp) is not IrInst.LoadLocal source)
         {
             return false;

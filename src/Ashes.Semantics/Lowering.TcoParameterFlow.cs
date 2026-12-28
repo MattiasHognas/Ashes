@@ -232,7 +232,7 @@ public sealed partial class Lowering
     // result holds nothing of its operands (a number, a truth value, a fresh string), except that a
     // string append grows a loop parameter on its left in place, so such an append is followed.
     private static bool FlowMentionsName(Expr expression, string name, List<string> parameters, FlowCallPolicy policy, int depth)
-        => Environment.GetEnvironmentVariable("GRC_NO_OPERATORFLOW") is not null
+        => !RuleSwitches.OPERATORFLOW
             ? ExprMentionsName(expression, name, depth)
             : depth > 256 || expression switch
             {
@@ -243,7 +243,7 @@ public sealed partial class Lowering
                     or Expr.GreaterThan or Expr.LessThan or Expr.GreaterOrEqual or Expr.LessOrEqual
                     or Expr.Equal or Expr.NotEqual => false,
                 // The condition is a Bool: only the branches can hand on a part of the value.
-                Expr.If conditional when Environment.GetEnvironmentVariable("GRC_NO_IFCONDFLOW") is null
+                Expr.If conditional when RuleSwitches.IFCONDFLOW
                     => FlowMentionsName(conditional.Then, name, parameters, policy, depth + 1)
                         || FlowMentionsName(conditional.Else, name, parameters, policy, depth + 1),
                 Expr.Call call => CallFlowMentionsName(call, name, parameters, policy, depth),
@@ -268,7 +268,7 @@ public sealed partial class Lowering
         }
     }
 
-    private static bool MatchArmFlowEnabled => Environment.GetEnvironmentVariable("GRC_NO_MATCHARMFLOW") is null;
+    private static bool MatchArmFlowEnabled => RuleSwitches.MATCHARMFLOW;
 
     // A match's value is one of its arms' values: an arm holds a part of the name's value only by
     // naming it, or, when the scrutinee holds a part of it, by naming a binder of its pattern. A
@@ -484,7 +484,7 @@ public sealed partial class Lowering
     // specializable function may hand an input to a callee that keeps it.
     private bool[]? ReuseSpecializationFlowingArguments(Expr root, IReadOnlyList<Expr> arguments)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_SPECIALIZEDCALLFLOW") is not null
+        if (!RuleSwitches.SPECIALIZEDCALLFLOW
             || !_configuration.EnableReuse
             || arguments.Count == 0
             || !IsPersistentCollectionOperation(ResolveSpecializableCalleeName(root))
@@ -583,7 +583,7 @@ public sealed partial class Lowering
     // call passes ahead of the source arguments is always followed.
     private bool[]? SummaryFlowingArguments(Expr root, IReadOnlyList<Expr> arguments)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_CALLREACHFLOW") is not null
+        if (!RuleSwitches.CALLREACHFLOW
             || GetOwnershipSummaryForCallRoot(root) is not { ResultPoisoned: false } summary)
         {
             return null;

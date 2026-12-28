@@ -5,6 +5,10 @@ Function: count
   ownership
     xs: consumed, move-safe yes
     result fresh: yes
+  perceus [lambda_1]
+    dup:                  0
+    drop:                 1
+    uniqueness checks:    0
   representation [lambda_1]
     conservative unknown: 3
     region:               1
@@ -32,7 +36,7 @@ Function: go
     dup:                  0
     drop:                 0
     uniqueness checks:    0
-  perceus [lambda_6]
+  perceus [lambda_7]
     dup:                  0
     drop:                 0
     uniqueness checks:    0
@@ -42,10 +46,10 @@ Function: go
   representation [lambda_2]
     region:               3
     copy value:           1
-  representation [lambda_7]
+  representation [lambda_8]
     conservative unknown: 3
     copy value:           6
-  representation [lambda_6]
+  representation [lambda_7]
     region:               3
     copy value:           1
 
@@ -54,32 +58,28 @@ Function: loop
     i: consumed, move-safe yes
     acc: consumed, move-safe yes
     result fresh: no
-  perceus [lambda_5]
+  perceus [lambda_6]
     dup:                  0
-    drop:                 2
+    drop:                 3
     uniqueness checks:    1
-  perceus [lambda_5$env_normalize]
+  perceus [lambda_6$env_normalize]
     dup:                  1
     drop:                 0
     uniqueness checks:    0
-  perceus [lambda_4]
+  perceus [lambda_5]
     dup:                  0
     drop:                 0
     uniqueness checks:    0
-  perceus [lambda_4$env_normalize]
+  perceus [lambda_5$env_normalize]
     dup:                  2
     drop:                 0
     uniqueness checks:    0
-  perceus [lambda_5__scalarenv0]
-    dup:                  0
-    drop:                 2
-    uniqueness checks:    1
-  representation [lambda_5]
+  representation [lambda_6]
     conservative unknown: 4
     region:               1
     runtime rc:           1
     copy value:           14
-  representation [lambda_4]
+  representation [lambda_5]
     conservative unknown: 2
     region:               3
     runtime rc:           3

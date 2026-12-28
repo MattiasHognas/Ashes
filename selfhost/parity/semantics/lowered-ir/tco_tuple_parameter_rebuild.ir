@@ -71,19 +71,19 @@ function lambda_1  [ClosureHelper from step]
     StoreLocal            Slot=2 Source=14   (tco_tuple_parameter_rebuild.ash:12:18)
     StoreLocal            Slot=1 Source=21   (tco_tuple_parameter_rebuild.ash:12:18)
     IsReferenceCounted    Target=41 SourceTemp=21
-    JumpIfFalse           CondTemp=41 Target=rc_representation_copy_11
+    JumpIfFalse           CondTemp=41 Target=rc_representation_copy_14
     RcDup                 Target=42 SourceTemp=21 RuntimeManaged=true
     StoreLocal            Slot=21 Source=42
-    Jump                  Target=rc_representation_done_12
-  rc_representation_copy_11:
+    Jump                  Target=rc_representation_done_15
+  rc_representation_copy_14:
     CopyOutArena          DestTemp=43 SrcTemp=21 StaticSizeBytes=16 RuntimeManaged=true Purpose=RcNormalization
     StoreLocal            Slot=21 Source=43
-  rc_representation_done_12:
+  rc_representation_done_15:
     LoadLocal             Target=44 Slot=21
     LoadLocal             Target=45 Slot=6
-    JumpIfFalse           CondTemp=45 Target=rc_tco_drop_inactive_13
+    JumpIfFalse           CondTemp=45 Target=rc_tco_drop_inactive_16
     RcDrop                SourceTemp=23 TypeName=Tuple RuntimeManaged=true
-  rc_tco_drop_inactive_13:
+  rc_tco_drop_inactive_16:
     RestoreArenaState     CursorLocalSlot=3 EndLocalSlot=4 PreRestoreEndSlot=20
     StoreLocal            Slot=1 Source=44
     LoadConstInt          Target=46 Value=1
@@ -116,13 +116,19 @@ function lambda_1  [ClosureHelper from step]
     Return                Source=28   (tco_tuple_parameter_rebuild.ash:7:1)
 
 function lambda_1$env_normalize  [ClosureEnvironmentNormalizer from step]
-  locals=2 temps=4
+  locals=2 temps=5
     LoadLocal             Target=0 Slot=0   (tco_tuple_parameter_rebuild.ash:7:1)
     LoadLocal             Target=1 Slot=1   (tco_tuple_parameter_rebuild.ash:7:1)
     LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (tco_tuple_parameter_rebuild.ash:7:1)
+    IsNull                Target=3 SourceTemp=2   (tco_tuple_parameter_rebuild.ash:7:1)
+    JumpIfFalse           CondTemp=3 Target=rc_capture_word_normalized_11   (tco_tuple_parameter_rebuild.ash:7:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=2   (tco_tuple_parameter_rebuild.ash:7:1)
-    LoadConstInt          Target=3 Value=0   (tco_tuple_parameter_rebuild.ash:7:1)
-    Return                Source=3   (tco_tuple_parameter_rebuild.ash:7:1)
+    Jump                  Target=rc_capture_word_done_12   (tco_tuple_parameter_rebuild.ash:7:1)
+  rc_capture_word_normalized_11:
+    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=2   (tco_tuple_parameter_rebuild.ash:7:1)
+  rc_capture_word_done_12:
+    LoadConstInt          Target=4 Value=0   (tco_tuple_parameter_rebuild.ash:7:1)
+    Return                Source=4   (tco_tuple_parameter_rebuild.ash:7:1)
 
 function lambda_0  [SourceFunction from step]
   locals=2 temps=5
@@ -131,6 +137,16 @@ function lambda_0  [SourceFunction from step]
     StoreMemOffset        BasePtr=0 OffsetBytes=0 Source=1   (tco_tuple_parameter_rebuild.ash:7:1)
     MakeClosure           Target=4 FuncLabel=lambda_1 EnvPtrTemp=0 EnvSizeBytes=8 AcceptsRuntimeManagedArgument=true   (tco_tuple_parameter_rebuild.ash:7:1)
     Return                Source=4   (tco_tuple_parameter_rebuild.ash:7:1)
+
+function __rc_stage_release_2  [StructuralOwnerDropper]
+  locals=2 temps=3
+    LoadLocal             Target=0 Slot=1   (tco_tuple_parameter_rebuild.ash:14:35)
+    IsReferenceCounted    Target=1 SourceTemp=0
+    JumpIfFalse           CondTemp=1 Target=rc_stage_closure_arena_13   (tco_tuple_parameter_rebuild.ash:14:35)
+    RcDrop                SourceTemp=0 TypeName=Function RuntimeManaged=true
+  rc_stage_closure_arena_13:
+    LoadConstInt          Target=2 Value=0   (tco_tuple_parameter_rebuild.ash:14:35)
+    Return                Source=2   (tco_tuple_parameter_rebuild.ash:14:35)
 
 function _start_main  [ProgramEntry]
   locals=4 temps=11
@@ -149,6 +165,7 @@ function _start_main  [ProgramEntry]
     CallClosure           Target=8 ClosureTemp=4 ArgTemp=7   (tco_tuple_parameter_rebuild.ash:14:35)
     RestoreArenaState     CursorLocalSlot=1 EndLocalSlot=2 PreRestoreEndSlot=3
     ReclaimArenaChunks    SavedEndSlot=2 PreRestoreEndSlot=3
+    RcDrop                SourceTemp=4 TypeName=Function RuntimeManaged=true StructuralDropperLabel=__rc_stage_release_2
     TextFromInt           Target=9 ValueTemp=8   (tco_tuple_parameter_rebuild.ash:14:16)
     PrintStr              Source=9   (tco_tuple_parameter_rebuild.ash:14:1)
     AllocAdt              Target=10 Tag=0 FieldCount=0   (tco_tuple_parameter_rebuild.ash:14:1)

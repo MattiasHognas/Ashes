@@ -13,7 +13,7 @@ public sealed partial class Lowering
     // (GRC_NO_LETBOUNDVIEWARGUMENTTYPES). An argument the discovery pass did not settle, a callee
     // expression naming the owner, or a span lowered at differing types keeps the owner.
     private static bool LetBoundViewArgumentTypesEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_LETBOUNDVIEWARGUMENTTYPES") is null;
+        => RuleSwitches.LETBOUNDVIEWARGUMENTTYPES;
 
     // Discovery pass: the arguments through which an owner reaches a let-bound call.
     private readonly HashSet<Expr> _letBoundViewArguments = new(ReferenceEqualityComparer.Instance);

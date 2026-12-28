@@ -19,7 +19,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool ScalarBuiltLoopLetArgumentCopyEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_SCALARBUILTLOOPLETARGUMENTCOPY") is null;
+        => RuleSwitches.SCALARBUILTLOOPLETARGUMENTCOPY;
 
     // The call whose argument the declined-closure copy rules are deciding.
     private Expr.Call? _declinedCopyCall;

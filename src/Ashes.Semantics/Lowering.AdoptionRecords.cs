@@ -62,7 +62,7 @@ public sealed partial class Lowering
     }
 
     private static bool AdoptionRecordsEnabled =>
-        GenericAdoptionEnabled && Environment.GetEnvironmentVariable("GRC_NO_ADOPTIONRECORDS") is null;
+        GenericAdoptionEnabled && RuleSwitches.ADOPTIONRECORDS;
 
     // The first placeholder environment index; placeholder k names _adoptionRecordPlaceholders[k].
     private const int AdoptionRecordPlaceholderBase = 1 << 28;
@@ -217,7 +217,7 @@ public sealed partial class Lowering
     }
 
     private static bool TakeOverReleaseEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_TAKEOVERRELEASE") is null;
+        RuleSwitches.TAKEOVERRELEASE;
 
     /// <summary>
     /// In a final stage, once its result holds references of its own: when the record of the take-over
@@ -418,7 +418,7 @@ public sealed partial class Lowering
             : [];
 
     private static bool StageTakeOverBitEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_STAGETAKEOVERBIT") is null;
+        RuleSwitches.STAGETAKEOVERBIT;
 
     private Dictionary<string, IrFunction>? _adoptionFunctionsByLabel;
     private int _adoptionFunctionsIndexedCount;
@@ -474,7 +474,7 @@ public sealed partial class Lowering
     private bool ReturnsArgumentAppliedToRecordingStage(IrFunction function)
         => EveryReturnIs(function, (instructions, source) =>
         {
-            IrInst? call = instructions.LastOrDefault(instruction => DefinesTemp(instruction, source));
+            IrInst? call = StageCallHandedOn(instructions, source);
             (int argument, string? callee) = call switch
             {
                 IrInst.CallKnown known => (known.ArgTemp, known.FuncLabel),
@@ -487,6 +487,29 @@ public sealed partial class Lowering
                 && _adoptionFunctionsByLabel!.TryGetValue(callee, out IrFunction? recording)
                 && ReturnsFreshRecordClosure(recording, callee);
         });
+
+    // The call whose closure a stage returns: as it is, or through the slot a return that may hand the
+    // closure over keeps it in, every store of which is the call's closure or its counted copy
+    // (`foldLeft folder state = go(state)`, asked for the owners behind the closure). A copy is as
+    // fresh as the closure, and its environment ends in the same record word. Taken for another
+    // closure, the caller's argument was not recorded as handed over, and it retained the result
+    // it owned already (GRC_NO_STAGECALLTHROUGHSLOT).
+    private static IrInst? StageCallHandedOn(List<IrInst> instructions, int source)
+    {
+        IrInst? definition = instructions.LastOrDefault(instruction => DefinesTemp(instruction, source));
+        if (definition is not IrInst.LoadLocal { Slot: > 1 } load
+            || !RuleSwitches.STAGECALLTHROUGHSLOT)
+        {
+            return definition;
+        }
+
+        HashSet<int> closures = [.. instructions.OfType<IrInst.StoreLocal>()
+            .Where(store => store.Slot == load.Slot)
+            .Select(store => instructions.OfType<IrInst.CopyOutClosure>().LastOrDefault(copy => copy.DestTemp == store.Source)?.SrcTemp ?? store.Source)];
+        return closures.Count == 1
+            ? instructions.LastOrDefault(instruction => DefinesTemp(instruction, closures.Single()))
+            : definition;
+    }
 
     // The label of the closure a temp holds when it is made in this function: by a MakeClosure, read
     // back from a local stored exactly once, or borrowed.

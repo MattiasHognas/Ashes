@@ -31,7 +31,7 @@ public sealed partial class Lowering
     private readonly record struct AdoptionModeApplication(AdoptionMode Mode, bool HandsOver, bool SelfStage, int ModeTemp);
 
     private static bool AdoptionOwnedModeEnabled =>
-        AdoptionRecordsEnabled && Environment.GetEnvironmentVariable("GRC_NO_ADOPTIONOWNEDMODE") is null;
+        AdoptionRecordsEnabled && RuleSwitches.ADOPTIONOWNEDMODE;
 
     // While a final application of a call that took a covered value over is lowered: the mode word
     // that cancels its arena-result request; -1 otherwise.

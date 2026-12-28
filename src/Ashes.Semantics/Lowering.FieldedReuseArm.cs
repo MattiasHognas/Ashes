@@ -9,7 +9,7 @@ public sealed partial class Lowering
     // its cell alive. An accumulator without such an arm is left to the other placements.
     private static bool DirectReuseHasFieldedDeadArm(Expr body, string accumulator)
     {
-        if (!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("GRC_NO_NULLARYREUSEACCUMULATOR")))
+        if (!RuleSwitches.NULLARYREUSEACCUMULATOR)
         {
             return true;
         }
@@ -38,7 +38,7 @@ public sealed partial class Lowering
     // scan runs, so the reservation leaves the exit contract to the placement itself.
     private bool DirectReuseKeepsArenaPlacement(Expr body, TcoContext tco, Binding.Local accumulator, string name)
         => DirectReuseHasFieldedDeadArm(body, name)
-            && (!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("GRC_NO_GENERICVARIANTDIRECTREUSE"))
+            && (!RuleSwitches.GENERICVARIANTDIRECTREUSE
                 || !ReserveGenericVariantLoopRoot(tco, accumulator));
 
     private static bool MatchHasFieldedDeadArm(Expr.Match match, string accumulator)

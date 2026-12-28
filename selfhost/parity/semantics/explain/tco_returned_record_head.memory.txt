@@ -14,12 +14,8 @@ Function: build
     dup:                  0
     drop:                 0
     uniqueness checks:    0
-  perceus [lambda_1__scalarenv0]
-    dup:                  8
-    drop:                 4
-    uniqueness checks:    2
   representation [lambda_1]
-    conservative unknown: 5
+    conservative unknown: 4
     region:               7
     runtime rc:           36
     copy value:           9
@@ -33,7 +29,7 @@ Function: findHeavy
     limit: consumed, move-safe yes
     result fresh: no
   perceus [lambda_7]
-    dup:                  7
+    dup:                  8
     drop:                 10
     uniqueness checks:    4
   perceus [lambda_7$env_normalize]
@@ -44,14 +40,10 @@ Function: findHeavy
     dup:                  0
     drop:                 0
     uniqueness checks:    0
-  perceus [lambda_7__scalarenv1]
-    dup:                  7
-    drop:                 10
-    uniqueness checks:    4
   representation [lambda_7]
     conservative unknown: 6
     region:               3
-    runtime rc:           28
+    runtime rc:           31
     copy value:           4
   representation [lambda_6]
     conservative unknown: 2
@@ -65,7 +57,7 @@ Function: run
     result fresh: no
   perceus [lambda_11]
     dup:                  0
-    drop:                 8
+    drop:                 10
     uniqueness checks:    4
   perceus [lambda_11$env_normalize]
     dup:                  2

@@ -20,7 +20,7 @@ public sealed partial class Lowering
     private readonly HashSet<string> _appliedInPlaceLambdaLabels = new(StringComparer.Ordinal);
 
     private static bool AppliedLambdaPhantomResultEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_APPLIEDLAMBDAPHANTOM") is null;
+        => RuleSwitches.APPLIEDLAMBDAPHANTOM;
 
     private void NoteAppliedInPlaceLambda(string label, Expr.Lambda lambda)
     {

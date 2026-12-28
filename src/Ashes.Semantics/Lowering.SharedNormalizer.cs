@@ -26,7 +26,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool SharedNormalizerEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_SHAREDNORMALIZER") is null;
+        => RuleSwitches.SHAREDNORMALIZER;
 
     private const string SharedNormalizerNewLabel = "__rcmemo_new";
     private const string SharedNormalizerFindLabel = "__rcmemo_find";
@@ -61,7 +61,7 @@ public sealed partial class Lowering
 
     private bool SharesNormalizerCopies(TypeRef.TNamedType named)
         => _sharedNormalizerEnv is not null
-            && (_sharedNormalizerLabels.ContainsKey(Pretty(named)) || _sharedNormalizerTypes.Count < MemoMaximumTypes);
+            && (_sharedNormalizerLabels.ContainsKey(RuntimeManagedHelperKey(named)) || _sharedNormalizerTypes.Count < MemoMaximumTypes);
 
     /// <summary>
     /// The table a tuple element's copy may use, or null: the element is a pattern binding out of a
@@ -231,7 +231,7 @@ public sealed partial class Lowering
     private string SynthesizeSharedNormalizer(TypeRef.TNamedType named)
     {
         RequireRegularType(named, "reference-counted helper");
-        string key = Pretty(named);
+        string key = RuntimeManagedHelperKey(named);
         if (_sharedNormalizerLabels.TryGetValue(key, out string? existing))
         {
             return existing;

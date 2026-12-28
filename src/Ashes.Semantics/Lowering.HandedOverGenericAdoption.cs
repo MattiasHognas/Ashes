@@ -3,7 +3,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool HandedOverGenericAdoptionEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_HANDEDGENERICADOPTED") is null;
+        => RuleSwitches.HANDEDGENERICADOPTED;
 
     // The reference the generic-argument hand-over made (a retain or a copy of its own, registered
     // as never adopted) is passed as it is, under the callee's accepts flag, when its source is a

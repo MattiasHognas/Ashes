@@ -17,7 +17,7 @@ Current codes:
 | `ASH005` | List element type mismatch                                    |
 | `ASH006` | Use-after-drop (using a resource after it has been closed)    |
 | `ASH007` | Double-drop (closing a resource that has already been closed) |
-| `ASH008` | Use-after-move (using or closing a resource after its ownership was moved) |
+| `ASH008` | Use-after-move (using, closing or storing a resource again after its ownership was moved) |
 | `ASH010` | Invalid trait declaration, constraint, or deriving clause                |
 | `ASH011` | Invalid trait implementation or generated derived implementation          |
 | `ASH012` | Trait coherence violation, including overlap, orphans, and ambiguity      |

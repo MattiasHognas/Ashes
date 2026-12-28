@@ -189,6 +189,16 @@ function lambda_4  [SourceFunction from countPairs]
     MakeClosure           Target=4 FuncLabel=lambda_5 EnvPtrTemp=0 EnvSizeBytes=8   (arena_loop_parameter_copies_retained_successor.ash:16:1)
     Return                Source=4   (arena_loop_parameter_copies_retained_successor.ash:16:1)
 
+function __rc_stage_release_9  [StructuralOwnerDropper]
+  locals=2 temps=3
+    LoadLocal             Target=0 Slot=1   (arena_loop_parameter_copies_retained_successor.ash:23:17)
+    IsReferenceCounted    Target=1 SourceTemp=0
+    JumpIfFalse           CondTemp=1 Target=rc_stage_closure_arena_19   (arena_loop_parameter_copies_retained_successor.ash:23:17)
+    RcDrop                SourceTemp=0 TypeName=Function RuntimeManaged=true
+  rc_stage_closure_arena_19:
+    LoadConstInt          Target=2 Value=0   (arena_loop_parameter_copies_retained_successor.ash:23:17)
+    Return                Source=2   (arena_loop_parameter_copies_retained_successor.ash:23:17)
+
 function lambda_8  [ClosureHelper from instantiate]
   locals=41 temps=87
     LoadEnv               Target=0 Index=0   (arena_loop_parameter_copies_retained_successor.ash:21:1)
@@ -197,14 +207,14 @@ function lambda_8  [ClosureHelper from instantiate]
     StoreLocal            Slot=3 Source=1   (arena_loop_parameter_copies_retained_successor.ash:21:1)
     LoadLocal             Target=71 Slot=3   (arena_loop_parameter_copies_retained_successor.ash:21:1)
     IsReferenceCounted    Target=72 SourceTemp=71
-    JumpIfFalse           CondTemp=72 Target=rc_representation_copy_26   (arena_loop_parameter_copies_retained_successor.ash:21:1)
+    JumpIfFalse           CondTemp=72 Target=rc_representation_copy_27   (arena_loop_parameter_copies_retained_successor.ash:21:1)
     RcDup                 Target=73 SourceTemp=71 RuntimeManaged=true
     StoreLocal            Slot=39 Source=73   (arena_loop_parameter_copies_retained_successor.ash:21:1)
-    Jump                  Target=rc_representation_done_27   (arena_loop_parameter_copies_retained_successor.ash:21:1)
-  rc_representation_copy_26:
+    Jump                  Target=rc_representation_done_28   (arena_loop_parameter_copies_retained_successor.ash:21:1)
+  rc_representation_copy_27:
     CopyOutArena          DestTemp=74 SrcTemp=71 StaticSizeBytes=8 RuntimeManaged=true Purpose=RcNormalization
     StoreLocal            Slot=39 Source=74   (arena_loop_parameter_copies_retained_successor.ash:21:1)
-  rc_representation_done_27:
+  rc_representation_done_28:
     LoadLocal             Target=75 Slot=39   (arena_loop_parameter_copies_retained_successor.ash:21:1)
     StoreLocal            Slot=3 Source=75   (arena_loop_parameter_copies_retained_successor.ash:21:1)
     LoadConstInt          Target=76 Value=1   (arena_loop_parameter_copies_retained_successor.ash:21:1)
@@ -239,6 +249,7 @@ function lambda_8  [ClosureHelper from instantiate]
     CallClosure           Target=17 ClosureTemp=15 ArgTemp=16   (arena_loop_parameter_copies_retained_successor.ash:23:17)
     RestoreArenaState     CursorLocalSlot=13 EndLocalSlot=14 PreRestoreEndSlot=16
     ReclaimArenaChunks    SavedEndSlot=14 PreRestoreEndSlot=16
+    RcDrop                SourceTemp=15 TypeName=Function RuntimeManaged=true StructuralDropperLabel=__rc_stage_release_9
     StoreLocal            Slot=10 Source=17   (arena_loop_parameter_copies_retained_successor.ash:22:5)
     RestoreArenaState     CursorLocalSlot=11 EndLocalSlot=12 PreRestoreEndSlot=17
     ReclaimArenaChunks    SavedEndSlot=12 PreRestoreEndSlot=17
@@ -251,7 +262,7 @@ function lambda_8  [ClosureHelper from instantiate]
     SaveArenaState        CursorLocalSlot=19 EndLocalSlot=20
     LoadConstInt          Target=18 Value=0   (arena_loop_parameter_copies_retained_successor.ash:22:5)
     CmpIntNe              Target=19 Left=3 Right=18   (arena_loop_parameter_copies_retained_successor.ash:22:5)
-    JumpIfFalse           CondTemp=19 Target=match_arm_cleanup_19   (arena_loop_parameter_copies_retained_successor.ash:22:5)
+    JumpIfFalse           CondTemp=19 Target=match_arm_cleanup_20   (arena_loop_parameter_copies_retained_successor.ash:22:5)
     LoadMemOffset         Target=20 BasePtr=3 OffsetBytes=0   (arena_loop_parameter_copies_retained_successor.ash:22:5)
     LoadMemOffset         Target=21 BasePtr=3 OffsetBytes=8   (arena_loop_parameter_copies_retained_successor.ash:22:5)
     StoreLocal            Slot=21 Source=20   (arena_loop_parameter_copies_retained_successor.ash:22:5)
@@ -266,10 +277,10 @@ function lambda_8  [ClosureHelper from instantiate]
     LoadConstInt          Target=28 Value=1   (arena_loop_parameter_copies_retained_successor.ash:25:19)
     AndInt                Target=29 Left=27 Right=28   (arena_loop_parameter_copies_retained_successor.ash:25:19)
     StoreLocal            Slot=25 Source=24   (arena_loop_parameter_copies_retained_successor.ash:25:19)
-    JumpIfFalse           CondTemp=29 Target=rc_call_argument_not_retained_20   (arena_loop_parameter_copies_retained_successor.ash:25:19)
+    JumpIfFalse           CondTemp=29 Target=rc_call_argument_not_retained_21   (arena_loop_parameter_copies_retained_successor.ash:25:19)
     RcDup                 Target=30 SourceTemp=24 RuntimeManaged=true
     StoreLocal            Slot=25 Source=30   (arena_loop_parameter_copies_retained_successor.ash:25:19)
-  rc_call_argument_not_retained_20:
+  rc_call_argument_not_retained_21:
     LoadLocal             Target=31 Slot=25   (arena_loop_parameter_copies_retained_successor.ash:25:19)
     CallClosure           Target=32 ClosureTemp=23 ArgTemp=31 RuntimeManagedArgumentFlagTemp=29   (arena_loop_parameter_copies_retained_successor.ash:25:19)
     RestoreArenaState     CursorLocalSlot=23 EndLocalSlot=24 PreRestoreEndSlot=26
@@ -295,13 +306,13 @@ function lambda_8  [ClosureHelper from instantiate]
     Borrow                Target=45 SourceTemp=44
     StoreLocal            Slot=33 Source=45   (arena_loop_parameter_copies_retained_successor.ash:26:80)
     IsReferenceCounted    Target=47 SourceTemp=45
-    JumpIfFalse           CondTemp=47 Target=rc_arena_demote_done_24   (arena_loop_parameter_copies_retained_successor.ash:26:80)
+    JumpIfFalse           CondTemp=47 Target=rc_arena_demote_done_25   (arena_loop_parameter_copies_retained_successor.ash:26:80)
     Alloc                 Target=48 SizeBytes=8   (arena_loop_parameter_copies_retained_successor.ash:26:80)
     MakeClosure           Target=49 FuncLabel=__deepcopy_1 EnvPtrTemp=48 EnvSizeBytes=8   (arena_loop_parameter_copies_retained_successor.ash:26:80)
     StoreMemOffset        BasePtr=48 OffsetBytes=0 Source=49   (arena_loop_parameter_copies_retained_successor.ash:26:80)
     CallClosure           Target=50 ClosureTemp=49 ArgTemp=45   (arena_loop_parameter_copies_retained_successor.ash:26:80)
     StoreLocal            Slot=33 Source=50   (arena_loop_parameter_copies_retained_successor.ash:26:80)
-  rc_arena_demote_done_24:
+  rc_arena_demote_done_25:
     LoadLocal             Target=51 Slot=33   (arena_loop_parameter_copies_retained_successor.ash:26:80)
     Alloc                 Target=46 SizeBytes=16   (arena_loop_parameter_copies_retained_successor.ash:26:80)
     StoreMemOffset        BasePtr=46 OffsetBytes=0 Source=43   (arena_loop_parameter_copies_retained_successor.ash:26:80)
@@ -318,18 +329,18 @@ function lambda_8  [ClosureHelper from instantiate]
     StoreLocal            Slot=1 Source=53   (arena_loop_parameter_copies_retained_successor.ash:26:50)
     RcDrop                SourceTemp=33 TypeName=Sem OwnerSlot=30
     LoadLocal             Target=79 Slot=34
-    JumpIfFalse           CondTemp=79 Target=rc_tco_drop_inactive_33
+    JumpIfFalse           CondTemp=79 Target=rc_tco_drop_inactive_42
     RcDrop                SourceTemp=55 TypeName=Supply RuntimeManaged=true
-  rc_tco_drop_inactive_33:
+  rc_tco_drop_inactive_42:
     LoadLocal             Target=80 Slot=32
     RcIsUnique            Target=81 SourceTemp=80
-    JumpIfFalse           CondTemp=81 Target=rc_drop_tuple_shared_34
+    JumpIfFalse           CondTemp=81 Target=rc_drop_tuple_shared_43
     LoadMemOffset         Target=82 BasePtr=80 OffsetBytes=0
     LoadConstInt          Target=83 Value=0
     CallKnown             Target=84 FuncLabel=__rcdrop_3 EnvTemp=83 ArgTemp=82
     LoadMemOffset         Target=85 BasePtr=80 OffsetBytes=8
     RcDrop                SourceTemp=85 TypeName=Supply RuntimeManaged=true
-  rc_drop_tuple_shared_34:
+  rc_drop_tuple_shared_43:
     RcDrop                SourceTemp=80 TypeName=Tuple RuntimeManaged=true
     StoreLocal            Slot=3 Source=40
     LoadConstInt          Target=86 Value=1
@@ -340,31 +351,31 @@ function lambda_8  [ClosureHelper from instantiate]
     StoreLocal            Slot=27 Source=57   (arena_loop_parameter_copies_retained_successor.ash:25:13)
     LoadLocal             Target=60 Slot=32   (arena_loop_parameter_copies_retained_successor.ash:25:13)
     RcIsUnique            Target=61 SourceTemp=60
-    JumpIfFalse           CondTemp=61 Target=rc_drop_tuple_shared_25   (arena_loop_parameter_copies_retained_successor.ash:25:13)
+    JumpIfFalse           CondTemp=61 Target=rc_drop_tuple_shared_26   (arena_loop_parameter_copies_retained_successor.ash:25:13)
     LoadMemOffset         Target=62 BasePtr=60 OffsetBytes=0   (arena_loop_parameter_copies_retained_successor.ash:25:13)
     LoadConstInt          Target=63 Value=0   (arena_loop_parameter_copies_retained_successor.ash:25:13)
     CallKnown             Target=64 FuncLabel=__rcdrop_3 EnvTemp=63 ArgTemp=62   (arena_loop_parameter_copies_retained_successor.ash:25:13)
     LoadMemOffset         Target=65 BasePtr=60 OffsetBytes=8   (arena_loop_parameter_copies_retained_successor.ash:25:13)
     RcDrop                SourceTemp=65 TypeName=Supply RuntimeManaged=true
-  rc_drop_tuple_shared_25:
+  rc_drop_tuple_shared_26:
     RcDrop                SourceTemp=60 TypeName=Tuple RuntimeManaged=true
     RestoreArenaState     CursorLocalSlot=28 EndLocalSlot=29 PreRestoreEndSlot=35
     ReclaimArenaChunks    SavedEndSlot=29 PreRestoreEndSlot=35
-    Jump                  Target=match_end_21   (arena_loop_parameter_copies_retained_successor.ash:25:13)
-  match_arm_cleanup_23:
+    Jump                  Target=match_end_22   (arena_loop_parameter_copies_retained_successor.ash:25:13)
+  match_arm_cleanup_24:
     RestoreArenaState     CursorLocalSlot=28 EndLocalSlot=29 PreRestoreEndSlot=36
     ReclaimArenaChunks    SavedEndSlot=29 PreRestoreEndSlot=36
-    Jump                  Target=match_none_22   (arena_loop_parameter_copies_retained_successor.ash:25:13)
-  match_none_22:
+    Jump                  Target=match_none_23   (arena_loop_parameter_copies_retained_successor.ash:25:13)
+  match_none_23:
     LoadConstInt          Target=66 Value=0   (arena_loop_parameter_copies_retained_successor.ash:25:13)
     StoreLocal            Slot=27 Source=66   (arena_loop_parameter_copies_retained_successor.ash:25:13)
-  match_end_21:
+  match_end_22:
     LoadLocal             Target=67 Slot=27   (arena_loop_parameter_copies_retained_successor.ash:25:13)
     StoreLocal            Slot=10 Source=67   (arena_loop_parameter_copies_retained_successor.ash:22:5)
     RestoreArenaState     CursorLocalSlot=19 EndLocalSlot=20 PreRestoreEndSlot=37
     ReclaimArenaChunks    SavedEndSlot=20 PreRestoreEndSlot=37
     Jump                  Target=match_end_14   (arena_loop_parameter_copies_retained_successor.ash:22:5)
-  match_arm_cleanup_19:
+  match_arm_cleanup_20:
     RestoreArenaState     CursorLocalSlot=19 EndLocalSlot=20 PreRestoreEndSlot=38
     ReclaimArenaChunks    SavedEndSlot=20 PreRestoreEndSlot=38
     Jump                  Target=match_none_15   (arena_loop_parameter_copies_retained_successor.ash:22:5)
@@ -375,9 +386,9 @@ function lambda_8  [ClosureHelper from instantiate]
     LoadLocal             Target=70 Slot=10   (arena_loop_parameter_copies_retained_successor.ash:22:5)
     LoadLocal             Target=77 Slot=3   (arena_loop_parameter_copies_retained_successor.ash:21:1)
     LoadLocal             Target=78 Slot=34   (arena_loop_parameter_copies_retained_successor.ash:21:1)
-    JumpIfFalse           CondTemp=78 Target=rc_tco_exit_drop_inactive_28   (arena_loop_parameter_copies_retained_successor.ash:21:1)
+    JumpIfFalse           CondTemp=78 Target=rc_tco_exit_drop_inactive_29   (arena_loop_parameter_copies_retained_successor.ash:21:1)
     RcDrop                SourceTemp=77 TypeName=Supply RuntimeManaged=true
-  rc_tco_exit_drop_inactive_28:
+  rc_tco_exit_drop_inactive_29:
     Return                Source=70   (arena_loop_parameter_copies_retained_successor.ash:21:1)
 
 function lambda_7  [ClosureHelper from instantiate]
@@ -408,52 +419,74 @@ function lambda_6  [SourceFunction from instantiate]
     MakeClosure           Target=7 FuncLabel=lambda_7 EnvPtrTemp=0 EnvSizeBytes=24   (arena_loop_parameter_copies_retained_successor.ash:21:1)
     Return                Source=7   (arena_loop_parameter_copies_retained_successor.ash:21:1)
 
-function __rc_cdrop_9  [RuntimeManagedClosureDropper]
-  locals=2 temps=4
+function __rc_cdrop_10  [RuntimeManagedClosureDropper]
+  locals=2 temps=6
     LoadLocal             Target=0 Slot=1   (arena_loop_parameter_copies_retained_successor.ash:21:1)
     LoadMemOffset         Target=1 BasePtr=0 OffsetBytes=0   (arena_loop_parameter_copies_retained_successor.ash:21:1)
+    IsNull                Target=2 SourceTemp=1   (arena_loop_parameter_copies_retained_successor.ash:21:1)
+    JumpIfFalse           CondTemp=2 Target=rc_capture_released_30   (arena_loop_parameter_copies_retained_successor.ash:21:1)
+    Jump                  Target=rc_capture_release_skipped_31   (arena_loop_parameter_copies_retained_successor.ash:21:1)
+  rc_capture_released_30:
     RcDrop                SourceTemp=1 TypeName=Function RuntimeManaged=true
-    LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=8   (arena_loop_parameter_copies_retained_successor.ash:21:1)
-    RcDrop                SourceTemp=2 TypeName=Function RuntimeManaged=true
-    LoadConstInt          Target=3 Value=0   (arena_loop_parameter_copies_retained_successor.ash:21:1)
-    Return                Source=3   (arena_loop_parameter_copies_retained_successor.ash:21:1)
+  rc_capture_release_skipped_31:
+    LoadMemOffset         Target=3 BasePtr=0 OffsetBytes=8   (arena_loop_parameter_copies_retained_successor.ash:21:1)
+    IsNull                Target=4 SourceTemp=3   (arena_loop_parameter_copies_retained_successor.ash:21:1)
+    JumpIfFalse           CondTemp=4 Target=rc_capture_released_32   (arena_loop_parameter_copies_retained_successor.ash:21:1)
+    Jump                  Target=rc_capture_release_skipped_33   (arena_loop_parameter_copies_retained_successor.ash:21:1)
+  rc_capture_released_32:
+    RcDrop                SourceTemp=3 TypeName=Function RuntimeManaged=true
+  rc_capture_release_skipped_33:
+    LoadConstInt          Target=5 Value=0   (arena_loop_parameter_copies_retained_successor.ash:21:1)
+    Return                Source=5   (arena_loop_parameter_copies_retained_successor.ash:21:1)
 
 function lambda_6$env_normalize  [ClosureEnvironmentNormalizer from instantiate]
-  locals=4 temps=13
+  locals=4 temps=15
     LoadLocal             Target=0 Slot=0   (arena_loop_parameter_copies_retained_successor.ash:21:1)
     LoadLocal             Target=1 Slot=1   (arena_loop_parameter_copies_retained_successor.ash:21:1)
     LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (arena_loop_parameter_copies_retained_successor.ash:21:1)
-    IsReferenceCounted    Target=3 SourceTemp=2
-    JumpIfFalse           CondTemp=3 Target=rc_representation_copy_29   (arena_loop_parameter_copies_retained_successor.ash:21:1)
-    RcDup                 Target=4 SourceTemp=2 RuntimeManaged=true
-    StoreLocal            Slot=2 Source=4   (arena_loop_parameter_copies_retained_successor.ash:21:1)
-    Jump                  Target=rc_representation_done_30   (arena_loop_parameter_copies_retained_successor.ash:21:1)
-  rc_representation_copy_29:
-    CopyOutClosure        DestTemp=5 SrcTemp=2 RuntimeManaged=true Purpose=RcNormalization   (arena_loop_parameter_copies_retained_successor.ash:21:1)
+    IsNull                Target=3 SourceTemp=2   (arena_loop_parameter_copies_retained_successor.ash:21:1)
+    JumpIfFalse           CondTemp=3 Target=rc_capture_word_normalized_34   (arena_loop_parameter_copies_retained_successor.ash:21:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=2   (arena_loop_parameter_copies_retained_successor.ash:21:1)
+    Jump                  Target=rc_capture_word_done_35   (arena_loop_parameter_copies_retained_successor.ash:21:1)
+  rc_capture_word_normalized_34:
+    IsReferenceCounted    Target=4 SourceTemp=2
+    JumpIfFalse           CondTemp=4 Target=rc_representation_copy_36   (arena_loop_parameter_copies_retained_successor.ash:21:1)
+    RcDup                 Target=5 SourceTemp=2 RuntimeManaged=true
     StoreLocal            Slot=2 Source=5   (arena_loop_parameter_copies_retained_successor.ash:21:1)
-  rc_representation_done_30:
-    LoadLocal             Target=6 Slot=2   (arena_loop_parameter_copies_retained_successor.ash:21:1)
-    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=6   (arena_loop_parameter_copies_retained_successor.ash:21:1)
-    LoadMemOffset         Target=7 BasePtr=0 OffsetBytes=8   (arena_loop_parameter_copies_retained_successor.ash:21:1)
-    IsReferenceCounted    Target=8 SourceTemp=7
-    JumpIfFalse           CondTemp=8 Target=rc_representation_copy_31   (arena_loop_parameter_copies_retained_successor.ash:21:1)
-    RcDup                 Target=9 SourceTemp=7 RuntimeManaged=true
-    StoreLocal            Slot=3 Source=9   (arena_loop_parameter_copies_retained_successor.ash:21:1)
-    Jump                  Target=rc_representation_done_32   (arena_loop_parameter_copies_retained_successor.ash:21:1)
-  rc_representation_copy_31:
-    CopyOutClosure        DestTemp=10 SrcTemp=7 RuntimeManaged=true Purpose=RcNormalization   (arena_loop_parameter_copies_retained_successor.ash:21:1)
-    StoreLocal            Slot=3 Source=10   (arena_loop_parameter_copies_retained_successor.ash:21:1)
-  rc_representation_done_32:
-    LoadLocal             Target=11 Slot=3   (arena_loop_parameter_copies_retained_successor.ash:21:1)
-    StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=11   (arena_loop_parameter_copies_retained_successor.ash:21:1)
-    LoadFuncAddr          Target=12 FuncLabel=__rc_cdrop_9   (arena_loop_parameter_copies_retained_successor.ash:21:1)
-    Return                Source=12   (arena_loop_parameter_copies_retained_successor.ash:21:1)
+    Jump                  Target=rc_representation_done_37   (arena_loop_parameter_copies_retained_successor.ash:21:1)
+  rc_representation_copy_36:
+    CopyOutClosure        DestTemp=6 SrcTemp=2 RuntimeManaged=true Purpose=RcNormalization   (arena_loop_parameter_copies_retained_successor.ash:21:1)
+    StoreLocal            Slot=2 Source=6   (arena_loop_parameter_copies_retained_successor.ash:21:1)
+  rc_representation_done_37:
+    LoadLocal             Target=7 Slot=2   (arena_loop_parameter_copies_retained_successor.ash:21:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=7   (arena_loop_parameter_copies_retained_successor.ash:21:1)
+  rc_capture_word_done_35:
+    LoadMemOffset         Target=8 BasePtr=0 OffsetBytes=8   (arena_loop_parameter_copies_retained_successor.ash:21:1)
+    IsNull                Target=9 SourceTemp=8   (arena_loop_parameter_copies_retained_successor.ash:21:1)
+    JumpIfFalse           CondTemp=9 Target=rc_capture_word_normalized_38   (arena_loop_parameter_copies_retained_successor.ash:21:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=8   (arena_loop_parameter_copies_retained_successor.ash:21:1)
+    Jump                  Target=rc_capture_word_done_39   (arena_loop_parameter_copies_retained_successor.ash:21:1)
+  rc_capture_word_normalized_38:
+    IsReferenceCounted    Target=10 SourceTemp=8
+    JumpIfFalse           CondTemp=10 Target=rc_representation_copy_40   (arena_loop_parameter_copies_retained_successor.ash:21:1)
+    RcDup                 Target=11 SourceTemp=8 RuntimeManaged=true
+    StoreLocal            Slot=3 Source=11   (arena_loop_parameter_copies_retained_successor.ash:21:1)
+    Jump                  Target=rc_representation_done_41   (arena_loop_parameter_copies_retained_successor.ash:21:1)
+  rc_representation_copy_40:
+    CopyOutClosure        DestTemp=12 SrcTemp=8 RuntimeManaged=true Purpose=RcNormalization   (arena_loop_parameter_copies_retained_successor.ash:21:1)
+    StoreLocal            Slot=3 Source=12   (arena_loop_parameter_copies_retained_successor.ash:21:1)
+  rc_representation_done_41:
+    LoadLocal             Target=13 Slot=3   (arena_loop_parameter_copies_retained_successor.ash:21:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=13   (arena_loop_parameter_copies_retained_successor.ash:21:1)
+  rc_capture_word_done_39:
+    LoadFuncAddr          Target=14 FuncLabel=__rc_cdrop_10   (arena_loop_parameter_copies_retained_successor.ash:21:1)
+    Return                Source=14   (arena_loop_parameter_copies_retained_successor.ash:21:1)
 
 function _start_main  [ProgramEntry]
   locals=10 temps=26
     SaveArenaState        CursorLocalSlot=0 EndLocalSlot=1
     LoadConstInt          Target=0 Value=0   (arena_loop_parameter_copies_retained_successor.ash:12:1)
-    MakeClosureStack      Target=1 FuncLabel=lambda_0 EnvPtrTemp=0 EnvSizeBytes=0 ReturnsRuntimeManaged=true   (arena_loop_parameter_copies_retained_successor.ash:12:1)
+    MakeClosureStack      Target=1 FuncLabel=lambda_0 EnvPtrTemp=0 EnvSizeBytes=0 ReturnsRuntimeManaged=true ReturnsGeneralRcOwned=true   (arena_loop_parameter_copies_retained_successor.ash:12:1)
     StoreLocal            Slot=2 Source=1   (arena_loop_parameter_copies_retained_successor.ash:12:1)
     LoadConstInt          Target=2 Value=0   (arena_loop_parameter_copies_retained_successor.ash:16:1)
     MakeClosure           Target=3 FuncLabel=lambda_4 EnvPtrTemp=2 EnvSizeBytes=0   (arena_loop_parameter_copies_retained_successor.ash:16:1)
@@ -490,6 +523,8 @@ function _start_main  [ProgramEntry]
     CallClosure           Target=22 ClosureTemp=20 ArgTemp=21   (arena_loop_parameter_copies_retained_successor.ash:28:1)
     RestoreArenaState     CursorLocalSlot=5 EndLocalSlot=6 PreRestoreEndSlot=7
     ReclaimArenaChunks    SavedEndSlot=6 PreRestoreEndSlot=7
+    RcDrop                SourceTemp=17 TypeName=Function RuntimeManaged=true StructuralDropperLabel=__rc_stage_release_9
+    RcDrop                SourceTemp=20 TypeName=Function RuntimeManaged=true StructuralDropperLabel=__rc_stage_release_9
     PrintInt              Source=22   (arena_loop_parameter_copies_retained_successor.ash:28:1)
     AllocAdt              Target=23 Tag=0 FieldCount=0   (arena_loop_parameter_copies_retained_successor.ash:28:1)
     StoreLocal            Slot=8 Source=23   (arena_loop_parameter_copies_retained_successor.ash:12:1)

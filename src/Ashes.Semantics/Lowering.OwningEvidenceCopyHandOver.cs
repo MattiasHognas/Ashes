@@ -15,7 +15,7 @@ public sealed partial class Lowering
     // `around("lit")(firstOf((fresh, "x")))` (`initial` compared through Equatable evidence) had its
     // copy read the released tuple's string.
     private static bool OwningEvidenceCopyHandOverEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_OWNINGEVIDENCECOPYHANDOVER") is null;
+        => RuleSwitches.OWNINGEVIDENCECOPYHANDOVER;
 
     // The owned slots holding such a result, with the local recording whether it was copied here
     // (1) or taken as its callee handed it over (0).

@@ -14,16 +14,16 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool InlinedResultBorrowedArgumentReleaseEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_INLINEDRESULTBORROWEDARG") is null;
+        => RuleSwitches.INLINEDRESULTBORROWEDARG;
 
     // The result temps of inlined helper calls.
-    private readonly HashSet<int> _inlinedCallResultTemps = [];
+    private readonly Dictionary<object, HashSet<int>> _inlinedCallResultTemps = NewFunctionTempNotes();
 
     private void NoteInlinedCallResult(int resultTemp)
     {
         if (InlinedResultBorrowedArgumentReleaseEnabled)
         {
-            _inlinedCallResultTemps.Add(resultTemp);
+            NoteFunctionTemp(_inlinedCallResultTemps, resultTemp);
         }
     }
 
@@ -31,6 +31,6 @@ public sealed partial class Lowering
     private bool IsOwnedInlinedCallResultArgument(Expr argument, int argumentTemp)
         => InlinedResultBorrowedArgumentReleaseEnabled
             && StripOrSelf(argument) is Expr.Call
-            && _inlinedCallResultTemps.Contains(argumentTemp)
+            && IsNotedFunctionTemp(_inlinedCallResultTemps, argumentTemp)
             && IsRuntimeManagedResultTemp(argumentTemp);
 }

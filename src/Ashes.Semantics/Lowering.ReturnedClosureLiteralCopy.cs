@@ -9,7 +9,7 @@ public sealed partial class Lowering
     // reference-counted heap instead, the owned values and the record's references are released
     // behind the copy, and the caller owns the copy (`GRC_NO_RETURNEDCLOSURELITERALCOPY`).
     private static bool ReturnedClosureLiteralCopyEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_RETURNEDCLOSURELITERALCOPY") is null;
+        => RuleSwitches.RETURNEDCLOSURELITERALCOPY;
 
     // Captures only such a copy normalizes: a captured top-level function whose closure has an empty
     // environment (`GRC_NO_EMPTYENVFUNCTIONCAPTURE`), and a captured list of the general contract's
@@ -17,10 +17,10 @@ public sealed partial class Lowering
     // with such a capture gets its normalizer only when this copy asks for it, so no other copy rule
     // and no closure data admission sees it.
     private static bool EmptyEnvironmentFunctionCaptureEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_EMPTYENVFUNCTIONCAPTURE") is null;
+        => RuleSwitches.EMPTYENVFUNCTIONCAPTURE;
 
     private static bool ContractListCaptureEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_CONTRACTLISTCAPTURE") is null;
+        => RuleSwitches.CONTRACTLISTCAPTURE;
 
     private sealed record ResultCopyNormalizerPlan(
         List<(int EnvOffset, TypeRef Type)> Captures,
@@ -49,9 +49,7 @@ public sealed partial class Lowering
             && type is TypeRef.TFun
             && binding is not Binding.Self
             && TryResolveKnownFunctionLabel(name, out string label)
-            && _closureLayoutsByLabel.TryGetValue(label, out var layout)
-            && layout.Captures.Count == 0
-            && layout.Records == 0;
+            && IsStaticClosureLabel(label);
     }
 
     private void NoteResultCopyNormalizerPlan(
@@ -98,7 +96,7 @@ public sealed partial class Lowering
         }
 
         _resultCopyOwnsClosureCaptures = true;
-        return EmitStageClosureResultCopy(bodyTemp, resultType);
+        return EmitStageClosureResultCopy(bodyTemp, resultType, answersCaller: true);
     }
 
     // An owned slot of the function the result can reach, or a let settlement of this body awaiting a

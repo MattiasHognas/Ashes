@@ -22,6 +22,20 @@ public enum CallArgumentListLayout
 /// </summary>
 public abstract record Expr
 {
+    internal NodeSpans Spans;
+
+    /// <summary>Creates a node without source spans.</summary>
+    protected Expr()
+    {
+    }
+
+    /// <summary>Copies a node: the copy is a node of its own, whose spans are not recorded yet.</summary>
+    /// <param name="original">The node copied.</param>
+    protected Expr(Expr original)
+    {
+        _ = original;
+    }
+
     /// <summary>A signed integer literal.</summary>
     /// <param name="Value">The literal's value.</param>
     public sealed record IntLit(long Value) : Expr;
@@ -289,6 +303,20 @@ public readonly record struct MatchCase(Pattern Pattern, Expr Body, Expr? Guard 
 /// </summary>
 public abstract record Pattern
 {
+    internal NodeSpans Spans;
+
+    /// <summary>Creates a node without source spans.</summary>
+    protected Pattern()
+    {
+    }
+
+    /// <summary>Copies a node: the copy is a node of its own, whose spans are not recorded yet.</summary>
+    /// <param name="original">The node copied.</param>
+    protected Pattern(Pattern original)
+    {
+        _ = original;
+    }
+
     /// <summary>The empty-list pattern, <c>[]</c>.</summary>
     public sealed record EmptyList : Pattern;
     /// <summary>A variable pattern that always matches and binds the value to a name.</summary>

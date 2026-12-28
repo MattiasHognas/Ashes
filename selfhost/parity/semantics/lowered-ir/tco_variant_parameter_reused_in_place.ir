@@ -129,7 +129,7 @@ function lambda_1  [ClosureHelper from step]
     LoadLocal             Target=88 Slot=36
     CmpIntNe              Target=89 Left=88 Right=87
     OrInt                 Target=90 Left=86 Right=89
-    JumpIfFalse           CondTemp=90 Target=tco_compact_skip_3
+    JumpIfFalse           CondTemp=90 Target=tco_compact_skip_4
     Alloc                 Target=91 SizeBytes=8
     MakeClosure           Target=92 FuncLabel=__deepcopy_2 EnvPtrTemp=91 EnvSizeBytes=8
     StoreMemOffset        BasePtr=91 OffsetBytes=0 Source=92
@@ -152,10 +152,10 @@ function lambda_1  [ClosureHelper from step]
     LoadLocal             Target=103 Slot=38
     LoadLocal             Target=104 Slot=4
     CmpIntEq              Target=105 Left=103 Right=104
-    JumpIfFalse           CondTemp=105 Target=tco_compact_rebase_4
+    JumpIfFalse           CondTemp=105 Target=tco_compact_rebase_5
     StoreLocal            Slot=5 Source=102
-    Jump                  Target=tco_compact_recorded_5
-  tco_compact_rebase_4:
+    Jump                  Target=tco_compact_recorded_6
+  tco_compact_rebase_5:
     LoadMemOffset         Target=106 BasePtr=103 OffsetBytes=0
     LoadConstInt          Target=107 Value=8
     AddInt                Target=108 Left=106 Right=107
@@ -163,8 +163,8 @@ function lambda_1  [ClosureHelper from step]
     StoreLocal            Slot=4 Source=103
     SubInt                Target=109 Left=100 Right=108
     StoreLocal            Slot=5 Source=109
-  tco_compact_recorded_5:
-  tco_compact_skip_3:
+  tco_compact_recorded_6:
+  tco_compact_skip_4:
     RestoreStackPointer   Slot=8   (tco_variant_parameter_reused_in_place.ash:19:24)
     Jump                  Target=lambda_1_body   (tco_variant_parameter_reused_in_place.ash:19:24)
     LoadConstInt          Target=44 Value=0   (tco_variant_parameter_reused_in_place.ash:19:24)
@@ -235,7 +235,7 @@ function lambda_1  [ClosureHelper from step]
     LoadLocal             Target=120 Slot=41
     CmpIntNe              Target=121 Left=120 Right=119
     OrInt                 Target=122 Left=118 Right=121
-    JumpIfFalse           CondTemp=122 Target=tco_compact_skip_6
+    JumpIfFalse           CondTemp=122 Target=tco_compact_skip_7
     Alloc                 Target=123 SizeBytes=8
     MakeClosure           Target=124 FuncLabel=__deepcopy_2 EnvPtrTemp=123 EnvSizeBytes=8
     StoreMemOffset        BasePtr=123 OffsetBytes=0 Source=124
@@ -258,10 +258,10 @@ function lambda_1  [ClosureHelper from step]
     LoadLocal             Target=135 Slot=43
     LoadLocal             Target=136 Slot=4
     CmpIntEq              Target=137 Left=135 Right=136
-    JumpIfFalse           CondTemp=137 Target=tco_compact_rebase_7
+    JumpIfFalse           CondTemp=137 Target=tco_compact_rebase_8
     StoreLocal            Slot=5 Source=134
-    Jump                  Target=tco_compact_recorded_8
-  tco_compact_rebase_7:
+    Jump                  Target=tco_compact_recorded_9
+  tco_compact_rebase_8:
     LoadMemOffset         Target=138 BasePtr=135 OffsetBytes=0
     LoadConstInt          Target=139 Value=8
     AddInt                Target=140 Left=138 Right=139
@@ -269,8 +269,8 @@ function lambda_1  [ClosureHelper from step]
     StoreLocal            Slot=4 Source=135
     SubInt                Target=141 Left=132 Right=140
     StoreLocal            Slot=5 Source=141
-  tco_compact_recorded_8:
-  tco_compact_skip_6:
+  tco_compact_recorded_9:
+  tco_compact_skip_7:
     RestoreStackPointer   Slot=8   (tco_variant_parameter_reused_in_place.ash:21:17)
     Jump                  Target=lambda_1_body   (tco_variant_parameter_reused_in_place.ash:21:17)
     LoadConstInt          Target=74 Value=0   (tco_variant_parameter_reused_in_place.ash:21:17)
@@ -293,13 +293,19 @@ function lambda_1  [ClosureHelper from step]
     Return                Source=77   (tco_variant_parameter_reused_in_place.ash:11:1)
 
 function lambda_1$env_normalize  [ClosureEnvironmentNormalizer from step]
-  locals=2 temps=4
+  locals=2 temps=5
     LoadLocal             Target=0 Slot=0   (tco_variant_parameter_reused_in_place.ash:11:1)
     LoadLocal             Target=1 Slot=1   (tco_variant_parameter_reused_in_place.ash:11:1)
     LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (tco_variant_parameter_reused_in_place.ash:11:1)
+    IsNull                Target=3 SourceTemp=2   (tco_variant_parameter_reused_in_place.ash:11:1)
+    JumpIfFalse           CondTemp=3 Target=rc_capture_word_normalized_15   (tco_variant_parameter_reused_in_place.ash:11:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=2   (tco_variant_parameter_reused_in_place.ash:11:1)
-    LoadConstInt          Target=3 Value=0   (tco_variant_parameter_reused_in_place.ash:11:1)
-    Return                Source=3   (tco_variant_parameter_reused_in_place.ash:11:1)
+    Jump                  Target=rc_capture_word_done_16   (tco_variant_parameter_reused_in_place.ash:11:1)
+  rc_capture_word_normalized_15:
+    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=2   (tco_variant_parameter_reused_in_place.ash:11:1)
+  rc_capture_word_done_16:
+    LoadConstInt          Target=4 Value=0   (tco_variant_parameter_reused_in_place.ash:11:1)
+    Return                Source=4   (tco_variant_parameter_reused_in_place.ash:11:1)
 
 function lambda_0  [SourceFunction from step]
   locals=2 temps=5
@@ -308,6 +314,16 @@ function lambda_0  [SourceFunction from step]
     StoreMemOffset        BasePtr=0 OffsetBytes=0 Source=1   (tco_variant_parameter_reused_in_place.ash:11:1)
     MakeClosure           Target=4 FuncLabel=lambda_1 EnvPtrTemp=0 EnvSizeBytes=8   (tco_variant_parameter_reused_in_place.ash:11:1)
     Return                Source=4   (tco_variant_parameter_reused_in_place.ash:11:1)
+
+function __rc_stage_release_3  [StructuralOwnerDropper]
+  locals=2 temps=3
+    LoadLocal             Target=0 Slot=1   (tco_variant_parameter_reused_in_place.ash:25:35)
+    IsReferenceCounted    Target=1 SourceTemp=0
+    JumpIfFalse           CondTemp=1 Target=rc_stage_closure_arena_17   (tco_variant_parameter_reused_in_place.ash:25:35)
+    RcDrop                SourceTemp=0 TypeName=Function RuntimeManaged=true
+  rc_stage_closure_arena_17:
+    LoadConstInt          Target=2 Value=0   (tco_variant_parameter_reused_in_place.ash:25:35)
+    Return                Source=2   (tco_variant_parameter_reused_in_place.ash:25:35)
 
 function _start_main  [ProgramEntry]
   locals=4 temps=9
@@ -322,6 +338,7 @@ function _start_main  [ProgramEntry]
     CallClosure           Target=6 ClosureTemp=4 ArgTemp=5   (tco_variant_parameter_reused_in_place.ash:25:35)
     RestoreArenaState     CursorLocalSlot=1 EndLocalSlot=2 PreRestoreEndSlot=3
     ReclaimArenaChunks    SavedEndSlot=2 PreRestoreEndSlot=3
+    RcDrop                SourceTemp=4 TypeName=Function RuntimeManaged=true StructuralDropperLabel=__rc_stage_release_3
     TextFromInt           Target=7 ValueTemp=6   (tco_variant_parameter_reused_in_place.ash:25:16)
     PrintStr              Source=7   (tco_variant_parameter_reused_in_place.ash:25:1)
     AllocAdt              Target=8 Tag=0 FieldCount=0   (tco_variant_parameter_reused_in_place.ash:25:1)

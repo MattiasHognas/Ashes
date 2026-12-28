@@ -14,7 +14,21 @@ public sealed partial class Lowering
     private const int DictionaryValueReadSiteCount = -3;
 
     private static bool DictionaryValueReadEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_DICTIONARYVALUEREAD") is null;
+        => RuleSwitches.DICTIONARYVALUEREAD;
+
+    // A constrained function read as a value (stored in a list, a record or a constructor, an arm of
+    // a match or an `if`) is the dictionary-taking closure too; a call root, a call argument and a
+    // closure capture apply or pass its evidence themselves, and every other read applies it here
+    // as a value read does (GRC_NO_DICTIONARYFUNCTIONVALUEREAD).
+    private static bool DictionaryFunctionValueReadEnabled
+        => RuleSwitches.DICTIONARYFUNCTIONVALUEREAD;
+
+    // A constrained function read as a plain value at settled types (a list literal's element, an
+    // `if` branch, beside a closure of a concrete type) is applied to its evidence there, as a call
+    // argument's is: read raw, the dictionary-taking closure was later called with the first real
+    // argument as its dictionary (GRC_NO_CONCRETEFUNCTIONVALUEREAD).
+    private static bool ConcreteFunctionValueReadEnabled
+        => RuleSwitches.CONCRETEFUNCTIONVALUEREAD;
 
     private (int Temp, TypeRef Type)? TryLowerDictionaryValueRead(string name, Expr reference, Binding binding, LoweredValueRequest request)
     {
@@ -28,7 +42,7 @@ public sealed partial class Lowering
             || _suppressActiveTraitDictionaryReferenceDepth > 0
             || scheme is null
             || scheme.Constraints.Count == 0
-            || Prune(scheme.Body) is TypeRef.TFun)
+            || (Prune(scheme.Body) is TypeRef.TFun && !(DictionaryFunctionValueReadEnabled && ConcreteFunctionValueReadEnabled)))
         {
             return null;
         }
@@ -44,10 +58,11 @@ public sealed partial class Lowering
 
         InstantiatedTypeScheme instantiated = InstantiateScheme(scheme);
         UnifyExpectedType(instantiated.Body, request);
-        PinDictionaryEvidenceTypes(reference, DictionaryValueReadSiteCount, instantiated.Constraints);
+        PinDictionaryEvidenceTypes(reference, DictionaryValueReadSiteCount, instantiated.Constraints, instantiated.Body);
         bool resolves = instantiated.Constraints.All(EvidenceResolvesHere);
         if (!resolves && !_collectInferredTraitElaboration)
         {
+            ReportUnsuppliedReadInTypeCopy(reference, instantiated.Constraints);
             return null;
         }
 
@@ -64,10 +79,29 @@ public sealed partial class Lowering
         }
 
         List<int> dictionaries = BuildResolvedTraitDictionaryArguments(name, info, instantiated.Constraints, GetSpan(reference));
-        TypeRef resultType = Prune(instantiated.Body);
+        return ApplyDictionaryValueReadEvidence(functionTemp, dictionaries, Prune(instantiated.Body), reference, info);
+    }
+
+    private (int Temp, TypeRef Type) ApplyDictionaryValueReadEvidence(int functionTemp, List<int> dictionaries, TypeRef resultType, Expr reference, TraitDictionaryFunctionInfo info)
+    {
+        if (resultType is TypeRef.TFun)
+        {
+            return (ApplyStaticEvidenceValue(functionTemp, dictionaries, resultType, reference, info), resultType);
+        }
+
+        if (dictionaries.Count > 0 && EvidenceThunkLiteralParts(info, resultType) is { } thunk)
+        {
+            return (ApplyEvidenceAggregateThunk(functionTemp, dictionaries, resultType, thunk), resultType);
+        }
+
         // The value is made afresh by each read, as a dictionary call's result is, and taken the same
         // way: kept in an owned slot released at the function's exit.
         bool requestsHandOver = dictionaries.Count > 0 && ThreadedEvidenceHandOverEnabled && RequestsStaticEvidenceResultHandOver(resultType);
+        if (!requestsHandOver && AsksOwnersBehindReadValue(dictionaries, resultType))
+        {
+            return (ReadValueWithKeptOwners(functionTemp, dictionaries, resultType), resultType);
+        }
+
         int applied = ApplyStaticEvidenceArgumentsInWindow(resultType, functionTemp, dictionaries, requestsHandOver, out int handOverMaskCellTemp, out DictionaryCallWindow window);
         return (FinishDictionaryCallResult(window, applied, resultType, handOverMaskCellTemp), resultType);
     }
@@ -93,7 +127,7 @@ public sealed partial class Lowering
 
     // The discovery pass records the constraint types at the read; the emitting pass takes the ones
     // its whole-program substitution settled.
-    private void PinDictionaryEvidenceTypes(Expr reference, int siteCount, IReadOnlyList<TraitConstraint> constraints)
+    private void PinDictionaryEvidenceTypes(Expr reference, int siteCount, IReadOnlyList<TraitConstraint> constraints, TypeRef siteType)
     {
         if (CallResultTypeKey(reference, siteCount) is not { } key)
         {
@@ -104,12 +138,22 @@ public sealed partial class Lowering
         if (_collectInferredTraitElaboration)
         {
             _pendingConstrainedCallTypes.Add((key, types));
+            _pendingEvidenceSiteTypes.Add((key, siteType));
         }
         else if (_provenConstrainedCallTypes.TryGetValue(key, out List<TypeRef>? proven) && proven.Count == types.Count)
         {
+            List<TypeRef?>? aligned = AlignedDiscoveredEvidenceTypes(key, constraints, siteType);
             for (int index = 0; index < types.Count; index++)
             {
-                PinSettledParts(types[index], proven[index]);
+                PinSettledParts(types[index], aligned?[index] ?? proven[index]);
+            }
+        }
+        else
+        {
+            PinSharedBodyEvidenceTypes(reference, siteCount, constraints, siteType);
+            if (AlignedDiscoveredEvidenceTypes(key, constraints, siteType) is { } aligned)
+            {
+                PinDiscoveredEvidenceVariables(aligned, constraints);
             }
         }
     }
@@ -119,11 +163,11 @@ public sealed partial class Lowering
     // discovery pass settled, as a value read does (GRC_NO_DICTIONARYCALLTYPES).
     private const int DictionaryCallConstraintSiteCount = -4;
 
-    private void PinDictionaryCallConstraintTypes(Expr rootExpression, IReadOnlyList<TraitConstraint> constraints)
+    private void PinDictionaryCallConstraintTypes(Expr rootExpression, IReadOnlyList<TraitConstraint> constraints, TypeRef calleeType)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_DICTIONARYCALLTYPES") is null)
+        if (RuleSwitches.DICTIONARYCALLTYPES)
         {
-            PinDictionaryEvidenceTypes(rootExpression, DictionaryCallConstraintSiteCount, constraints);
+            PinDictionaryEvidenceTypes(rootExpression, DictionaryCallConstraintSiteCount, constraints, calleeType);
         }
     }
 
@@ -145,7 +189,7 @@ public sealed partial class Lowering
         if (_collectInferredTraitElaboration
             && _instantiatedCallConstraints.TryGetValue(Prune(calleeType), out IReadOnlyList<TraitConstraint>? constraints))
         {
-            PinDictionaryCallConstraintTypes(rootExpression, constraints);
+            PinDictionaryCallConstraintTypes(rootExpression, constraints, calleeType);
         }
     }
 }

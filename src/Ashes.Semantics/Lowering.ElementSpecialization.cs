@@ -39,6 +39,9 @@ public sealed partial class Lowering
         // captures a parameter of quantified type, which a saturated call never materializes.
         public bool PartialOnly { get; init; }
 
+        // A type copy told from the others by the type its result is used at as well.
+        public bool ResultTyped { get; init; }
+
         // A member of a recursive group: a call routes to the member's copy within a copy of the
         // whole group.
         public RecursiveGroupCopySource? Group { get; init; }
@@ -74,7 +77,7 @@ public sealed partial class Lowering
     private int AbstractAccumulatorBackEdgeCount => _abstractAccumulatorTypes.Count;
 
     private static bool SettledAccumulatorRuleEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_SETTLEDACCUMULATOR") is null;
+        => RuleSwitches.SETTLEDACCUMULATOR;
 
     // Whether a back edge lowered since the given count threads an accumulator a copy at concrete
     // types could release.
@@ -135,7 +138,7 @@ public sealed partial class Lowering
     }
 
     private static bool FoldSpecializationEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_FOLDSPECIALIZATION") is null;
+        => RuleSwitches.FOLDSPECIALIZATION;
 
     // A back edge of the loop being lowered: each parameter whose successor is not the parameter
     // itself and whose type is still a bare type variable is an accumulator of quantified type.
@@ -329,10 +332,12 @@ public sealed partial class Lowering
         ref Expr rootExpression,
         ref int calleeTemp)
     {
-        List<TypeRef> parameterTypes = CollectAppliedParameterTypes(calleeType, candidate.ChainArity);
+        List<TypeRef> parameterTypes = CopySettlingTypes(candidate, calleeType);
         if (!candidate.TypeCopy || ProvenTypesSettleEveryParameter(rootExpression, parameterTypes))
         {
             RecordOrPinSpecializationTypes(rootExpression, parameterTypes);
+            RecordParameterTypesOfOpenResultCall(candidate, rootExpression, parameterTypes);
+            PinOpenResultClosures(candidate, rootExpression, parameterTypes);
         }
 
         // A non-regular value lives in the arena: a specialization handing its parts counted
@@ -342,10 +347,11 @@ public sealed partial class Lowering
             return -1;
         }
 
-        if (parameterTypes.Count != candidate.ChainArity
+        if (parameterTypes.Count != CopySettlingTypeCount(candidate)
             || parameterTypes.Any(ValueTypeRemainsAbstract))
         {
             NoteUnroutedAbstractTypeCopyCall(candidate, parameterTypes);
+            NoteOpenResultCallSettledLater(candidate, parameterTypes);
             return -1;
         }
 
@@ -370,6 +376,7 @@ public sealed partial class Lowering
             _quantifiedListResultSpecializationRoots.Add(rootName);
         }
 
+        _routedRootOrigins[rootName] = rootExpression;
         if (candidate.TypeCopy)
         {
             _typeCopyRootOrigins[rootName] = rootExpression;
@@ -498,7 +505,7 @@ public sealed partial class Lowering
         string cacheKey)
     {
         int diagnosticsBefore = _diag.StructuredErrors.Count;
-        ElementSpecializationSavedContext saved = EnterElementSpecializationContext(parameterTypes);
+        ElementSpecializationSavedContext saved = EnterElementSpecializationContext(candidate.ResultTyped ? [.. parameterTypes.Take(candidate.ChainArity)] : parameterTypes);
         string pinKey = PinScopeKey(candidate, parameterTypes, cacheKey);
         EnterTypeCopyScope(candidate, label, pinKey);
         try
@@ -516,7 +523,7 @@ public sealed partial class Lowering
                     recursiveBinder,
                     candidate.Lambda,
                     recursiveType,
-                    default,
+                    RecursiveOpenResultCopyRequest(candidate, recursiveType),
                     forcedLabel: label,
                     originSeed: originSeed);
                 Unify(recursiveType, valueType);
@@ -529,7 +536,8 @@ public sealed partial class Lowering
                     selfType: null,
                     stackAllocateClosure: false,
                     forcedLabel: label,
-                    originSeed: originSeed);
+                    originSeed: originSeed,
+                    request: OpenResultCopyRequest(candidate, parameterTypes));
             }
 
             // Evidence that the copy actually bought something: a cons the cell gate still declined, or a
@@ -559,7 +567,7 @@ public sealed partial class Lowering
         Dictionary<string, string> Aliases);
 
     private static bool SpecializationOwnershipScopeEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_SPECIALIZATIONOWNERSHIPSCOPE") is null;
+        => RuleSwitches.SPECIALIZATIONOWNERSHIPSCOPE;
 
     // The specialization is lowered from its own source in the middle of the caller's body, so the
     // caller's owned values and ownership aliases are out of its scope just as the caller's bindings
@@ -610,7 +618,7 @@ public sealed partial class Lowering
     }
 
     private static bool SpecializationRetainFrameScopeRuleEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_SPECIALIZATIONRETAINFRAMESCOPE") is null;
+        RuleSwitches.SPECIALIZATIONRETAINFRAMESCOPE;
 
     // A specialization lowered on demand from a call's argument (a constrained call that is a loop's
     // back-edge argument) is its own function: the caller's call-argument retain frame is not its

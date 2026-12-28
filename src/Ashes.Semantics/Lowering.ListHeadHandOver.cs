@@ -19,7 +19,7 @@ public sealed partial class Lowering
     private const long ListHeadsHandedOverBit = 1L << 60;
 
     private static bool ListHeadHandOverEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_LISTHEADHANDOVER") is null;
+        RuleSwitches.LISTHEADHANDOVER;
 
     // An arena cell of a generic list builder: its head is a closure call's result, and its tail
     // either the empty list (no call) or the function's own recursive call.

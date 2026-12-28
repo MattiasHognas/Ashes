@@ -183,7 +183,7 @@ public sealed partial class Lowering
 
     private (int, TypeRef) ReportArityMismatch(Expr callee, int expectedArgs, int providedArgs)
     {
-        var calleeName = TryGetCalleeDisplayName(callee);
+        var calleeName = TryGetCalleeDisplayName(ResolveCallForDiagnostics(callee).Callee);
         if (calleeName is not null)
         {
             ReportDiagnostic(GetSpan(callee), $"Call to '{calleeName}' expects {expectedArgs} argument(s) but got {providedArgs}.");
@@ -198,7 +198,7 @@ public sealed partial class Lowering
 
     private (int, TypeRef) ReportNonFunctionCall(Expr callee, TypeRef actualType, int providedArgs)
     {
-        var calleeName = TryGetCalleeDisplayName(callee);
+        var calleeName = TryGetCalleeDisplayName(ResolveCallForDiagnostics(callee).Callee);
         if (calleeName is not null)
         {
             ReportDiagnostic(GetSpan(callee), $"Attempted to call '{calleeName}' with {providedArgs} argument(s), but its type is {Pretty(actualType)}, not a function.");

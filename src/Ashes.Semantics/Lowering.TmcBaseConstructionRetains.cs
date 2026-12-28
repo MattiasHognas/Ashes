@@ -15,7 +15,7 @@ public sealed partial class Lowering
 {
     private void WithdrawTmcBaseConstructionRetains(TcoContext tco, int bodyTemp, bool bodyRuntimeManaged)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_TMCBASECELLRETAINS") is not null
+        if (!RuleSwitches.TMCBASECELLRETAINS
             || bodyRuntimeManaged
             || tco.ResultType is not { } resultType
             || !(IsGeneralRcValueType(Prune(resultType)) || OwnsBorrowedTmcListBase(tco, bodyRuntimeManaged)))

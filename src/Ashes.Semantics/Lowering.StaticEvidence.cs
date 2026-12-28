@@ -16,12 +16,19 @@ public sealed partial class Lowering
     {
         int applied = functionTemp;
         handOverMaskCellTemp = -1;
+        bool releasesStages = ReleasesEvidenceApplicationStages(evidenceTemps.Count, requestLastHandOver);
+        List<(int StageTemp, int MaskCellTemp)> stages = [];
         for (int i = 0; i < evidenceTemps.Count; i++)
         {
             int next = NewTemp();
             if (requestLastHandOver && i == evidenceTemps.Count - 1)
             {
                 handOverMaskCellTemp = EmitWholeResultRequestingClosureCall(next, applied, evidenceTemps[i]);
+                ReleaseHandedOverEvidenceThunkStages(stages, handOverMaskCellTemp);
+            }
+            else if (releasesStages)
+            {
+                stages.Add((next, EmitWholeResultRequestingClosureCall(next, applied, evidenceTemps[i])));
             }
             else
             {
@@ -35,11 +42,29 @@ public sealed partial class Lowering
 
     // A function value applied to its static evidence: the last application asks for the closure
     // whole, which is then taken as it is when its callee hands it over.
-    private int ApplyStaticEvidenceValue(int functionTemp, List<int> evidenceTemps, TypeRef resultType, Expr? source = null)
+    private int ApplyStaticEvidenceValue(int functionTemp, List<int> evidenceTemps, TypeRef resultType, Expr? source = null, TraitDictionaryFunctionInfo? info = null)
     {
-        if (source is not null && IsElementEvidenceRead(source))
+        if (source is not null && IsElementEvidenceRead(source) && !LoopLetKeepsCountedClosure(source, resultType))
         {
-            return ApplyStaticEvidenceArguments(functionTemp, evidenceTemps);
+            if (_elementEvidenceThunkElement.Literal is { } literal && evidenceTemps.Count > 0 && RequestsStaticEvidenceResultHandOver(resultType))
+            {
+                int thunkElement = ApplyHandingOverEvidenceThunkElement(functionTemp, evidenceTemps, literal, _elementEvidenceThunkElement.Index);
+                NoteEvidenceThunkElement(thunkElement, resultType);
+                return thunkElement;
+            }
+
+            int appliedElement = ApplyStaticEvidenceArguments(functionTemp, evidenceTemps, RequestsElementEvidenceHandOver(evidenceTemps.Count, resultType), out _);
+            if (evidenceTemps.Count > 0)
+            {
+                NoteElementEvidenceClosureResult(appliedElement, resultType);
+            }
+
+            return appliedElement;
+        }
+
+        if (evidenceTemps.Count > 0 && EvidenceThunkLiteralParts(info, resultType) is { } thunk)
+        {
+            return ApplyEvidenceAggregateThunk(functionTemp, evidenceTemps, resultType, thunk);
         }
 
         bool requests = evidenceTemps.Count > 0 && ThreadedEvidenceHandOverEnabled && RequestsStaticEvidenceResultHandOver(resultType);
@@ -57,7 +82,7 @@ public sealed partial class Lowering
 
     private bool IsElementEvidenceRead(Expr root)
         => ReferenceEquals(root, _elementEvidenceRead)
-            && Environment.GetEnvironmentVariable("GRC_NO_ARENAELEMENTEVIDENCEVALUE") is null;
+            && RuleSwitches.ARENAELEMENTEVIDENCEVALUE;
 
     // The function an element reads: itself, or the root of its explicit evidence application
     // (`double(__trait_evidence_0)` in a body threading its dictionary).
@@ -73,16 +98,47 @@ public sealed partial class Lowering
         return current is Expr.Var or Expr.QualifiedVar ? current : null;
     }
 
-    // Lowers an aggregate's element (a tuple's, a list literal's, a constructor's field).
-    private T LowerElementReadingEvidence<T>(Expr element, Func<T> lower)
+    // A tuple element reading a constrained function meets its part of the tuple's expected type
+    // before its evidence is chosen, as a list literal's element does: inside a body with several
+    // dictionaries of one trait (a constrained value's thunk nested in a constrained function), the
+    // reference's fresh type variable otherwise matched none of them, and the function went into
+    // the tuple unapplied, its dictionary stage later called with the first real argument
+    // (GRC_NO_TUPLEELEMENTEVIDENCETYPE).
+    private LoweredValueRequest EvidenceReadTupleElementRequest(Expr element, LoweredValueRequest elementRequest, LoweredValueRequest tupleRequest, int elementCount, int index)
+        => RuleSwitches.TUPLEELEMENTEVIDENCETYPE
+            && (EvidenceValueReadRoot(element) is not null || IsLambdaElementUnderEvidence(element))
+            && tupleRequest.ExpectedType is { } expected
+            && Prune(expected) is TypeRef.TTuple expectedTuple
+            && expectedTuple.Elements.Count == elementCount
+                ? elementRequest.WithCallerReportedExpectedType(expectedTuple.Elements[index])
+                : elementRequest;
+
+    // A function literal in the tuple (`(given (y) -> y + y, x + x)`) meets its part first too: its
+    // operators choose their dictionary while its body is lowered, and with a fresh parameter type
+    // they matched none of several of one trait, so the program was rejected as ambiguous
+    // (GRC_NO_TUPLELAMBDAEVIDENCETYPE).
+    private bool IsLambdaElementUnderEvidence(Expr element)
+        => element is Expr.Lambda
+            && _activeTraitDictionaryParameters.Count > 0
+            && RuleSwitches.TUPLELAMBDAEVIDENCETYPE;
+
+    // Lowers an aggregate's element (a tuple's, a list literal's, a constructor's field); the
+    // aggregate and the element's index name it when the aggregate is a constrained value's literal.
+    // With arenaCell, the element goes into an arena constructor or a list literal's cell, which
+    // takes the closure an evidence read applies (Lowering.ArenaElementEvidenceClosure.cs).
+    private T LowerElementReadingEvidence<T>(Expr element, Func<T> lower, Expr? aggregate = null, int index = -1, bool arenaCell = false)
     {
         if (EvidenceValueReadRoot(element) is not { } root)
         {
-            return lower();
+            return AsAggregateElement(element, lower);
         }
 
         Expr? saved = _elementEvidenceRead;
+        (Expr? Literal, int Index) savedThunkElement = _elementEvidenceThunkElement;
+        bool savedArenaCell = _elementEvidenceArenaCell;
         _elementEvidenceRead = root;
+        _elementEvidenceThunkElement = EvidenceThunkElement(aggregate, index);
+        _elementEvidenceArenaCell = arenaCell;
         try
         {
             return lower();
@@ -90,6 +146,8 @@ public sealed partial class Lowering
         finally
         {
             _elementEvidenceRead = saved;
+            _elementEvidenceThunkElement = savedThunkElement;
+            _elementEvidenceArenaCell = savedArenaCell;
         }
     }
 
@@ -116,8 +174,7 @@ public sealed partial class Lowering
             Emit(new IrInst.Label(arenaLabel));
         }
 
-        int maskTemp = NewTemp();
-        Emit(new IrInst.LoadMemOffset(maskTemp, handOverMaskCellTemp, 0));
+        int maskTemp = EmitHandOverMaskLoad(handOverMaskCellTemp);
         int bitTemp = NewTemp();
         Emit(new IrInst.LoadConstInt(bitTemp, WholeResultHandedOverBit));
         int wholeTemp = NewTemp();
@@ -132,7 +189,7 @@ public sealed partial class Lowering
     }
 
     private static bool CountedArenaStringResultCopyEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_COUNTEDARENASTRINGRESULTCOPY") is null;
+        => RuleSwitches.COUNTEDARENASTRINGRESULTCOPY;
 
     // The requested stages' releases behind a chain's result; returns the result, copied into the
     // arena first when it is a string a stage may hold.
@@ -189,7 +246,7 @@ public sealed partial class Lowering
             && StaticEvidenceResultHandOverEnabled
             && WholeResultHandOverEnabled
             && TupleResultPartsEnabled
-            && Environment.GetEnvironmentVariable("GRC_NO_EVIDENCESTAGESCALARRESULT") is null
+            && RuleSwitches.EVIDENCESTAGESCALARRESULT
             && (Prune(resultType) is TypeRef.TInt or TypeRef.TUInt or TypeRef.TFloat or TypeRef.TBool or TypeRef.TRune
                 || (NullaryResultStageEnabled
                     && Prune(resultType) is TypeRef.TNamedType named
@@ -198,7 +255,7 @@ public sealed partial class Lowering
                 || (FlatResultStageEnabled && IsFlatScalarNamedType(Prune(resultType))));
 
     private static bool FlatResultStageEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_EVIDENCESTAGEFLATRESULT") is null;
+        => RuleSwitches.EVIDENCESTAGEFLATRESULT;
 
     // A named type whose every constructor field is a scalar (`Maybe(Int)`).
     private bool IsFlatScalarNamedType(TypeRef type)
@@ -211,12 +268,12 @@ public sealed partial class Lowering
 
     // A result of a type whose constructors are all nullary (Unit) is a tag alone, holding nothing.
     private static bool NullaryResultStageEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_EVIDENCESTAGENULLARYRESULT") is null;
+        => RuleSwitches.EVIDENCESTAGENULLARYRESULT;
 
     // A call threading its enclosing function's evidence has no intermediate-stage release of its
     // own, so its one dictionary's stage is asked for as well.
     private static bool ThreadedSingleDictionaryStageEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_THREADEDSINGLEDICTIONARYSTAGE") is null;
+        => RuleSwitches.THREADEDSINGLEDICTIONARYSTAGE;
 
     // A string result asked for as an arena copy holds nothing of the stages either.
     private bool RequestsStaticEvidenceStageHandOverForString(TypeRef resultType)
@@ -225,20 +282,20 @@ public sealed partial class Lowering
             && StaticEvidenceResultHandOverEnabled
             && WholeResultHandOverEnabled
             && TupleResultPartsEnabled
-            && Environment.GetEnvironmentVariable("GRC_NO_EVIDENCESTAGESTRINGRESULT") is null
+            && RuleSwitches.EVIDENCESTAGESTRINGRESULT
             && Prune(resultType) is TypeRef.TStr;
 
     // The arena request on a chain's string result whatever releases its stages: returned on the
     // reference-counted heap, the string is owned by a caller that takes it as an arena value.
     private static bool ArenaStringResultEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_EVIDENCEARENASTRINGRESULT") is null;
+        => RuleSwitches.EVIDENCEARENASTRINGRESULT;
 
     // Whether the intermediate-stage release answers for a one-dictionary chain's stages: the
     // dictionary-applied stage and every real-argument stage before the last. When it does not,
     // the stages may be asked for instead, so the two never release one stage.
     private bool IntermediateStageReleaseAnswers(Expr rootExpression, int realArgumentCount)
         => GeneralRcEnabled
-            && Environment.GetEnvironmentVariable("GRC_NO_STAGECLOSURERELEASE") is null
+            && RuleSwitches.STAGECLOSURERELEASE
             && CalleeBuildsRuntimeManagedStages(rootExpression, realArgumentCount, dictionaryEntry: true);
 
     // Whether a chain with a scalar result asks for its stages: one applying several dictionaries,
@@ -253,16 +310,16 @@ public sealed partial class Lowering
     // callee keeps them in owned slots it hands over when asked, rather than building them on the
     // reference-counted heap), so the stages are asked for instead.
     private bool UnreleasedSingleDictionaryStages(Expr rootExpression, int dictionaryCount, int realArgumentCount, bool releasesIntermediateStages)
-        => Environment.GetEnvironmentVariable("GRC_NO_SINGLEDICTIONARYSCALARSTAGE") is null
+        => RuleSwitches.SINGLEDICTIONARYSCALARSTAGE
             && dictionaryCount == 1
             && releasesIntermediateStages
             && !IntermediateStageReleaseAnswers(rootExpression, realArgumentCount);
 
     private static bool IntermediateEvidenceStageRequestEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_EVIDENCEINTERMEDIATESTAGE") is null;
+        => RuleSwitches.EVIDENCEINTERMEDIATESTAGE;
 
     private static bool StaticEvidenceResultHandOverEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_EVIDENCERESULTHANDOVER") is null;
+        => RuleSwitches.EVIDENCERESULTHANDOVER;
 
     // A closure call asking its callee for the whole result: the request word addresses a cleared
     // arena cell the callee writes its hand-over mask into. Returns the cell's temp.
@@ -280,7 +337,7 @@ public sealed partial class Lowering
     // the call keeps that value instead of copying it and leaving the original to leak
     // (GRC_NO_DICTIONARYCALLINDEPENDENTRESULT).
     private bool AsksDictionaryCallResultIndependence(TypeRef resultType)
-        => Environment.GetEnvironmentVariable("GRC_NO_DICTIONARYCALLINDEPENDENTRESULT") is null
+        => RuleSwitches.DICTIONARYCALLINDEPENDENTRESULT
             && IndependentResultSignalEnabled
             && IndependentCountedResultEnabled
             && TupleResultPartsEnabled
@@ -291,17 +348,28 @@ public sealed partial class Lowering
     // A closure call producing a static-evidence chain's result: one asking for the whole result
     // when the result is a function. Returns the mask cell's temp, -1 when nothing was asked.
     private static bool DictionaryChainArenaResultEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_DICTIONARYCHAINARENARESULT") is null;
+        => RuleSwitches.DICTIONARYCHAINARENARESULT;
 
     // A dictionary chain keeps a result outside the contract's types as an arena value: it reads no
     // returns bit and never releases it. A callee that built it on the reference-counted heap (a
     // tuple of a string list and a count) would hand over a reference nothing releases, so the
     // final application asks for an arena result, which such a callee deep-copies into the arena
     // before releasing its own. A string's request and a function's hand-over are asked for apart.
+    // A result still abstract (`dbl(y)` inside a function generic over y's type) is kept as an arena
+    // value whatever it turns out to be, so it is asked for too, as an ordinary call's is: `dbl` at
+    // Str returned a counted string nothing released (GRC_NO_DICTIONARYCHAINABSTRACTRESULT).
+    private bool DictionaryChainRequestsAbstractArenaResult(TypeRef resultType)
+        => RuleSwitches.DICTIONARYCHAINABSTRACTRESULT
+            && DictionaryChainArenaResultEnabled
+            && GeneralRcEnabled
+            && !_inCoroutineBody
+            && RequestsArenaResult(resultType);
+
     private bool DictionaryChainRequestsArenaResult(TypeRef resultType)
     {
         TypeRef pruned = Prune(resultType);
-        return DictionaryChainArenaResultEnabled
+        return DictionaryChainRequestsAbstractArenaResult(pruned)
+            || DictionaryChainArenaResultEnabled
             && GeneralRcEnabled
             && !_inCoroutineBody
             && pruned is not (TypeRef.TFun or TypeRef.TStr)
@@ -357,11 +425,30 @@ public sealed partial class Lowering
         int predecessorSlot = SaveGeneralRcOwnedPredecessor(ownedSlot);
         Emit(new IrInst.StoreLocal(ownedSlot, normalizedTemp));
         GeneralRcOwnedSlot owned = RegisterGeneralRcOwnedSlot(ownedSlot, Prune(resultType));
+        _evidenceResultClosureSlots.Add(ownedSlot);
         NoteEvidenceResultCopySlot(owned, copiedFlagSlot);
+        _evidenceResultSourceTemps[owned] = resultTemp;
         RegisterGeneralRcOwnedPredecessor(predecessorSlot, Prune(resultType), owned.Binders, ownedSlot);
         int keptTemp = NewTemp();
         Emit(new IrInst.LoadLocal(keptTemp, ownedSlot));
+        NoteOwnedEvidenceClosureResult(keptTemp);
         return keptTemp;
+    }
+
+    private static bool EvidenceClosureCaptureNormalizerEnabled
+        => RuleSwitches.EVIDENCECLOSURECAPTURENORMALIZER;
+
+    // The counted copy an owned slot keeps is the function's own reference, as a closure a callee
+    // handed over whole is: a let bound to it and captured by a closure that leaves the function
+    // gives that closure's copy a normalizer taking its own reference, so the slot is released
+    // behind the copy (GRC_NO_EVIDENCECLOSURECAPTURENORMALIZER). Without it the copy shared the
+    // capture, declined, and the slot was never released.
+    private void NoteOwnedEvidenceClosureResult(int keptTemp)
+    {
+        if (EvidenceClosureCaptureNormalizerEnabled)
+        {
+            HandedOverClosureResults().Temps.Add(keptTemp);
+        }
     }
 
     // The reference-counted copy of a static-evidence chain's closure result. A callee that handed
@@ -372,7 +459,7 @@ public sealed partial class Lowering
         int normalizedTemp = NewTemp();
         if (handOverMaskCellTemp < 0)
         {
-            Emit(new IrInst.CopyOutClosure(normalizedTemp, resultTemp, RuntimeManaged: true, IrInst.CopyOutPurpose.RcNormalization));
+            Emit(EvidenceResultCopy(normalizedTemp, resultTemp));
             StoreEvidenceCopiedFlag(copiedFlagSlot, copied: true);
             return normalizedTemp;
         }
@@ -380,8 +467,7 @@ public sealed partial class Lowering
         int resultSlot = NewLocal();
         string copyLabel = NewLabel("evidence_result_not_handed_over");
         string doneLabel = NewLabel("evidence_result_taken");
-        int maskTemp = NewTemp();
-        Emit(new IrInst.LoadMemOffset(maskTemp, handOverMaskCellTemp, 0));
+        int maskTemp = EmitHandOverMaskLoad(handOverMaskCellTemp);
         int bitTemp = NewTemp();
         Emit(new IrInst.LoadConstInt(bitTemp, WholeResultHandedOverBit));
         int wholeTemp = NewTemp();
@@ -396,7 +482,7 @@ public sealed partial class Lowering
         Emit(new IrInst.Jump(doneLabel));
         Emit(new IrInst.Label(copyLabel));
         int copyTemp = NewTemp();
-        Emit(new IrInst.CopyOutClosure(copyTemp, resultTemp, RuntimeManaged: true, IrInst.CopyOutPurpose.RcNormalization));
+        Emit(EvidenceResultCopy(copyTemp, resultTemp));
         Emit(new IrInst.StoreLocal(resultSlot, copyTemp));
         StoreEvidenceCopiedFlag(copiedFlagSlot, copied: true);
         Emit(new IrInst.Label(doneLabel));
@@ -405,7 +491,7 @@ public sealed partial class Lowering
     }
 
     private static bool StaticEvidenceClosureSlotEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_EVIDENCECLOSURESLOT") is null;
+        => RuleSwitches.EVIDENCECLOSURESLOT;
 
     private static Expr PrependStaticEvidenceParameters(
         Expr body,

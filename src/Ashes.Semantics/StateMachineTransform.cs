@@ -65,6 +65,7 @@ public static class StateMachineTransform
 
         // Compute live temps across each await point
         var liveAcross = ComputeLiveTempsAcrossAwaits(instructions, awaitPositions);
+        StateMachineOwnedTemps.RemoveDeadAtAwaits(instructions, awaitPositions, liveAcross);
 
         // Compute local slots that are written before and read after each await point. With a
         // backward jump in the body (an async tail-recursive loop's restart edge), positional
@@ -137,13 +138,16 @@ public static class StateMachineTransform
     /// </summary>
     /// <remarks>
     /// A forward must-analysis over the instruction list: a save makes its slot pair current, an
-    /// await makes every pair stale, and a join keeps only the pairs current on every edge. A release
+    /// await makes every pair stale, and a join keeps only the pairs current on every edge. A fork makes
+    /// them stale as well: the child and its place in the task group are allocated above the watermark
+    /// and live until the group ends, whether the body waits in the scope or not. A release
     /// of a pair that is not current where it executes is marked. A loop's own back-edge group keeps
     /// its <c>CoroutineLoop</c> gate, which is the stricter of the two.
     /// </remarks>
     private static List<IrInst> MarkArenaReleasesAcrossSuspend(List<IrInst> instructions, List<int> awaitPositions)
     {
-        if (awaitPositions.Count == 0 || Environment.GetEnvironmentVariable("GRC_NO_ASYNCSCOPEGATE") is not null)
+        if ((awaitPositions.Count == 0 && !instructions.Exists(static instruction => instruction is IrInst.ForkScopedTask))
+            || !RuleSwitches.ASYNCSCOPEGATE)
         {
             return instructions;
         }
@@ -200,6 +204,7 @@ public static class StateMachineTransform
                     after.Add(save.EndLocalSlot);
                     break;
                 case IrInst.AwaitTask:
+                case IrInst.ForkScopedTask:
                     after.Clear();
                     break;
             }
@@ -898,6 +903,7 @@ public static class StateMachineTransform
             IrInst.CmpIntLe i => [i.Target],
             IrInst.CmpIntEq i => [i.Target],
             IrInst.CmpIntNe i => [i.Target],
+            IrInst.IsNull i => [i.Target],
             IrInst.CmpFloatGt i => [i.Target],
             IrInst.CmpFloatGe i => [i.Target],
             IrInst.CmpFloatLt i => [i.Target],
@@ -1062,6 +1068,7 @@ public static class StateMachineTransform
             IrInst.AwaitTask i => [i.Target],
             IrInst.RunTask i => [i.Target],
             IrInst.SpawnTask i => [i.Target],
+            IrInst.DetachTask i => [i.Target],
             IrInst.AsyncSleep i => [i.Target],
             IrInst.CreateTcpConnectTask i => [i.Target],
             IrInst.CreateTcpSendTask i => [i.Target],
@@ -1134,6 +1141,7 @@ public static class StateMachineTransform
             IrInst.CmpIntLe c => [c.Left, c.Right],
             IrInst.CmpIntEq c => [c.Left, c.Right],
             IrInst.CmpIntNe c => [c.Left, c.Right],
+            IrInst.IsNull c => [c.SourceTemp],
             IrInst.CmpFloatGt c => [c.Left, c.Right],
             IrInst.CmpFloatGe c => [c.Left, c.Right],
             IrInst.CmpFloatLt c => [c.Left, c.Right],
@@ -1304,6 +1312,8 @@ public static class StateMachineTransform
             IrInst.AwaitTask at => [at.TaskTemp],
             IrInst.RunTask rt => [rt.TaskTemp],
             IrInst.SpawnTask st => [st.TaskTemp],
+            IrInst.DetachTask dt => [dt.TaskTemp],
+            IrInst.ReleaseUnstartedTask rt => [rt.TaskTemp],
             IrInst.AllocReusing a => [a.TokenTemp],
             IrInst.AsyncSleep sl => [sl.MillisecondsTemp],
             IrInst.CreateTcpConnectTask t => [t.HostTemp, t.PortTemp],

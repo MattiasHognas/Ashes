@@ -35,7 +35,7 @@ public sealed partial class Lowering
 
     private static bool UncapturedEdgeCellRetainRuleEnabled
         => CapturedArenaCellRetainRuleEnabled
-            && Environment.GetEnvironmentVariable("GRC_NO_UNCAPTUREDEDGECELLRETAIN") is null;
+            && RuleSwitches.UNCAPTUREDEDGECELLRETAIN;
 
     // The capturing closures a back edge has to account for: those whose creation can have run
     // before it. One created in a sibling arm (a `match` with two closure arms) is another path's.
@@ -149,12 +149,22 @@ public sealed partial class Lowering
         }
     }
 
-    // At the back edge: the retains of a cell the edge's path never captured.
+    // At the back edge: the retains of a cell the edge's path never captured. Those of a parked owner
+    // are noted for the release of the cell that follows on the same edge, which leaves those
+    // children out as it does after the release behind settled closures (`let q = Run(go = st.go, ..)
+    // in if i % 2 == 1 then loop(i + 1)(n)(st) else let recursive inner j a = .. q .. in ..`): released
+    // again there, the state lost the references it still holds
+    // (GRC_NO_UNCAPTUREDPARKEDRETAINSRELEASEDBEFORECELL).
     private bool EmitUncapturedArenaCellRetainReleases(PendingTcoReset info, OwnershipInfo owned)
     {
         if (!info.ArenaCellEdgeCaptures.UncapturedRetains.TryGetValue(owned, out (int Temp, TypeRef Type)[]? retains))
         {
             return false;
+        }
+
+        if (RuleSwitches.UNCAPTUREDPARKEDRETAINSRELEASEDBEFORECELL && IsParkedArenaCellRetainOwner(owned))
+        {
+            NoteParkedCellRetainsReleased(info, [.. retains]);
         }
 
         EmitRealRetainReleases([.. retains], "let_arena_cell_retain_absent");
@@ -170,6 +180,13 @@ public sealed partial class Lowering
         Dictionary<OwnershipInfo, (int Temp, TypeRef Type)[]> UncapturedRetains,
         Dictionary<OwnershipInfo, List<(string Label, int ClosureTemp, List<IrInst> Body)>> Closures)
     {
+        // The capturing closures settled at this back edge's tail call (NoteCellClosureSettledInBody).
+        public HashSet<(List<IrInst> Body, int ClosureTemp)> Settled { get; init; } = [];
+
+        // The capturing closures stored into successor closures of this back edge, with those hosts
+        // (NoteHostedCellClosure); each is settled only once its hosts are copied on this edge.
+        public Dictionary<(List<IrInst> Body, int ClosureTemp), int[]> Hosted { get; init; } = [];
+
         public static ArenaCellEdgeCaptures None { get; } = new(
             new(ReferenceEqualityComparer.Instance),
             new(ReferenceEqualityComparer.Instance));

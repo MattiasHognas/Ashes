@@ -71,7 +71,7 @@ internal static partial class LlvmCodegen
         LlvmApi.PositionBuilderAtEnd(builder, openBlock);
         LlvmValueHandle fd = EmitLinuxSyscall(state, SyscallOpen,
             LlvmApi.BuildPtrToInt(builder, pathCstr, state.I64, "fs_mmap_path_ptr"),
-            LlvmApi.ConstInt(state.I64, 0, 0),
+            LinuxOpenFlagsArgument(state, LinuxOpenFlags.ReadOnly),
             LlvmApi.ConstInt(state.I64, 0, 0),
             "fs_mmap_open_call");
         LlvmApi.BuildStore(builder, fd, fdSlot);
@@ -213,7 +213,7 @@ internal static partial class LlvmCodegen
             state,
             SyscallOpen,
             LlvmApi.BuildPtrToInt(builder, pathCstr, state.I64, "fs_read_path_ptr"),
-            LlvmApi.ConstInt(state.I64, 0, 0),
+            LinuxOpenFlagsArgument(state, LinuxOpenFlags.ReadOnly),
             LlvmApi.ConstInt(state.I64, 0, 0),
             "fs_read_open_call");
         LlvmApi.BuildStore(builder, fd, fdSlot);
@@ -284,7 +284,7 @@ internal static partial class LlvmCodegen
         StoreMemory(state, stringRef, 0, fileLength, "fs_read_len");
         LlvmApi.BuildStore(builder, stringRef, stringSlot);
         LlvmApi.BuildStore(builder, fileLength, remainingSlot);
-        LlvmApi.BuildStore(builder, GetStringBytesAddress(state, stringRef, "fs_read_cursor_start"), cursorSlot);
+        LlvmApi.BuildStore(builder, GetTextBytesAddress(state, stringRef, "fs_read_cursor_start"), cursorSlot);
         LlvmValueHandle isEmpty = LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq, fileLength, LlvmApi.ConstInt(state.I64, 0, 0), "fs_read_empty");
         LlvmApi.BuildCondBr(builder, isEmpty, utf8CheckBlock, readCheckBlock);
     }
@@ -465,13 +465,13 @@ internal static partial class LlvmCodegen
             state,
             SyscallOpen,
             LlvmApi.BuildPtrToInt(builder, pathCstr, state.I64, "fs_write_path_ptr"),
-            LlvmApi.ConstInt(state.I64, 0x241, 0),
+            LinuxOpenFlagsArgument(state, LinuxOpenFlags.WriteNewContent),
             LlvmApi.ConstInt(state.I64, 420, 0),
             "fs_write_open_call");
         LlvmApi.BuildStore(builder, fd, fdSlot);
         LlvmValueHandle openFailed = LlvmApi.BuildICmp(builder, LlvmIntPredicate.Slt, fd, LlvmApi.ConstInt(state.I64, 0, 0), "fs_write_open_failed");
         LlvmApi.BuildStore(builder, LoadStringLength(state, textRef, "fs_write_text_len"), remainingSlot);
-        LlvmApi.BuildStore(builder, GetStringBytesAddress(state, textRef, "fs_write_text_ptr"), cursorSlot);
+        LlvmApi.BuildStore(builder, GetTextBytesAddress(state, textRef, "fs_write_text_ptr"), cursorSlot);
         LlvmApi.BuildCondBr(builder, openFailed, returnErrorBlock, loopCheckBlock);
 
         LlvmApi.PositionBuilderAtEnd(builder, loopCheckBlock);
@@ -481,9 +481,9 @@ internal static partial class LlvmCodegen
 
         LlvmApi.PositionBuilderAtEnd(builder, loopBodyBlock);
         LlvmValueHandle cursorAddress = LlvmApi.BuildLoad2(builder, state.I64, cursorSlot, "fs_write_cursor_value");
-        LlvmValueHandle bytesWritten = EmitLinuxSyscall(
+        // The path may name a pipe whose reader leaves in between.
+        LlvmValueHandle bytesWritten = EmitLinuxPipeWrite(
             state,
-            SyscallWrite,
             LlvmApi.BuildLoad2(builder, state.I64, fdSlot, "fs_write_fd_value"),
             cursorAddress,
             remaining,
@@ -593,7 +593,7 @@ internal static partial class LlvmCodegen
             state,
             SyscallOpen,
             LlvmApi.BuildPtrToInt(builder, pathCstr, state.I64, "fs_write_bytes_path_ptr"),
-            LlvmApi.ConstInt(state.I64, 0x241, 0),
+            LinuxOpenFlagsArgument(state, LinuxOpenFlags.WriteNewContent),
             LlvmApi.ConstInt(state.I64, 420, 0),
             "fs_write_bytes_open_call");
         LlvmApi.BuildStore(builder, fd, fdSlot);
@@ -609,9 +609,8 @@ internal static partial class LlvmCodegen
 
         LlvmApi.PositionBuilderAtEnd(builder, loopBodyBlock);
         LlvmValueHandle cursorAddress = LlvmApi.BuildLoad2(builder, state.I64, cursorSlot, "fs_write_bytes_cursor_value");
-        LlvmValueHandle bytesWritten = EmitLinuxSyscall(
+        LlvmValueHandle bytesWritten = EmitLinuxPipeWrite(
             state,
-            SyscallWrite,
             LlvmApi.BuildLoad2(builder, state.I64, fdSlot, "fs_write_bytes_fd_value"),
             cursorAddress,
             remaining,
@@ -685,7 +684,7 @@ internal static partial class LlvmCodegen
             state,
             SyscallOpen,
             LlvmApi.BuildPtrToInt(builder, pathCstr, state.I64, "fs_exists_path_ptr"),
-            LlvmApi.ConstInt(state.I64, 0, 0),
+            LinuxOpenFlagsArgument(state, LinuxOpenFlags.ReadOnly),
             LlvmApi.ConstInt(state.I64, 0, 0),
             "fs_exists_open_call");
         LlvmValueHandle openFailed = LlvmApi.BuildICmp(builder, LlvmIntPredicate.Slt, fd, LlvmApi.ConstInt(state.I64, 0, 0), "fs_exists_open_failed");
@@ -713,7 +712,7 @@ internal static partial class LlvmCodegen
     private static LlvmValueHandle EmitWindowsFileReadText(LlvmCodegenState state, LlvmValueHandle pathRef, bool rawBytes = false)
     {
         LlvmBuilderHandle builder = state.Target.Builder;
-        LlvmValueHandle pathCstr = EmitStringToCString(state, pathRef, "fs_read_path");
+        LlvmValueHandle widePath = EmitStringToWindowsWideCString(state, pathRef, "fs_read_path");
         LlvmValueHandle handleSlot = LlvmApi.BuildAlloca(builder, state.I64, "fs_read_handle");
         LlvmValueHandle resultSlot = LlvmApi.BuildAlloca(builder, state.I64, "fs_read_result");
         LlvmValueHandle bytesReadSlot = LlvmApi.BuildAlloca(builder, state.I32, "fs_read_bytes_read");
@@ -734,7 +733,7 @@ internal static partial class LlvmCodegen
         LlvmApi.PositionBuilderAtEnd(builder, openBlock);
         LlvmValueHandle handle = EmitWindowsCreateFile(
             state,
-            pathCstr,
+            widePath,
             unchecked((int)0x80000000),
             1,
             3,
@@ -831,7 +830,7 @@ internal static partial class LlvmCodegen
     private static LlvmValueHandle EmitWindowsFileWriteText(LlvmCodegenState state, LlvmValueHandle pathRef, LlvmValueHandle textRef)
     {
         LlvmBuilderHandle builder = state.Target.Builder;
-        LlvmValueHandle pathCstr = EmitStringToCString(state, pathRef, "fs_write_path");
+        LlvmValueHandle widePath = EmitStringToWindowsWideCString(state, pathRef, "fs_write_path");
         LlvmValueHandle handleSlot = LlvmApi.BuildAlloca(builder, state.I64, "fs_write_handle");
         LlvmValueHandle remainingSlot = LlvmApi.BuildAlloca(builder, state.I64, "fs_write_remaining");
         LlvmValueHandle cursorSlot = LlvmApi.BuildAlloca(builder, state.I64, "fs_write_cursor");
@@ -854,14 +853,14 @@ internal static partial class LlvmCodegen
         LlvmApi.PositionBuilderAtEnd(builder, openBlock);
         LlvmValueHandle handle = EmitWindowsCreateFile(
             state,
-            pathCstr,
+            widePath,
             0x40000000,
             0,
             2,
             "fs_write_create_file");
         LlvmApi.BuildStore(builder, handle, handleSlot);
         LlvmApi.BuildStore(builder, LoadStringLength(state, textRef, "fs_write_win_text_len"), remainingSlot);
-        LlvmApi.BuildStore(builder, GetStringBytesAddress(state, textRef, "fs_write_win_text_ptr"), cursorSlot);
+        LlvmApi.BuildStore(builder, GetTextBytesAddress(state, textRef, "fs_write_win_text_ptr"), cursorSlot);
         LlvmValueHandle openFailed = LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq, handle, LlvmApi.ConstInt(state.I64, unchecked((ulong)(-1L)), 1), "fs_write_handle_invalid");
         LlvmApi.BuildCondBr(builder, openFailed, returnErrorBlock, loopCheckBlock);
 
@@ -951,7 +950,7 @@ internal static partial class LlvmCodegen
     private static LlvmValueHandle EmitWindowsFileWriteBytes(LlvmCodegenState state, LlvmValueHandle pathRef, LlvmValueHandle bytesAddress, LlvmValueHandle byteCount)
     {
         LlvmBuilderHandle builder = state.Target.Builder;
-        LlvmValueHandle pathCstr = EmitStringToCString(state, pathRef, "fs_write_bytes_path");
+        LlvmValueHandle widePath = EmitStringToWindowsWideCString(state, pathRef, "fs_write_bytes_path");
         LlvmValueHandle handleSlot = LlvmApi.BuildAlloca(builder, state.I64, "fs_write_bytes_handle");
         LlvmValueHandle remainingSlot = LlvmApi.BuildAlloca(builder, state.I64, "fs_write_bytes_remaining");
         LlvmValueHandle cursorSlot = LlvmApi.BuildAlloca(builder, state.I64, "fs_write_bytes_cursor");
@@ -974,7 +973,7 @@ internal static partial class LlvmCodegen
         LlvmApi.PositionBuilderAtEnd(builder, openBlock);
         LlvmValueHandle handle = EmitWindowsCreateFile(
             state,
-            pathCstr,
+            widePath,
             0x40000000,
             0,
             2,
@@ -1071,7 +1070,7 @@ internal static partial class LlvmCodegen
     private static LlvmValueHandle EmitWindowsFileExists(LlvmCodegenState state, LlvmValueHandle pathRef)
     {
         LlvmBuilderHandle builder = state.Target.Builder;
-        LlvmValueHandle pathCstr = EmitStringToCString(state, pathRef, "fs_exists_path");
+        LlvmValueHandle widePath = EmitStringToWindowsWideCString(state, pathRef, "fs_exists_path");
         LlvmValueHandle resultSlot = LlvmApi.BuildAlloca(builder, state.I64, "fs_exists_win_result");
         var checkBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "fs_exists_win_check");
         var missingBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "fs_exists_win_missing");
@@ -1081,7 +1080,7 @@ internal static partial class LlvmCodegen
         LlvmApi.BuildBr(builder, checkBlock);
 
         LlvmApi.PositionBuilderAtEnd(builder, checkBlock);
-        LlvmValueHandle attrs = EmitWindowsGetFileAttributes(state, pathCstr, "fs_exists_get_attrs");
+        LlvmValueHandle attrs = EmitWindowsGetFileAttributes(state, widePath, "fs_exists_get_attrs");
         LlvmValueHandle missing = LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq, attrs, LlvmApi.ConstInt(state.I32, uint.MaxValue, 0), "fs_exists_missing");
         LlvmApi.BuildCondBr(builder, missing, missingBlock, foundBlock);
 
@@ -1097,26 +1096,28 @@ internal static partial class LlvmCodegen
         return LlvmApi.BuildLoad2(builder, state.I64, resultSlot, "fs_exists_win_result_value");
     }
 
-    // FileHandle resource value is the OS fd (Linux) / HANDLE (Windows), carried as i64.
+    // A FileHandle resource value is an i64 made of the OS fd (Linux) / HANDLE (Windows) and the count
+    // of its closes (LlvmCodegenBuiltins.FileNumber.cs).
 
     private static LlvmValueHandle EmitFileOpenForReading(LlvmCodegenState state, LlvmValueHandle pathRef, string name)
     {
         LlvmBuilderHandle builder = state.Target.Builder;
-        LlvmValueHandle pathCstr = EmitStringToCString(state, pathRef, name + "_path");
         if (IsLinuxFlavor(state.Flavor))
         {
+            LlvmValueHandle pathCstr = EmitStringToCString(state, pathRef, name + "_path");
             // open(path, O_RDONLY=0, 0); EmitLinuxSyscall maps this to openat on arm64.
             return EmitLinuxSyscall(
                 state,
                 SyscallOpen,
                 LlvmApi.BuildPtrToInt(builder, pathCstr, state.I64, name + "_path_ptr"),
-                LlvmApi.ConstInt(state.I64, 0, 0),
+                LinuxOpenFlagsArgument(state, LinuxOpenFlags.ReadOnly),
                 LlvmApi.ConstInt(state.I64, 0, 0),
                 name + "_open");
         }
 
         // GENERIC_READ, FILE_SHARE_READ, OPEN_EXISTING.
-        return EmitWindowsCreateFile(state, pathCstr, unchecked((int)0x80000000), 1, 3, name + "_create");
+        LlvmValueHandle widePath = EmitStringToWindowsWideCString(state, pathRef, name + "_path");
+        return EmitWindowsCreateFile(state, widePath, unchecked((int)0x80000000), 1, 3, name + "_create");
     }
 
     private static LlvmValueHandle EmitFileOpen(LlvmCodegenState state, LlvmValueHandle pathRef)
@@ -1135,6 +1136,8 @@ internal static partial class LlvmCodegen
         LlvmApi.BuildCondBr(builder, failed, errBlock, okBlock);
 
         LlvmApi.PositionBuilderAtEnd(builder, okBlock);
+        handle = EmitFileHandleOfNumber(state, handle);
+        EmitForgetLinesOfClosedFile(state, handle);
         LlvmApi.BuildStore(builder, EmitResultOk(state, handle), resultSlot);
         LlvmApi.BuildBr(builder, contBlock);
 
@@ -1146,10 +1149,27 @@ internal static partial class LlvmCodegen
         return LlvmApi.BuildLoad2(builder, state.I64, resultSlot, "fopen_result_value");
     }
 
+    // A file just opened may have the number of one that was closed with lines of it still in readLine's
+    // buffer: the buffer is empty for it.
+    private static void EmitForgetLinesOfClosedFile(LlvmCodegenState state, LlvmValueHandle handle)
+    {
+        LlvmBuilderHandle builder = state.Target.Builder;
+        LlvmValueHandle zero = LlvmApi.ConstInt(state.I64, 0, 0);
+        LlvmValueHandle lengthSlot = ReadLineScratchGlobal(state, "__ashes_file_rlen", state.I64);
+        LlvmValueHandle positionSlot = ReadLineScratchGlobal(state, "__ashes_file_rpos", state.I64);
+        LlvmValueHandle bufferedHandle = LlvmApi.BuildLoad2(builder, state.I64, ReadLineScratchGlobal(state, "__ashes_file_rfd", state.I64), "fopen_buffered_fd");
+        LlvmValueHandle reused = LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq, bufferedHandle, handle, "fopen_reused_fd");
+        LlvmValueHandle length = LlvmApi.BuildLoad2(builder, state.I64, lengthSlot, "fopen_buffered_len");
+        LlvmValueHandle position = LlvmApi.BuildLoad2(builder, state.I64, positionSlot, "fopen_buffered_pos");
+        LlvmApi.BuildStore(builder, LlvmApi.BuildSelect(builder, reused, zero, length, "fopen_len"), lengthSlot);
+        LlvmApi.BuildStore(builder, LlvmApi.BuildSelect(builder, reused, zero, position, "fopen_pos"), positionSlot);
+    }
+
     private static LlvmValueHandle EmitFileReadChunk(LlvmCodegenState state, LlvmValueHandle handleVal, LlvmValueHandle countVal)
     {
         LlvmBuilderHandle builder = state.Target.Builder;
         LlvmValueHandle resultSlot = LlvmApi.BuildAlloca(builder, state.I64, "fchunk_result");
+        handleVal = EmitOpenFileNumber(state, handleVal);
 
         // Allocate a string with room for `count` bytes; the actual length is set after the read.
         LlvmValueHandle stringRef = EmitArenaValueAllocDynamic(state, LlvmApi.BuildAdd(builder, countVal, LlvmApi.ConstInt(state.I64, 8, 0), "fchunk_total"));
@@ -1220,6 +1240,9 @@ internal static partial class LlvmCodegen
         LlvmValueHandle flenSlot = ReadLineScratchGlobal(state, "__ashes_file_rlen", state.I64);
         LlvmValueHandle ffdSlot = ReadLineScratchGlobal(state, "__ashes_file_rfd", state.I64);
 
+        // A closed file has no lines, though some of them may still be in the buffer.
+        LlvmValueHandle isClosed = LlvmApi.BuildICmp(builder, LlvmIntPredicate.Slt, EmitOpenFileNumber(state, handleVal), LlvmApi.ConstInt(state.I64, 0, 0), "fline_is_closed");
+        handleVal = LlvmApi.BuildSelect(builder, isClosed, LlvmApi.ConstInt(state.I64, ulong.MaxValue, 1), handleVal, "fline_handle");
         EmitFileReadLineFdGuard(state, handleVal, ffdSlot, fposSlot, flenSlot);
 
         LlvmValueHandle bytesReadSlot = default;
@@ -1290,12 +1313,14 @@ internal static partial class LlvmCodegen
         LlvmApi.PositionBuilderAtEnd(builder, loopBlock);
         LlvmValueHandle curPos = LlvmApi.BuildLoad2(builder, state.I64, fposSlot, "fline_rpos");
         LlvmValueHandle curLen = LlvmApi.BuildLoad2(builder, state.I64, flenSlot, "fline_rlen");
-        LlvmValueHandle exhausted = LlvmApi.BuildICmp(builder, LlvmIntPredicate.Uge, curPos, curLen, "fline_buf_exhausted");
+        // Signed: a failed read left its error, a negative number, as the length.
+        LlvmValueHandle exhausted = LlvmApi.BuildICmp(builder, LlvmIntPredicate.Sge, curPos, curLen, "fline_buf_exhausted");
         LlvmApi.BuildCondBr(builder, exhausted, refillBlock, haveByteBlock);
 
         // refill: one block read into the shared buffer from the handle's fd. n <= 0 means EOF/error.
         LlvmApi.PositionBuilderAtEnd(builder, refillBlock);
         LlvmValueHandle refilled;
+        handleVal = EmitOpenFileNumber(state, handleVal);
         if (IsLinuxFlavor(state.Flavor))
         {
             refilled = EmitLinuxSyscall(
@@ -1399,18 +1424,24 @@ internal static partial class LlvmCodegen
         LlvmApi.BuildBr(builder, continueBlock);
 
         LlvmApi.PositionBuilderAtEnd(builder, overflowBlock);
-        EmitPanic(state, EmitStackStringObject(state, "Ashes.IO.File.readLine input line too long"));
+        EmitPanicWithText(state, "Ashes.IO.File.readLine input line too long");
     }
 
     private static LlvmValueHandle EmitFileClose(LlvmCodegenState state, LlvmValueHandle handleVal)
     {
-        EmitFileHandleClose(state, handleVal);
-        return EmitResultOk(state, EmitUnitValue(state));
+        // A file that was closed or given away already has no number.
+        LlvmValueHandle number = EmitFileHandleClose(state, handleVal);
+        LlvmValueHandle isOpen = LlvmApi.BuildICmp(state.Target.Builder, LlvmIntPredicate.Sge, number, LlvmApi.ConstInt(state.I64, 0, 0), "fclose_is_open");
+        return LlvmApi.BuildSelect(
+            state.Target.Builder,
+            isOpen,
+            EmitResultOk(state, EmitUnitValue(state)),
+            EmitResultError(state, EmitHeapStringLiteral(state, FileClosedAlreadyMessage)),
+            "fclose_result");
     }
 
-    // Fire-and-forget close of the underlying fd/HANDLE. Used by both Ashes.IO.File.close and the
-    // automatic resource Drop at scope exit.
-    private static void EmitFileHandleClose(LlvmCodegenState state, LlvmValueHandle handleVal)
+    // Fire-and-forget close of an fd/HANDLE.
+    private static void EmitFileNumberClose(LlvmCodegenState state, LlvmValueHandle handleVal)
     {
         if (IsLinuxFlavor(state.Flavor))
         {
@@ -1426,7 +1457,7 @@ internal static partial class LlvmCodegen
     {
         LlvmBuilderHandle builder = state.Target.Builder;
         LlvmValueHandle byteCount = LoadStringLength(state, bytesRef, "fwb_len");
-        LlvmValueHandle dataAddress = LlvmApi.BuildAdd(builder, bytesRef, LlvmApi.ConstInt(state.I64, 8, 0), "fwb_data_addr");
+        LlvmValueHandle dataAddress = GetTextBytesAddress(state, bytesRef, "fwb_data_addr");
         return IsLinuxFlavor(state.Flavor)
             ? EmitLinuxFileWriteBytes(state, pathRef, dataAddress, byteCount)
             : EmitWindowsFileWriteBytes(state, pathRef, dataAddress, byteCount);

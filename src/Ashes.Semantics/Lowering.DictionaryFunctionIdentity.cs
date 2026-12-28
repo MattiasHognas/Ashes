@@ -12,7 +12,7 @@ public sealed partial class Lowering
     private readonly Dictionary<string, TextSpan> _dictionaryFunctionDefinitionSpans = new(StringComparer.Ordinal);
 
     private static bool DictionaryFunctionIdentityRuleEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_DICTIONARYFUNCTIONIDENTITY") is null;
+        => RuleSwitches.DICTIONARYFUNCTIONIDENTITY;
 
     private void RecordDictionaryFunctionDefinition(string name)
     {

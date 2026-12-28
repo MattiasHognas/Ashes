@@ -8,6 +8,6 @@ public sealed partial class Lowering
     // names) left the list to the spine-only release, which strands every head the result copied
     // instead of keeping (`GRC_NO_BYTESTUPLEOWNRESULT`).
     private bool IsOwnableBytesTupleElement(TypeRef element)
-        => Environment.GetEnvironmentVariable("GRC_NO_BYTESTUPLEOWNRESULT") is null
+        => RuleSwitches.BYTESTUPLEOWNRESULT
             && Prune(element) is TypeRef.TBytes;
 }

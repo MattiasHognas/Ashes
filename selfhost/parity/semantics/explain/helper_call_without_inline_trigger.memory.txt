@@ -5,6 +5,10 @@ Function: count
   ownership
     xs: consumed, move-safe yes
     result fresh: yes
+  perceus [lambda_1]
+    dup:                  0
+    drop:                 1
+    uniqueness checks:    0
   representation [lambda_1]
     conservative unknown: 3
     region:               1

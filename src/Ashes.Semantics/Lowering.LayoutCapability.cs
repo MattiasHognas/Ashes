@@ -472,6 +472,12 @@ public sealed partial class Lowering
     }
 
     private bool CanDropOrdinaryValueGraph(TypeRef type, HashSet<TypeSymbol> path)
+        => path.Count == 0
+            ? RememberedTypeAnswer(TypeQuestion.CanDropValueGraph, type, static (lowering, asked) =>
+                lowering.WalkCanDropOrdinaryValueGraph(asked, []))
+            : WalkCanDropOrdinaryValueGraph(type, path);
+
+    private bool WalkCanDropOrdinaryValueGraph(TypeRef type, HashSet<TypeSymbol> path)
     {
         TypeRef valueType = Prune(type);
         if (CanArenaReset(valueType))
@@ -658,19 +664,38 @@ public sealed partial class Lowering
                 || IsRuntimeTcoOwnedChildAdtLayout(child, path)
                 || IsRuntimePositionalAdtLayout(child, path),
             TypeRef.TFun => !ClosureFieldLayoutGateEnabled || IsClosureDataAdmissible(pruned),
+            // An unresolved field below a list or a constructor is not admitted: the copy and the
+            // release of such a field read its word as a cell, and the variable may stand for a
+            // scalar or for a cell of another layout at the type a caller takes.
             _ => false,
         };
     }
 
     private static bool ClosureFieldLayoutGateEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_CLOSUREFIELDLAYOUTGATE") is null;
+        => RuleSwitches.CLOSUREFIELDLAYOUTGATE;
 
-    // A tuple element a runtime-managed tuple owns: an owned field other than a closure, whose
-    // placement the static tuple rules never trust (its runtime-managed form is decided by the
-    // closure's own ownership bit).
+    // A tuple element a runtime-managed tuple owns: an owned field, a closure among them when its
+    // function type is admitted to reference-counted data. Every closure of such a type has a
+    // complete counted copy and a dropper, so the tuple's copy copies the closure through its
+    // environment normalizer (or takes a reference to one already counted) and the tuple's release
+    // releases it. A closure of a type that is not admitted keeps the tuple in the arena
+    // (GRC_NO_CLOSURETUPLEELEMENT keeps every tuple holding a closure there).
+    // An element of an unresolved type (an inference variable or a rigid parameter) is admitted
+    // where it stands directly in the tuple: the tuple's copy transfers that word as it is and its
+    // release passes it, so the word is never read as a cell. Anywhere else (a list's element, a
+    // constructor's field) the copy reads the word as a heap cell, which a scalar the variable
+    // stands for at one of the function's uses is not, so an open type there is not admitted
+    // (GRC_NO_OPENTUPLEELEMENTWORD admits no open type at all).
     private bool IsRuntimeOwnedTupleElementLayout(TypeRef element, HashSet<TypeSymbol> path) =>
-        Prune(element) is not TypeRef.TFun
-            && IsRuntimeOwnedFieldLayout(element, path);
+        (ClosureTupleElementEnabled || Prune(element) is not TypeRef.TFun)
+            && ((RuleSwitches.OPENTUPLEELEMENTWORD && Prune(element) is TypeRef.TVar or TypeRef.TTypeParam)
+                || IsRuntimeOwnedFieldLayout(element, path));
+
+    private static bool ClosureTupleElementEnabled
+        => RuleSwitches.CLOSURETUPLEELEMENT && ClosureFieldLayoutGateEnabled;
+
+    private bool TupleHoldsClosure(TypeRef.TTuple tuple)
+        => tuple.Elements.Any(element => Prune(element) is TypeRef.TFun || Prune(element) is TypeRef.TTuple inner && TupleHoldsClosure(inner));
 
     // A tuple every element of which a runtime-managed parent can own and the runtime-managed
     // deep copy reproduces without reaching a recursive type.
@@ -788,7 +813,7 @@ public sealed partial class Lowering
     // carries the environment-owned-when-copied bit: the cell's release drops the closure, whose last
     // reference runs its dropper.
     private static bool ClosureListHeadRuleEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_CLOSURELISTHEAD") is null;
+        => RuleSwitches.CLOSURELISTHEAD;
 
     private bool IsShallowCopyAdtLayout(TypeRef.TNamedType named)
     {

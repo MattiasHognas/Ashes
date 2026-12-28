@@ -18,7 +18,7 @@ internal static partial class LlvmCodegen
             state,
             SyscallOpen,
             LlvmApi.BuildPtrToInt(builder, path, state.I64, "dir_entries_path_ptr"),
-            LlvmApi.ConstInt(state.I64, 0xB0000, 0),
+            LinuxOpenFlagsArgument(state, LinuxOpenFlags.CloseOnExec | LinuxOpenDirectoryFlags(state.Flavor)),
             LlvmApi.ConstInt(state.I64, 0, 0),
             "dir_entries_open_call");
         LlvmValueHandle openFailed = LlvmApi.BuildICmp(builder, LlvmIntPredicate.Slt, fd, LlvmApi.ConstInt(state.I64, 0, 0), "dir_entries_open_failed");

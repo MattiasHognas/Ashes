@@ -6,11 +6,30 @@ namespace Ashes.Backend.Llvm;
 internal static partial class LlvmCodegen
 {
 
-    // Process struct layout: {stdin_fd:i64@0, stdout_fd:i64@8, stderr_fd:i64@16, pid:i64@24}
+    // Process struct layout: {stdin:i64@0, stdout:i64@8, stderr:i64@16, pid:i64@24}. The pipes are kept
+    // as handles of open files are, so dropping a process twice closes nobody else's file.
     private static LlvmValueHandle LoadProcessField(LlvmCodegenState state, LlvmValueHandle processRef, int offset, string name)
     {
-        return LoadMemory(state, processRef, offset, name);
+        LlvmBuilderHandle builder = state.Target.Builder;
+        LlvmValueHandle closed = LlvmApi.BuildPtrToInt(builder, ClosedProcessGlobal(state), state.I64, "proc_closed_ref");
+        LlvmValueHandle isClosed = LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq, processRef, LlvmApi.ConstInt(state.I64, 0, 0), "proc_is_closed");
+        return LoadMemory(state, LlvmApi.BuildSelect(builder, isClosed, closed, processRef, "proc_ref"), offset, name);
     }
+
+    // What a null process stands for, the value handed on for a process that was given away already:
+    // no pipes, and an id that no process and no handle has. Not -1, which names every process of the
+    // user on Linux and this one on Windows.
+    private static LlvmValueHandle ClosedProcessGlobal(LlvmCodegenState state) =>
+        state.Target.GetOrAddNamedGlobal("__ashes_closed_process", () =>
+        {
+            LlvmValueHandle noPipe = LlvmApi.ConstInt(state.I64, ulong.MaxValue, 0);
+            LlvmValueHandle noProcess = LlvmApi.ConstInt(state.I64, 0x7FFFFFFC, 0);
+            LlvmValueHandle global = LlvmApi.AddGlobal(state.Target.Module, LlvmApi.ArrayType2(state.I64, 4), "__ashes_closed_process");
+            LlvmApi.SetInitializer(global, LlvmApi.ConstArray2(state.I64, [noPipe, noPipe, noPipe, noProcess]));
+            LlvmApi.SetLinkage(global, LlvmLinkage.Internal);
+            LlvmApi.SetGlobalConstant(global, 1);
+            return global;
+        });
 
     /// <summary>
     /// Releases the OS resources a <c>Process</c> owns when it is dropped: closes the three pipe
@@ -226,7 +245,7 @@ internal static partial class LlvmCodegen
         LlvmApi.BuildBr(builder, listLoopBlock);
 
         LlvmApi.PositionBuilderAtEnd(builder, listTooManyBlock);
-        EmitPanic(state, EmitStackStringObject(state, "Process.spawn: too many arguments"));
+        EmitPanicWithText(state, "Process.spawn: too many arguments");
 
         LlvmApi.PositionBuilderAtEnd(builder, listDoneBlock);
         // argv[argc] = null
@@ -300,9 +319,9 @@ internal static partial class LlvmCodegen
         EmitLinuxSyscall(state, SyscallClose, stderrWriteFd, LlvmApi.ConstInt(state.I64, 0, 0), LlvmApi.ConstInt(state.I64, 0, 0), "spawn_parent_close_stderr_w");
         // Build process struct {stdinWriteFd, stdoutReadFd, stderrReadFd, pid}
         LlvmValueHandle procRef = EmitAllocProcessStruct(state);
-        StoreMemory(state, procRef, 0, stdinWriteFd, "spawn_proc_stdin");
-        StoreMemory(state, procRef, 8, stdoutReadFd, "spawn_proc_stdout");
-        StoreMemory(state, procRef, 16, stderrReadFd, "spawn_proc_stderr");
+        StoreMemory(state, procRef, 0, EmitFileHandleOfNumber(state, stdinWriteFd), "spawn_proc_stdin");
+        StoreMemory(state, procRef, 8, EmitFileHandleOfNumber(state, stdoutReadFd), "spawn_proc_stdout");
+        StoreMemory(state, procRef, 16, EmitFileHandleOfNumber(state, stderrReadFd), "spawn_proc_stderr");
         StoreMemory(state, procRef, 24, pid, "spawn_proc_pid");
         LlvmApi.BuildStore(builder, EmitResultOk(state, procRef), resultSlot);
         LlvmApi.BuildBr(builder, spawnDoneBlock);
@@ -406,65 +425,21 @@ internal static partial class LlvmCodegen
         return (stdinReadHandle, stdinWriteHandle, stdoutReadHandle, stdoutWriteHandle, stderrReadHandle, stderrWriteHandle);
     }
 
-    private static LlvmValueHandle EmitWindowsSpawnProcessBuildCommandLine(LlvmCodegenState state, LlvmValueHandle exeRef, LlvmValueHandle argsRef)
-    {
-        LlvmBuilderHandle builder = state.Target.Builder;
-        const int CmdBufSize = 4096;
-
-        // Build command line: "exe arg1 arg2 ..." into a stack buffer
-        LlvmTypeHandle cmdBufType = LlvmApi.ArrayType2(state.I8, CmdBufSize);
-        LlvmValueHandle cmdBuf = LlvmApi.BuildAlloca(builder, cmdBufType, "spawn_w_cmd_buf");
-        LlvmValueHandle cmdPtr = GetArrayElementPointer(state, cmdBufType, cmdBuf, LlvmApi.ConstInt(state.I64, 0, 0), "spawn_w_cmd_ptr");
-        LlvmValueHandle cmdLenSlot = LlvmApi.BuildAlloca(builder, state.I64, "spawn_w_cmd_len");
-        LlvmApi.BuildStore(builder, LlvmApi.ConstInt(state.I64, 0, 0), cmdLenSlot);
-        EmitAppendToCmdBuf(state, cmdPtr, cmdLenSlot, exeRef, CmdBufSize);
-
-        LlvmValueHandle argCursorSlot = LlvmApi.BuildAlloca(builder, state.I64, "spawn_w_arg_cursor");
-        LlvmApi.BuildStore(builder, argsRef, argCursorSlot);
-        var argLoopBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "spawn_w_arg_loop");
-        var argBodyBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "spawn_w_arg_body");
-        var argDoneBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, "spawn_w_arg_done");
-        LlvmApi.BuildBr(builder, argLoopBlock);
-
-        LlvmApi.PositionBuilderAtEnd(builder, argLoopBlock);
-        LlvmValueHandle argCursor = LlvmApi.BuildLoad2(builder, state.I64, argCursorSlot, "spawn_w_arg_cursor_val");
-        // List Nil = pointer 0; Cons cell = {head:i64@0, tail:i64@8}
-        LlvmValueHandle argIsNil = LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq, argCursor, LlvmApi.ConstInt(state.I64, 0, 0), "spawn_w_arg_nil");
-        LlvmApi.BuildCondBr(builder, argIsNil, argDoneBlock, argBodyBlock);
-
-        LlvmApi.PositionBuilderAtEnd(builder, argBodyBlock);
-        LlvmValueHandle argCmdLen = LlvmApi.BuildLoad2(builder, state.I64, cmdLenSlot, "spawn_w_arg_cmd_len");
-        LlvmValueHandle spaceDestPtr = LlvmApi.BuildGEP2(builder, state.I8, cmdPtr, [argCmdLen], "spawn_w_space_ptr");
-        LlvmApi.BuildStore(builder, LlvmApi.ConstInt(state.I8, (byte)' ', 0), spaceDestPtr);
-        LlvmApi.BuildStore(builder, LlvmApi.BuildAdd(builder, argCmdLen, LlvmApi.ConstInt(state.I64, 1, 0), "spawn_w_cmd_len_space"), cmdLenSlot);
-        LlvmValueHandle argHead = LoadMemory(state, argCursor, 0, "spawn_w_arg_head");
-        EmitAppendToCmdBuf(state, cmdPtr, cmdLenSlot, argHead, CmdBufSize);
-        LlvmValueHandle argTail = LoadMemory(state, argCursor, 8, "spawn_w_arg_tail");
-        LlvmApi.BuildStore(builder, argTail, argCursorSlot);
-        LlvmApi.BuildBr(builder, argLoopBlock);
-
-        LlvmApi.PositionBuilderAtEnd(builder, argDoneBlock);
-        LlvmValueHandle finalCmdLen = LlvmApi.BuildLoad2(builder, state.I64, cmdLenSlot, "spawn_w_final_cmd_len");
-        LlvmValueHandle nullTermPtr = LlvmApi.BuildGEP2(builder, state.I8, cmdPtr, [finalCmdLen], "spawn_w_null_term_ptr");
-        LlvmApi.BuildStore(builder, LlvmApi.ConstInt(state.I8, 0, 0), nullTermPtr);
-        return cmdPtr;
-    }
-
     private static LlvmValueHandle EmitWindowsSpawnProcessStartupInfo(
         LlvmCodegenState state, LlvmValueHandle stdinReadHandle, LlvmValueHandle stdoutWriteHandle, LlvmValueHandle stderrWriteHandle)
     {
         LlvmBuilderHandle builder = state.Target.Builder;
-        const int StartupInfoASize = 104;
+        const int StartupInfoSize = 104;
         const uint StartfUsestdhandles = 0x100;
 
-        // STARTUPINFOA (104 bytes, zero-initialized)
-        LlvmTypeHandle siType = LlvmApi.ArrayType2(state.I8, StartupInfoASize);
+        // STARTUPINFOW (104 bytes, zero-initialized)
+        LlvmTypeHandle siType = LlvmApi.ArrayType2(state.I8, StartupInfoSize);
         LlvmValueHandle siBuf = LlvmApi.BuildAlloca(builder, siType, "spawn_w_si");
         LlvmValueHandle siPtr = GetArrayElementPointer(state, siType, siBuf, LlvmApi.ConstInt(state.I64, 0, 0), "spawn_w_si_ptr");
-        for (int zi = 0; zi < StartupInfoASize / 8; zi++)
+        for (int zi = 0; zi < StartupInfoSize / 8; zi++)
             LlvmApi.BuildStore(builder, LlvmApi.ConstInt(state.I64, 0, 0), LlvmApi.BuildBitCast(builder, LlvmApi.BuildGEP2(builder, state.I8, siPtr, [LlvmApi.ConstInt(state.I64, (ulong)(zi * 8), 0)], $"spawn_w_si_z{zi}"), state.I64Ptr, $"spawn_w_si_z{zi}p"));
         // cb = 104 at offset 0 (i32)
-        LlvmApi.BuildStore(builder, LlvmApi.ConstInt(state.I32, StartupInfoASize, 0), LlvmApi.BuildBitCast(builder, siPtr, state.I32Ptr, "spawn_w_si_cb"));
+        LlvmApi.BuildStore(builder, LlvmApi.ConstInt(state.I32, StartupInfoSize, 0), LlvmApi.BuildBitCast(builder, siPtr, state.I32Ptr, "spawn_w_si_cb"));
         // dwFlags = STARTF_USESTDHANDLES at offset 60 (i32)
         LlvmApi.BuildStore(builder, LlvmApi.ConstInt(state.I32, StartfUsestdhandles, 0), LlvmApi.BuildBitCast(builder, LlvmApi.BuildGEP2(builder, state.I8, siPtr, [LlvmApi.ConstInt(state.I64, 60, 0)], "spawn_w_si_flags_off"), state.I32Ptr, "spawn_w_si_flags"));
         // hStdInput at offset 80 (i64)
@@ -497,19 +472,23 @@ internal static partial class LlvmCodegen
         LlvmBuilderHandle builder = state.Target.Builder;
         LlvmValueHandle nullPtr = LlvmApi.ConstNull(state.I8Ptr);
 
-        // exe as cstring for lpApplicationName
-        LlvmValueHandle exeCstr = EmitStringToCString(state, exeRef, "spawn_w_exe");
+        // exe for lpApplicationName. A command line that was not UTF-8 is empty here, and would start
+        // the program without its arguments, so the program's name is emptied with it.
+        LlvmTypeHandle i16 = LlvmApi.Int16TypeInContext(state.Target.Context);
+        LlvmValueHandle writtenExe = EmitStringToWindowsWideCString(state, exeRef, "spawn_w_exe");
+        LlvmValueHandle noLine = LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq, LlvmApi.BuildLoad2(builder, i16, cmdPtr, "spawn_w_cmd_first"), LlvmApi.ConstInt(i16, 0, 0), "spawn_w_no_cmd");
+        LlvmValueHandle wideExe = LlvmApi.BuildSelect(builder, noLine, cmdPtr, writtenExe, "spawn_w_exe_name");
 
-        // CreateProcessA(lpApplicationName, lpCommandLine, procAttr, threadAttr,
+        // CreateProcessW(lpApplicationName, lpCommandLine, procAttr, threadAttr,
         //                bInheritHandles, dwCreationFlags, lpEnv, lpCurDir,
         //                lpStartupInfo, lpProcessInfo)
         LlvmTypeHandle createProcessType = LlvmApi.FunctionType(state.I32, [
             state.I8Ptr, state.I8Ptr, state.I8Ptr, state.I8Ptr,
             state.I32, state.I32, state.I8Ptr, state.I8Ptr,
             state.I8Ptr, state.I8Ptr]);
-        LlvmValueHandle createProcessFn = LlvmApi.BuildLoad2(builder, LlvmApi.PointerTypeInContext(state.Target.Context, 0), state.WindowsCreateProcessAImport, "spawn_w_cp_fn");
+        LlvmValueHandle createProcessFn = LlvmApi.BuildLoad2(builder, LlvmApi.PointerTypeInContext(state.Target.Context, 0), state.WindowsCreateProcessImport, "spawn_w_cp_fn");
         LlvmValueHandle createResult = LlvmApi.BuildCall2(builder, createProcessType, createProcessFn, [
-            LlvmApi.BuildBitCast(builder, exeCstr, state.I8Ptr, "spawn_w_exe_p"),
+            wideExe,
             cmdPtr,
             nullPtr, nullPtr,
             LlvmApi.ConstInt(state.I32, 1, 0),
@@ -524,7 +503,7 @@ internal static partial class LlvmCodegen
         LlvmApi.BuildCondBr(builder, createFailed, spawnFailedBlock, spawnOkBlock);
 
         LlvmApi.PositionBuilderAtEnd(builder, spawnFailedBlock);
-        LlvmApi.BuildStore(builder, EmitResultError(state, EmitHeapStringLiteral(state, "Process.spawn: CreateProcessA failed")), resultSlot);
+        LlvmApi.BuildStore(builder, EmitResultError(state, EmitHeapStringLiteral(state, "Process.spawn: CreateProcessW failed")), resultSlot);
         LlvmApi.BuildBr(builder, spawnDoneBlock);
 
         LlvmApi.PositionBuilderAtEnd(builder, spawnOkBlock);
@@ -539,9 +518,9 @@ internal static partial class LlvmCodegen
         EmitWindowsCloseHandle(state, stderrWriteHandle, "spawn_w_close_stderr_w");
         // Build Process struct: {stdinWrite, stdoutRead, stderrRead, hProcess}
         LlvmValueHandle procRef = EmitAllocProcessStruct(state);
-        StoreMemory(state, procRef, 0, stdinWriteHandle, "spawn_w_proc_stdin");
-        StoreMemory(state, procRef, 8, stdoutReadHandle, "spawn_w_proc_stdout");
-        StoreMemory(state, procRef, 16, stderrReadHandle, "spawn_w_proc_stderr");
+        StoreMemory(state, procRef, 0, EmitFileHandleOfNumber(state, stdinWriteHandle), "spawn_w_proc_stdin");
+        StoreMemory(state, procRef, 8, EmitFileHandleOfNumber(state, stdoutReadHandle), "spawn_w_proc_stdout");
+        StoreMemory(state, procRef, 16, EmitFileHandleOfNumber(state, stderrReadHandle), "spawn_w_proc_stderr");
         StoreMemory(state, procRef, 24, hProcess, "spawn_w_proc_pid");
         LlvmApi.BuildStore(builder, EmitResultOk(state, procRef), resultSlot);
         LlvmApi.BuildBr(builder, spawnDoneBlock);
@@ -549,23 +528,54 @@ internal static partial class LlvmCodegen
         LlvmApi.PositionBuilderAtEnd(builder, spawnDoneBlock);
     }
 
-    // Appends the bytes of strRef to cmdBufPtr[*cmdLenSlot..], advancing cmdLenSlot.
-    private static void EmitAppendToCmdBuf(LlvmCodegenState state, LlvmValueHandle cmdBufPtr, LlvmValueHandle cmdLenSlot, LlvmValueHandle strRef, int bufSize)
+    /// <summary>
+    /// Writes bytes to a pipe: the number of bytes taken, or the negated error number. When the reader
+    /// is gone the write raises SIGPIPE, which ends the program, and a pipe has no flag against it as a
+    /// socket's send has. The signal goes to the writing thread, so it is blocked for this thread
+    /// around the write, and the one a broken pipe left pending is taken before the mask is put back.
+    /// </summary>
+    private static LlvmValueHandle EmitLinuxPipeWrite(LlvmCodegenState state, LlvmValueHandle pipe, LlvmValueHandle bytesAddress, LlvmValueHandle length, string name)
     {
+        const ulong signalSetSize = 8;
+        const ulong brokenPipeSignalMask = 1UL << (13 - 1);
+        const ulong blockSignals = 0;
+        const ulong setMask = 2;
         LlvmBuilderHandle builder = state.Target.Builder;
-        LlvmValueHandle strLen = LoadStringLength(state, strRef, "acb_str_len");
-        LlvmValueHandle strBytes = GetStringBytesPointer(state, strRef, "acb_str_bytes");
-        LlvmValueHandle cmdLen = LlvmApi.BuildLoad2(builder, state.I64, cmdLenSlot, "acb_cmd_len");
-        LlvmValueHandle destPtr = LlvmApi.BuildGEP2(builder, state.I8, cmdBufPtr, [cmdLen], "acb_dest_ptr");
-        EmitCopyBytes(state, destPtr, strBytes, strLen, "acb_copy");
-        LlvmApi.BuildStore(builder, LlvmApi.BuildAdd(builder, cmdLen, strLen, "acb_new_len"), cmdLenSlot);
+        LlvmValueHandle Number(ulong value) => LlvmApi.ConstInt(state.I64, value, 0);
+        LlvmValueHandle Address(LlvmValueHandle slot, string suffix) => LlvmApi.BuildPtrToInt(builder, slot, state.I64, name + suffix);
+
+        LlvmValueHandle maskSlot = EmitEntryScratchSlot(state, state.I64, name + "_mask_slot");
+        LlvmValueHandle savedMaskSlot = EmitEntryScratchSlot(state, state.I64, name + "_saved_mask_slot");
+        LlvmApi.BuildStore(builder, Number(brokenPipeSignalMask), maskSlot);
+        LlvmValueHandle mask = Address(maskSlot, "_mask");
+        LlvmValueHandle savedMask = Address(savedMaskSlot, "_saved_mask");
+        EmitLinuxSyscall4(state, SyscallRtSigprocmask, Number(blockSignals), mask, savedMask, Number(signalSetSize), name + "_block");
+        LlvmValueHandle written = EmitLinuxSyscall(state, SyscallWrite, pipe, bytesAddress, length, name);
+        // A reader that leaves while the write waits for room raises the signal as well, and the write
+        // answers the bytes taken until then.
+        LlvmValueHandle broken = LlvmApi.BuildICmp(builder, LlvmIntPredicate.Ne, written, length, name + "_may_be_broken");
+        LlvmBasicBlockHandle takeBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, name + "_take_signal");
+        LlvmBasicBlockHandle restoreBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, name + "_restore_mask");
+        LlvmApi.BuildCondBr(builder, broken, takeBlock, restoreBlock);
+
+        // A wait of no length: a program started with the signal ignored has none pending.
+        LlvmApi.PositionBuilderAtEnd(builder, takeBlock);
+        LlvmTypeHandle timeType = LlvmApi.ArrayType2(state.I64, 2);
+        LlvmValueHandle timeSlot = EmitEntryScratchSlot(state, timeType, name + "_no_time_slot");
+        LlvmApi.BuildStore(builder, LlvmApi.ConstNull(timeType), timeSlot);
+        EmitLinuxSyscall4(state, SyscallRtSigtimedwait, mask, Number(0), Address(timeSlot, "_no_time"), Number(signalSetSize), name + "_take");
+        LlvmApi.BuildBr(builder, restoreBlock);
+
+        LlvmApi.PositionBuilderAtEnd(builder, restoreBlock);
+        EmitLinuxSyscall4(state, SyscallRtSigprocmask, Number(setMask), savedMask, Number(0), Number(signalSetSize), name + "_restore");
+        return written;
     }
 
     // Ashes.IO.Process.writeStdin(proc)(text): Unit
     private static LlvmValueHandle EmitProcessWriteStdin(LlvmCodegenState state, LlvmValueHandle processRef, LlvmValueHandle textRef)
     {
         LlvmBuilderHandle builder = state.Target.Builder;
-        LlvmValueHandle stdinFd = LoadProcessField(state, processRef, 0, "proc_stdin_fd");
+        LlvmValueHandle stdinFd = EmitOpenFileNumber(state, LoadProcessField(state, processRef, 0, "proc_stdin_fd"));
         LlvmValueHandle textLen = LoadStringLength(state, textRef, "proc_write_len");
         LlvmValueHandle textPtr = GetStringBytesPointer(state, textRef, "proc_write_ptr");
         LlvmValueHandle writtenSlot = LlvmApi.BuildAlloca(builder, state.I64, "proc_write_written");
@@ -596,7 +606,7 @@ internal static partial class LlvmCodegen
         LlvmValueHandle nWritten;
         if (IsLinuxFlavor(state.Flavor))
         {
-            nWritten = EmitLinuxSyscall(state, SyscallWrite, stdinFd,
+            nWritten = EmitLinuxPipeWrite(state, stdinFd,
                 LlvmApi.BuildPtrToInt(builder, cursorPtr, state.I64, "proc_write_ptr_int"), remaining, "proc_write_call");
         }
         else
@@ -631,7 +641,7 @@ internal static partial class LlvmCodegen
         // stdout_fd @ offset 8, stderr_fd @ offset 16
         int fieldOffset = stdoutFd ? 8 : 16;
         string prefix = stdoutFd ? "proc_rdout" : "proc_rderr";
-        LlvmValueHandle fd = LoadProcessField(state, processRef, fieldOffset, prefix + "_fd");
+        LlvmValueHandle fd = EmitOpenFileNumber(state, LoadProcessField(state, processRef, fieldOffset, prefix + "_fd"));
 
         LlvmTypeHandle inputBufType = LlvmApi.ArrayType2(state.I8, InputBufSize);
         LlvmValueHandle inputBuf = LlvmApi.BuildAlloca(builder, inputBufType, prefix + "_buf");
@@ -687,7 +697,9 @@ internal static partial class LlvmCodegen
             : LlvmApi.BuildSExt(builder, EmitWindowsReadFile(state, fileHandle, byteSlot,
                 LlvmApi.ConstInt(state.I32, 1, 0), bytesReadSlot, prefix + "_read_call"), state.I64, prefix + "_read_i64");
 
-        LlvmValueHandle hasByte = LlvmApi.BuildICmp(builder, LlvmIntPredicate.Ne, bytesRead, LlvmApi.ConstInt(state.I64, 0, 0), prefix + "_has_byte");
+        // Linux answers a count, negative for an error; Windows a flag, -1 for success.
+        LlvmIntPredicate readSomething = IsLinuxFlavor(state.Flavor) ? LlvmIntPredicate.Sgt : LlvmIntPredicate.Ne;
+        LlvmValueHandle hasByte = LlvmApi.BuildICmp(builder, readSomething, bytesRead, LlvmApi.ConstInt(state.I64, 0, 0), prefix + "_has_byte");
         LlvmApi.BuildCondBr(builder, hasByte, inspectBlock, eofBlock);
 
         LlvmApi.PositionBuilderAtEnd(builder, inspectBlock);
@@ -738,7 +750,7 @@ internal static partial class LlvmCodegen
         LlvmApi.BuildBr(builder, continueBlock);
 
         LlvmApi.PositionBuilderAtEnd(builder, overflowBlock);
-        EmitPanic(state, EmitStackStringObject(state, "Process.readLine: line too long"));
+        EmitPanicWithText(state, "Process.readLine: line too long");
 
         LlvmApi.PositionBuilderAtEnd(builder, continueBlock);
     }

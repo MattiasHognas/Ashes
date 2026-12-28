@@ -171,7 +171,7 @@ public sealed partial class Lowering
     // operand no owner holds (a call's result) is the comparison's to release.
     private void ReleaseUnboundStringOperand(int operandTemp)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_STRCOMPARELOCAL") is null && ReadsOwnedLocal(operandTemp))
+        if (RuleSwitches.STRCOMPARELOCAL && ReadsOwnedLocal(operandTemp))
         {
             return;
         }
@@ -197,7 +197,7 @@ public sealed partial class Lowering
     // slot number says nothing about this function's slot (a module's top-level owners enclose
     // every function lowered after them).
     private bool OwnedInCurrentFrame(OwnershipInfo owned)
-        => Environment.GetEnvironmentVariable("GRC_NO_STRCOMPAREFRAMEOWNER") is not null
+        => !RuleSwitches.STRCOMPAREFRAMEOWNER
             || owned.FrameDepth == _lambdaDepth;
 
     // Resolve type variables: prefer the other side's concrete type, defaulting to Int
@@ -280,7 +280,7 @@ public sealed partial class Lowering
 
             // Both paths copy the appended bytes, so a newly produced right operand (a perform's
             // result normalized onto the heap) is dead once the append completes.
-            if (rightTemp != leftTemp && Environment.GetEnvironmentVariable("GRC_NO_TIPRIGHTRELEASE") is null)
+            if (rightTemp != leftTemp && RuleSwitches.TIPRIGHTRELEASE)
             {
                 ReleaseConsumedOwnedOperand(rightTemp);
             }
@@ -349,7 +349,7 @@ public sealed partial class Lowering
     /// </summary>
     private void ReleaseConsumedOwnedBytesOperand(int operandTemp)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_BYTESREADRELEASE") is not null)
+        if (!RuleSwitches.BYTESREADRELEASE)
         {
             return;
         }
@@ -664,7 +664,7 @@ public sealed partial class Lowering
     // the operand matches what the analyses assumed.
     private TcoTailPositionScope ShortCircuitOperandTailScope()
         => new(!ShortCircuitTailAnalysisEnabled
-            && Environment.GetEnvironmentVariable("GRC_NO_SHORTCIRCUITNONTAIL") is null
+            && RuleSwitches.SHORTCIRCUITNONTAIL
                 ? _tcoCtx
                 : null);
 
@@ -844,7 +844,7 @@ public sealed partial class Lowering
     private Expr.Match? ResultPipeAsMatch(Expr left, Expr right, ConstructorSymbol okConstructor, ConstructorSymbol errorConstructor, bool mapsError)
     {
         if (!GeneralRcEnabled
-            || Environment.GetEnvironmentVariable("GRC_NO_RESULTPIPEMATCH") is not null
+            || !RuleSwitches.RESULTPIPEMATCH
             || right is not (Expr.Var or Expr.QualifiedVar)
             || !_constructorSymbols.TryGetValue(okConstructor.Name, out ConstructorSymbol? ok) || !ReferenceEquals(ok, okConstructor)
             || !_constructorSymbols.TryGetValue(errorConstructor.Name, out ConstructorSymbol? error) || !ReferenceEquals(error, errorConstructor))
@@ -912,7 +912,7 @@ public sealed partial class Lowering
     // asked for an arena result, so one that built its result on the reference-counted heap copies
     // it into the arena and releases its own instead of handing over a reference nothing releases.
     private int ResultPipeContinuationRequestWord()
-        => Environment.GetEnvironmentVariable("GRC_NO_RESULTPIPEARENAREQUEST") is null
+        => RuleSwitches.RESULTPIPEARENAREQUEST
             && GeneralRcEnabled
             ? EmitArenaResultRequestWord(-1)
             : -1;
@@ -1052,7 +1052,7 @@ public sealed partial class Lowering
     {
         int target = NewTemp();
         Emit(negate ? new IrInst.CmpStrNe(target, leftTemp, rightTemp) : new IrInst.CmpStrEq(target, leftTemp, rightTemp));
-        if (Environment.GetEnvironmentVariable("GRC_NO_STRCOMPAREOPERAND") is null)
+        if (RuleSwitches.STRCOMPAREOPERAND)
         {
             ReleaseUnboundStringOperand(leftTemp);
             ReleaseUnboundStringOperand(rightTemp);

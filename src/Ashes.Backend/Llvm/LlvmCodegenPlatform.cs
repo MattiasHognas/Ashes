@@ -652,7 +652,7 @@ internal static partial class LlvmCodegen
         return LlvmApi.BuildLoad2(builder, state.I64, operationContextSlot, name + "_operation_context");
     }
 
-    private static LlvmValueHandle EmitWindowsCreateFile(LlvmCodegenState state, LlvmValueHandle pathCstr, int desiredAccess, int shareMode, int creationDisposition, string name)
+    private static LlvmValueHandle EmitWindowsCreateFile(LlvmCodegenState state, LlvmValueHandle widePath, int desiredAccess, int shareMode, int creationDisposition, string name)
     {
         LlvmBuilderHandle builder = state.Target.Builder;
         LlvmTypeHandle createFileType = LlvmApi.FunctionType(state.I64, [state.I8Ptr, state.I32, state.I32, state.I8Ptr, state.I32, state.I32, state.I64]);
@@ -664,7 +664,7 @@ internal static partial class LlvmCodegen
             createFileType,
             createFilePtr,
             [
-                pathCstr,
+                widePath,
                 LlvmApi.ConstInt(state.I32, unchecked((uint)desiredAccess), 1),
                 LlvmApi.ConstInt(state.I32, unchecked((uint)shareMode), 0),
                 LlvmApi.BuildIntToPtr(builder, LlvmApi.ConstInt(state.I64, 0, 0), state.I8Ptr, name + "_security"),
@@ -690,7 +690,7 @@ internal static partial class LlvmCodegen
             name);
     }
 
-    private static LlvmValueHandle EmitWindowsGetFileAttributes(LlvmCodegenState state, LlvmValueHandle pathCstr, string name)
+    private static LlvmValueHandle EmitWindowsGetFileAttributes(LlvmCodegenState state, LlvmValueHandle widePath, string name)
     {
         LlvmBuilderHandle builder = state.Target.Builder;
         LlvmTypeHandle getFileAttributesType = LlvmApi.FunctionType(state.I32, [state.I8Ptr]);
@@ -701,7 +701,7 @@ internal static partial class LlvmCodegen
         return LlvmApi.BuildCall2(builder,
             getFileAttributesType,
             getFileAttributesPtr,
-            [pathCstr],
+            [widePath],
             name);
     }
 
@@ -865,13 +865,7 @@ internal static partial class LlvmCodegen
     {
         if (IsLinuxFlavor(state.Flavor))
         {
-            EmitLinuxSyscall(
-                state,
-                SyscallWrite,
-                LlvmApi.ConstInt(state.I64, 1, 0),
-                LlvmApi.BuildPtrToInt(state.Target.Builder, bytePtr, state.I64, "write_ptr_i64"),
-                len,
-                "sys_write");
+            EmitLinuxWriteAll(state, 1, bytePtr, len);
             return;
         }
 
@@ -888,13 +882,7 @@ internal static partial class LlvmCodegen
 
         if (IsLinuxFlavor(state.Flavor))
         {
-            EmitLinuxSyscall(
-                state,
-                SyscallWrite,
-                LlvmApi.ConstInt(state.I64, 2, 0),
-                LlvmApi.BuildPtrToInt(state.Target.Builder, bytePtr, state.I64, "stderr_write_ptr_i64"),
-                len,
-                "sys_stderr_write");
+            EmitLinuxWriteAll(state, 2, bytePtr, len);
         }
         else
         {

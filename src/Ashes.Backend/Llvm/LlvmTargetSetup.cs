@@ -232,6 +232,24 @@ internal sealed record LlvmTargetContext(
     /// </summary>
     public IReadOnlySet<string> EnvironmentOwnedWhenCopiedLabels { get; set; } = new HashSet<string>(StringComparer.Ordinal);
 
+    /// <summary>
+    /// The closure droppers that hand the closure they are called for to the closure release loop,
+    /// set when the program's functions are emitted.
+    /// </summary>
+    public IReadOnlySet<string> DroppersReachingAClosure { get; set; } = new HashSet<string>(StringComparer.Ordinal);
+
+    /// <summary>
+    /// The environment normalizers that can copy more than one closure and so copy each environment
+    /// once, set before the program's functions are emitted.
+    /// </summary>
+    public IReadOnlySet<string> SharingClosureNormalizers { get; set; } = new HashSet<string>(StringComparer.Ordinal);
+
+    /// <summary>
+    /// The program's <see cref="Ashes.Semantics.IrProgram.UncopiedClosurePointerCaptures"/>, set when
+    /// the program's module is emitted.
+    /// </summary>
+    public IReadOnlyDictionary<string, IReadOnlyList<int>> UncopiedClosurePointerCaptures { get; set; } = new Dictionary<string, IReadOnlyList<int>>(StringComparer.Ordinal);
+
     private readonly Dictionary<string, LlvmValueHandle> _stringLiteralGlobals = new(StringComparer.Ordinal);
 
     private readonly Dictionary<string, LlvmValueHandle> _namedGlobals = new(StringComparer.Ordinal);

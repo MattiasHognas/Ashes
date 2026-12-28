@@ -53,7 +53,8 @@ public sealed partial class Lowering
     /// element specialization storing a counted parameter into it) refuses it.
     /// </summary>
     private bool ReachesNonRegularType(TypeRef type) =>
-        ReachesNonRegularType(type, new HashSet<TypeSymbol>(ReferenceEqualityComparer.Instance));
+        RememberedTypeAnswer(TypeQuestion.ReachesNonRegularType, type, static (lowering, asked) =>
+            lowering.ReachesNonRegularType(asked, new HashSet<TypeSymbol>(ReferenceEqualityComparer.Instance)));
 
     // Non-regularity belongs to the declaration, so each declaration is read once, generically; its
     // instantiation adds only what its type arguments hold.
@@ -69,17 +70,30 @@ public sealed partial class Lowering
         _ => false,
     };
 
-    // A helper synthesized once per instantiation never ends on a non-regular type; every admission
-    // that leads to one refuses such a type, so reaching one is a compiler fault, reported instead
-    // of synthesizing without end.
+    // A helper synthesized once per instantiation never ends on a non-regular type: each of its
+    // constructors' fields mentions a strictly larger instantiation, so a new helper would be asked
+    // for at every level. With the declared-helper rule on, one helper is keyed by the declaration
+    // instead and serves every instantiation through its runtime tag dispatch; with the rule off,
+    // such a type is refused, reported rather than synthesized without end.
     private void RequireRegularType(TypeRef.TNamedType named, string helper)
     {
-        if (IsNonRegularRecursiveType(named))
+        if (!RuleSwitches.NONREGULARDECLAREDHELPERS && IsNonRegularRecursiveType(named))
         {
             throw new InvalidOperationException(
                 $"Internal compiler error: a {helper} was requested for the non-regular type '{Pretty(named)}'.");
         }
     }
+
+    /// <summary>
+    /// The cache key under which a reference-counted helper of the type is synthesized and
+    /// remembered. A non-regular declaration keys one helper per declaration — its growing
+    /// instantiations route back to that single function instead of asking for a new one at every
+    /// level — while any other type keys its printed instantiation.
+    /// </summary>
+    private string RuntimeManagedHelperKey(TypeRef.TNamedType named) =>
+        RuleSwitches.NONREGULARDECLAREDHELPERS && IsNonRegularRecursiveType(named)
+            ? "nonregular:" + named.Symbol.Name
+            : Pretty(named);
 
     // No printed type contains a NUL, so the marker never collides with a Pretty key.
     private static string NonRegularPathKey(TypeSymbol symbol) => "\0nonregular:" + symbol.Name;

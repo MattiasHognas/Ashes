@@ -1,7 +1,9 @@
-// expect: used! 1 lit3p12312 20000100002 1lit3p 2893
+// expect: used! 1 lit3p12312 1250025002 1lit3p 2893
 // A loop rebuilds its closure parameter as a closure calling the previous one: each link takes a
 // reference to its predecessor, and the first link, the caller's arena closure, is copied. The
 // chains are kept in lets and run after 1,000 further allocations; one is never run.
+// Each link that is run calls the one before it on the program's own stack, so the chain that is run is
+// shorter than the one that only is released.
 let recursive build (i: Int) acc =
     if i <= 0
     then acc
@@ -66,7 +68,7 @@ let two = s2(2)(plain)
 let unread = s2(200000)(first)
 
 let sum =
-    s2i(200000)(given (x: Int) -> x + 1)
+    s2i(50000)(given (x: Int) -> x + 1)
 
 let count = noise(1000)
 

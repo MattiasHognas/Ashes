@@ -46,26 +46,40 @@ function __deepcopy_3  [AdtDeepCopier]
     Return                Source=0   (parameter_reaches_result_record.ash:5:1)
 
 function __deepcopy_list_2  [ListDeepCopier]
-  locals=2 temps=12
-    LoadLocal             Target=0 Slot=1   (parameter_reaches_result_record.ash:5:1)
-    LoadEnv               Target=1 Index=0   (parameter_reaches_result_record.ash:5:1)
+  locals=4 temps=15
+    LoadConstInt          Target=0 Value=0   (parameter_reaches_result_record.ash:5:1)
+    StoreLocal            Slot=2 Source=0   (parameter_reaches_result_record.ash:5:1)
+    StoreLocal            Slot=3 Source=0   (parameter_reaches_result_record.ash:5:1)
+  __deepcopy_list_2_next:
+    LoadLocal             Target=1 Slot=1   (parameter_reaches_result_record.ash:5:1)
     LoadConstInt          Target=2 Value=0   (parameter_reaches_result_record.ash:5:1)
-    CmpIntEq              Target=3 Left=0 Right=2   (parameter_reaches_result_record.ash:5:1)
-    JumpIfFalse           CondTemp=3 Target=__deepcopy_list_2_copy   (parameter_reaches_result_record.ash:5:1)
-    LoadConstInt          Target=4 Value=0   (parameter_reaches_result_record.ash:5:1)
-    Return                Source=4   (parameter_reaches_result_record.ash:5:1)
-  __deepcopy_list_2_copy:
-    LoadMemOffset         Target=5 BasePtr=0 OffsetBytes=0   (parameter_reaches_result_record.ash:5:1)
-    LoadMemOffset         Target=6 BasePtr=0 OffsetBytes=8   (parameter_reaches_result_record.ash:5:1)
-    Alloc                 Target=7 SizeBytes=8   (parameter_reaches_result_record.ash:5:1)
-    MakeClosure           Target=8 FuncLabel=__deepcopy_3 EnvPtrTemp=7 EnvSizeBytes=8   (parameter_reaches_result_record.ash:5:1)
-    StoreMemOffset        BasePtr=7 OffsetBytes=0 Source=8   (parameter_reaches_result_record.ash:5:1)
-    CallClosure           Target=9 ClosureTemp=8 ArgTemp=5   (parameter_reaches_result_record.ash:5:1)
-    CallClosure           Target=10 ClosureTemp=1 ArgTemp=6   (parameter_reaches_result_record.ash:5:1)
-    Alloc                 Target=11 SizeBytes=16   (parameter_reaches_result_record.ash:5:1)
-    StoreMemOffset        BasePtr=11 OffsetBytes=0 Source=9   (parameter_reaches_result_record.ash:5:1)
-    StoreMemOffset        BasePtr=11 OffsetBytes=8 Source=10   (parameter_reaches_result_record.ash:5:1)
-    Return                Source=11   (parameter_reaches_result_record.ash:5:1)
+    CmpIntNe              Target=3 Left=1 Right=2   (parameter_reaches_result_record.ash:5:1)
+    JumpIfFalse           CondTemp=3 Target=__deepcopy_list_2_done   (parameter_reaches_result_record.ash:5:1)
+    LoadMemOffset         Target=4 BasePtr=1 OffsetBytes=0   (parameter_reaches_result_record.ash:5:1)
+    Alloc                 Target=5 SizeBytes=8   (parameter_reaches_result_record.ash:5:1)
+    MakeClosure           Target=6 FuncLabel=__deepcopy_3 EnvPtrTemp=5 EnvSizeBytes=8   (parameter_reaches_result_record.ash:5:1)
+    StoreMemOffset        BasePtr=5 OffsetBytes=0 Source=6   (parameter_reaches_result_record.ash:5:1)
+    CallClosure           Target=7 ClosureTemp=6 ArgTemp=4   (parameter_reaches_result_record.ash:5:1)
+    Alloc                 Target=8 SizeBytes=16   (parameter_reaches_result_record.ash:5:1)
+    StoreMemOffset        BasePtr=8 OffsetBytes=0 Source=7   (parameter_reaches_result_record.ash:5:1)
+    LoadConstInt          Target=9 Value=0   (parameter_reaches_result_record.ash:5:1)
+    StoreMemOffset        BasePtr=8 OffsetBytes=8 Source=9   (parameter_reaches_result_record.ash:5:1)
+    LoadLocal             Target=10 Slot=3   (parameter_reaches_result_record.ash:5:1)
+    LoadConstInt          Target=11 Value=0   (parameter_reaches_result_record.ash:5:1)
+    CmpIntNe              Target=12 Left=10 Right=11   (parameter_reaches_result_record.ash:5:1)
+    JumpIfFalse           CondTemp=12 Target=__deepcopy_list_2_first   (parameter_reaches_result_record.ash:5:1)
+    StoreMemOffset        BasePtr=10 OffsetBytes=8 Source=8   (parameter_reaches_result_record.ash:5:1)
+    Jump                  Target=__deepcopy_list_2_linked   (parameter_reaches_result_record.ash:5:1)
+  __deepcopy_list_2_first:
+    StoreLocal            Slot=2 Source=8   (parameter_reaches_result_record.ash:5:1)
+  __deepcopy_list_2_linked:
+    StoreLocal            Slot=3 Source=8   (parameter_reaches_result_record.ash:5:1)
+    LoadMemOffset         Target=13 BasePtr=1 OffsetBytes=8   (parameter_reaches_result_record.ash:5:1)
+    StoreLocal            Slot=1 Source=13   (parameter_reaches_result_record.ash:5:1)
+    Jump                  Target=__deepcopy_list_2_next   (parameter_reaches_result_record.ash:5:1)
+  __deepcopy_list_2_done:
+    LoadLocal             Target=14 Slot=2   (parameter_reaches_result_record.ash:5:1)
+    Return                Source=14   (parameter_reaches_result_record.ash:5:1)
 
 function __rcdrop_record_4  [RuntimeManagedAdtDropper]
   locals=2 temps=4
@@ -164,7 +178,7 @@ function lambda_0  [SourceFunction from wrap]
     AndInt                Target=35 Left=33 Right=34   (parameter_reaches_result_record.ash:5:1)
     JumpIfFalse           CondTemp=35 Target=independent_result_not_requested_17   (parameter_reaches_result_record.ash:5:1)
     LoadArgumentOwnership Target=36   (parameter_reaches_result_record.ash:5:1)
-    LoadConstInt          Target=37 Value=-8   (parameter_reaches_result_record.ash:5:1)
+    LoadConstInt          Target=37 Value=72057594037927928   (parameter_reaches_result_record.ash:5:1)
     AndInt                Target=38 Left=36 Right=37   (parameter_reaches_result_record.ash:5:1)
     LoadConstInt          Target=39 Value=2305843009213693952   (parameter_reaches_result_record.ash:5:1)
     StoreMemOffset        BasePtr=38 OffsetBytes=0 Source=39   (parameter_reaches_result_record.ash:5:1)

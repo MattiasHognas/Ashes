@@ -94,9 +94,9 @@ Function: __deepcopy_11
 Function: heaviest [lambda_7]
   Operations
     dup:                  11
-    drop:                 14
-    uniqueness checks:    6
-    allocations:          3
+    drop:                 20
+    uniqueness checks:    9
+    allocations:          4
     reused allocations:   0
     reuse tokens:         0
     copies:               1
@@ -131,17 +131,27 @@ Function: heaviest
     reuse tokens:         0
     copies:               0
 
+Function: __rc_stage_release_15
+  Operations
+    dup:                  0
+    drop:                 1
+    uniqueness checks:    0
+    allocations:          0
+    reused allocations:   0
+    reuse tokens:         0
+    copies:               0
+
 Function: run [lambda_14]
   Operations
     dup:                  0
-    drop:                 8
+    drop:                 10
     uniqueness checks:    4
     allocations:          2
     reused allocations:   0
     reuse tokens:         0
     copies:               0
 
-Function: __rc_cdrop_15
+Function: __rc_cdrop_16
   Operations
     dup:                  0
     drop:                 2
@@ -171,7 +181,7 @@ Function: run
     reuse tokens:         0
     copies:               0
 
-Function: __rc_cdrop_16
+Function: __rc_cdrop_17
   Operations
     dup:                  0
     drop:                 2
@@ -191,30 +201,10 @@ Function: run [lambda_13$env_normalize]
     reuse tokens:         0
     copies:               0
 
-Function: build [lambda_1__scalarenv0]
-  Operations
-    dup:                  8
-    drop:                 4
-    uniqueness checks:    2
-    allocations:          6
-    reused allocations:   0
-    reuse tokens:         0
-    copies:               0
-
-Function: heaviest [lambda_7__scalarenv1]
-  Operations
-    dup:                  11
-    drop:                 14
-    uniqueness checks:    6
-    allocations:          3
-    reused allocations:   0
-    reuse tokens:         0
-    copies:               1
-
 Function: _start_main
   Operations
     dup:                  0
-    drop:                 0
+    drop:                 1
     uniqueness checks:    0
     allocations:          2
     reused allocations:   0

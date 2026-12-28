@@ -6,13 +6,13 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool WalkedParameterSuccessorRuleEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_WALKEDPARAMETERSUCCESSOR") is null;
+        RuleSwitches.WALKEDPARAMETERSUCCESSOR;
 
     private static bool WalkedMatchLetRuleEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_WALKEDMATCHLET") is null;
+        RuleSwitches.WALKEDMATCHLET;
 
     private static bool WalkedPredecessorRuleEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_WALKEDPREDECESSOR") is null;
+        RuleSwitches.WALKEDPREDECESSOR;
 
     // Whether every self call of the loop hands the parameter at `index` the parameter itself or a
     // name a match binds out of it (or out of such a name, or a `let` whose value is one on every
@@ -50,9 +50,18 @@ public sealed partial class Lowering
         return scan.Walk(this, body, parts, 0) && scan.SelfCalls > 0 && scan.SelfCalls == selfReferences;
     }
 
-    private sealed class WalkedSuccessorScan(string selfName, int parameterCount, int index)
+    private sealed class WalkedSuccessorScan(string selfName, int parameterCount, int index, bool acceptsNames = false)
     {
         public int SelfCalls { get; private set; }
+
+        // With acceptsNames, a self call may hand the parameter any plain name: how many do so with a
+        // name that is no part of the parameter, every self call's arguments, and the arguments that
+        // are parts.
+        public int Named { get; private set; }
+
+        public List<List<Expr>> Calls { get; } = [];
+
+        public HashSet<Expr> WalkedArguments { get; } = new(ReferenceEqualityComparer.Instance);
 
         // Whether every self call under `expression` hands the parameter one of `parts`, the names that
         // are parts of it where `expression` is written.
@@ -65,10 +74,7 @@ public sealed partial class Lowering
 
             if (TryUnwindSelfCall(expression, selfName, parameterCount, out List<Expr> arguments))
             {
-                SelfCalls++;
-                return arguments[index] is Expr.Var successor
-                    && parts.Contains(successor.Name)
-                    && arguments.TrueForAll(argument => Walk(lowering, argument, parts, depth + 1));
+                return WalkSelfCall(lowering, arguments, parts, depth);
             }
 
             switch (expression)
@@ -101,6 +107,31 @@ public sealed partial class Lowering
                     ImmutableHashSet<string> inner = parts.Except(lowering.BoundNames(expression));
                     return BinderScanChildren(expression).All(child => Walk(lowering, child, inner, depth + 1));
             }
+        }
+
+        private bool WalkSelfCall(Lowering lowering, List<Expr> arguments, ImmutableHashSet<string> parts, int depth)
+        {
+            SelfCalls++;
+            Calls.Add(arguments);
+            if (arguments[index] is not Expr.Var successor)
+            {
+                return false;
+            }
+
+            if (parts.Contains(successor.Name))
+            {
+                WalkedArguments.Add(successor);
+            }
+            else if (acceptsNames)
+            {
+                Named++;
+            }
+            else
+            {
+                return false;
+            }
+
+            return arguments.TrueForAll(argument => Walk(lowering, argument, parts, depth + 1));
         }
 
         // Whether a `let`'s value is, on every path, a part of the parameter or the empty list, which

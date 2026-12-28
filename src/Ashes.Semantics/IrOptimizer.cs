@@ -1232,7 +1232,7 @@ public static partial class IrOptimizer
             or IrInst.IntToFloat or IrInst.FloatToInt or IrInst.FloatUnaryIntrinsic or IrInst.CallLibm
             or IrInst.CmpIntGt or IrInst.CmpIntGe or IrInst.CmpIntLt or IrInst.CmpIntLe
             or IrInst.CmpUIntGt or IrInst.CmpUIntGe or IrInst.CmpUIntLt or IrInst.CmpUIntLe
-            or IrInst.CmpIntEq or IrInst.CmpIntNe
+            or IrInst.CmpIntEq or IrInst.CmpIntNe or IrInst.IsNull
             or IrInst.CmpFloatGt or IrInst.CmpFloatGe or IrInst.CmpFloatLt or IrInst.CmpFloatLe
             or IrInst.CmpFloatEq or IrInst.CmpFloatNe
             or IrInst.CmpStrEq or IrInst.CmpStrNe
@@ -1405,7 +1405,7 @@ public static partial class IrOptimizer
     // A lambda's environment and argument slots hold the caller's values at entry, so a single
     // StoreLocal to one of them (a tail-call loop's back edge) is not the only value a load sees.
     private static bool ParameterSlotEntryValueEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_PARAMETERSLOTENTRYVALUE") is null;
+        => RuleSwitches.PARAMETERSLOTENTRYVALUE;
 
     private static List<IrInst> DevirtualizeKnownClosureCalls(List<IrInst> instructions, bool hasEnvAndArgParams)
     {
@@ -1774,6 +1774,7 @@ public static partial class IrOptimizer
             IrInst.CmpUIntLe c => c with { Left = R(c.Left), Right = R(c.Right) },
             IrInst.CmpIntEq c => c with { Left = R(c.Left), Right = R(c.Right) },
             IrInst.CmpIntNe c => c with { Left = R(c.Left), Right = R(c.Right) },
+            IrInst.IsNull n => n with { SourceTemp = R(n.SourceTemp) },
             IrInst.CmpFloatGt c => c with { Left = R(c.Left), Right = R(c.Right) },
             IrInst.CmpFloatGe c => c with { Left = R(c.Left), Right = R(c.Right) },
             IrInst.CmpFloatLt c => c with { Left = R(c.Left), Right = R(c.Right) },
@@ -1993,6 +1994,8 @@ public static partial class IrOptimizer
             IrInst.AwaitTask at => at with { TaskTemp = R(at.TaskTemp) },
             IrInst.RunTask rt => rt with { TaskTemp = R(rt.TaskTemp) },
             IrInst.SpawnTask st => st with { TaskTemp = R(st.TaskTemp) },
+            IrInst.DetachTask dt => dt with { TaskTemp = R(dt.TaskTemp) },
+            IrInst.ReleaseUnstartedTask rt => rt with { TaskTemp = R(rt.TaskTemp) },
             IrInst.AllocReusing ar => ar with { TokenTemp = R(ar.TokenTemp) },
             IrInst.ParallelFork pf => pf with { RightClosureTemp = R(pf.RightClosureTemp) },
             IrInst.ParallelJoin pj => pj with { DescTemp = R(pj.DescTemp) },
@@ -2356,6 +2359,15 @@ public static partial class IrOptimizer
                     bool folded = knownInts[cmpNe.Left] != knownInts[cmpNe.Right];
                     knownBools[cmpNe.Target] = folded;
                     result.Add(new IrInst.LoadConstBool(cmpNe.Target, folded) { Location = inst.Location });
+                    changed = true;
+                    return true;
+                }
+
+            case IrInst.IsNull isNull when knownInts.ContainsKey(isNull.SourceTemp):
+                {
+                    bool foldedNull = knownInts[isNull.SourceTemp] == 0;
+                    knownBools[isNull.Target] = foldedNull;
+                    result.Add(new IrInst.LoadConstBool(isNull.Target, foldedNull) { Location = inst.Location });
                     changed = true;
                     return true;
                 }
@@ -3016,7 +3028,7 @@ public static partial class IrOptimizer
         typeof(IrInst.IntToFloat), typeof(IrInst.FloatToInt),
         typeof(IrInst.CmpIntGt), typeof(IrInst.CmpIntGe), typeof(IrInst.CmpIntLt), typeof(IrInst.CmpIntLe),
         typeof(IrInst.CmpUIntGt), typeof(IrInst.CmpUIntGe), typeof(IrInst.CmpUIntLt), typeof(IrInst.CmpUIntLe),
-        typeof(IrInst.CmpIntEq), typeof(IrInst.CmpIntNe),
+        typeof(IrInst.CmpIntEq), typeof(IrInst.CmpIntNe), typeof(IrInst.IsNull),
         typeof(IrInst.CmpFloatGt), typeof(IrInst.CmpFloatGe), typeof(IrInst.CmpFloatLt), typeof(IrInst.CmpFloatLe),
         typeof(IrInst.CmpFloatEq), typeof(IrInst.CmpFloatNe),
         typeof(IrInst.CmpStrEq), typeof(IrInst.CmpStrNe),
@@ -3411,6 +3423,7 @@ public static partial class IrOptimizer
             IrInst.ShrInt shr => !usedTemps.Contains(shr.Target),
             IrInst.CmpIntEq eq => !usedTemps.Contains(eq.Target),
             IrInst.CmpIntNe ne => !usedTemps.Contains(ne.Target),
+            IrInst.IsNull isNull => !usedTemps.Contains(isNull.Target),
             IrInst.CmpIntLt lt => !usedTemps.Contains(lt.Target),
             IrInst.CmpIntLe le => !usedTemps.Contains(le.Target),
             IrInst.CmpIntGt gt => !usedTemps.Contains(gt.Target),
@@ -3660,6 +3673,7 @@ public static partial class IrOptimizer
             case IrInst.CmpIntLe c: usedTemps.Add(c.Left); usedTemps.Add(c.Right); break;
             case IrInst.CmpIntEq c: usedTemps.Add(c.Left); usedTemps.Add(c.Right); break;
             case IrInst.CmpIntNe c: usedTemps.Add(c.Left); usedTemps.Add(c.Right); break;
+            case IrInst.IsNull n: usedTemps.Add(n.SourceTemp); break;
             case IrInst.CmpFloatGt c: usedTemps.Add(c.Left); usedTemps.Add(c.Right); break;
             case IrInst.CmpFloatGe c: usedTemps.Add(c.Left); usedTemps.Add(c.Right); break;
             case IrInst.CmpFloatLt c: usedTemps.Add(c.Left); usedTemps.Add(c.Right); break;
@@ -3933,6 +3947,8 @@ public static partial class IrOptimizer
             case IrInst.AwaitTask at: usedTemps.Add(at.TaskTemp); break;
             case IrInst.RunTask rt: usedTemps.Add(rt.TaskTemp); break;
             case IrInst.SpawnTask st: usedTemps.Add(st.TaskTemp); break;
+            case IrInst.DetachTask dt: usedTemps.Add(dt.TaskTemp); break;
+            case IrInst.ReleaseUnstartedTask rt: usedTemps.Add(rt.TaskTemp); break;
             case IrInst.AllocReusing ar: usedTemps.Add(ar.TokenTemp); break;
             case IrInst.ParallelFork pf: usedTemps.Add(pf.RightClosureTemp); break;
             case IrInst.ParallelJoin pj: usedTemps.Add(pj.DescTemp); break;

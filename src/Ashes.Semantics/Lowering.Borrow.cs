@@ -160,7 +160,8 @@ public sealed partial class Lowering
             return false;
         }
 
-        return args.All(a => ParamUsedOnlyAsBorrowRead(a, p));
+        return args.Select((argument, index) => (argument, index))
+            .All(a => IsProvenBorrowedArgument(root, a.argument, a.index, p) || ParamUsedOnlyAsBorrowRead(a.argument, p));
     }
 
     private bool IsSuspendingTaskCall(Expr call, Expr body) =>

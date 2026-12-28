@@ -5,7 +5,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool EntryKeptTuplePartsRuleEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_ENTRYKEPTTUPLEPARTS") is null;
+        RuleSwitches.ENTRYKEPTTUPLEPARTS;
 
     // A call in the program's entry code, outside any loop, of a known function that hands the parts
     // of its tuple result over on request, whose result is not copied out under the contract (a
@@ -35,7 +35,9 @@ public sealed partial class Lowering
             label = nextLabel;
         }
 
+        // A request with a closure part is the copy's (CopyReleasingHandedOverClosureParts).
         if (!_tupleResultPartLabels.ContainsKey(label)
+            || (CallReturnedClosurePartEnabled && AsksForClosureParts(resultTemp, resultType))
             || _wholeResultHandOverLabels.Contains(label)
             || _listHeadHandOverLabels.Contains(label)
             || TakeTupleResultPartsRequest(resultTemp, withdraw: false) is not { } request)

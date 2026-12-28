@@ -84,31 +84,42 @@ function lambda_1  [SourceFunction from wrap]
     Return                Source=14   (inlined_helper_sibling_spliced.ash:3:1)
 
 function __rc_cdrop_2  [RuntimeManagedClosureDropper]
-  locals=2 temps=3
+  locals=2 temps=4
     LoadLocal             Target=0 Slot=1   (inlined_helper_sibling_spliced.ash:3:1)
     LoadMemOffset         Target=1 BasePtr=0 OffsetBytes=0   (inlined_helper_sibling_spliced.ash:3:1)
+    IsNull                Target=2 SourceTemp=1   (inlined_helper_sibling_spliced.ash:3:1)
+    JumpIfFalse           CondTemp=2 Target=rc_capture_released_10   (inlined_helper_sibling_spliced.ash:3:1)
+    Jump                  Target=rc_capture_release_skipped_11   (inlined_helper_sibling_spliced.ash:3:1)
+  rc_capture_released_10:
     RcDrop                SourceTemp=1 TypeName=Function RuntimeManaged=true
-    LoadConstInt          Target=2 Value=0   (inlined_helper_sibling_spliced.ash:3:1)
-    Return                Source=2   (inlined_helper_sibling_spliced.ash:3:1)
+  rc_capture_release_skipped_11:
+    LoadConstInt          Target=3 Value=0   (inlined_helper_sibling_spliced.ash:3:1)
+    Return                Source=3   (inlined_helper_sibling_spliced.ash:3:1)
 
 function lambda_1$env_normalize  [ClosureEnvironmentNormalizer from wrap]
-  locals=3 temps=8
+  locals=3 temps=9
     LoadLocal             Target=0 Slot=0   (inlined_helper_sibling_spliced.ash:3:1)
     LoadLocal             Target=1 Slot=1   (inlined_helper_sibling_spliced.ash:3:1)
     LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (inlined_helper_sibling_spliced.ash:3:1)
-    IsReferenceCounted    Target=3 SourceTemp=2
-    JumpIfFalse           CondTemp=3 Target=rc_representation_copy_10   (inlined_helper_sibling_spliced.ash:3:1)
-    RcDup                 Target=4 SourceTemp=2 RuntimeManaged=true
-    StoreLocal            Slot=2 Source=4   (inlined_helper_sibling_spliced.ash:3:1)
-    Jump                  Target=rc_representation_done_11   (inlined_helper_sibling_spliced.ash:3:1)
-  rc_representation_copy_10:
-    CopyOutClosure        DestTemp=5 SrcTemp=2 RuntimeManaged=true Purpose=RcNormalization   (inlined_helper_sibling_spliced.ash:3:1)
+    IsNull                Target=3 SourceTemp=2   (inlined_helper_sibling_spliced.ash:3:1)
+    JumpIfFalse           CondTemp=3 Target=rc_capture_word_normalized_12   (inlined_helper_sibling_spliced.ash:3:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=2   (inlined_helper_sibling_spliced.ash:3:1)
+    Jump                  Target=rc_capture_word_done_13   (inlined_helper_sibling_spliced.ash:3:1)
+  rc_capture_word_normalized_12:
+    IsReferenceCounted    Target=4 SourceTemp=2
+    JumpIfFalse           CondTemp=4 Target=rc_representation_copy_14   (inlined_helper_sibling_spliced.ash:3:1)
+    RcDup                 Target=5 SourceTemp=2 RuntimeManaged=true
     StoreLocal            Slot=2 Source=5   (inlined_helper_sibling_spliced.ash:3:1)
-  rc_representation_done_11:
-    LoadLocal             Target=6 Slot=2   (inlined_helper_sibling_spliced.ash:3:1)
-    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=6   (inlined_helper_sibling_spliced.ash:3:1)
-    LoadFuncAddr          Target=7 FuncLabel=__rc_cdrop_2   (inlined_helper_sibling_spliced.ash:3:1)
-    Return                Source=7   (inlined_helper_sibling_spliced.ash:3:1)
+    Jump                  Target=rc_representation_done_15   (inlined_helper_sibling_spliced.ash:3:1)
+  rc_representation_copy_14:
+    CopyOutClosure        DestTemp=6 SrcTemp=2 RuntimeManaged=true Purpose=RcNormalization   (inlined_helper_sibling_spliced.ash:3:1)
+    StoreLocal            Slot=2 Source=6   (inlined_helper_sibling_spliced.ash:3:1)
+  rc_representation_done_15:
+    LoadLocal             Target=7 Slot=2   (inlined_helper_sibling_spliced.ash:3:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=7   (inlined_helper_sibling_spliced.ash:3:1)
+  rc_capture_word_done_13:
+    LoadFuncAddr          Target=8 FuncLabel=__rc_cdrop_2   (inlined_helper_sibling_spliced.ash:3:1)
+    Return                Source=8   (inlined_helper_sibling_spliced.ash:3:1)
 
 function lambda_5  [ClosureHelper from go]
   locals=22 temps=21
@@ -126,21 +137,21 @@ function lambda_5  [ClosureHelper from go]
     SaveArenaState        CursorLocalSlot=12 EndLocalSlot=13
     LoadConstInt          Target=3 Value=0   (inlined_helper_sibling_spliced.ash:7:9)
     CmpIntEq              Target=4 Left=2 Right=3   (inlined_helper_sibling_spliced.ash:7:9)
-    JumpIfFalse           CondTemp=4 Target=match_arm_cleanup_15   (inlined_helper_sibling_spliced.ash:7:9)
+    JumpIfFalse           CondTemp=4 Target=match_arm_cleanup_19   (inlined_helper_sibling_spliced.ash:7:9)
     LoadLocal             Target=5 Slot=2   (inlined_helper_sibling_spliced.ash:8:21)
     StoreLocal            Slot=11 Source=5   (inlined_helper_sibling_spliced.ash:7:9)
     RestoreArenaState     CursorLocalSlot=12 EndLocalSlot=13 PreRestoreEndSlot=14
     ReclaimArenaChunks    SavedEndSlot=13 PreRestoreEndSlot=14
-    Jump                  Target=match_end_12   (inlined_helper_sibling_spliced.ash:7:9)
-  match_arm_cleanup_15:
+    Jump                  Target=match_end_16   (inlined_helper_sibling_spliced.ash:7:9)
+  match_arm_cleanup_19:
     RestoreArenaState     CursorLocalSlot=12 EndLocalSlot=13 PreRestoreEndSlot=15
     ReclaimArenaChunks    SavedEndSlot=13 PreRestoreEndSlot=15
-    Jump                  Target=match_next_14   (inlined_helper_sibling_spliced.ash:7:9)
-  match_next_14:
+    Jump                  Target=match_next_18   (inlined_helper_sibling_spliced.ash:7:9)
+  match_next_18:
     SaveArenaState        CursorLocalSlot=16 EndLocalSlot=17
     LoadConstInt          Target=6 Value=0   (inlined_helper_sibling_spliced.ash:7:9)
     CmpIntNe              Target=7 Left=2 Right=6   (inlined_helper_sibling_spliced.ash:7:9)
-    JumpIfFalse           CondTemp=7 Target=match_arm_cleanup_16   (inlined_helper_sibling_spliced.ash:7:9)
+    JumpIfFalse           CondTemp=7 Target=match_arm_cleanup_20   (inlined_helper_sibling_spliced.ash:7:9)
     LoadMemOffset         Target=8 BasePtr=2 OffsetBytes=0   (inlined_helper_sibling_spliced.ash:7:9)
     LoadMemOffset         Target=9 BasePtr=2 OffsetBytes=8   (inlined_helper_sibling_spliced.ash:7:9)
     StoreLocal            Slot=18 Source=9   (inlined_helper_sibling_spliced.ash:7:9)
@@ -160,26 +171,32 @@ function lambda_5  [ClosureHelper from go]
     StoreLocal            Slot=11 Source=17   (inlined_helper_sibling_spliced.ash:7:9)
     RestoreArenaState     CursorLocalSlot=16 EndLocalSlot=17 PreRestoreEndSlot=19
     ReclaimArenaChunks    SavedEndSlot=17 PreRestoreEndSlot=19
-    Jump                  Target=match_end_12   (inlined_helper_sibling_spliced.ash:7:9)
-  match_arm_cleanup_16:
+    Jump                  Target=match_end_16   (inlined_helper_sibling_spliced.ash:7:9)
+  match_arm_cleanup_20:
     RestoreArenaState     CursorLocalSlot=16 EndLocalSlot=17 PreRestoreEndSlot=20
     ReclaimArenaChunks    SavedEndSlot=17 PreRestoreEndSlot=20
-    Jump                  Target=match_none_13   (inlined_helper_sibling_spliced.ash:7:9)
-  match_none_13:
+    Jump                  Target=match_none_17   (inlined_helper_sibling_spliced.ash:7:9)
+  match_none_17:
     LoadConstInt          Target=19 Value=0   (inlined_helper_sibling_spliced.ash:7:9)
     StoreLocal            Slot=11 Source=19   (inlined_helper_sibling_spliced.ash:7:9)
-  match_end_12:
+  match_end_16:
     LoadLocal             Target=20 Slot=11   (inlined_helper_sibling_spliced.ash:7:9)
     Return                Source=20   (inlined_helper_sibling_spliced.ash:6:6)
 
 function lambda_5$env_normalize  [ClosureEnvironmentNormalizer from go]
-  locals=2 temps=4
+  locals=2 temps=5
     LoadLocal             Target=0 Slot=0   (inlined_helper_sibling_spliced.ash:6:6)
     LoadLocal             Target=1 Slot=1   (inlined_helper_sibling_spliced.ash:6:6)
     LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (inlined_helper_sibling_spliced.ash:6:6)
+    IsNull                Target=3 SourceTemp=2   (inlined_helper_sibling_spliced.ash:6:6)
+    JumpIfFalse           CondTemp=3 Target=rc_capture_word_normalized_21   (inlined_helper_sibling_spliced.ash:6:6)
     StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=2   (inlined_helper_sibling_spliced.ash:6:6)
-    LoadConstInt          Target=3 Value=0   (inlined_helper_sibling_spliced.ash:6:6)
-    Return                Source=3   (inlined_helper_sibling_spliced.ash:6:6)
+    Jump                  Target=rc_capture_word_done_22   (inlined_helper_sibling_spliced.ash:6:6)
+  rc_capture_word_normalized_21:
+    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=2   (inlined_helper_sibling_spliced.ash:6:6)
+  rc_capture_word_done_22:
+    LoadConstInt          Target=4 Value=0   (inlined_helper_sibling_spliced.ash:6:6)
+    Return                Source=4   (inlined_helper_sibling_spliced.ash:6:6)
 
 function lambda_4  [SourceFunction from go]
   locals=2 temps=5
@@ -188,6 +205,16 @@ function lambda_4  [SourceFunction from go]
     StoreMemOffset        BasePtr=0 OffsetBytes=0 Source=1   (inlined_helper_sibling_spliced.ash:6:6)
     MakeClosure           Target=4 FuncLabel=lambda_5 EnvPtrTemp=0 EnvSizeBytes=8   (inlined_helper_sibling_spliced.ash:6:6)
     Return                Source=4   (inlined_helper_sibling_spliced.ash:6:6)
+
+function __rc_stage_release_6  [StructuralOwnerDropper]
+  locals=2 temps=3
+    LoadLocal             Target=0 Slot=1   (inlined_helper_sibling_spliced.ash:10:8)
+    IsReferenceCounted    Target=1 SourceTemp=0
+    JumpIfFalse           CondTemp=1 Target=rc_stage_closure_arena_23   (inlined_helper_sibling_spliced.ash:10:8)
+    RcDrop                SourceTemp=0 TypeName=Function RuntimeManaged=true
+  rc_stage_closure_arena_23:
+    LoadConstInt          Target=2 Value=0   (inlined_helper_sibling_spliced.ash:10:8)
+    Return                Source=2   (inlined_helper_sibling_spliced.ash:10:8)
 
 function lambda_3  [SourceFunction from count]
   locals=6 temps=7
@@ -202,9 +229,10 @@ function lambda_3  [SourceFunction from count]
     CallClosure           Target=6 ClosureTemp=4 ArgTemp=5   (inlined_helper_sibling_spliced.ash:10:8)
     RestoreArenaState     CursorLocalSlot=3 EndLocalSlot=4 PreRestoreEndSlot=5
     ReclaimArenaChunks    SavedEndSlot=4 PreRestoreEndSlot=5
+    RcDrop                SourceTemp=4 TypeName=Function RuntimeManaged=true StructuralDropperLabel=__rc_stage_release_6
     Return                Source=6   (inlined_helper_sibling_spliced.ash:5:1)
 
-function lambda_9  [ClosureHelper from go]
+function lambda_10  [ClosureHelper from go]
   locals=22 temps=21
     LoadEnv               Target=0 Index=0   (inlined_helper_sibling_spliced.ash:6:6)
     StoreLocal            Slot=2 Source=0   (inlined_helper_sibling_spliced.ash:6:6)
@@ -213,28 +241,28 @@ function lambda_9  [ClosureHelper from go]
     StoreLocal            Slot=5 Source=1   (inlined_helper_sibling_spliced.ash:6:6)
     StoreLocal            Slot=6 Source=1   (inlined_helper_sibling_spliced.ash:6:6)
     StoreLocal            Slot=7 Source=1   (inlined_helper_sibling_spliced.ash:6:6)
-  lambda_9_body:
+  lambda_10_body:
     SaveArenaState        CursorLocalSlot=8 EndLocalSlot=9
     SaveStackPointer      Slot=10   (inlined_helper_sibling_spliced.ash:6:6)
     LoadLocal             Target=2 Slot=1   (inlined_helper_sibling_spliced.ash:7:15)
     SaveArenaState        CursorLocalSlot=12 EndLocalSlot=13
     LoadConstInt          Target=3 Value=0   (inlined_helper_sibling_spliced.ash:7:9)
     CmpIntEq              Target=4 Left=2 Right=3   (inlined_helper_sibling_spliced.ash:7:9)
-    JumpIfFalse           CondTemp=4 Target=match_arm_cleanup_22   (inlined_helper_sibling_spliced.ash:7:9)
+    JumpIfFalse           CondTemp=4 Target=match_arm_cleanup_29   (inlined_helper_sibling_spliced.ash:7:9)
     LoadLocal             Target=5 Slot=2   (inlined_helper_sibling_spliced.ash:8:21)
     StoreLocal            Slot=11 Source=5   (inlined_helper_sibling_spliced.ash:7:9)
     RestoreArenaState     CursorLocalSlot=12 EndLocalSlot=13 PreRestoreEndSlot=14
     ReclaimArenaChunks    SavedEndSlot=13 PreRestoreEndSlot=14
-    Jump                  Target=match_end_19   (inlined_helper_sibling_spliced.ash:7:9)
-  match_arm_cleanup_22:
+    Jump                  Target=match_end_26   (inlined_helper_sibling_spliced.ash:7:9)
+  match_arm_cleanup_29:
     RestoreArenaState     CursorLocalSlot=12 EndLocalSlot=13 PreRestoreEndSlot=15
     ReclaimArenaChunks    SavedEndSlot=13 PreRestoreEndSlot=15
-    Jump                  Target=match_next_21   (inlined_helper_sibling_spliced.ash:7:9)
-  match_next_21:
+    Jump                  Target=match_next_28   (inlined_helper_sibling_spliced.ash:7:9)
+  match_next_28:
     SaveArenaState        CursorLocalSlot=16 EndLocalSlot=17
     LoadConstInt          Target=6 Value=0   (inlined_helper_sibling_spliced.ash:7:9)
     CmpIntNe              Target=7 Left=2 Right=6   (inlined_helper_sibling_spliced.ash:7:9)
-    JumpIfFalse           CondTemp=7 Target=match_arm_cleanup_23   (inlined_helper_sibling_spliced.ash:7:9)
+    JumpIfFalse           CondTemp=7 Target=match_arm_cleanup_30   (inlined_helper_sibling_spliced.ash:7:9)
     LoadMemOffset         Target=8 BasePtr=2 OffsetBytes=0   (inlined_helper_sibling_spliced.ash:7:9)
     LoadMemOffset         Target=9 BasePtr=2 OffsetBytes=8   (inlined_helper_sibling_spliced.ash:7:9)
     StoreLocal            Slot=18 Source=9   (inlined_helper_sibling_spliced.ash:7:9)
@@ -249,41 +277,47 @@ function lambda_9  [ClosureHelper from go]
     StoreLocal            Slot=1 Source=14   (inlined_helper_sibling_spliced.ash:9:28)
     RcDrop                SourceTemp=9 TypeName=List OwnerSlot=18
     RestoreStackPointer   Slot=10   (inlined_helper_sibling_spliced.ash:9:28)
-    Jump                  Target=lambda_9_body   (inlined_helper_sibling_spliced.ash:9:28)
+    Jump                  Target=lambda_10_body   (inlined_helper_sibling_spliced.ash:9:28)
     LoadConstInt          Target=17 Value=0   (inlined_helper_sibling_spliced.ash:9:28)
     StoreLocal            Slot=11 Source=17   (inlined_helper_sibling_spliced.ash:7:9)
     RestoreArenaState     CursorLocalSlot=16 EndLocalSlot=17 PreRestoreEndSlot=19
     ReclaimArenaChunks    SavedEndSlot=17 PreRestoreEndSlot=19
-    Jump                  Target=match_end_19   (inlined_helper_sibling_spliced.ash:7:9)
-  match_arm_cleanup_23:
+    Jump                  Target=match_end_26   (inlined_helper_sibling_spliced.ash:7:9)
+  match_arm_cleanup_30:
     RestoreArenaState     CursorLocalSlot=16 EndLocalSlot=17 PreRestoreEndSlot=20
     ReclaimArenaChunks    SavedEndSlot=17 PreRestoreEndSlot=20
-    Jump                  Target=match_none_20   (inlined_helper_sibling_spliced.ash:7:9)
-  match_none_20:
+    Jump                  Target=match_none_27   (inlined_helper_sibling_spliced.ash:7:9)
+  match_none_27:
     LoadConstInt          Target=19 Value=0   (inlined_helper_sibling_spliced.ash:7:9)
     StoreLocal            Slot=11 Source=19   (inlined_helper_sibling_spliced.ash:7:9)
-  match_end_19:
+  match_end_26:
     LoadLocal             Target=20 Slot=11   (inlined_helper_sibling_spliced.ash:7:9)
     Return                Source=20   (inlined_helper_sibling_spliced.ash:6:6)
 
-function lambda_9$env_normalize  [ClosureEnvironmentNormalizer from go]
-  locals=2 temps=4
+function lambda_10$env_normalize  [ClosureEnvironmentNormalizer from go]
+  locals=2 temps=5
     LoadLocal             Target=0 Slot=0   (inlined_helper_sibling_spliced.ash:6:6)
     LoadLocal             Target=1 Slot=1   (inlined_helper_sibling_spliced.ash:6:6)
     LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (inlined_helper_sibling_spliced.ash:6:6)
+    IsNull                Target=3 SourceTemp=2   (inlined_helper_sibling_spliced.ash:6:6)
+    JumpIfFalse           CondTemp=3 Target=rc_capture_word_normalized_31   (inlined_helper_sibling_spliced.ash:6:6)
     StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=2   (inlined_helper_sibling_spliced.ash:6:6)
-    LoadConstInt          Target=3 Value=0   (inlined_helper_sibling_spliced.ash:6:6)
-    Return                Source=3   (inlined_helper_sibling_spliced.ash:6:6)
+    Jump                  Target=rc_capture_word_done_32   (inlined_helper_sibling_spliced.ash:6:6)
+  rc_capture_word_normalized_31:
+    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=2   (inlined_helper_sibling_spliced.ash:6:6)
+  rc_capture_word_done_32:
+    LoadConstInt          Target=4 Value=0   (inlined_helper_sibling_spliced.ash:6:6)
+    Return                Source=4   (inlined_helper_sibling_spliced.ash:6:6)
 
-function lambda_8  [SourceFunction from go]
+function lambda_9  [SourceFunction from go]
   locals=2 temps=5
     Alloc                 Target=0 SizeBytes=8   (inlined_helper_sibling_spliced.ash:6:6)
     LoadLocal             Target=1 Slot=1   (inlined_helper_sibling_spliced.ash:6:6)
     StoreMemOffset        BasePtr=0 OffsetBytes=0 Source=1   (inlined_helper_sibling_spliced.ash:6:6)
-    MakeClosure           Target=4 FuncLabel=lambda_9 EnvPtrTemp=0 EnvSizeBytes=8   (inlined_helper_sibling_spliced.ash:6:6)
+    MakeClosure           Target=4 FuncLabel=lambda_10 EnvPtrTemp=0 EnvSizeBytes=8   (inlined_helper_sibling_spliced.ash:6:6)
     Return                Source=4   (inlined_helper_sibling_spliced.ash:6:6)
 
-function lambda_7  [ClosureHelper from loop]
+function lambda_8  [ClosureHelper from loop]
   locals=22 temps=36
     LoadEnv               Target=0 Index=0   (inlined_helper_sibling_spliced.ash:12:1)
     StoreLocal            Slot=2 Source=0   (inlined_helper_sibling_spliced.ash:12:1)
@@ -292,17 +326,17 @@ function lambda_7  [ClosureHelper from loop]
     StoreLocal            Slot=5 Source=1   (inlined_helper_sibling_spliced.ash:12:1)
     StoreLocal            Slot=6 Source=1   (inlined_helper_sibling_spliced.ash:12:1)
     StoreLocal            Slot=7 Source=1   (inlined_helper_sibling_spliced.ash:12:1)
-  lambda_7_body:
+  lambda_8_body:
     SaveArenaState        CursorLocalSlot=8 EndLocalSlot=9
     SaveStackPointer      Slot=10   (inlined_helper_sibling_spliced.ash:12:1)
     LoadLocal             Target=2 Slot=2   (inlined_helper_sibling_spliced.ash:13:8)
     LoadConstInt          Target=3 Value=0   (inlined_helper_sibling_spliced.ash:13:13)
     CmpIntEq              Target=4 Left=2 Right=3   (inlined_helper_sibling_spliced.ash:13:8)
-    JumpIfFalse           CondTemp=4 Target=else_17   (inlined_helper_sibling_spliced.ash:13:5)
+    JumpIfFalse           CondTemp=4 Target=else_24   (inlined_helper_sibling_spliced.ash:13:5)
     LoadLocal             Target=5 Slot=1   (inlined_helper_sibling_spliced.ash:14:10)
     StoreLocal            Slot=11 Source=5   (inlined_helper_sibling_spliced.ash:13:5)
-    Jump                  Target=endif_18   (inlined_helper_sibling_spliced.ash:13:5)
-  else_17:
+    Jump                  Target=endif_25   (inlined_helper_sibling_spliced.ash:13:5)
+  else_24:
     LoadLocal             Target=6 Slot=2   (inlined_helper_sibling_spliced.ash:15:15)
     LoadConstInt          Target=7 Value=1   (inlined_helper_sibling_spliced.ash:15:19)
     SubInt                Target=8 Left=6 Right=7   (inlined_helper_sibling_spliced.ash:15:15)
@@ -321,7 +355,7 @@ function lambda_7  [ClosureHelper from loop]
     ReclaimArenaChunks    SavedEndSlot=13 PreRestoreEndSlot=14
     StoreLocal            Slot=15 Source=18   (inlined_helper_sibling_spliced.ash:15:28)
     LoadConstInt          Target=19 Value=0   (inlined_helper_sibling_spliced.ash:6:6)
-    MakeClosure           Target=20 FuncLabel=lambda_8 EnvPtrTemp=19 EnvSizeBytes=0   (inlined_helper_sibling_spliced.ash:6:6)
+    MakeClosure           Target=20 FuncLabel=lambda_9 EnvPtrTemp=19 EnvSizeBytes=0   (inlined_helper_sibling_spliced.ash:6:6)
     StoreLocal            Slot=16 Source=20   (inlined_helper_sibling_spliced.ash:6:6)
     SaveArenaState        CursorLocalSlot=17 EndLocalSlot=18
     LoadLocal             Target=21 Slot=16   (inlined_helper_sibling_spliced.ash:10:8)
@@ -331,22 +365,23 @@ function lambda_7  [ClosureHelper from loop]
     CallClosure           Target=25 ClosureTemp=23 ArgTemp=24   (inlined_helper_sibling_spliced.ash:10:8)
     RestoreArenaState     CursorLocalSlot=17 EndLocalSlot=18 PreRestoreEndSlot=19
     ReclaimArenaChunks    SavedEndSlot=18 PreRestoreEndSlot=19
+    RcDrop                SourceTemp=23 TypeName=Function RuntimeManaged=true StructuralDropperLabel=__rc_stage_release_6
     StoreLocal            Slot=20 Source=18   (inlined_helper_sibling_spliced.ash:15:28)
-  rcdrop_list_24:
+  rcdrop_list_33:
     LoadLocal             Target=26 Slot=20   (inlined_helper_sibling_spliced.ash:15:28)
     LoadConstInt          Target=27 Value=0   (inlined_helper_sibling_spliced.ash:15:28)
     CmpIntNe              Target=28 Left=26 Right=27   (inlined_helper_sibling_spliced.ash:15:28)
-    JumpIfFalse           CondTemp=28 Target=rcdrop_list_end_26   (inlined_helper_sibling_spliced.ash:15:28)
+    JumpIfFalse           CondTemp=28 Target=rcdrop_list_end_35   (inlined_helper_sibling_spliced.ash:15:28)
     RcIsUnique            Target=29 SourceTemp=26
-    JumpIfFalse           CondTemp=29 Target=rcdrop_list_shared_25   (inlined_helper_sibling_spliced.ash:15:28)
+    JumpIfFalse           CondTemp=29 Target=rcdrop_list_shared_34   (inlined_helper_sibling_spliced.ash:15:28)
     LoadMemOffset         Target=30 BasePtr=26 OffsetBytes=8   (inlined_helper_sibling_spliced.ash:15:28)
     RcDrop                SourceTemp=26 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=20 Source=30   (inlined_helper_sibling_spliced.ash:15:28)
-    Jump                  Target=rcdrop_list_24   (inlined_helper_sibling_spliced.ash:15:28)
-  rcdrop_list_shared_25:
+    Jump                  Target=rcdrop_list_33   (inlined_helper_sibling_spliced.ash:15:28)
+  rcdrop_list_shared_34:
     RcDrop                SourceTemp=26 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_26   (inlined_helper_sibling_spliced.ash:15:28)
-  rcdrop_list_end_26:
+    Jump                  Target=rcdrop_list_end_35   (inlined_helper_sibling_spliced.ash:15:28)
+  rcdrop_list_end_35:
     AddInt                Target=31 Left=9 Right=25   (inlined_helper_sibling_spliced.ash:15:22)
     LoadLocal             Target=32 Slot=2   (inlined_helper_sibling_spliced.ash:15:10)
     LoadLocal             Target=33 Slot=1   (inlined_helper_sibling_spliced.ash:15:10)
@@ -355,14 +390,14 @@ function lambda_7  [ClosureHelper from loop]
     RestoreArenaState     CursorLocalSlot=8 EndLocalSlot=9 PreRestoreEndSlot=21
     ReclaimArenaChunks    SavedEndSlot=9 PreRestoreEndSlot=21
     RestoreStackPointer   Slot=10   (inlined_helper_sibling_spliced.ash:15:10)
-    Jump                  Target=lambda_7_body   (inlined_helper_sibling_spliced.ash:15:10)
+    Jump                  Target=lambda_8_body   (inlined_helper_sibling_spliced.ash:15:10)
     LoadConstInt          Target=34 Value=0   (inlined_helper_sibling_spliced.ash:15:10)
     StoreLocal            Slot=11 Source=34   (inlined_helper_sibling_spliced.ash:13:5)
-  endif_18:
+  endif_25:
     LoadLocal             Target=35 Slot=11   (inlined_helper_sibling_spliced.ash:13:5)
     Return                Source=35   (inlined_helper_sibling_spliced.ash:12:1)
 
-function lambda_6  [SourceFunction from loop]
+function lambda_7  [SourceFunction from loop]
   locals=2 temps=9
     Alloc                 Target=0 SizeBytes=16   (inlined_helper_sibling_spliced.ash:12:1)
     LoadLocal             Target=1 Slot=1   (inlined_helper_sibling_spliced.ash:12:1)
@@ -370,7 +405,7 @@ function lambda_6  [SourceFunction from loop]
     LoadEnv               Target=6 Index=1   (inlined_helper_sibling_spliced.ash:12:1)
     Borrow                Target=7 SourceTemp=6
     StoreMemOffset        BasePtr=0 OffsetBytes=8 Source=7   (inlined_helper_sibling_spliced.ash:12:1)
-    MakeClosure           Target=8 FuncLabel=lambda_7 EnvPtrTemp=0 EnvSizeBytes=16   (inlined_helper_sibling_spliced.ash:12:1)
+    MakeClosure           Target=8 FuncLabel=lambda_8 EnvPtrTemp=0 EnvSizeBytes=16   (inlined_helper_sibling_spliced.ash:12:1)
     Return                Source=8   (inlined_helper_sibling_spliced.ash:12:1)
 
 function _start_main  [ProgramEntry]
@@ -397,7 +432,7 @@ function _start_main  [ProgramEntry]
     LoadLocal             Target=11 Slot=5   (inlined_helper_sibling_spliced.ash:12:1)
     Borrow                Target=12 SourceTemp=11
     StoreMemOffset        BasePtr=8 OffsetBytes=8 Source=12   (inlined_helper_sibling_spliced.ash:12:1)
-    MakeClosure           Target=13 FuncLabel=lambda_6 EnvPtrTemp=8 EnvSizeBytes=16   (inlined_helper_sibling_spliced.ash:12:1)
+    MakeClosure           Target=13 FuncLabel=lambda_7 EnvPtrTemp=8 EnvSizeBytes=16   (inlined_helper_sibling_spliced.ash:12:1)
     StoreLocal            Slot=9 Source=13   (inlined_helper_sibling_spliced.ash:12:1)
     SaveArenaState        CursorLocalSlot=10 EndLocalSlot=11
     LoadLocal             Target=14 Slot=9   (inlined_helper_sibling_spliced.ash:17:35)
@@ -407,6 +442,7 @@ function _start_main  [ProgramEntry]
     CallClosure           Target=18 ClosureTemp=16 ArgTemp=17   (inlined_helper_sibling_spliced.ash:17:35)
     RestoreArenaState     CursorLocalSlot=10 EndLocalSlot=11 PreRestoreEndSlot=12
     ReclaimArenaChunks    SavedEndSlot=11 PreRestoreEndSlot=12
+    RcDrop                SourceTemp=16 TypeName=Function RuntimeManaged=true StructuralDropperLabel=__rc_stage_release_6
     TextFromInt           Target=19 ValueTemp=18   (inlined_helper_sibling_spliced.ash:17:16)
     PrintStr              Source=19   (inlined_helper_sibling_spliced.ash:17:1)
     AllocAdt              Target=20 Tag=0 FieldCount=0   (inlined_helper_sibling_spliced.ash:17:1)

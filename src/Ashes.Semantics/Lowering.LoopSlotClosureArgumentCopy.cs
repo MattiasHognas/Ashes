@@ -10,7 +10,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool LoopSlotClosureResultArgumentCopyEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_LOOPSLOTCLOSURERESULTARGUMENTCOPY") is null;
+        => RuleSwitches.LOOPSLOTCLOSURERESULTARGUMENTCOPY;
 
     private bool LoopSlotArgumentCopyAdmitted(GeneralRcOwnedSlot owned)
         => LoopSlotClosureResultArgumentCopyEnabled

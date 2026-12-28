@@ -14,7 +14,7 @@ public sealed partial class Lowering
     // constructor, another constructor's cell, or the callee's own tail call. The match's result
     // must not be able to hold the field or any part of it.
     private static bool OwnFieldFreshResultRuleEnabled =>
-        OwnFieldRecordRuleEnabled && Environment.GetEnvironmentVariable("GRC_NO_OWNFIELDFRESHRESULT") is null;
+        OwnFieldRecordRuleEnabled && RuleSwitches.OWNFIELDFRESHRESULT;
 
     // The constructor argument whose fresh value an owned slot holds, and per function label the
     // ones whose slot the function's return left unreleased behind its result.
@@ -78,6 +78,10 @@ public sealed partial class Lowering
                     CollectHeapPartTypes(element, parts, seen);
                 }
 
+                break;
+            case TypeRef.TNamedType named when IsNonRegularRecursiveType(named):
+                // Each step of a non-regular type instantiates a larger one, so the walk would never
+                // close: the type is left as a part no release by type reaches.
                 break;
             case TypeRef.TNamedType named:
                 foreach (ConstructorSymbol constructor in named.Symbol.Constructors)

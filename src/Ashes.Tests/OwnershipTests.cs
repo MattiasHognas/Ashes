@@ -643,7 +643,11 @@ public sealed class OwnershipTests
         ir.Functions.SelectMany(function => function.Instructions).Any(inst =>
             inst is IrInst.ConcatStr { RuntimeManaged: true }).ShouldBeTrue();
         ir.EntryFunction.Instructions.Count(inst => inst is IrInst.CallClosure or IrInst.CallKnown).ShouldBe(2);
-        ir.EntryFunction.Instructions.Any(inst => inst is IrInst.CopyOutArena).ShouldBeFalse();
+        // The curried call's runtime-string result is normalized onto the reference-counted heap
+        // (a guarded copy-out when the result is not already owned), then transferred by a single
+        // release — ownership moves to the entry, with no extra retain or a missed drop.
+        ir.EntryFunction.Instructions.Where(inst => inst is IrInst.CopyOutArena).ShouldAllBe(inst =>
+            ((IrInst.CopyOutArena)inst).Purpose == IrInst.CopyOutPurpose.RcNormalization);
         ir.EntryFunction.Instructions.Any(inst =>
             inst is IrInst.RcDrop { TypeName: "String", RuntimeManaged: true }).ShouldBeTrue();
     }

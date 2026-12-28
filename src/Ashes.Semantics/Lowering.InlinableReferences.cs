@@ -12,7 +12,7 @@ public sealed partial class Lowering
     private readonly Dictionary<string, Dictionary<string, TextSpan?>> _inlinableReferenceSpans = new(StringComparer.Ordinal);
 
     private static bool InlinableReferenceIdentityRuleEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_INLINABLEREFERENCEIDENTITY") is null;
+        => RuleSwitches.INLINABLEREFERENCEIDENTITY;
 
     // Recorded while the helper's own defining let is in scope: a read of the helper's own name names
     // an earlier binding that is no longer visible here, so it is recorded as unresolvable.

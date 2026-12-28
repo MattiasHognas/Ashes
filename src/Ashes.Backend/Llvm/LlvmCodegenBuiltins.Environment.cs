@@ -39,6 +39,11 @@ internal static partial class LlvmCodegen
         LlvmCodegenState state,
         EnvironmentDirectoryKind kind)
     {
+        if (IsWindowsFlavor(state.Flavor))
+        {
+            return EmitWindowsEnvironmentPlatformDirectory(state, kind);
+        }
+
         LlvmBuilderHandle builder = state.Target.Builder;
         LlvmTypeHandle bufferType = LlvmApi.ArrayType2(state.I8, EnvironmentPathBufferSize);
         LlvmValueHandle buffer = LlvmApi.BuildAlloca(builder, bufferType, "env_dir_buffer");
@@ -52,11 +57,7 @@ internal static partial class LlvmCodegen
         LlvmValueHandle length;
         LlvmValueHandle failed;
 
-        if (IsWindowsFlavor(state.Flavor))
-        {
-            (length, failed) = EmitWindowsEnvironmentPlatformDirectory(state, kind, bufferPtr);
-        }
-        else if (kind == EnvironmentDirectoryKind.Current)
+        if (kind == EnvironmentDirectoryKind.Current)
         {
             LlvmTypeHandle functionType = LlvmApi.FunctionType(state.I8Ptr, [state.I8Ptr, state.I64]);
             LlvmValueHandle function = EmitOrDeclareExternalFunction(state, "getcwd", functionType);
@@ -75,8 +76,18 @@ internal static partial class LlvmCodegen
             failed = LlvmApi.BuildICmp(builder, LlvmIntPredicate.Sle, length, LlvmApi.ConstInt(state.I64, 0, 0), "env_readlink_failed");
         }
 
+        return EmitEnvironmentDirectoryResult(state, kind, bufferPtr, length, failed);
+    }
+
+    private static LlvmValueHandle EmitEnvironmentDirectoryResult(
+        LlvmCodegenState state,
+        EnvironmentDirectoryKind kind,
+        LlvmValueHandle bufferPtr,
+        LlvmValueHandle length,
+        LlvmValueHandle failed)
+    {
         length = LlvmApi.BuildSelect(
-            builder,
+            state.Target.Builder,
             failed,
             LlvmApi.ConstInt(state.I64, 0, 0),
             length,
@@ -89,19 +100,22 @@ internal static partial class LlvmCodegen
         return EmitEnvironmentUtf8Result(state, bufferPtr, length, failed, "env_dir");
     }
 
-    private static (LlvmValueHandle Length, LlvmValueHandle Failed) EmitWindowsEnvironmentPlatformDirectory(
+    private static LlvmValueHandle EmitWindowsEnvironmentPlatformDirectory(
         LlvmCodegenState state,
-        EnvironmentDirectoryKind kind,
-        LlvmValueHandle bufferPtr)
+        EnvironmentDirectoryKind kind)
     {
         LlvmBuilderHandle builder = state.Target.Builder;
         string symbol = kind switch
         {
-            EnvironmentDirectoryKind.Current => "GetCurrentDirectoryA",
-            EnvironmentDirectoryKind.Executable => "GetModuleFileNameA",
-            EnvironmentDirectoryKind.Temporary => "GetTempPathA",
+            EnvironmentDirectoryKind.Current => "GetCurrentDirectoryW",
+            EnvironmentDirectoryKind.Executable => "GetModuleFileNameW",
+            EnvironmentDirectoryKind.Temporary => "GetTempPathW",
             _ => throw new ArgumentOutOfRangeException(nameof(kind))
         };
+        LlvmTypeHandle i16 = LlvmApi.Int16TypeInContext(state.Target.Context);
+        LlvmTypeHandle bufferType = LlvmApi.ArrayType2(i16, EnvironmentPathBufferSize);
+        LlvmValueHandle buffer = EmitEntryScratchSlot(state, bufferType, "env_dir_wide_buffer");
+        LlvmValueHandle bufferPtr = GetArrayElementPointer(state, bufferType, buffer, LlvmApi.ConstInt(state.I64, 0, 0), "env_dir_wide_ptr");
         LlvmTypeHandle functionType = kind == EnvironmentDirectoryKind.Executable
             ? LlvmApi.FunctionType(state.I32, [state.I8Ptr, state.I8Ptr, state.I32])
             : LlvmApi.FunctionType(state.I32, [state.I32, state.I8Ptr]);
@@ -113,10 +127,55 @@ internal static partial class LlvmCodegen
             : LlvmApi.BuildCall2(builder, functionType, function,
                 [LlvmApi.ConstInt(state.I32, EnvironmentPathBufferSize, 0), bufferPtr],
                 "env_dir_call");
-        LlvmValueHandle length = LlvmApi.BuildZExt(builder, count, state.I64, "env_dir_length");
         LlvmValueHandle zero = LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq, count, LlvmApi.ConstInt(state.I32, 0, 0), "env_dir_zero");
         LlvmValueHandle tooLong = LlvmApi.BuildICmp(builder, LlvmIntPredicate.Uge, count, LlvmApi.ConstInt(state.I32, EnvironmentPathBufferSize, 0), "env_dir_too_long");
-        return (length, LlvmApi.BuildOr(builder, zero, tooLong, "env_dir_failed"));
+        LlvmValueHandle failed = LlvmApi.BuildOr(builder, zero, tooLong, "env_dir_failed");
+
+        // A failed call leaves the buffer as it was; the text is ended where the call says it ends.
+        LlvmValueHandle units = LlvmApi.BuildSelect(builder, failed, LlvmApi.ConstInt(state.I32, 0, 0), count, "env_dir_units");
+        LlvmValueHandle unitCount = LlvmApi.BuildZExt(builder, units, state.I64, "env_dir_unit_count");
+        LlvmApi.BuildStore(builder, LlvmApi.ConstInt(i16, 0, 0), LlvmApi.BuildGEP2(builder, i16, bufferPtr, [unitCount], "env_dir_wide_end"));
+        LlvmValueHandle bytes = EmitWindowsWideToUtf8CString(state, bufferPtr, LlvmApi.BuildAdd(builder, unitCount, LlvmApi.ConstInt(state.I64, 1, 0), "env_dir_capacity"), "env_dir");
+        LlvmValueHandle length = EmitLinuxStrlen(state, bytes, "env_dir_strlen");
+        return EmitEnvironmentDirectoryResult(state, kind, bytes, length, failed);
+    }
+
+    /// <summary>
+    /// The value of an environment variable as a UTF-8 C string in the arena, null when it is not
+    /// set. The C runtime's <c>getenv</c>, and its wide form in a program that never asked for the
+    /// wide environment, hold the values in the system's code page.
+    /// </summary>
+    private static LlvmValueHandle EmitWindowsEnvironmentRawGet(LlvmCodegenState state, LlvmValueHandle nameRef, string prefix)
+    {
+        LlvmBuilderHandle builder = state.Target.Builder;
+        LlvmTypeHandle i16 = LlvmApi.Int16TypeInContext(state.Target.Context);
+        LlvmTypeHandle functionType = LlvmApi.FunctionType(state.I32, [state.I8Ptr, state.I8Ptr, state.I32]);
+        LlvmValueHandle function = EmitOrDeclareExternalFunction(state, "GetEnvironmentVariableW", functionType);
+        LlvmValueHandle name = EmitStringToWindowsWideCString(state, nameRef, prefix + "_name");
+        LlvmValueHandle resultSlot = EmitEntryScratchSlot(state, state.I8Ptr, prefix + "_value_slot");
+        LlvmApi.BuildStore(builder, LlvmApi.ConstNull(state.I8Ptr), resultSlot);
+        LlvmBasicBlockHandle readBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, prefix + "_read");
+        LlvmBasicBlockHandle doneBlock = LlvmApi.AppendBasicBlockInContext(state.Target.Context, state.Function, prefix + "_raw_done");
+
+        // Without a buffer the call returns the room the value needs with its terminator, so an
+        // empty value needs one unit and only a missing one gives zero.
+        LlvmValueHandle units = LlvmApi.BuildCall2(builder, functionType, function,
+            [name, LlvmApi.ConstNull(state.I8Ptr), LlvmApi.ConstInt(state.I32, 0, 0)], prefix + "_units");
+        LlvmApi.BuildCondBr(builder,
+            LlvmApi.BuildICmp(builder, LlvmIntPredicate.Eq, units, LlvmApi.ConstInt(state.I32, 0, 0), prefix + "_not_set"),
+            doneBlock, readBlock);
+
+        LlvmApi.PositionBuilderAtEnd(builder, readBlock);
+        LlvmValueHandle capacity = LlvmApi.BuildZExt(builder, units, state.I64, prefix + "_capacity");
+        LlvmValueHandle buffer = EmitAllocDynamic(state, LlvmApi.BuildMul(builder, capacity, LlvmApi.ConstInt(state.I64, 2, 0), prefix + "_size"));
+        LlvmValueHandle wide = LlvmApi.BuildIntToPtr(builder, buffer, state.I8Ptr, prefix + "_wide");
+        LlvmApi.BuildStore(builder, LlvmApi.ConstInt(i16, 0, 0), wide);
+        LlvmApi.BuildCall2(builder, functionType, function, [name, wide, units], prefix + "_call");
+        LlvmApi.BuildStore(builder, EmitWindowsWideToUtf8CString(state, wide, capacity, prefix), resultSlot);
+        LlvmApi.BuildBr(builder, doneBlock);
+
+        LlvmApi.PositionBuilderAtEnd(builder, doneBlock);
+        return LlvmApi.BuildLoad2(builder, state.I8Ptr, resultSlot, prefix + "_value");
     }
 
     private static LlvmValueHandle EmitEnvironmentFallbackDirectory(
@@ -256,6 +315,11 @@ internal static partial class LlvmCodegen
 
     private static LlvmValueHandle EmitEnvironmentRawGet(LlvmCodegenState state, LlvmValueHandle nameRef, string prefix)
     {
+        if (IsWindowsFlavor(state.Flavor))
+        {
+            return EmitWindowsEnvironmentRawGet(state, nameRef, prefix);
+        }
+
         LlvmTypeHandle functionType = LlvmApi.FunctionType(state.I8Ptr, [state.I8Ptr]);
         LlvmValueHandle function = EmitOrDeclareExternalFunction(state, "getenv", functionType);
         LlvmValueHandle name = EmitStringToCString(state, nameRef, prefix + "_name");

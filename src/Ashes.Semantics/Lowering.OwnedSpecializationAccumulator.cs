@@ -20,7 +20,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool OwnedSpecializationAccumulatorRuleEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_OWNEDSPECACCUMULATOR") is null;
+        RuleSwitches.OWNEDSPECACCUMULATOR;
 
     // The results of specialization calls that consumed the owned loop parameter they were given.
     private readonly Dictionary<TcoContext, HashSet<int>> _ownedAccumulatorSpecializationResults =

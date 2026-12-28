@@ -10,7 +10,7 @@ public sealed partial class Lowering
     // the copy retains every part of the record it reaches, so releasing the record's references
     // there leaves the result valid (`GRC_NO_LETSETTLEBEHINDRESULTCOPY`).
     private static bool LetSettleBehindResultCopyEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_LETSETTLEBEHINDRESULTCOPY") is null;
+        RuleSwitches.LETSETTLEBEHINDRESULTCOPY;
 
     private sealed record LetSettleAwaitingResultCopy(int Id, int Temp, IrInst Anchor, List<IrInst> Body, string Label);
 
@@ -30,6 +30,7 @@ public sealed partial class Lowering
     private void AnchorLetSettlesBehindResultCopy(string label, (int Body, int Copy) result, TypeRef resultType, bool loop)
     {
         NoteLetHolderClosureDemotes(label, result.Body, loop);
+        ReleaseKeptOwnersBehindResultCopy(loop ? -1 : result.Copy, loop ? -1 : result.Body, resultType);
         int copyTemp = result.Copy;
         List<LetSettleAwaitingResultCopy> awaiting = _letSettlesAwaitingResultCopy.FindAll(entry => string.Equals(entry.Label, label, StringComparison.Ordinal));
         _ = _letSettlesAwaitingResultCopy.RemoveAll(entry => string.Equals(entry.Label, label, StringComparison.Ordinal));
@@ -64,6 +65,12 @@ public sealed partial class Lowering
     // closure's copy may still borrow its captures, so a type that can hold one (or a type not known
     // yet) does not qualify.
     private bool ResultCopyHoldsNoClosure(TypeRef type, HashSet<string> visiting)
+        => visiting.Count == 0
+            ? RememberedTypeAnswer(TypeQuestion.ResultCopyHoldsNoClosure, type, static (lowering, asked) =>
+                lowering.WalkResultCopyHoldsNoClosure(asked, new HashSet<string>(StringComparer.Ordinal)))
+            : WalkResultCopyHoldsNoClosure(type, visiting);
+
+    private bool WalkResultCopyHoldsNoClosure(TypeRef type, HashSet<string> visiting)
     {
         return Prune(type) switch
         {

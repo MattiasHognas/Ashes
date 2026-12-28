@@ -162,6 +162,8 @@ public sealed partial class Lowering
         target._moduleProvenanceByPath = _moduleProvenanceByPath;
         target._visibleModulesByModule = _visibleModulesByModule;
         target._qualifiedValueScopes = _qualifiedValueScopes;
+        // An inner lowering is handed the program this one settled on.
+        target._liftsNoLocalFunctions = true;
     }
 
     /// <summary>

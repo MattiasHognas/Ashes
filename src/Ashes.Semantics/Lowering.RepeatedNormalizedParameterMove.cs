@@ -11,7 +11,7 @@ public sealed partial class Lowering
     private int _normalizedParameterMovesInNest = -1;
 
     private static bool RepeatedNormalizedParameterMoveEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_REPEATEDNORMALIZEDPARAMMOVE") is null;
+        => RuleSwitches.REPEATEDNORMALIZEDPARAMMOVE;
 
     private int EnterNormalizedParameterMoveNest()
     {

@@ -13,7 +13,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool RecursiveFoldCopyEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_RECURSIVEFOLDCOPY") is null;
+        RuleSwitches.RECURSIVEFOLDCOPY;
 
     // Whether a candidate registered now qualifies only through an accumulator its back edges thread:
     // no cons of its body was declined for an unresolved element.
@@ -32,9 +32,9 @@ public sealed partial class Lowering
     // accumulator-only copy is keyed by the types' names instead: two declarations sharing a name
     // only make their sites conflict, which leaves them unpinned.
     private string PinScopeKey(ElementSpecializationCandidate candidate, IReadOnlyList<TypeRef> parameterTypes, string cacheKey)
-        => candidate.TypeCopy || !ScopesAccumulatorCopyPins(candidate)
+        => !candidate.ResultTyped && (candidate.TypeCopy || !ScopesAccumulatorCopyPins(candidate))
             ? cacheKey
-            : candidate.Name + "|" + string.Join(",", parameterTypes.Select(PassStableTypeKey));
+            : (candidate.ResultTyped ? OpenResultCopyMark : "") + candidate.Name + "|" + string.Join(",", parameterTypes.Select(PassStableTypeKey));
 
     private string PassStableTypeKey(TypeRef type) => Prune(type) switch
     {

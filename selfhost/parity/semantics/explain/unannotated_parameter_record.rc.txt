@@ -1,17 +1,7 @@
 RC report
 =========
 
-Function: __rcnorm_1
-  Operations
-    dup:                  2
-    drop:                 0
-    uniqueness checks:    0
-    allocations:          0
-    reused allocations:   0
-    reuse tokens:         0
-    copies:               2
-
-Function: __deepcopy_2
+Function: __deepcopy_1
   Operations
     dup:                  0
     drop:                 0
@@ -21,7 +11,7 @@ Function: __deepcopy_2
     reuse tokens:         0
     copies:               1
 
-Function: __rcdrop_record_3
+Function: __rcdrop_record_2
   Operations
     dup:                  0
     drop:                 2
@@ -33,13 +23,13 @@ Function: __rcdrop_record_3
 
 Function: toEntry
   Operations
-    dup:                  2
+    dup:                  3
     drop:                 0
     uniqueness checks:    0
     allocations:          2
     reused allocations:   0
     reuse tokens:         0
-    copies:               1
+    copies:               3
 
 Function: describe
   Operations

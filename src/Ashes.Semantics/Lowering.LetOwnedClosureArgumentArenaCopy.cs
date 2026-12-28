@@ -16,7 +16,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool LetOwnedClosureArgumentArenaCopyEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_LETOWNEDCLOSUREARGUMENTARENACOPY") is null;
+        => RuleSwitches.LETOWNEDCLOSUREARGUMENTARENACOPY;
 
     private bool IsMarkerReleasedLetArgument(string name, TypeRef type)
         => LetOwnedClosureArgumentArenaCopyEnabled

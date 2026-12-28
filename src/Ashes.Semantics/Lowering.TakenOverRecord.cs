@@ -13,7 +13,7 @@ public sealed partial class Lowering
     // proven: every value F's result can hold at a T position is one of those elements or comes from
     // an argument that holds nothing (the empty list).
     private static bool TakenOverRecordRuleEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_TAKENOVERRECORD") is null;
+        RuleSwitches.TAKENOVERRECORD;
 
     private readonly HashSet<string> _takenOverRecordLabels = new(StringComparer.Ordinal);
     private readonly HashSet<Expr> _spineFreedSources = new(ReferenceEqualityComparer.Instance);
@@ -90,7 +90,7 @@ public sealed partial class Lowering
     // (`GRC_NO_TAKENOVEROWNEDCONSUMER`). A result holding the elements inside tuples keeps the record.
     private bool ConsumerResultOwnsItsElements(Expr source, FunctionOwnershipSummary summary, TypeRef ownedType)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_TAKENOVEROWNEDCONSUMER") is not null
+        if (!RuleSwitches.TAKENOVEROWNEDCONSUMER
             || !_argumentConsumerLabels.TryGetValue(source, out string? label))
         {
             return false;
@@ -118,7 +118,7 @@ public sealed partial class Lowering
     // heap like a list of the bare elements, each tuple retaining its element
     // (`GRC_NO_TAKENOVERTUPLECONSUMER`).
     private bool IsElementBesideScalarsTuple(TypeRef resultElement, TypeRef ownedElement)
-        => Environment.GetEnvironmentVariable("GRC_NO_TAKENOVERTUPLECONSUMER") is null
+        => RuleSwitches.TAKENOVERTUPLECONSUMER
             && resultElement is TypeRef.TTuple tuple
             && !ContainsUnresolvedLayoutType(tuple, [])
             && tuple.Elements.Count(element => string.Equals(Pretty(Prune(element)), Pretty(ownedElement), StringComparison.Ordinal)) == 1
@@ -197,7 +197,12 @@ public sealed partial class Lowering
     private bool _takenOverSettleRound;
     private int _nextTakenOverSettleId;
     private readonly HashSet<Expr> _settledBehindCopy = new(ReferenceEqualityComparer.Instance);
-    private readonly List<(Expr.Call Call, int Temp, TypeRef Type)> _takenOverHeldResults = [];
+    private readonly List<(Expr.Call Call, int Temp, TypeRef Type, object Function)> _takenOverHeldResults = [];
+
+    // The held result of the call as the function being lowered made it: a body lowered again as a
+    // specialization shares its calls with the first lowering, whose temps are not its own.
+    private int FindTakenOverHeldResult(Expr.Call call)
+        => _takenOverHeldResults.FindIndex(held => ReferenceEquals(held.Call, call) && ReferenceEquals(held.Function, TempNoteScopeKey));
 
     private sealed record PendingTakenOverSettle(Expr.Call Call, string Label, TypeRef.TTuple? Tuple, FuncKey? Callee)
     {
@@ -312,7 +317,7 @@ public sealed partial class Lowering
             && ((Prune(lowered.Type) is TypeRef.TList { Element: var element } && Prune(element) is TypeRef.TTuple)
                 || (OwnFieldRecordRuleEnabled && OwnFieldResultType(lowered.Type, out _))))
         {
-            _takenOverHeldResults.Add((call, lowered.Temp, lowered.Type));
+            _takenOverHeldResults.Add((call, lowered.Temp, lowered.Type, TempNoteScopeKey));
         }
 
         return lowered;
@@ -320,15 +325,16 @@ public sealed partial class Lowering
 
     private void SettleHeldTakenOverResultsConsumedBy(Expr.Call outer, TypeRef outerType)
     {
-        if (!CanArenaReset(Prune(outerType)))
+        if (_takenOverHeldResults.Count == 0 || !CanArenaReset(Prune(outerType)))
         {
             return;
         }
 
+        Expr argument = StripOrSelf(outer.Arg);
         for (int index = _takenOverHeldResults.Count - 1; index >= 0; index--)
         {
-            (Expr.Call call, int temp, TypeRef heldType) = _takenOverHeldResults[index];
-            if (!ReferenceEquals(StripOrSelf(outer.Arg), call))
+            (Expr.Call call, int temp, TypeRef heldType, object function) = _takenOverHeldResults[index];
+            if (!ReferenceEquals(argument, call) || !ReferenceEquals(function, TempNoteScopeKey))
             {
                 continue;
             }
@@ -353,13 +359,13 @@ public sealed partial class Lowering
             return;
         }
 
-        int index = _takenOverHeldResults.FindIndex(held => ReferenceEquals(held.Call, valueCall));
+        int index = FindTakenOverHeldResult(valueCall);
         if (index < 0 || !_loweringFunctionLabels.TryPeek(out string? enclosingLabel))
         {
             return;
         }
 
-        (Expr.Call call, int temp, TypeRef heldType) = _takenOverHeldResults[index];
+        (Expr.Call call, int temp, TypeRef heldType, _) = _takenOverHeldResults[index];
         _takenOverHeldResults.RemoveAt(index);
         int settled = LetOwnerLoadForSettle(binding, temp);
         if (TryNewTakenOverSettle(call, heldType, out PendingTakenOverSettle? settle))
@@ -382,7 +388,7 @@ public sealed partial class Lowering
     // value's last use in the body, ahead of a walk over freed cells (`GRC_NO_SETTLEOWNERLOAD`).
     private int LetOwnerLoadForSettle(Expr.Let binding, int temp)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_SETTLEOWNERLOAD") is not null
+        if (!RuleSwitches.SETTLEOWNERLOAD
             || Lookup(binding.Name) switch { Binding.Local local => local.Slot, Binding.Scheme scheme => scheme.Slot, _ => (int?)null } is not int slot)
         {
             return temp;
@@ -425,6 +431,11 @@ public sealed partial class Lowering
             return !settle.LetScoped || DeclineLetHolder(settle, "let-holder-function-unknown");
         }
 
+        if (SettlesInNestedFunction(settle, enclosing))
+        {
+            return DeclineLetHolder(settle, "let-holder-in-nested-function");
+        }
+
         HashSet<Expr> cut = new(ReferenceEqualityComparer.Instance) { settle.Call };
         _maOwnedCompleteCalls = OwnedCompleteCallReachRuleEnabled;
         ResultReachState? computed;
@@ -446,6 +457,55 @@ public sealed partial class Lowering
         }
 
         return true;
+    }
+
+    // Only a named top-level function has a record reach. A let inside a function of its body (`let
+    // rendererDirect cases environment = let expanded = expandCases(cases)(environment)([]) in given
+    // (prefix) -> prefix + render(expanded)`, itself local) ends with that inner function's return,
+    // and its value goes on to the enclosing function's body: that the enclosing function's own
+    // result does not reach it says nothing, and the record was released while the returned closure
+    // still read it (GRC_NO_SETTLEINNESTEDFUNCTION).
+    private bool SettlesInNestedFunction(PendingTakenOverSettle settle, FuncKey enclosing)
+        => settle.LetScoped
+            && RuleSwitches.SETTLEINNESTEDFUNCTION
+            && FuncKeyOfLoweringLabel(settle.EnclosingLabels[0]) is null
+            && !(_maFuncs.TryGetValue(enclosing, out var info) && EvaluatesInItsOwnBody(info.Body, settle.Call));
+
+    // The calls each function's body evaluates itself, by the body, those of the function literals in
+    // it left out.
+    private readonly Dictionary<Expr, HashSet<Expr>> _callsOfOwnBody = new(ReferenceEqualityComparer.Instance);
+
+    // Whether the body evaluates the call itself rather than a function literal in it: also in a let's
+    // value, an arm, or an argument (GRC_NO_SETTLEBEHINDBINDINGFORMS looks through operators and
+    // aggregates only, and took every let of a function with two parameters for one of a nested function).
+    private bool EvaluatesInItsOwnBody(Expr body, Expr.Call sought)
+    {
+        if (!_callsOfOwnBody.TryGetValue(body, out HashSet<Expr>? calls))
+        {
+            calls = new HashSet<Expr>(ReferenceEqualityComparer.Instance);
+            _callsOfOwnBody[body] = calls;
+            bool throughBindingForms = RuleSwitches.SETTLEBEHINDBINDINGFORMS;
+            Stack<Expr> pending = new([body]);
+            while (pending.TryPop(out Expr? expression))
+            {
+                if (expression is Expr.Call)
+                {
+                    _ = calls.Add(expression);
+                }
+
+                if (expression is Expr.Lambda)
+                {
+                    continue;
+                }
+
+                foreach (Expr child in throughBindingForms ? BinderScanChildren(expression) : EnumerateChildren(expression))
+                {
+                    pending.Push(child);
+                }
+            }
+        }
+
+        return calls.Contains(sought);
     }
 
     // Settlements are kept out of the instruction stream, anchored to the instruction they follow, so the
@@ -532,7 +592,7 @@ public sealed partial class Lowering
             return;
         }
 
-        if (LetSettleRunsAtAnchor(settle))
+        if (LetSettleRunsAtAnchor(settle) || LetHolderClosureMissesLet(pendingId, settle))
         {
             EmitTakenOverWalk(arenaTemp, tuple, demotesIntoArena: false);
         }

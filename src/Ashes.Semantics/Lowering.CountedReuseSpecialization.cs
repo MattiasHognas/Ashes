@@ -14,7 +14,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool CountedReuseSpecializationSwitchOn =>
-        Environment.GetEnvironmentVariable("GRC_NO_COUNTEDREUSESPECIALIZATION") is null;
+        RuleSwitches.COUNTEDREUSESPECIALIZATION;
 
     private bool CountedReuseSpecializationEnabled =>
         _configuration.EnableCountedReuseSpecialization && CountedReuseSpecializationSwitchOn;
@@ -165,7 +165,9 @@ public sealed partial class Lowering
     {
         int tokenSlot = NewLocal();
         int referenceCountedTemp = NewTemp();
-        Emit(new IrInst.IsReferenceCounted(referenceCountedTemp, valueTemp));
+        // Asked of the region alone: another thread's counted node must not take the arena arm,
+        // which reuses the node as it is; the counted arm gives no token for it.
+        Emit(new IrInst.IsReferenceCounted(referenceCountedTemp, valueTemp, AnyThread: true));
         string arenaLabel = NewLabel("counted_token_arena");
         string doneLabel = NewLabel("counted_token_done");
         Emit(new IrInst.JumpIfFalse(referenceCountedTemp, arenaLabel));
@@ -203,7 +205,7 @@ public sealed partial class Lowering
             {
                 int childTemp = NewTemp();
                 Emit(new IrInst.GetAdtField(childTemp, valueTemp, child.Index, tagless));
-                _ = EmitRuntimeReuseTransferredChild(childTemp, tokenTemp);
+                _ = EmitRuntimeReuseTransferredChild(childTemp, tokenTemp, RetainMayMeetEmptyList(child.Type));
             }
             else
             {
@@ -221,7 +223,7 @@ public sealed partial class Lowering
     }
 
     // The counted tokens a constructor took on some path.
-    private readonly HashSet<int> _consumedCountedTokenTemps = [];
+    private readonly Dictionary<object, HashSet<int>> _consumedCountedTokenTemps = NewFunctionTempNotes();
 
     // Whether the cell a token is rewritten into is allocated by the run-time test: a runtime-managed
     // or counted token, which may be 0.
@@ -229,7 +231,7 @@ public sealed partial class Lowering
     {
         if (token.Counted)
         {
-            _consumedCountedTokenTemps.Add(token.Temp);
+            NoteFunctionTemp(_consumedCountedTokenTemps, token.Temp);
         }
 
         return token.RuntimeManaged || token.Counted;
@@ -239,7 +241,7 @@ public sealed partial class Lowering
     // binders, so only the cell itself is released, when it is a counted cell.
     private void ReleaseUnconsumedCountedToken(ReuseToken token)
     {
-        if (_consumedCountedTokenTemps.Contains(token.Temp))
+        if (IsNotedFunctionTemp(_consumedCountedTokenTemps, token.Temp))
         {
             return;
         }

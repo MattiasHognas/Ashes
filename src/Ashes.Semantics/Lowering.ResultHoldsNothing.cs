@@ -18,7 +18,7 @@ public sealed partial class Lowering
     private readonly ResultIndependentCallSet _resultIndependentArgumentCalls = new();
 
     private static bool ResultHoldsNothingCallRuleEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_RESULTHOLDSNOTHINGCALL") is null;
+        => RuleSwitches.RESULTHOLDSNOTHINGCALL;
 
     private void ComputeResultHoldsNothingOf()
     {
@@ -36,25 +36,59 @@ public sealed partial class Lowering
             }
         }
 
-        bool changed = true;
-        while (changed)
+        // An answer only changes with those of the callees the walk asked about, so a function is
+        // walked again when one of them lost a parameter. The table only shrinks, and a smaller one
+        // never answers fewer parameters away: whatever the order, the walks end at the same table.
+        Dictionary<FuncKey, HashSet<FuncKey>> askedBy = [];
+        Queue<FuncKey> pending = new(_maResultHoldsNothingOf.Keys);
+        HashSet<FuncKey> queued = [.. pending];
+        while (pending.TryDequeue(out FuncKey key))
         {
-            changed = false;
-            foreach ((FuncKey key, HashSet<string> holdsNothing) in _maResultHoldsNothingOf)
+            _ = queued.Remove(key);
+            _resultHoldsNothingAsked = [];
+            bool changed = DropParametersResultMayHold(key);
+            foreach (FuncKey callee in _resultHoldsNothingAsked)
             {
-                Expr body = _maFuncs[key].Body;
-                IReadOnlyDictionary<string, FuncKey> scope = _maFunctionScopes.GetValueOrDefault(key)
-                    ?? new Dictionary<string, FuncKey>(StringComparer.Ordinal);
-                foreach (string parameter in holdsNothing.ToList())
+                if (!askedBy.TryGetValue(callee, out HashSet<FuncKey>? callers))
                 {
-                    if (MayHold(body, new HashSet<string>(StringComparer.Ordinal) { parameter }, scope, 0))
-                    {
-                        holdsNothing.Remove(parameter);
-                        changed = true;
-                    }
+                    callers = [];
+                    askedBy.Add(callee, callers);
+                }
+
+                _ = callers.Add(key);
+            }
+
+            if (changed && askedBy.TryGetValue(key, out HashSet<FuncKey>? dependents))
+            {
+                foreach (FuncKey caller in dependents.Where(queued.Add))
+                {
+                    pending.Enqueue(caller);
                 }
             }
         }
+
+        _resultHoldsNothingAsked = null;
+    }
+
+    // The functions whose entry the walks of one function read, while the table is computed.
+    private HashSet<FuncKey>? _resultHoldsNothingAsked;
+
+    private bool DropParametersResultMayHold(FuncKey key)
+    {
+        HashSet<string> holdsNothing = _maResultHoldsNothingOf[key];
+        Expr body = _maFuncs[key].Body;
+        IReadOnlyDictionary<string, FuncKey> scope = _maFunctionScopes.GetValueOrDefault(key) ?? NoFunctionScope;
+        bool changed = false;
+        foreach (string parameter in holdsNothing.ToList())
+        {
+            if (MayHold(body, new HashSet<string>(StringComparer.Ordinal) { parameter }, scope, 0))
+            {
+                holdsNothing.Remove(parameter);
+                changed = true;
+            }
+        }
+
+        return changed;
     }
 
     // Whether the value of the expression may hold any of the tainted names' values or parts.
@@ -156,6 +190,7 @@ public sealed partial class Lowering
             return true;
         }
 
+        _ = _resultHoldsNothingAsked?.Add(key);
         for (int index = 0; index < arguments.Count; index++)
         {
             if (argumentHolds[index] && !holdsNothing.Contains(info.Params[index]))
@@ -178,6 +213,42 @@ public sealed partial class Lowering
             && _maResultHoldsNothingOf.TryGetValue(function, out HashSet<string>? holdsNothing)
             && holdsNothing.Contains(callee.Params[argumentIndex]);
 
+    // A dictionary call whose result has no place for a heap value (`assertEqual("3,b,")(t)`, a Unit)
+    // holds nothing of its arguments, and no ownership word of the chain hands one over: a stage
+    // only borrows the argument it captures, for as long as the stage is read. The stages released
+    // behind the call leave the argument's owner alive over a branch, for which lifetime placement
+    // gave the call a duplicate that nobody released (GRC_NO_HEAPFREERESULTBORROWS).
+    private void MarkArgumentsOfHeapFreeResultBorrowed(List<int> callTemps, TypeRef resultType)
+    {
+        if (!RuleSwitches.HEAPFREERESULTBORROWS
+            || !(CanArenaReset(Prune(resultType)) || IsVariantWithoutFields(resultType) || IsScalarFieldVariant(resultType)))
+        {
+            return;
+        }
+
+        foreach (IrInst.CallClosure call in _inst.OfType<IrInst.CallClosure>().Where(call => callTemps.Contains(call.Target)))
+        {
+            _borrowedArgumentCalls.Add(call);
+        }
+    }
+
+    // The same for an argument before the last (`assertEqual(t)("3,b,")` with `t` read again): the
+    // stage applied to it is called without an ownership word, captures it for the rest of the chain
+    // and is released before the owner. The duplicate placement gave the call was released by nobody
+    // (GRC_NO_HEAPFREERESULTBORROWSEARLIERARGUMENT).
+    private void MarkEarlierArgumentOfHeapFreeResultBorrowed(int stageTemp, TypeRef resultType)
+    {
+        if (RuleSwitches.HEAPFREERESULTBORROWSEARLIERARGUMENT)
+        {
+            MarkArgumentsOfHeapFreeResultBorrowed([stageTemp], resultType);
+        }
+    }
+
+    private bool IsVariantWithoutFields(TypeRef type)
+        => Prune(type) is TypeRef.TNamedType named
+            && named.Symbol.Constructors.Count > 0
+            && named.Symbol.Constructors.All(constructor => constructor.Arity == 0);
+
     private int EmitAppliedClosureCall(
         Expr rootExpr,
         int argumentIndex,
@@ -189,8 +260,39 @@ public sealed partial class Lowering
         int[]? tupleResultParts)
     {
         int target = NewTemp();
+        (KeptOwnerContract Contract, TypeRef ResultType, bool IsLastApplication)? keptOwners = _appliedKeptOwnerContract;
+        _appliedKeptOwnerContract = null;
+        if (TryEmitUnknownStageCall(target, closureTemp, argumentTemp, borrowsOnly, runtimeManagedArgumentFlagTemp))
+        {
+            return target;
+        }
+
+        bool asksForClosureToo = !requestsArenaResult && tupleResultParts is not { Length: > 0 } && AsksForClosureBesideKeptOwners(keptOwners?.ResultType, tupleResultParts);
+        if (asksForClosureToo)
+        {
+            _closureRequestIdentity = keptOwners?.Contract.Identity;
+            tupleResultParts ??= [];
+        }
+        else if (keptOwners is var (contract, resultType, _) && (!requestsArenaResult || AsksOwnersBesideArenaResult(resultType)) && AsksForKeptOwnersInsteadOfParts(tupleResultParts, contract, resultType))
+        {
+            runtimeManagedArgumentFlagTemp = EmitKeptOwnerRequestWord(runtimeManagedArgumentFlagTemp, contract, out int cellTemp);
+            _keptOwnerRequest = new KeptOwnerRequest(cellTemp, target, contract, resultType, tupleResultParts ?? []);
+            tupleResultParts = null;
+            _keptOwnerRequestCallTargets.GetOrCreateValue(_inst).Add(target);
+        }
+
+        SettleStageOwnersRequest(requestsArenaResult, tupleResultParts);
         EmitClosureCall(target, closureTemp, argumentTemp, borrowsOnly, runtimeManagedArgumentFlagTemp, requestsArenaResult, tupleResultParts);
+        KeepStageOwnersForTheCall();
+        if (asksForClosureToo && keptOwners is var (closureContract, closureType, _))
+        {
+            NoteOwnersRequestBesideClosure(target, closureContract, closureType);
+            _keptOwnerRequestCallTargets.GetOrCreateValue(_inst).Add(target);
+        }
+
+        ReceiveOwnersOfIntermediateClosure(keptOwners?.IsLastApplication ?? true);
         NoteResultIndependentArgumentCall(rootExpr, argumentIndex, target, borrowsOnly);
+        NoteClonedStringParameterCall(rootExpr, argumentIndex);
         return target;
     }
 

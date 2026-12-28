@@ -311,9 +311,23 @@ public sealed class ReuseTokenTests
             IrInst.DropReuse token = tokens.Single(candidate => candidate.Target == allocation.TokenTemp);
             token.FieldCount.ShouldBe(allocation.FieldCount);
         }
-        program.EntryFunction.Instructions.Any(instruction =>
-            instruction is IrInst.RcDrop { TypeName: "Choice", RuntimeManaged: true }).ShouldBeFalse();
+
+        (List<IrInst> match, List<IrInst> behind) = SplitAtMatchEnd(program.EntryFunction);
+        ChoiceDrops(match).ShouldBeEmpty("Each arm's token took the scrutinee's reference, and its rebuilt cell took the token.");
+        ChoiceDrops(behind).Count.ShouldBe(1, "The program's own value is released once at the end of the entry.");
     }
+
+    // The entry's instructions up to where the arms of its match join, and those behind.
+    private static (List<IrInst> Match, List<IrInst> Behind) SplitAtMatchEnd(IrFunction entry)
+    {
+        int end = entry.Instructions.FindIndex(instruction => instruction is IrInst.Label label
+            && label.Name.StartsWith("match_end", StringComparison.Ordinal));
+        end.ShouldBeGreaterThan(0);
+        return (entry.Instructions[..end], entry.Instructions[end..]);
+    }
+
+    private static List<IrInst.RcDrop> ChoiceDrops(List<IrInst> instructions)
+        => [.. instructions.OfType<IrInst.RcDrop>().Where(drop => drop is { TypeName: "Choice", RuntimeManaged: true })];
 
     [Test]
     public void Runtime_reuse_releases_token_when_rebuilt_constructor_has_incompatible_layout()
@@ -335,8 +349,12 @@ public sealed class ReuseTokenTests
             instruction is IrInst.AllocReusing { RuntimeManaged: true }).ShouldBe(1);
         program.EntryFunction.Instructions.Count(instruction =>
             instruction is IrInst.AllocAdt { RuntimeManaged: true }).ShouldBe(2);
-        program.EntryFunction.Instructions.Count(instruction =>
-            instruction is IrInst.RcDrop { TypeName: "Choice", RuntimeManaged: true }).ShouldBe(1);
+
+        (List<IrInst> match, List<IrInst> behind) = SplitAtMatchEnd(program.EntryFunction);
+        IrInst.RcDrop released = ChoiceDrops(match).ShouldHaveSingleItem();
+        match.OfType<IrInst.DropReuse>().Any(token => token.Target == released.SourceTemp).ShouldBeTrue(
+            "The arm whose cell has another layout releases its token.");
+        ChoiceDrops(behind).Count.ShouldBe(1, "The program's own value is released once at the end of the entry.");
     }
 
     [Test]
@@ -760,14 +778,17 @@ public sealed class ReuseTokenTests
             Ashes.IO.print(walk([Body(x = 1, mass = 2)])(0))
             """);
 
+        // A borrowed hand-off retains nothing structural: walk's functions release no owned value via
+        // a structural dropper. (Closure-capture normalization of the runtime-managed element copy is
+        // emitted regardless of the hand-off decision, so it is not the borrow/retain signal.)
         program.Functions
             .Where(function => string.Equals(
                 function.Origin?.Source?.SourceName,
                 "walk",
                 StringComparison.Ordinal))
             .Any(function => function.Instructions.Any(
-                instruction => instruction is IrInst.CopyOutArena { Purpose: IrInst.CopyOutPurpose.RcNormalization }))
-            .ShouldBeFalse("a hand-off to a provably inspect-only callee must borrow, not RC-normalize");
+                instruction => instruction is IrInst.RcDrop { StructuralDropperLabel: not null }))
+            .ShouldBeFalse("a hand-off to a provably inspect-only callee must borrow, retaining no structural owner");
     }
 
     [Test]
@@ -870,13 +891,16 @@ public sealed class ReuseTokenTests
             Ashes.IO.print(walk([Body(x = 1, mass = 2)])(0))
             """);
 
+        // Same borrow signal as the companion test: a guard hand-off to an inspect-only callee
+        // retains nothing structural, so walk's functions release no owned value via a structural
+        // dropper (closure-capture normalization is emitted regardless of the hand-off decision).
         program.Functions
             .Where(function => string.Equals(
                 function.Origin?.Source?.SourceName,
                 "walk",
                 StringComparison.Ordinal))
             .Any(function => function.Instructions.Any(
-                instruction => instruction is IrInst.CopyOutArena { Purpose: IrInst.CopyOutPurpose.RcNormalization }))
+                instruction => instruction is IrInst.RcDrop { StructuralDropperLabel: not null }))
             .ShouldBeFalse("a hand-off through a guard to a provably inspect-only callee must borrow");
     }
 

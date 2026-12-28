@@ -18,6 +18,10 @@ Function: count
   ownership
     xs: consumed, move-safe yes
     result fresh: yes
+  perceus [lambda_3]
+    dup:                  0
+    drop:                 1
+    uniqueness checks:    0
   representation [lambda_3]
     conservative unknown: 3
     region:               1
@@ -32,7 +36,7 @@ Function: go
     dup:                  0
     drop:                 0
     uniqueness checks:    0
-  perceus [lambda_8]
+  perceus [lambda_9]
     dup:                  0
     drop:                 0
     uniqueness checks:    0
@@ -42,10 +46,10 @@ Function: go
   representation [lambda_4]
     region:               3
     copy value:           1
-  representation [lambda_9]
+  representation [lambda_10]
     conservative unknown: 3
     copy value:           6
-  representation [lambda_8]
+  representation [lambda_9]
     region:               3
     copy value:           1
 
@@ -54,24 +58,20 @@ Function: loop
     i: consumed, move-safe yes
     acc: consumed, move-safe yes
     result fresh: no
-  perceus [lambda_7]
+  perceus [lambda_8]
     dup:                  0
-    drop:                 2
+    drop:                 3
     uniqueness checks:    1
-  perceus [lambda_6]
+  perceus [lambda_7]
     dup:                  0
     drop:                 0
     uniqueness checks:    0
-  perceus [lambda_7__scalarenv0]
-    dup:                  0
-    drop:                 2
-    uniqueness checks:    1
-  representation [lambda_7]
+  representation [lambda_8]
     conservative unknown: 4
     region:               1
     runtime rc:           1
     copy value:           14
-  representation [lambda_6]
+  representation [lambda_7]
     conservative unknown: 2
     region:               3
     copy value:           1

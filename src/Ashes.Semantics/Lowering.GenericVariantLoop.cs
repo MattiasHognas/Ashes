@@ -8,7 +8,7 @@ public sealed partial class Lowering
     // type is still being resolved. Reservation only declines region specialization;
     // the later admission must independently prove the exit contract.
     private bool ReserveGenericVariantLoopRoot(TcoContext tco, Binding.Local local)
-        => string.IsNullOrEmpty(Environment.GetEnvironmentVariable("GRC_NO_UNREACHEDGENERICLOOPRC"))
+        => RuleSwitches.UNREACHEDGENERICLOOPRC
             && tco.ParamFacts.TryGetValue(local.Slot, out TcoParamStaticFacts? facts)
             && IsGeneralRcGenericVariantLoopParameter(tco, facts, local.T, requireExitContract: false);
 
@@ -24,8 +24,8 @@ public sealed partial class Lowering
     {
         if (!_configuration.EnableGenericVariantLoopRc
             || !GeneralRcEnabled
-            || Environment.GetEnvironmentVariable("GRC_NO_TCO") is not null
-            || !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("GRC_NO_GENERICVARIANTLOOPRC"))
+            || !RuleSwitches.TCO
+            || !RuleSwitches.GENERICVARIANTLOOPRC
             || !facts.HasVisibleBinding
             || facts.LoopInvariant
             || (tco.TmcShapePresent && !TmcGenericVariantLoopRuleEnabled)
@@ -42,14 +42,14 @@ public sealed partial class Lowering
             || tco.OwnershipFunction is not { } function
             || GetOwnershipSummary(function) is not { } summary
             || tco.Body is null
-            || (requireExitContract && !GenericVariantHasSafeExit(tco, summary, facts.ParamName)))
+            || (requireExitContract && !GenericVariantHasSafeExit(tco, summary, facts.ParamName) && !TmcResultOwnsWhatItHolds(tco)))
         {
             return false;
         }
 
         if (tco.TmcShapePresent)
         {
-            return TmcGenericVariantResultNeverReaches(summary, facts.ParamName);
+            return (!requireExitContract && TmcVariantReservationEnabled) || TmcGenericVariantResultNeverReaches(summary, facts.ParamName) || TmcResultOwnsWhatItHolds(tco);
         }
 
         foreach (TcoParamStructuralFacts structural in summary.TcoParamFacts)
@@ -72,7 +72,7 @@ public sealed partial class Lowering
             return true;
         }
 
-        if (!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("GRC_NO_UNREACHEDGENERICLOOPRC")))
+        if (!RuleSwitches.UNREACHEDGENERICLOOPRC)
         {
             return false;
         }
@@ -136,7 +136,7 @@ public sealed partial class Lowering
             // (`(m, i)`) hands the root to the result as the root alone does. A heap value beside
             // it (a loop-invariant map the root started from) may share the root's graph, and is
             // not proven (`GRC_NO_TUPLEROOTEXIT`).
-            case Expr.TupleLit tuple when string.IsNullOrEmpty(Environment.GetEnvironmentVariable("GRC_NO_TUPLEROOTEXIT")):
+            case Expr.TupleLit tuple when RuleSwitches.TUPLEROOTEXIT:
                 return tuple.Elements.Count(element => GenericVariantReturnsOwnedRoot(element, tco, parameter, shadowed)) == 1
                     && tuple.Elements.All(element =>
                         GenericVariantReturnsOwnedRoot(element, tco, parameter, shadowed)

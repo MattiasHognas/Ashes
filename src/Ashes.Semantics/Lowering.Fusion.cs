@@ -214,6 +214,15 @@ public sealed partial class Lowering
     {
         int slot = NewLocal();
         Emit(new IrInst.StoreLocal(slot, temp));
+        // A fresh local bound to a lowered closure carries that closure's function label, so a
+        // curried call through the name resolves its stage entries like a named lambda's: the
+        // intermediate counted stage closures are released once the final result is settled
+        // (GRC_NO_FRESHLOCALCLOSURELABEL).
+        if (RuleSwitches.FRESHLOCALCLOSURELABEL && DefinitionOf(temp) is IrInst.MakeClosure { FuncLabel: var label })
+        {
+            _knownFunctionLabelsBySlot[slot] = label;
+        }
+
         _scopes.Push(_scopes.Peek().SetItem(name, new Binding.Local(slot, type)));
     }
 

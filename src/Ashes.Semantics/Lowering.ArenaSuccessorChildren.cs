@@ -5,7 +5,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool ArenaSuccessorChildCopyEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_ARENASUCCESSORCHILDCOPY") is null;
+        => RuleSwitches.ARENASUCCESSORCHILDCOPY;
 
     // The depth of constructor argument lists being lowered: a child is recorded only for the
     // constructor a tail self-call's argument is itself, never for one nested inside it.
@@ -47,7 +47,7 @@ public sealed partial class Lowering
     {
         if (_transferDuplicatedChildren is { Count: > 0 } children
             && _inst.FindLast(instruction => instruction is IrInst.AllocAdt { } alloc && alloc.Target == successorTemp)
-                is IrInst.AllocAdt { RuntimeManaged: false })
+                is IrInst.AllocAdt { RuntimeManaged: false } cell)
         {
             if (!_transferDuplicatedChildrenByBody.TryGetValue(_inst, out var bySuccessor))
             {
@@ -55,11 +55,29 @@ public sealed partial class Lowering
                 _transferDuplicatedChildrenByBody[_inst] = bySuccessor;
             }
 
-            bySuccessor[successorTemp] = children.ToArray();
+            (int FieldIndex, int Temp, TypeRef Type)[] held = [.. children];
+            bySuccessor[successorTemp] = held;
+            if (cell.Tagless)
+            {
+                _taglessTransferCells.Add(held);
+            }
         }
 
         _transferDuplicatedChildren = outer.Children;
         _constructorArgumentDepth = outer.Depth;
+    }
+
+    // A transfer reference an owned slot took (the field of a cell replacing a loop parameter, read
+    // out of a matched list or pair: `match w with | s :: js -> loop(i + 1)(n)(Name(s))`) is the
+    // slot's to release. Left recorded, the back edge released it behind an arena copy as well, and
+    // the slot's earlier value was released a second time one turn later
+    // (GRC_NO_SLOTHELDTRANSFERCHILD).
+    private void WithdrawTransferDuplicatedChild(int retainedTemp)
+    {
+        if (RuleSwitches.SLOTHELDTRANSFERCHILD)
+        {
+            _transferDuplicatedChildren?.RemoveAll(child => child.Temp == retainedTemp);
+        }
     }
 
     private IReadOnlyList<(int FieldIndex, int Temp, TypeRef Type)> TransferDuplicatedChildrenOf(int successorTemp)
@@ -86,8 +104,19 @@ public sealed partial class Lowering
                 continue;
             }
 
+            bool fromCell = RuleSwitches.TRANSFERCHILDREADFROMCELL;
+            bool tagless = fromCell && _taglessTransferCells.Contains(info.TransferDuplicatedChildren[i]);
             foreach ((int fieldIndex, int temp, TypeRef type) in info.TransferDuplicatedChildren[i])
             {
+                if (info.ParkedTransferChildren.Contains(temp))
+                {
+                    string emptyLabel = NewLabel("transfer_child_not_counted");
+                    EmitSkipUnlessReferenceCounted(temp, emptyLabel);
+                    EmitRuntimeManagedChildDrop(temp, Prune(type));
+                    Emit(new IrInst.Label(emptyLabel));
+                    continue;
+                }
+
                 if (CanArenaReset(Prune(type))
                     || ContainsUnresolvedLayoutType(Prune(type), [])
                     || !HasBoundedCopy(type, []))
@@ -95,10 +124,73 @@ public sealed partial class Lowering
                     continue;
                 }
 
-                int copiedTemp = EmitArenaCopyOfReferenceCounted(temp, Prune(type), releasesSource: true);
-                Emit(new IrInst.SetAdtField(info.ArgTemps[i], fieldIndex, copiedTemp));
+                int copiedTemp = EmitArenaCopyOfReferenceCounted(
+                    fromCell ? LoadTransferChild(info.ArgTemps[i], fieldIndex, tagless) : temp,
+                    Prune(type),
+                    releasesSource: true);
+                Emit(new IrInst.SetAdtField(info.ArgTemps[i], fieldIndex, copiedTemp, tagless));
             }
         }
+    }
+
+    // The children lists of cells without a tag word (a record's), whose fields start at the cell.
+    private readonly HashSet<IReadOnlyList<(int FieldIndex, int Temp, TypeRef Type)>> _taglessTransferCells = new(ReferenceEqualityComparer.Instance);
+
+    // The field as the cell holds it: another rule may have stored a copy there in the place of the
+    // reference, and released that one (`match w with | s :: js -> loop(i + 1)(n)(Run(name = s, go =
+    // st.go, ..))`, the copy a cell kept beside the state gets). Read from the reference, the back edge
+    // copied and released a text already gone; and written without regard to the missing tag word, a
+    // record's copy landed one field further on (GRC_NO_TRANSFERCHILDREADFROMCELL).
+    private int LoadTransferChild(int cellTemp, int fieldIndex, bool tagless)
+    {
+        int fieldTemp = NewTemp();
+        Emit(new IrInst.GetAdtField(fieldTemp, cellTemp, fieldIndex, tagless));
+        return fieldTemp;
+    }
+
+    // A list such a cell took out of what the round matched (`match ls(i) with | s :: js -> loop(i +
+    // 1)(n)(Run(name = "p", go = .., jobs = js))`) has no copy of bounded size, and its reference was
+    // nobody's. At the self call a second one goes onto the list the function releases when the loop
+    // returns, or hands over with a result that reaches it, and the back edge releases the round's
+    // own: one list cell a round, and no copy (GRC_NO_TRANSFERCHILDPARKED).
+    private IReadOnlySet<int> ParkTransferChildrenOfSuccessors(TcoContext tco, int[] successorTemps)
+    {
+        HashSet<int> parked = [];
+        if (!GeneralRcEnabled || _inCoroutineBody || !RuleSwitches.TRANSFERCHILDPARKED)
+        {
+            return parked;
+        }
+
+        for (int i = 0; i < successorTemps.Length && i < tco.ParamSlots.Count; i++)
+        {
+            if (tco.ParamPlacements[tco.ParamSlots[i]].Current?.Representation == TcoPlacementRepresentation.RuntimeRc)
+            {
+                continue;
+            }
+
+            foreach ((_, int temp, TypeRef type) in TransferDuplicatedChildrenOf(successorTemps[i]))
+            {
+                if (type is not TypeRef.TList
+                    || ContainsUnresolvedLayoutType(type, [])
+                    || !IsGeneralRcAdmissible(type)
+                    || !TakesReferenceForCell(temp)
+                    || StoredIntoOwnedSlot(temp)
+                    || UseCountOfTemp(temp) != 1
+                    || !parked.Add(temp))
+                {
+                    continue;
+                }
+
+                string emptyLabel = NewLabel("transfer_child_not_counted");
+                EmitSkipUnlessReferenceCounted(temp, emptyLabel);
+                Emit(new IrInst.RcDup(NewTemp(), temp, RuntimeManaged: true));
+                KeepOwnerBehindArenaValue(temp, type, successorTemps[i]);
+                _ = _parkedSuccessorLists.Add((_inst, _generalRcOwnedSlots[^1].Slot));
+                Emit(new IrInst.Label(emptyLabel));
+            }
+        }
+
+        return parked;
     }
 
     private (int Temp, TypeRef Type) LowerTcoArgumentCollectingTransferChildren(

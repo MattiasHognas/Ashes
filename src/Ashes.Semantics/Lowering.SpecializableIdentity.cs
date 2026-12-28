@@ -14,7 +14,7 @@ public sealed partial class Lowering
     private readonly Dictionary<string, TextSpan> _specializableFunctionDefinitions = new(StringComparer.Ordinal);
 
     private static bool SpecializableIdentityEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_SPECIALIZABLEIDENTITY") is null;
+        => RuleSwitches.SPECIALIZABLEIDENTITY;
 
     private void RecordSpecializableDefinition(string name, TextSpan definition)
     {

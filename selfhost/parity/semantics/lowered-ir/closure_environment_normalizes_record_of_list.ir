@@ -1,128 +1,40 @@
 IR (lowered)
 ============
 
-function __rcnorm_3  [RuntimeManagedAdtNormalizer]
+function __rcnorm_2  [RuntimeManagedAdtNormalizer]
   locals=4 temps=10
     LoadLocal             Target=0 Slot=1   (closure_environment_normalizes_record_of_list.ash:12:1)
     IsReferenceCounted    Target=1 SourceTemp=0
-    JumpIfFalse           CondTemp=1 Target=rc_representation_copy_15   (closure_environment_normalizes_record_of_list.ash:12:1)
+    JumpIfFalse           CondTemp=1 Target=rc_representation_copy_11   (closure_environment_normalizes_record_of_list.ash:12:1)
     RcDup                 Target=2 SourceTemp=0 RuntimeManaged=true
     StoreLocal            Slot=2 Source=2   (closure_environment_normalizes_record_of_list.ash:12:1)
-    Jump                  Target=rc_representation_done_16   (closure_environment_normalizes_record_of_list.ash:12:1)
-  rc_representation_copy_15:
+    Jump                  Target=rc_representation_done_12   (closure_environment_normalizes_record_of_list.ash:12:1)
+  rc_representation_copy_11:
     CopyOutArena          DestTemp=3 SrcTemp=0 StaticSizeBytes=16 RuntimeManaged=true Purpose=RcNormalization
     GetAdtField           Target=4 Ptr=0 FieldIndex=0 Tagless=true   (closure_environment_normalizes_record_of_list.ash:12:1)
     IsReferenceCounted    Target=5 SourceTemp=4
-    JumpIfFalse           CondTemp=5 Target=rc_representation_copy_17   (closure_environment_normalizes_record_of_list.ash:12:1)
+    JumpIfFalse           CondTemp=5 Target=rc_representation_copy_13   (closure_environment_normalizes_record_of_list.ash:12:1)
     RcDup                 Target=6 SourceTemp=4 RuntimeManaged=true
     StoreLocal            Slot=3 Source=6   (closure_environment_normalizes_record_of_list.ash:12:1)
-    Jump                  Target=rc_representation_done_18   (closure_environment_normalizes_record_of_list.ash:12:1)
-  rc_representation_copy_17:
+    Jump                  Target=rc_representation_done_14   (closure_environment_normalizes_record_of_list.ash:12:1)
+  rc_representation_copy_13:
     CopyOutArena          DestTemp=7 SrcTemp=4 RuntimeManaged=true Purpose=RcNormalization
     StoreLocal            Slot=3 Source=7   (closure_environment_normalizes_record_of_list.ash:12:1)
-  rc_representation_done_18:
+  rc_representation_done_14:
     LoadLocal             Target=8 Slot=3   (closure_environment_normalizes_record_of_list.ash:12:1)
     SetAdtField           Ptr=3 FieldIndex=0 Source=8 Tagless=true   (closure_environment_normalizes_record_of_list.ash:12:1)
     StoreLocal            Slot=2 Source=3   (closure_environment_normalizes_record_of_list.ash:12:1)
-  rc_representation_done_16:
+  rc_representation_done_12:
     LoadLocal             Target=9 Slot=2   (closure_environment_normalizes_record_of_list.ash:12:1)
     Return                Source=9   (closure_environment_normalizes_record_of_list.ash:12:1)
 
-function __rcnorm_2  [RuntimeManagedAdtNormalizer]
-  locals=9 temps=34
-    LoadLocal             Target=0 Slot=1   (closure_environment_normalizes_record_of_list.ash:12:1)
-    IsReferenceCounted    Target=1 SourceTemp=0
-    JumpIfFalse           CondTemp=1 Target=rc_representation_copy_2   (closure_environment_normalizes_record_of_list.ash:12:1)
-    RcDup                 Target=2 SourceTemp=0 RuntimeManaged=true
-    StoreLocal            Slot=2 Source=2   (closure_environment_normalizes_record_of_list.ash:12:1)
-    Jump                  Target=rc_representation_done_3   (closure_environment_normalizes_record_of_list.ash:12:1)
-  rc_representation_copy_2:
-    CopyOutArena          DestTemp=3 SrcTemp=0 StaticSizeBytes=16 RuntimeManaged=true Purpose=RcNormalization
-    GetAdtField           Target=4 Ptr=0 FieldIndex=0 Tagless=true   (closure_environment_normalizes_record_of_list.ash:12:1)
-    IsReferenceCounted    Target=5 SourceTemp=4
-    JumpIfFalse           CondTemp=5 Target=rc_representation_copy_4   (closure_environment_normalizes_record_of_list.ash:12:1)
-    RcDup                 Target=6 SourceTemp=4 RuntimeManaged=true
-    StoreLocal            Slot=3 Source=6   (closure_environment_normalizes_record_of_list.ash:12:1)
-    Jump                  Target=rc_representation_done_5   (closure_environment_normalizes_record_of_list.ash:12:1)
-  rc_representation_copy_4:
-    IsReferenceCounted    Target=8 SourceTemp=4
-    JumpIfFalse           CondTemp=8 Target=rc_representation_copy_6   (closure_environment_normalizes_record_of_list.ash:12:1)
-    RcDup                 Target=9 SourceTemp=4 RuntimeManaged=true
-    StoreLocal            Slot=4 Source=9   (closure_environment_normalizes_record_of_list.ash:12:1)
-    Jump                  Target=rc_representation_done_7   (closure_environment_normalizes_record_of_list.ash:12:1)
-  rc_representation_copy_6:
-    LoadConstInt          Target=10 Value=0   (closure_environment_normalizes_record_of_list.ash:12:1)
-    StoreLocal            Slot=5 Source=4   (closure_environment_normalizes_record_of_list.ash:12:1)
-    StoreLocal            Slot=6 Source=10   (closure_environment_normalizes_record_of_list.ash:12:1)
-    StoreLocal            Slot=7 Source=10   (closure_environment_normalizes_record_of_list.ash:12:1)
-  rc_normalize_list_8:
-    LoadLocal             Target=11 Slot=5   (closure_environment_normalizes_record_of_list.ash:12:1)
-    CmpIntNe              Target=12 Left=11 Right=10   (closure_environment_normalizes_record_of_list.ash:12:1)
-    JumpIfFalse           CondTemp=12 Target=rc_normalize_list_end_9   (closure_environment_normalizes_record_of_list.ash:12:1)
-    IsReferenceCounted    Target=13 SourceTemp=11
-    JumpIfFalse           CondTemp=13 Target=rc_normalize_list_cell_10   (closure_environment_normalizes_record_of_list.ash:12:1)
-    RcDup                 Target=14 SourceTemp=11 RuntimeManaged=true
-    LoadLocal             Target=15 Slot=6   (closure_environment_normalizes_record_of_list.ash:12:1)
-    CmpIntNe              Target=16 Left=15 Right=10   (closure_environment_normalizes_record_of_list.ash:12:1)
-    JumpIfFalse           CondTemp=16 Target=rc_normalize_list_first_11   (closure_environment_normalizes_record_of_list.ash:12:1)
-    LoadLocal             Target=17 Slot=7   (closure_environment_normalizes_record_of_list.ash:12:1)
-    StoreMemOffset        BasePtr=17 OffsetBytes=8 Source=14   (closure_environment_normalizes_record_of_list.ash:12:1)
-    Jump                  Target=rc_normalize_list_linked_12   (closure_environment_normalizes_record_of_list.ash:12:1)
-  rc_normalize_list_first_11:
-    StoreLocal            Slot=6 Source=14   (closure_environment_normalizes_record_of_list.ash:12:1)
-  rc_normalize_list_linked_12:
-    StoreLocal            Slot=7 Source=14   (closure_environment_normalizes_record_of_list.ash:12:1)
-    Jump                  Target=rc_normalize_list_end_9   (closure_environment_normalizes_record_of_list.ash:12:1)
-  rc_normalize_list_cell_10:
-    LoadMemOffset         Target=18 BasePtr=11 OffsetBytes=0   (closure_environment_normalizes_record_of_list.ash:12:1)
-    LoadMemOffset         Target=19 BasePtr=11 OffsetBytes=8   (closure_environment_normalizes_record_of_list.ash:12:1)
-    IsReferenceCounted    Target=20 SourceTemp=18
-    JumpIfFalse           CondTemp=20 Target=rc_representation_copy_13   (closure_environment_normalizes_record_of_list.ash:12:1)
-    RcDup                 Target=21 SourceTemp=18 RuntimeManaged=true
-    StoreLocal            Slot=8 Source=21   (closure_environment_normalizes_record_of_list.ash:12:1)
-    Jump                  Target=rc_representation_done_14   (closure_environment_normalizes_record_of_list.ash:12:1)
-  rc_representation_copy_13:
-    LoadConstInt          Target=23 Value=0   (closure_environment_normalizes_record_of_list.ash:12:1)
-    CallKnown             Target=24 FuncLabel=__rcnorm_3 EnvTemp=23 ArgTemp=18   (closure_environment_normalizes_record_of_list.ash:12:1)
-    StoreLocal            Slot=8 Source=24   (closure_environment_normalizes_record_of_list.ash:12:1)
-  rc_representation_done_14:
-    LoadLocal             Target=25 Slot=8   (closure_environment_normalizes_record_of_list.ash:12:1)
-    Alloc                 Target=26 SizeBytes=16 RuntimeManaged=true   (closure_environment_normalizes_record_of_list.ash:12:1)
-    StoreMemOffset        BasePtr=26 OffsetBytes=0 Source=25   (closure_environment_normalizes_record_of_list.ash:12:1)
-    StoreMemOffset        BasePtr=26 OffsetBytes=8 Source=10   (closure_environment_normalizes_record_of_list.ash:12:1)
-    LoadLocal             Target=27 Slot=6   (closure_environment_normalizes_record_of_list.ash:12:1)
-    CmpIntNe              Target=28 Left=27 Right=10   (closure_environment_normalizes_record_of_list.ash:12:1)
-    JumpIfFalse           CondTemp=28 Target=rc_normalize_list_first_19   (closure_environment_normalizes_record_of_list.ash:12:1)
-    LoadLocal             Target=29 Slot=7   (closure_environment_normalizes_record_of_list.ash:12:1)
-    StoreMemOffset        BasePtr=29 OffsetBytes=8 Source=26   (closure_environment_normalizes_record_of_list.ash:12:1)
-    Jump                  Target=rc_normalize_list_linked_20   (closure_environment_normalizes_record_of_list.ash:12:1)
-  rc_normalize_list_first_19:
-    StoreLocal            Slot=6 Source=26   (closure_environment_normalizes_record_of_list.ash:12:1)
-  rc_normalize_list_linked_20:
-    StoreLocal            Slot=7 Source=26   (closure_environment_normalizes_record_of_list.ash:12:1)
-    StoreLocal            Slot=5 Source=19   (closure_environment_normalizes_record_of_list.ash:12:1)
-    Jump                  Target=rc_normalize_list_8   (closure_environment_normalizes_record_of_list.ash:12:1)
-  rc_normalize_list_end_9:
-    LoadLocal             Target=30 Slot=6   (closure_environment_normalizes_record_of_list.ash:12:1)
-    StoreLocal            Slot=4 Source=30   (closure_environment_normalizes_record_of_list.ash:12:1)
-  rc_representation_done_7:
-    LoadLocal             Target=31 Slot=4   (closure_environment_normalizes_record_of_list.ash:12:1)
-    StoreLocal            Slot=3 Source=31   (closure_environment_normalizes_record_of_list.ash:12:1)
-  rc_representation_done_5:
-    LoadLocal             Target=32 Slot=3   (closure_environment_normalizes_record_of_list.ash:12:1)
-    SetAdtField           Ptr=3 FieldIndex=0 Source=32 Tagless=true   (closure_environment_normalizes_record_of_list.ash:12:1)
-    StoreLocal            Slot=2 Source=3   (closure_environment_normalizes_record_of_list.ash:12:1)
-  rc_representation_done_3:
-    LoadLocal             Target=33 Slot=2   (closure_environment_normalizes_record_of_list.ash:12:1)
-    Return                Source=33   (closure_environment_normalizes_record_of_list.ash:12:1)
-
-function __deepcopy_6  [AdtDeepCopier]
+function __deepcopy_5  [AdtDeepCopier]
   locals=2 temps=7
     LoadLocal             Target=0 Slot=1   (closure_environment_normalizes_record_of_list.ash:12:1)
     LoadEnv               Target=1 Index=0   (closure_environment_normalizes_record_of_list.ash:12:1)
     LoadConstInt          Target=2 Value=0   (closure_environment_normalizes_record_of_list.ash:12:1)
-    SwitchTag             TagTemp=2 Cases=[1] DefaultLabel=__deepcopy_6_default   (closure_environment_normalizes_record_of_list.ash:12:1)
-  __deepcopy_6_c0:
+    SwitchTag             TagTemp=2 Cases=[1] DefaultLabel=__deepcopy_5_default   (closure_environment_normalizes_record_of_list.ash:12:1)
+  __deepcopy_5_c0:
     AllocAdt              Target=3 Tag=0 FieldCount=2 Tagless=true   (closure_environment_normalizes_record_of_list.ash:12:1)
     LoadMemOffset         Target=4 BasePtr=0 OffsetBytes=0   (closure_environment_normalizes_record_of_list.ash:12:1)
     CopyOutArena          DestTemp=5 SrcTemp=4 Purpose=IndependentClone
@@ -130,95 +42,109 @@ function __deepcopy_6  [AdtDeepCopier]
     LoadMemOffset         Target=6 BasePtr=0 OffsetBytes=8   (closure_environment_normalizes_record_of_list.ash:12:1)
     StoreMemOffset        BasePtr=3 OffsetBytes=8 Source=6   (closure_environment_normalizes_record_of_list.ash:12:1)
     Return                Source=3   (closure_environment_normalizes_record_of_list.ash:12:1)
-  __deepcopy_6_default:
+  __deepcopy_5_default:
     Return                Source=0   (closure_environment_normalizes_record_of_list.ash:12:1)
 
-function __deepcopy_list_5  [ListDeepCopier]
-  locals=2 temps=12
-    LoadLocal             Target=0 Slot=1   (closure_environment_normalizes_record_of_list.ash:12:1)
-    LoadEnv               Target=1 Index=0   (closure_environment_normalizes_record_of_list.ash:12:1)
+function __deepcopy_list_4  [ListDeepCopier]
+  locals=4 temps=15
+    LoadConstInt          Target=0 Value=0   (closure_environment_normalizes_record_of_list.ash:12:1)
+    StoreLocal            Slot=2 Source=0   (closure_environment_normalizes_record_of_list.ash:12:1)
+    StoreLocal            Slot=3 Source=0   (closure_environment_normalizes_record_of_list.ash:12:1)
+  __deepcopy_list_4_next:
+    LoadLocal             Target=1 Slot=1   (closure_environment_normalizes_record_of_list.ash:12:1)
     LoadConstInt          Target=2 Value=0   (closure_environment_normalizes_record_of_list.ash:12:1)
-    CmpIntEq              Target=3 Left=0 Right=2   (closure_environment_normalizes_record_of_list.ash:12:1)
-    JumpIfFalse           CondTemp=3 Target=__deepcopy_list_5_copy   (closure_environment_normalizes_record_of_list.ash:12:1)
-    LoadConstInt          Target=4 Value=0   (closure_environment_normalizes_record_of_list.ash:12:1)
-    Return                Source=4   (closure_environment_normalizes_record_of_list.ash:12:1)
-  __deepcopy_list_5_copy:
-    LoadMemOffset         Target=5 BasePtr=0 OffsetBytes=0   (closure_environment_normalizes_record_of_list.ash:12:1)
-    LoadMemOffset         Target=6 BasePtr=0 OffsetBytes=8   (closure_environment_normalizes_record_of_list.ash:12:1)
-    Alloc                 Target=7 SizeBytes=8   (closure_environment_normalizes_record_of_list.ash:12:1)
-    MakeClosure           Target=8 FuncLabel=__deepcopy_6 EnvPtrTemp=7 EnvSizeBytes=8   (closure_environment_normalizes_record_of_list.ash:12:1)
-    StoreMemOffset        BasePtr=7 OffsetBytes=0 Source=8   (closure_environment_normalizes_record_of_list.ash:12:1)
-    CallClosure           Target=9 ClosureTemp=8 ArgTemp=5   (closure_environment_normalizes_record_of_list.ash:12:1)
-    CallClosure           Target=10 ClosureTemp=1 ArgTemp=6   (closure_environment_normalizes_record_of_list.ash:12:1)
-    Alloc                 Target=11 SizeBytes=16   (closure_environment_normalizes_record_of_list.ash:12:1)
-    StoreMemOffset        BasePtr=11 OffsetBytes=0 Source=9   (closure_environment_normalizes_record_of_list.ash:12:1)
-    StoreMemOffset        BasePtr=11 OffsetBytes=8 Source=10   (closure_environment_normalizes_record_of_list.ash:12:1)
-    Return                Source=11   (closure_environment_normalizes_record_of_list.ash:12:1)
+    CmpIntNe              Target=3 Left=1 Right=2   (closure_environment_normalizes_record_of_list.ash:12:1)
+    JumpIfFalse           CondTemp=3 Target=__deepcopy_list_4_done   (closure_environment_normalizes_record_of_list.ash:12:1)
+    LoadMemOffset         Target=4 BasePtr=1 OffsetBytes=0   (closure_environment_normalizes_record_of_list.ash:12:1)
+    Alloc                 Target=5 SizeBytes=8   (closure_environment_normalizes_record_of_list.ash:12:1)
+    MakeClosure           Target=6 FuncLabel=__deepcopy_5 EnvPtrTemp=5 EnvSizeBytes=8   (closure_environment_normalizes_record_of_list.ash:12:1)
+    StoreMemOffset        BasePtr=5 OffsetBytes=0 Source=6   (closure_environment_normalizes_record_of_list.ash:12:1)
+    CallClosure           Target=7 ClosureTemp=6 ArgTemp=4   (closure_environment_normalizes_record_of_list.ash:12:1)
+    Alloc                 Target=8 SizeBytes=16   (closure_environment_normalizes_record_of_list.ash:12:1)
+    StoreMemOffset        BasePtr=8 OffsetBytes=0 Source=7   (closure_environment_normalizes_record_of_list.ash:12:1)
+    LoadConstInt          Target=9 Value=0   (closure_environment_normalizes_record_of_list.ash:12:1)
+    StoreMemOffset        BasePtr=8 OffsetBytes=8 Source=9   (closure_environment_normalizes_record_of_list.ash:12:1)
+    LoadLocal             Target=10 Slot=3   (closure_environment_normalizes_record_of_list.ash:12:1)
+    LoadConstInt          Target=11 Value=0   (closure_environment_normalizes_record_of_list.ash:12:1)
+    CmpIntNe              Target=12 Left=10 Right=11   (closure_environment_normalizes_record_of_list.ash:12:1)
+    JumpIfFalse           CondTemp=12 Target=__deepcopy_list_4_first   (closure_environment_normalizes_record_of_list.ash:12:1)
+    StoreMemOffset        BasePtr=10 OffsetBytes=8 Source=8   (closure_environment_normalizes_record_of_list.ash:12:1)
+    Jump                  Target=__deepcopy_list_4_linked   (closure_environment_normalizes_record_of_list.ash:12:1)
+  __deepcopy_list_4_first:
+    StoreLocal            Slot=2 Source=8   (closure_environment_normalizes_record_of_list.ash:12:1)
+  __deepcopy_list_4_linked:
+    StoreLocal            Slot=3 Source=8   (closure_environment_normalizes_record_of_list.ash:12:1)
+    LoadMemOffset         Target=13 BasePtr=1 OffsetBytes=8   (closure_environment_normalizes_record_of_list.ash:12:1)
+    StoreLocal            Slot=1 Source=13   (closure_environment_normalizes_record_of_list.ash:12:1)
+    Jump                  Target=__deepcopy_list_4_next   (closure_environment_normalizes_record_of_list.ash:12:1)
+  __deepcopy_list_4_done:
+    LoadLocal             Target=14 Slot=2   (closure_environment_normalizes_record_of_list.ash:12:1)
+    Return                Source=14   (closure_environment_normalizes_record_of_list.ash:12:1)
 
-function __deepcopy_4  [AdtDeepCopier]
+function __deepcopy_3  [AdtDeepCopier]
   locals=2 temps=9
     LoadLocal             Target=0 Slot=1   (closure_environment_normalizes_record_of_list.ash:12:1)
     LoadEnv               Target=1 Index=0   (closure_environment_normalizes_record_of_list.ash:12:1)
     LoadConstInt          Target=2 Value=0   (closure_environment_normalizes_record_of_list.ash:12:1)
-    SwitchTag             TagTemp=2 Cases=[1] DefaultLabel=__deepcopy_4_default   (closure_environment_normalizes_record_of_list.ash:12:1)
-  __deepcopy_4_c0:
+    SwitchTag             TagTemp=2 Cases=[1] DefaultLabel=__deepcopy_3_default   (closure_environment_normalizes_record_of_list.ash:12:1)
+  __deepcopy_3_c0:
     AllocAdt              Target=3 Tag=0 FieldCount=2 Tagless=true   (closure_environment_normalizes_record_of_list.ash:12:1)
     LoadMemOffset         Target=4 BasePtr=0 OffsetBytes=0   (closure_environment_normalizes_record_of_list.ash:12:1)
     Alloc                 Target=5 SizeBytes=8   (closure_environment_normalizes_record_of_list.ash:12:1)
-    MakeClosure           Target=6 FuncLabel=__deepcopy_list_5 EnvPtrTemp=5 EnvSizeBytes=8   (closure_environment_normalizes_record_of_list.ash:12:1)
+    MakeClosure           Target=6 FuncLabel=__deepcopy_list_4 EnvPtrTemp=5 EnvSizeBytes=8   (closure_environment_normalizes_record_of_list.ash:12:1)
     StoreMemOffset        BasePtr=5 OffsetBytes=0 Source=6   (closure_environment_normalizes_record_of_list.ash:12:1)
     CallClosure           Target=7 ClosureTemp=6 ArgTemp=4   (closure_environment_normalizes_record_of_list.ash:12:1)
     StoreMemOffset        BasePtr=3 OffsetBytes=0 Source=7   (closure_environment_normalizes_record_of_list.ash:12:1)
     LoadMemOffset         Target=8 BasePtr=0 OffsetBytes=8   (closure_environment_normalizes_record_of_list.ash:12:1)
     StoreMemOffset        BasePtr=3 OffsetBytes=8 Source=8   (closure_environment_normalizes_record_of_list.ash:12:1)
     Return                Source=3   (closure_environment_normalizes_record_of_list.ash:12:1)
-  __deepcopy_4_default:
+  __deepcopy_3_default:
     Return                Source=0   (closure_environment_normalizes_record_of_list.ash:12:1)
 
-function __rcdrop_record_8  [RuntimeManagedAdtDropper]
-  locals=2 temps=4
-    LoadLocal             Target=0 Slot=1   (closure_environment_normalizes_record_of_list.ash:12:1)
-    RcIsUnique            Target=1 SourceTemp=0
-    JumpIfFalse           CondTemp=1 Target=rc_drop_shared_28   (closure_environment_normalizes_record_of_list.ash:12:1)
-    GetAdtField           Target=2 Ptr=0 FieldIndex=0 Tagless=true   (closure_environment_normalizes_record_of_list.ash:12:1)
-    RcDrop                SourceTemp=2 TypeName=String RuntimeManaged=true
-  rc_drop_shared_28:
-    RcDrop                SourceTemp=0 TypeName=Inst RuntimeManaged=true
-    LoadConstInt          Target=3 Value=0   (closure_environment_normalizes_record_of_list.ash:12:1)
-    Return                Source=3   (closure_environment_normalizes_record_of_list.ash:12:1)
-
 function __rcdrop_record_7  [RuntimeManagedAdtDropper]
-  locals=3 temps=12
+  locals=2 temps=4
     LoadLocal             Target=0 Slot=1   (closure_environment_normalizes_record_of_list.ash:12:1)
     RcIsUnique            Target=1 SourceTemp=0
     JumpIfFalse           CondTemp=1 Target=rc_drop_shared_24   (closure_environment_normalizes_record_of_list.ash:12:1)
     GetAdtField           Target=2 Ptr=0 FieldIndex=0 Tagless=true   (closure_environment_normalizes_record_of_list.ash:12:1)
+    RcDrop                SourceTemp=2 TypeName=String RuntimeManaged=true
+  rc_drop_shared_24:
+    RcDrop                SourceTemp=0 TypeName=Inst RuntimeManaged=true
+    LoadConstInt          Target=3 Value=0   (closure_environment_normalizes_record_of_list.ash:12:1)
+    Return                Source=3   (closure_environment_normalizes_record_of_list.ash:12:1)
+
+function __rcdrop_record_6  [RuntimeManagedAdtDropper]
+  locals=3 temps=12
+    LoadLocal             Target=0 Slot=1   (closure_environment_normalizes_record_of_list.ash:12:1)
+    RcIsUnique            Target=1 SourceTemp=0
+    JumpIfFalse           CondTemp=1 Target=rc_drop_shared_20   (closure_environment_normalizes_record_of_list.ash:12:1)
+    GetAdtField           Target=2 Ptr=0 FieldIndex=0 Tagless=true   (closure_environment_normalizes_record_of_list.ash:12:1)
     StoreLocal            Slot=2 Source=2   (closure_environment_normalizes_record_of_list.ash:12:1)
-  rcdrop_list_25:
+  rcdrop_list_21:
     LoadLocal             Target=3 Slot=2   (closure_environment_normalizes_record_of_list.ash:12:1)
     LoadConstInt          Target=4 Value=0   (closure_environment_normalizes_record_of_list.ash:12:1)
     CmpIntNe              Target=5 Left=3 Right=4   (closure_environment_normalizes_record_of_list.ash:12:1)
-    JumpIfFalse           CondTemp=5 Target=rcdrop_list_end_27   (closure_environment_normalizes_record_of_list.ash:12:1)
+    JumpIfFalse           CondTemp=5 Target=rcdrop_list_end_23   (closure_environment_normalizes_record_of_list.ash:12:1)
     RcIsUnique            Target=6 SourceTemp=3
-    JumpIfFalse           CondTemp=6 Target=rcdrop_list_shared_26   (closure_environment_normalizes_record_of_list.ash:12:1)
+    JumpIfFalse           CondTemp=6 Target=rcdrop_list_shared_22   (closure_environment_normalizes_record_of_list.ash:12:1)
     LoadMemOffset         Target=7 BasePtr=3 OffsetBytes=0   (closure_environment_normalizes_record_of_list.ash:12:1)
     LoadConstInt          Target=8 Value=0   (closure_environment_normalizes_record_of_list.ash:12:1)
-    CallKnown             Target=9 FuncLabel=__rcdrop_record_8 EnvTemp=8 ArgTemp=7   (closure_environment_normalizes_record_of_list.ash:12:1)
+    CallKnown             Target=9 FuncLabel=__rcdrop_record_7 EnvTemp=8 ArgTemp=7   (closure_environment_normalizes_record_of_list.ash:12:1)
     LoadMemOffset         Target=10 BasePtr=3 OffsetBytes=8   (closure_environment_normalizes_record_of_list.ash:12:1)
     RcDrop                SourceTemp=3 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=2 Source=10   (closure_environment_normalizes_record_of_list.ash:12:1)
-    Jump                  Target=rcdrop_list_25   (closure_environment_normalizes_record_of_list.ash:12:1)
-  rcdrop_list_shared_26:
+    Jump                  Target=rcdrop_list_21   (closure_environment_normalizes_record_of_list.ash:12:1)
+  rcdrop_list_shared_22:
     RcDrop                SourceTemp=3 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_27   (closure_environment_normalizes_record_of_list.ash:12:1)
-  rcdrop_list_end_27:
-  rc_drop_shared_24:
+    Jump                  Target=rcdrop_list_end_23   (closure_environment_normalizes_record_of_list.ash:12:1)
+  rcdrop_list_end_23:
+  rc_drop_shared_20:
     RcDrop                SourceTemp=0 TypeName=Body RuntimeManaged=true
     LoadConstInt          Target=11 Value=0   (closure_environment_normalizes_record_of_list.ash:12:1)
     Return                Source=11   (closure_environment_normalizes_record_of_list.ash:12:1)
 
 function lambda_1  [ClosureHelper from emitTo]
-  locals=4 temps=38
+  locals=9 temps=62
     LoadEnv               Target=0 Index=0   (closure_environment_normalizes_record_of_list.ash:12:40)
     LoadConstInt          Target=1 Value=0   (closure_environment_normalizes_record_of_list.ash:12:58)
     LoadLocal             Target=2 Slot=1   (closure_environment_normalizes_record_of_list.ash:12:59)
@@ -235,83 +161,245 @@ function lambda_1  [ClosureHelper from emitTo]
     StoreLocal            Slot=2 Source=7   (closure_environment_normalizes_record_of_list.ash:12:1)
     Jump                  Target=rc_representation_done_1   (closure_environment_normalizes_record_of_list.ash:12:1)
   rc_representation_copy_0:
-    LoadConstInt          Target=9 Value=0   (closure_environment_normalizes_record_of_list.ash:12:1)
-    CallKnown             Target=10 FuncLabel=__rcnorm_2 EnvTemp=9 ArgTemp=5   (closure_environment_normalizes_record_of_list.ash:12:1)
-    StoreLocal            Slot=2 Source=10   (closure_environment_normalizes_record_of_list.ash:12:1)
+    CopyOutArena          DestTemp=9 SrcTemp=5 StaticSizeBytes=16 RuntimeManaged=true Purpose=RcNormalization
+    GetAdtField           Target=10 Ptr=5 FieldIndex=0 Tagless=true   (closure_environment_normalizes_record_of_list.ash:12:1)
+    IsReferenceCounted    Target=11 SourceTemp=10
+    JumpIfFalse           CondTemp=11 Target=rc_representation_copy_2   (closure_environment_normalizes_record_of_list.ash:12:1)
+    RcDup                 Target=12 SourceTemp=10 RuntimeManaged=true
+    StoreLocal            Slot=3 Source=12   (closure_environment_normalizes_record_of_list.ash:12:1)
+    Jump                  Target=rc_representation_done_3   (closure_environment_normalizes_record_of_list.ash:12:1)
+  rc_representation_copy_2:
+    LoadConstInt          Target=13 Value=0   (closure_environment_normalizes_record_of_list.ash:12:1)
+    StoreLocal            Slot=4 Source=10   (closure_environment_normalizes_record_of_list.ash:12:1)
+    StoreLocal            Slot=5 Source=13   (closure_environment_normalizes_record_of_list.ash:12:1)
+    StoreLocal            Slot=6 Source=13   (closure_environment_normalizes_record_of_list.ash:12:1)
+  rc_normalize_list_4:
+    LoadLocal             Target=14 Slot=4   (closure_environment_normalizes_record_of_list.ash:12:1)
+    CmpIntNe              Target=15 Left=14 Right=13   (closure_environment_normalizes_record_of_list.ash:12:1)
+    JumpIfFalse           CondTemp=15 Target=rc_normalize_list_end_5   (closure_environment_normalizes_record_of_list.ash:12:1)
+    IsReferenceCounted    Target=16 SourceTemp=14
+    JumpIfFalse           CondTemp=16 Target=rc_normalize_list_cell_6   (closure_environment_normalizes_record_of_list.ash:12:1)
+    RcDup                 Target=17 SourceTemp=14 RuntimeManaged=true
+    LoadLocal             Target=18 Slot=5   (closure_environment_normalizes_record_of_list.ash:12:1)
+    CmpIntNe              Target=19 Left=18 Right=13   (closure_environment_normalizes_record_of_list.ash:12:1)
+    JumpIfFalse           CondTemp=19 Target=rc_normalize_list_first_7   (closure_environment_normalizes_record_of_list.ash:12:1)
+    LoadLocal             Target=20 Slot=6   (closure_environment_normalizes_record_of_list.ash:12:1)
+    StoreMemOffset        BasePtr=20 OffsetBytes=8 Source=17   (closure_environment_normalizes_record_of_list.ash:12:1)
+    Jump                  Target=rc_normalize_list_linked_8   (closure_environment_normalizes_record_of_list.ash:12:1)
+  rc_normalize_list_first_7:
+    StoreLocal            Slot=5 Source=17   (closure_environment_normalizes_record_of_list.ash:12:1)
+  rc_normalize_list_linked_8:
+    StoreLocal            Slot=6 Source=17   (closure_environment_normalizes_record_of_list.ash:12:1)
+    Jump                  Target=rc_normalize_list_end_5   (closure_environment_normalizes_record_of_list.ash:12:1)
+  rc_normalize_list_cell_6:
+    LoadMemOffset         Target=21 BasePtr=14 OffsetBytes=0   (closure_environment_normalizes_record_of_list.ash:12:1)
+    LoadMemOffset         Target=22 BasePtr=14 OffsetBytes=8   (closure_environment_normalizes_record_of_list.ash:12:1)
+    IsReferenceCounted    Target=23 SourceTemp=21
+    JumpIfFalse           CondTemp=23 Target=rc_representation_copy_9   (closure_environment_normalizes_record_of_list.ash:12:1)
+    RcDup                 Target=24 SourceTemp=21 RuntimeManaged=true
+    StoreLocal            Slot=7 Source=24   (closure_environment_normalizes_record_of_list.ash:12:1)
+    Jump                  Target=rc_representation_done_10   (closure_environment_normalizes_record_of_list.ash:12:1)
+  rc_representation_copy_9:
+    LoadConstInt          Target=26 Value=0   (closure_environment_normalizes_record_of_list.ash:12:1)
+    CallKnown             Target=27 FuncLabel=__rcnorm_2 EnvTemp=26 ArgTemp=21   (closure_environment_normalizes_record_of_list.ash:12:1)
+    StoreLocal            Slot=7 Source=27   (closure_environment_normalizes_record_of_list.ash:12:1)
+  rc_representation_done_10:
+    LoadLocal             Target=28 Slot=7   (closure_environment_normalizes_record_of_list.ash:12:1)
+    Alloc                 Target=29 SizeBytes=16 RuntimeManaged=true   (closure_environment_normalizes_record_of_list.ash:12:1)
+    StoreMemOffset        BasePtr=29 OffsetBytes=0 Source=28   (closure_environment_normalizes_record_of_list.ash:12:1)
+    StoreMemOffset        BasePtr=29 OffsetBytes=8 Source=13   (closure_environment_normalizes_record_of_list.ash:12:1)
+    LoadLocal             Target=30 Slot=5   (closure_environment_normalizes_record_of_list.ash:12:1)
+    CmpIntNe              Target=31 Left=30 Right=13   (closure_environment_normalizes_record_of_list.ash:12:1)
+    JumpIfFalse           CondTemp=31 Target=rc_normalize_list_first_15   (closure_environment_normalizes_record_of_list.ash:12:1)
+    LoadLocal             Target=32 Slot=6   (closure_environment_normalizes_record_of_list.ash:12:1)
+    StoreMemOffset        BasePtr=32 OffsetBytes=8 Source=29   (closure_environment_normalizes_record_of_list.ash:12:1)
+    Jump                  Target=rc_normalize_list_linked_16   (closure_environment_normalizes_record_of_list.ash:12:1)
+  rc_normalize_list_first_15:
+    StoreLocal            Slot=5 Source=29   (closure_environment_normalizes_record_of_list.ash:12:1)
+  rc_normalize_list_linked_16:
+    StoreLocal            Slot=6 Source=29   (closure_environment_normalizes_record_of_list.ash:12:1)
+    StoreLocal            Slot=4 Source=22   (closure_environment_normalizes_record_of_list.ash:12:1)
+    Jump                  Target=rc_normalize_list_4   (closure_environment_normalizes_record_of_list.ash:12:1)
+  rc_normalize_list_end_5:
+    LoadLocal             Target=33 Slot=5   (closure_environment_normalizes_record_of_list.ash:12:1)
+    StoreLocal            Slot=3 Source=33   (closure_environment_normalizes_record_of_list.ash:12:1)
+  rc_representation_done_3:
+    LoadLocal             Target=34 Slot=3   (closure_environment_normalizes_record_of_list.ash:12:1)
+    SetAdtField           Ptr=9 FieldIndex=0 Source=34 Tagless=true   (closure_environment_normalizes_record_of_list.ash:12:1)
+    StoreLocal            Slot=2 Source=9   (closure_environment_normalizes_record_of_list.ash:12:1)
   rc_representation_done_1:
-    LoadLocal             Target=11 Slot=2   (closure_environment_normalizes_record_of_list.ash:12:1)
-    LoadArgumentOwnership Target=12   (closure_environment_normalizes_record_of_list.ash:12:1)
-    LoadConstInt          Target=13 Value=2   (closure_environment_normalizes_record_of_list.ash:12:1)
-    ShrInt                Target=14 Left=12 Right=13   (closure_environment_normalizes_record_of_list.ash:12:1)
-    LoadConstInt          Target=15 Value=1   (closure_environment_normalizes_record_of_list.ash:12:1)
-    AndInt                Target=16 Left=14 Right=15   (closure_environment_normalizes_record_of_list.ash:12:1)
-    JumpIfFalse           CondTemp=16 Target=independent_result_not_requested_21   (closure_environment_normalizes_record_of_list.ash:12:1)
-    LoadArgumentOwnership Target=17   (closure_environment_normalizes_record_of_list.ash:12:1)
-    LoadConstInt          Target=18 Value=-8   (closure_environment_normalizes_record_of_list.ash:12:1)
-    AndInt                Target=19 Left=17 Right=18   (closure_environment_normalizes_record_of_list.ash:12:1)
-    LoadConstInt          Target=20 Value=2305843009213693952   (closure_environment_normalizes_record_of_list.ash:12:1)
-    StoreMemOffset        BasePtr=19 OffsetBytes=0 Source=20   (closure_environment_normalizes_record_of_list.ash:12:1)
-  independent_result_not_requested_21:
-    LoadArgumentOwnership Target=21   (closure_environment_normalizes_record_of_list.ash:12:1)
-    LoadConstInt          Target=22 Value=1   (closure_environment_normalizes_record_of_list.ash:12:1)
-    ShrInt                Target=23 Left=21 Right=22   (closure_environment_normalizes_record_of_list.ash:12:1)
-    AndInt                Target=24 Left=23 Right=22   (closure_environment_normalizes_record_of_list.ash:12:1)
-    JumpIfFalse           CondTemp=24 Target=rc_result_owned_22   (closure_environment_normalizes_record_of_list.ash:12:1)
-    Alloc                 Target=25 SizeBytes=8   (closure_environment_normalizes_record_of_list.ash:12:1)
-    MakeClosure           Target=26 FuncLabel=__deepcopy_4 EnvPtrTemp=25 EnvSizeBytes=8   (closure_environment_normalizes_record_of_list.ash:12:1)
-    StoreMemOffset        BasePtr=25 OffsetBytes=0 Source=26   (closure_environment_normalizes_record_of_list.ash:12:1)
-    CallClosure           Target=27 ClosureTemp=26 ArgTemp=11   (closure_environment_normalizes_record_of_list.ash:12:1)
-    LoadConstInt          Target=28 Value=0   (closure_environment_normalizes_record_of_list.ash:12:1)
-    CallKnown             Target=29 FuncLabel=__rcdrop_record_7 EnvTemp=28 ArgTemp=11   (closure_environment_normalizes_record_of_list.ash:12:1)
-    StoreLocal            Slot=3 Source=27   (closure_environment_normalizes_record_of_list.ash:12:1)
-    Jump                  Target=rc_result_done_23   (closure_environment_normalizes_record_of_list.ash:12:1)
-  rc_result_owned_22:
-    StoreLocal            Slot=3 Source=11   (closure_environment_normalizes_record_of_list.ash:12:1)
-  rc_result_done_23:
-    LoadLocal             Target=30 Slot=3   (closure_environment_normalizes_record_of_list.ash:12:1)
-    LoadEnv               Target=31 Index=1   (closure_environment_normalizes_record_of_list.ash:12:1)
-    JumpIfFalse           CondTemp=31 Target=adoption_record_not_taken_over_29   (closure_environment_normalizes_record_of_list.ash:12:1)
-    LoadEnv               Target=32 Index=0   (closure_environment_normalizes_record_of_list.ash:12:1)
-    LoadConstInt          Target=33 Value=0   (closure_environment_normalizes_record_of_list.ash:12:1)
-    CmpIntNe              Target=34 Left=32 Right=33   (closure_environment_normalizes_record_of_list.ash:12:1)
-    JumpIfFalse           CondTemp=34 Target=adoption_record_not_taken_over_29   (closure_environment_normalizes_record_of_list.ash:12:1)
-    IsReferenceCounted    Target=35 SourceTemp=32
-    JumpIfFalse           CondTemp=35 Target=adoption_record_not_taken_over_29   (closure_environment_normalizes_record_of_list.ash:12:1)
-    LoadConstInt          Target=36 Value=0   (closure_environment_normalizes_record_of_list.ash:12:1)
-    CallKnown             Target=37 FuncLabel=__rcdrop_record_7 EnvTemp=36 ArgTemp=32   (closure_environment_normalizes_record_of_list.ash:12:1)
-  adoption_record_not_taken_over_29:
-    Return                Source=30   (closure_environment_normalizes_record_of_list.ash:12:1)
+    LoadLocal             Target=35 Slot=2   (closure_environment_normalizes_record_of_list.ash:12:1)
+    LoadArgumentOwnership Target=36   (closure_environment_normalizes_record_of_list.ash:12:1)
+    LoadConstInt          Target=37 Value=2   (closure_environment_normalizes_record_of_list.ash:12:1)
+    ShrInt                Target=38 Left=36 Right=37   (closure_environment_normalizes_record_of_list.ash:12:1)
+    LoadConstInt          Target=39 Value=1   (closure_environment_normalizes_record_of_list.ash:12:1)
+    AndInt                Target=40 Left=38 Right=39   (closure_environment_normalizes_record_of_list.ash:12:1)
+    JumpIfFalse           CondTemp=40 Target=independent_result_not_requested_17   (closure_environment_normalizes_record_of_list.ash:12:1)
+    LoadArgumentOwnership Target=41   (closure_environment_normalizes_record_of_list.ash:12:1)
+    LoadConstInt          Target=42 Value=72057594037927928   (closure_environment_normalizes_record_of_list.ash:12:1)
+    AndInt                Target=43 Left=41 Right=42   (closure_environment_normalizes_record_of_list.ash:12:1)
+    LoadConstInt          Target=44 Value=2305843009213693952   (closure_environment_normalizes_record_of_list.ash:12:1)
+    StoreMemOffset        BasePtr=43 OffsetBytes=0 Source=44   (closure_environment_normalizes_record_of_list.ash:12:1)
+  independent_result_not_requested_17:
+    LoadArgumentOwnership Target=45   (closure_environment_normalizes_record_of_list.ash:12:1)
+    LoadConstInt          Target=46 Value=1   (closure_environment_normalizes_record_of_list.ash:12:1)
+    ShrInt                Target=47 Left=45 Right=46   (closure_environment_normalizes_record_of_list.ash:12:1)
+    AndInt                Target=48 Left=47 Right=46   (closure_environment_normalizes_record_of_list.ash:12:1)
+    JumpIfFalse           CondTemp=48 Target=rc_result_owned_18   (closure_environment_normalizes_record_of_list.ash:12:1)
+    Alloc                 Target=49 SizeBytes=8   (closure_environment_normalizes_record_of_list.ash:12:1)
+    MakeClosure           Target=50 FuncLabel=__deepcopy_3 EnvPtrTemp=49 EnvSizeBytes=8   (closure_environment_normalizes_record_of_list.ash:12:1)
+    StoreMemOffset        BasePtr=49 OffsetBytes=0 Source=50   (closure_environment_normalizes_record_of_list.ash:12:1)
+    CallClosure           Target=51 ClosureTemp=50 ArgTemp=35   (closure_environment_normalizes_record_of_list.ash:12:1)
+    LoadConstInt          Target=52 Value=0   (closure_environment_normalizes_record_of_list.ash:12:1)
+    CallKnown             Target=53 FuncLabel=__rcdrop_record_6 EnvTemp=52 ArgTemp=35   (closure_environment_normalizes_record_of_list.ash:12:1)
+    StoreLocal            Slot=8 Source=51   (closure_environment_normalizes_record_of_list.ash:12:1)
+    Jump                  Target=rc_result_done_19   (closure_environment_normalizes_record_of_list.ash:12:1)
+  rc_result_owned_18:
+    StoreLocal            Slot=8 Source=35   (closure_environment_normalizes_record_of_list.ash:12:1)
+  rc_result_done_19:
+    LoadLocal             Target=54 Slot=8   (closure_environment_normalizes_record_of_list.ash:12:1)
+    LoadEnv               Target=55 Index=1   (closure_environment_normalizes_record_of_list.ash:12:1)
+    JumpIfFalse           CondTemp=55 Target=adoption_record_not_taken_over_25   (closure_environment_normalizes_record_of_list.ash:12:1)
+    LoadEnv               Target=56 Index=0   (closure_environment_normalizes_record_of_list.ash:12:1)
+    LoadConstInt          Target=57 Value=0   (closure_environment_normalizes_record_of_list.ash:12:1)
+    CmpIntNe              Target=58 Left=56 Right=57   (closure_environment_normalizes_record_of_list.ash:12:1)
+    JumpIfFalse           CondTemp=58 Target=adoption_record_not_taken_over_25   (closure_environment_normalizes_record_of_list.ash:12:1)
+    IsReferenceCounted    Target=59 SourceTemp=56
+    JumpIfFalse           CondTemp=59 Target=adoption_record_not_taken_over_25   (closure_environment_normalizes_record_of_list.ash:12:1)
+    LoadConstInt          Target=60 Value=0   (closure_environment_normalizes_record_of_list.ash:12:1)
+    CallKnown             Target=61 FuncLabel=__rcdrop_record_6 EnvTemp=60 ArgTemp=56   (closure_environment_normalizes_record_of_list.ash:12:1)
+  adoption_record_not_taken_over_25:
+    Return                Source=54   (closure_environment_normalizes_record_of_list.ash:12:1)
 
-function __rc_cdrop_9  [RuntimeManagedClosureDropper]
-  locals=2 temps=5
+function __rc_cdrop_8  [RuntimeManagedClosureDropper]
+  locals=2 temps=6
     LoadLocal             Target=0 Slot=1   (closure_environment_normalizes_record_of_list.ash:12:1)
     LoadMemOffset         Target=1 BasePtr=0 OffsetBytes=0   (closure_environment_normalizes_record_of_list.ash:12:1)
-    LoadConstInt          Target=2 Value=0   (closure_environment_normalizes_record_of_list.ash:12:1)
-    CallKnown             Target=3 FuncLabel=__rcdrop_record_7 EnvTemp=2 ArgTemp=1   (closure_environment_normalizes_record_of_list.ash:12:1)
-    LoadConstInt          Target=4 Value=0   (closure_environment_normalizes_record_of_list.ash:12:1)
-    Return                Source=4   (closure_environment_normalizes_record_of_list.ash:12:1)
+    IsNull                Target=2 SourceTemp=1   (closure_environment_normalizes_record_of_list.ash:12:1)
+    JumpIfFalse           CondTemp=2 Target=rc_capture_released_26   (closure_environment_normalizes_record_of_list.ash:12:1)
+    Jump                  Target=rc_capture_release_skipped_27   (closure_environment_normalizes_record_of_list.ash:12:1)
+  rc_capture_released_26:
+    LoadConstInt          Target=3 Value=0   (closure_environment_normalizes_record_of_list.ash:12:1)
+    CallKnown             Target=4 FuncLabel=__rcdrop_record_6 EnvTemp=3 ArgTemp=1   (closure_environment_normalizes_record_of_list.ash:12:1)
+  rc_capture_release_skipped_27:
+    LoadConstInt          Target=5 Value=0   (closure_environment_normalizes_record_of_list.ash:12:1)
+    Return                Source=5   (closure_environment_normalizes_record_of_list.ash:12:1)
+
+function __rcnorm_9  [RuntimeManagedAdtNormalizer]
+  locals=9 temps=34
+    LoadLocal             Target=0 Slot=1   (closure_environment_normalizes_record_of_list.ash:12:1)
+    IsReferenceCounted    Target=1 SourceTemp=0
+    JumpIfFalse           CondTemp=1 Target=rc_representation_copy_32   (closure_environment_normalizes_record_of_list.ash:12:1)
+    RcDup                 Target=2 SourceTemp=0 RuntimeManaged=true
+    StoreLocal            Slot=2 Source=2   (closure_environment_normalizes_record_of_list.ash:12:1)
+    Jump                  Target=rc_representation_done_33   (closure_environment_normalizes_record_of_list.ash:12:1)
+  rc_representation_copy_32:
+    CopyOutArena          DestTemp=3 SrcTemp=0 StaticSizeBytes=16 RuntimeManaged=true Purpose=RcNormalization
+    GetAdtField           Target=4 Ptr=0 FieldIndex=0 Tagless=true   (closure_environment_normalizes_record_of_list.ash:12:1)
+    IsReferenceCounted    Target=5 SourceTemp=4
+    JumpIfFalse           CondTemp=5 Target=rc_representation_copy_34   (closure_environment_normalizes_record_of_list.ash:12:1)
+    RcDup                 Target=6 SourceTemp=4 RuntimeManaged=true
+    StoreLocal            Slot=3 Source=6   (closure_environment_normalizes_record_of_list.ash:12:1)
+    Jump                  Target=rc_representation_done_35   (closure_environment_normalizes_record_of_list.ash:12:1)
+  rc_representation_copy_34:
+    IsReferenceCounted    Target=8 SourceTemp=4
+    JumpIfFalse           CondTemp=8 Target=rc_representation_copy_36   (closure_environment_normalizes_record_of_list.ash:12:1)
+    RcDup                 Target=9 SourceTemp=4 RuntimeManaged=true
+    StoreLocal            Slot=4 Source=9   (closure_environment_normalizes_record_of_list.ash:12:1)
+    Jump                  Target=rc_representation_done_37   (closure_environment_normalizes_record_of_list.ash:12:1)
+  rc_representation_copy_36:
+    LoadConstInt          Target=10 Value=0   (closure_environment_normalizes_record_of_list.ash:12:1)
+    StoreLocal            Slot=5 Source=4   (closure_environment_normalizes_record_of_list.ash:12:1)
+    StoreLocal            Slot=6 Source=10   (closure_environment_normalizes_record_of_list.ash:12:1)
+    StoreLocal            Slot=7 Source=10   (closure_environment_normalizes_record_of_list.ash:12:1)
+  rc_normalize_list_38:
+    LoadLocal             Target=11 Slot=5   (closure_environment_normalizes_record_of_list.ash:12:1)
+    CmpIntNe              Target=12 Left=11 Right=10   (closure_environment_normalizes_record_of_list.ash:12:1)
+    JumpIfFalse           CondTemp=12 Target=rc_normalize_list_end_39   (closure_environment_normalizes_record_of_list.ash:12:1)
+    IsReferenceCounted    Target=13 SourceTemp=11
+    JumpIfFalse           CondTemp=13 Target=rc_normalize_list_cell_40   (closure_environment_normalizes_record_of_list.ash:12:1)
+    RcDup                 Target=14 SourceTemp=11 RuntimeManaged=true
+    LoadLocal             Target=15 Slot=6   (closure_environment_normalizes_record_of_list.ash:12:1)
+    CmpIntNe              Target=16 Left=15 Right=10   (closure_environment_normalizes_record_of_list.ash:12:1)
+    JumpIfFalse           CondTemp=16 Target=rc_normalize_list_first_41   (closure_environment_normalizes_record_of_list.ash:12:1)
+    LoadLocal             Target=17 Slot=7   (closure_environment_normalizes_record_of_list.ash:12:1)
+    StoreMemOffset        BasePtr=17 OffsetBytes=8 Source=14   (closure_environment_normalizes_record_of_list.ash:12:1)
+    Jump                  Target=rc_normalize_list_linked_42   (closure_environment_normalizes_record_of_list.ash:12:1)
+  rc_normalize_list_first_41:
+    StoreLocal            Slot=6 Source=14   (closure_environment_normalizes_record_of_list.ash:12:1)
+  rc_normalize_list_linked_42:
+    StoreLocal            Slot=7 Source=14   (closure_environment_normalizes_record_of_list.ash:12:1)
+    Jump                  Target=rc_normalize_list_end_39   (closure_environment_normalizes_record_of_list.ash:12:1)
+  rc_normalize_list_cell_40:
+    LoadMemOffset         Target=18 BasePtr=11 OffsetBytes=0   (closure_environment_normalizes_record_of_list.ash:12:1)
+    LoadMemOffset         Target=19 BasePtr=11 OffsetBytes=8   (closure_environment_normalizes_record_of_list.ash:12:1)
+    IsReferenceCounted    Target=20 SourceTemp=18
+    JumpIfFalse           CondTemp=20 Target=rc_representation_copy_43   (closure_environment_normalizes_record_of_list.ash:12:1)
+    RcDup                 Target=21 SourceTemp=18 RuntimeManaged=true
+    StoreLocal            Slot=8 Source=21   (closure_environment_normalizes_record_of_list.ash:12:1)
+    Jump                  Target=rc_representation_done_44   (closure_environment_normalizes_record_of_list.ash:12:1)
+  rc_representation_copy_43:
+    LoadConstInt          Target=23 Value=0   (closure_environment_normalizes_record_of_list.ash:12:1)
+    CallKnown             Target=24 FuncLabel=__rcnorm_2 EnvTemp=23 ArgTemp=18   (closure_environment_normalizes_record_of_list.ash:12:1)
+    StoreLocal            Slot=8 Source=24   (closure_environment_normalizes_record_of_list.ash:12:1)
+  rc_representation_done_44:
+    LoadLocal             Target=25 Slot=8   (closure_environment_normalizes_record_of_list.ash:12:1)
+    Alloc                 Target=26 SizeBytes=16 RuntimeManaged=true   (closure_environment_normalizes_record_of_list.ash:12:1)
+    StoreMemOffset        BasePtr=26 OffsetBytes=0 Source=25   (closure_environment_normalizes_record_of_list.ash:12:1)
+    StoreMemOffset        BasePtr=26 OffsetBytes=8 Source=10   (closure_environment_normalizes_record_of_list.ash:12:1)
+    LoadLocal             Target=27 Slot=6   (closure_environment_normalizes_record_of_list.ash:12:1)
+    CmpIntNe              Target=28 Left=27 Right=10   (closure_environment_normalizes_record_of_list.ash:12:1)
+    JumpIfFalse           CondTemp=28 Target=rc_normalize_list_first_45   (closure_environment_normalizes_record_of_list.ash:12:1)
+    LoadLocal             Target=29 Slot=7   (closure_environment_normalizes_record_of_list.ash:12:1)
+    StoreMemOffset        BasePtr=29 OffsetBytes=8 Source=26   (closure_environment_normalizes_record_of_list.ash:12:1)
+    Jump                  Target=rc_normalize_list_linked_46   (closure_environment_normalizes_record_of_list.ash:12:1)
+  rc_normalize_list_first_45:
+    StoreLocal            Slot=6 Source=26   (closure_environment_normalizes_record_of_list.ash:12:1)
+  rc_normalize_list_linked_46:
+    StoreLocal            Slot=7 Source=26   (closure_environment_normalizes_record_of_list.ash:12:1)
+    StoreLocal            Slot=5 Source=19   (closure_environment_normalizes_record_of_list.ash:12:1)
+    Jump                  Target=rc_normalize_list_38   (closure_environment_normalizes_record_of_list.ash:12:1)
+  rc_normalize_list_end_39:
+    LoadLocal             Target=30 Slot=6   (closure_environment_normalizes_record_of_list.ash:12:1)
+    StoreLocal            Slot=4 Source=30   (closure_environment_normalizes_record_of_list.ash:12:1)
+  rc_representation_done_37:
+    LoadLocal             Target=31 Slot=4   (closure_environment_normalizes_record_of_list.ash:12:1)
+    StoreLocal            Slot=3 Source=31   (closure_environment_normalizes_record_of_list.ash:12:1)
+  rc_representation_done_35:
+    LoadLocal             Target=32 Slot=3   (closure_environment_normalizes_record_of_list.ash:12:1)
+    SetAdtField           Ptr=3 FieldIndex=0 Source=32 Tagless=true   (closure_environment_normalizes_record_of_list.ash:12:1)
+    StoreLocal            Slot=2 Source=3   (closure_environment_normalizes_record_of_list.ash:12:1)
+  rc_representation_done_33:
+    LoadLocal             Target=33 Slot=2   (closure_environment_normalizes_record_of_list.ash:12:1)
+    Return                Source=33   (closure_environment_normalizes_record_of_list.ash:12:1)
 
 function lambda_1$env_normalize  [ClosureEnvironmentNormalizer from emitTo]
-  locals=3 temps=11
+  locals=3 temps=12
     LoadLocal             Target=0 Slot=0   (closure_environment_normalizes_record_of_list.ash:12:1)
     LoadLocal             Target=1 Slot=1   (closure_environment_normalizes_record_of_list.ash:12:1)
     LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (closure_environment_normalizes_record_of_list.ash:12:1)
-    IsReferenceCounted    Target=3 SourceTemp=2
-    JumpIfFalse           CondTemp=3 Target=rc_representation_copy_30   (closure_environment_normalizes_record_of_list.ash:12:1)
-    RcDup                 Target=4 SourceTemp=2 RuntimeManaged=true
-    StoreLocal            Slot=2 Source=4   (closure_environment_normalizes_record_of_list.ash:12:1)
+    IsNull                Target=3 SourceTemp=2   (closure_environment_normalizes_record_of_list.ash:12:1)
+    JumpIfFalse           CondTemp=3 Target=rc_capture_word_normalized_28   (closure_environment_normalizes_record_of_list.ash:12:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=2   (closure_environment_normalizes_record_of_list.ash:12:1)
+    Jump                  Target=rc_capture_word_done_29   (closure_environment_normalizes_record_of_list.ash:12:1)
+  rc_capture_word_normalized_28:
+    IsReferenceCounted    Target=4 SourceTemp=2
+    JumpIfFalse           CondTemp=4 Target=rc_representation_copy_30   (closure_environment_normalizes_record_of_list.ash:12:1)
+    RcDup                 Target=5 SourceTemp=2 RuntimeManaged=true
+    StoreLocal            Slot=2 Source=5   (closure_environment_normalizes_record_of_list.ash:12:1)
     Jump                  Target=rc_representation_done_31   (closure_environment_normalizes_record_of_list.ash:12:1)
   rc_representation_copy_30:
-    LoadConstInt          Target=6 Value=0   (closure_environment_normalizes_record_of_list.ash:12:1)
-    CallKnown             Target=7 FuncLabel=__rcnorm_2 EnvTemp=6 ArgTemp=2   (closure_environment_normalizes_record_of_list.ash:12:1)
-    StoreLocal            Slot=2 Source=7   (closure_environment_normalizes_record_of_list.ash:12:1)
+    LoadConstInt          Target=7 Value=0   (closure_environment_normalizes_record_of_list.ash:12:1)
+    CallKnown             Target=8 FuncLabel=__rcnorm_9 EnvTemp=7 ArgTemp=2   (closure_environment_normalizes_record_of_list.ash:12:1)
+    StoreLocal            Slot=2 Source=8   (closure_environment_normalizes_record_of_list.ash:12:1)
   rc_representation_done_31:
-    LoadLocal             Target=8 Slot=2   (closure_environment_normalizes_record_of_list.ash:12:1)
-    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=8   (closure_environment_normalizes_record_of_list.ash:12:1)
-    LoadMemOffset         Target=9 BasePtr=0 OffsetBytes=8   (closure_environment_normalizes_record_of_list.ash:12:1)
-    StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=9   (closure_environment_normalizes_record_of_list.ash:12:1)
-    LoadFuncAddr          Target=10 FuncLabel=__rc_cdrop_9   (closure_environment_normalizes_record_of_list.ash:12:1)
-    Return                Source=10   (closure_environment_normalizes_record_of_list.ash:12:1)
+    LoadLocal             Target=9 Slot=2   (closure_environment_normalizes_record_of_list.ash:12:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=9   (closure_environment_normalizes_record_of_list.ash:12:1)
+  rc_capture_word_done_29:
+    LoadMemOffset         Target=10 BasePtr=0 OffsetBytes=8   (closure_environment_normalizes_record_of_list.ash:12:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=10   (closure_environment_normalizes_record_of_list.ash:12:1)
+    LoadFuncAddr          Target=11 FuncLabel=__rc_cdrop_8   (closure_environment_normalizes_record_of_list.ash:12:1)
+    Return                Source=11   (closure_environment_normalizes_record_of_list.ash:12:1)
 
 function lambda_0  [SourceFunction from emitTo]
   locals=2 temps=4
@@ -324,7 +412,7 @@ function lambda_0  [SourceFunction from emitTo]
     Return                Source=3   (closure_environment_normalizes_record_of_list.ash:12:1)
 
 function lambda_10  [SourceFunction from mk]
-  locals=5 temps=32
+  locals=6 temps=36
     LoadConstStr          Target=0 StrLabel=str_0   (closure_environment_normalizes_record_of_list.ash:14:35)
     LoadLocal             Target=1 Slot=1   (closure_environment_normalizes_record_of_list.ash:14:40)
     ConcatStr             Target=2 Left=0 Right=1 RuntimeManaged=true   (closure_environment_normalizes_record_of_list.ash:14:35)
@@ -334,53 +422,74 @@ function lambda_10  [SourceFunction from mk]
     SetAdtField           Ptr=4 FieldIndex=1 Source=3 Tagless=true   (closure_environment_normalizes_record_of_list.ash:14:23)
     StoreLocal            Slot=2 Source=4   (closure_environment_normalizes_record_of_list.ash:14:1)
     IsReferenceCounted    Target=5 SourceTemp=4
-    JumpIfFalse           CondTemp=5 Target=general_rc_result_arena_copy_32   (closure_environment_normalizes_record_of_list.ash:14:1)
-    Jump                  Target=general_rc_result_already_owned_33   (closure_environment_normalizes_record_of_list.ash:14:1)
-  general_rc_result_arena_copy_32:
+    JumpIfFalse           CondTemp=5 Target=general_rc_result_arena_copy_47   (closure_environment_normalizes_record_of_list.ash:14:1)
+    Jump                  Target=general_rc_result_already_owned_48   (closure_environment_normalizes_record_of_list.ash:14:1)
+  general_rc_result_arena_copy_47:
     IsReferenceCounted    Target=6 SourceTemp=4
-    JumpIfFalse           CondTemp=6 Target=rc_representation_copy_34   (closure_environment_normalizes_record_of_list.ash:14:1)
+    JumpIfFalse           CondTemp=6 Target=rc_representation_copy_49   (closure_environment_normalizes_record_of_list.ash:14:1)
     RcDup                 Target=7 SourceTemp=4 RuntimeManaged=true
     StoreLocal            Slot=3 Source=7   (closure_environment_normalizes_record_of_list.ash:14:1)
-    Jump                  Target=rc_representation_done_35   (closure_environment_normalizes_record_of_list.ash:14:1)
-  rc_representation_copy_34:
-    LoadConstInt          Target=9 Value=0   (closure_environment_normalizes_record_of_list.ash:14:1)
-    CallKnown             Target=10 FuncLabel=__rcnorm_3 EnvTemp=9 ArgTemp=4   (closure_environment_normalizes_record_of_list.ash:14:1)
-    StoreLocal            Slot=3 Source=10   (closure_environment_normalizes_record_of_list.ash:14:1)
-  rc_representation_done_35:
-    LoadLocal             Target=11 Slot=3   (closure_environment_normalizes_record_of_list.ash:14:1)
-    StoreLocal            Slot=2 Source=11   (closure_environment_normalizes_record_of_list.ash:14:1)
-  general_rc_result_already_owned_33:
-    LoadLocal             Target=12 Slot=2   (closure_environment_normalizes_record_of_list.ash:14:1)
-    LoadArgumentOwnership Target=13   (closure_environment_normalizes_record_of_list.ash:14:1)
-    LoadConstInt          Target=14 Value=2   (closure_environment_normalizes_record_of_list.ash:14:1)
-    ShrInt                Target=15 Left=13 Right=14   (closure_environment_normalizes_record_of_list.ash:14:1)
-    LoadConstInt          Target=16 Value=1   (closure_environment_normalizes_record_of_list.ash:14:1)
-    AndInt                Target=17 Left=15 Right=16   (closure_environment_normalizes_record_of_list.ash:14:1)
-    JumpIfFalse           CondTemp=17 Target=independent_result_not_requested_36   (closure_environment_normalizes_record_of_list.ash:14:1)
-    LoadArgumentOwnership Target=18   (closure_environment_normalizes_record_of_list.ash:14:1)
-    LoadConstInt          Target=19 Value=-8   (closure_environment_normalizes_record_of_list.ash:14:1)
-    AndInt                Target=20 Left=18 Right=19   (closure_environment_normalizes_record_of_list.ash:14:1)
-    LoadConstInt          Target=21 Value=2305843009213693952   (closure_environment_normalizes_record_of_list.ash:14:1)
-    StoreMemOffset        BasePtr=20 OffsetBytes=0 Source=21   (closure_environment_normalizes_record_of_list.ash:14:1)
-  independent_result_not_requested_36:
-    LoadArgumentOwnership Target=22   (closure_environment_normalizes_record_of_list.ash:14:1)
-    LoadConstInt          Target=23 Value=1   (closure_environment_normalizes_record_of_list.ash:14:1)
-    ShrInt                Target=24 Left=22 Right=23   (closure_environment_normalizes_record_of_list.ash:14:1)
-    AndInt                Target=25 Left=24 Right=23   (closure_environment_normalizes_record_of_list.ash:14:1)
-    JumpIfFalse           CondTemp=25 Target=rc_result_owned_37   (closure_environment_normalizes_record_of_list.ash:14:1)
-    Alloc                 Target=26 SizeBytes=8   (closure_environment_normalizes_record_of_list.ash:14:1)
-    MakeClosure           Target=27 FuncLabel=__deepcopy_6 EnvPtrTemp=26 EnvSizeBytes=8   (closure_environment_normalizes_record_of_list.ash:14:1)
-    StoreMemOffset        BasePtr=26 OffsetBytes=0 Source=27   (closure_environment_normalizes_record_of_list.ash:14:1)
-    CallClosure           Target=28 ClosureTemp=27 ArgTemp=12   (closure_environment_normalizes_record_of_list.ash:14:1)
-    LoadConstInt          Target=29 Value=0   (closure_environment_normalizes_record_of_list.ash:14:1)
-    CallKnown             Target=30 FuncLabel=__rcdrop_record_8 EnvTemp=29 ArgTemp=12   (closure_environment_normalizes_record_of_list.ash:14:1)
-    StoreLocal            Slot=4 Source=28   (closure_environment_normalizes_record_of_list.ash:14:1)
-    Jump                  Target=rc_result_done_38   (closure_environment_normalizes_record_of_list.ash:14:1)
-  rc_result_owned_37:
+    Jump                  Target=rc_representation_done_50   (closure_environment_normalizes_record_of_list.ash:14:1)
+  rc_representation_copy_49:
+    CopyOutArena          DestTemp=9 SrcTemp=4 StaticSizeBytes=16 RuntimeManaged=true Purpose=RcNormalization
+    GetAdtField           Target=10 Ptr=4 FieldIndex=0 Tagless=true   (closure_environment_normalizes_record_of_list.ash:14:1)
+    IsReferenceCounted    Target=11 SourceTemp=10
+    JumpIfFalse           CondTemp=11 Target=rc_representation_copy_51   (closure_environment_normalizes_record_of_list.ash:14:1)
+    RcDup                 Target=12 SourceTemp=10 RuntimeManaged=true
     StoreLocal            Slot=4 Source=12   (closure_environment_normalizes_record_of_list.ash:14:1)
-  rc_result_done_38:
-    LoadLocal             Target=31 Slot=4   (closure_environment_normalizes_record_of_list.ash:14:1)
-    Return                Source=31   (closure_environment_normalizes_record_of_list.ash:14:1)
+    Jump                  Target=rc_representation_done_52   (closure_environment_normalizes_record_of_list.ash:14:1)
+  rc_representation_copy_51:
+    CopyOutArena          DestTemp=13 SrcTemp=10 RuntimeManaged=true Purpose=RcNormalization
+    StoreLocal            Slot=4 Source=13   (closure_environment_normalizes_record_of_list.ash:14:1)
+  rc_representation_done_52:
+    LoadLocal             Target=14 Slot=4   (closure_environment_normalizes_record_of_list.ash:14:1)
+    SetAdtField           Ptr=9 FieldIndex=0 Source=14 Tagless=true   (closure_environment_normalizes_record_of_list.ash:14:1)
+    StoreLocal            Slot=3 Source=9   (closure_environment_normalizes_record_of_list.ash:14:1)
+  rc_representation_done_50:
+    LoadLocal             Target=15 Slot=3   (closure_environment_normalizes_record_of_list.ash:14:1)
+    StoreLocal            Slot=2 Source=15   (closure_environment_normalizes_record_of_list.ash:14:1)
+  general_rc_result_already_owned_48:
+    LoadLocal             Target=16 Slot=2   (closure_environment_normalizes_record_of_list.ash:14:1)
+    LoadArgumentOwnership Target=17   (closure_environment_normalizes_record_of_list.ash:14:1)
+    LoadConstInt          Target=18 Value=2   (closure_environment_normalizes_record_of_list.ash:14:1)
+    ShrInt                Target=19 Left=17 Right=18   (closure_environment_normalizes_record_of_list.ash:14:1)
+    LoadConstInt          Target=20 Value=1   (closure_environment_normalizes_record_of_list.ash:14:1)
+    AndInt                Target=21 Left=19 Right=20   (closure_environment_normalizes_record_of_list.ash:14:1)
+    JumpIfFalse           CondTemp=21 Target=independent_result_not_requested_53   (closure_environment_normalizes_record_of_list.ash:14:1)
+    LoadArgumentOwnership Target=22   (closure_environment_normalizes_record_of_list.ash:14:1)
+    LoadConstInt          Target=23 Value=72057594037927928   (closure_environment_normalizes_record_of_list.ash:14:1)
+    AndInt                Target=24 Left=22 Right=23   (closure_environment_normalizes_record_of_list.ash:14:1)
+    LoadConstInt          Target=25 Value=2305843009213693952   (closure_environment_normalizes_record_of_list.ash:14:1)
+    StoreMemOffset        BasePtr=24 OffsetBytes=0 Source=25   (closure_environment_normalizes_record_of_list.ash:14:1)
+  independent_result_not_requested_53:
+    LoadArgumentOwnership Target=26   (closure_environment_normalizes_record_of_list.ash:14:1)
+    LoadConstInt          Target=27 Value=1   (closure_environment_normalizes_record_of_list.ash:14:1)
+    ShrInt                Target=28 Left=26 Right=27   (closure_environment_normalizes_record_of_list.ash:14:1)
+    AndInt                Target=29 Left=28 Right=27   (closure_environment_normalizes_record_of_list.ash:14:1)
+    JumpIfFalse           CondTemp=29 Target=rc_result_owned_54   (closure_environment_normalizes_record_of_list.ash:14:1)
+    Alloc                 Target=30 SizeBytes=8   (closure_environment_normalizes_record_of_list.ash:14:1)
+    MakeClosure           Target=31 FuncLabel=__deepcopy_5 EnvPtrTemp=30 EnvSizeBytes=8   (closure_environment_normalizes_record_of_list.ash:14:1)
+    StoreMemOffset        BasePtr=30 OffsetBytes=0 Source=31   (closure_environment_normalizes_record_of_list.ash:14:1)
+    CallClosure           Target=32 ClosureTemp=31 ArgTemp=16   (closure_environment_normalizes_record_of_list.ash:14:1)
+    LoadConstInt          Target=33 Value=0   (closure_environment_normalizes_record_of_list.ash:14:1)
+    CallKnown             Target=34 FuncLabel=__rcdrop_record_7 EnvTemp=33 ArgTemp=16   (closure_environment_normalizes_record_of_list.ash:14:1)
+    StoreLocal            Slot=5 Source=32   (closure_environment_normalizes_record_of_list.ash:14:1)
+    Jump                  Target=rc_result_done_55   (closure_environment_normalizes_record_of_list.ash:14:1)
+  rc_result_owned_54:
+    StoreLocal            Slot=5 Source=16   (closure_environment_normalizes_record_of_list.ash:14:1)
+  rc_result_done_55:
+    LoadLocal             Target=35 Slot=5   (closure_environment_normalizes_record_of_list.ash:14:1)
+    Return                Source=35   (closure_environment_normalizes_record_of_list.ash:14:1)
+
+function __rc_stage_release_12  [StructuralOwnerDropper]
+  locals=2 temps=3
+    LoadLocal             Target=0 Slot=1   (closure_environment_normalizes_record_of_list.ash:16:39)
+    IsReferenceCounted    Target=1 SourceTemp=0
+    JumpIfFalse           CondTemp=1 Target=rc_stage_closure_arena_56   (closure_environment_normalizes_record_of_list.ash:16:39)
+    RcDrop                SourceTemp=0 TypeName=Function RuntimeManaged=true
+  rc_stage_closure_arena_56:
+    LoadConstInt          Target=2 Value=0   (closure_environment_normalizes_record_of_list.ash:16:39)
+    Return                Source=2   (closure_environment_normalizes_record_of_list.ash:16:39)
 
 function lambda_11  [SourceFunction from build]
   locals=29 temps=100
@@ -413,6 +522,7 @@ function lambda_11  [SourceFunction from build]
     RestoreArenaState     CursorLocalSlot=6 EndLocalSlot=7 PreRestoreEndSlot=12
     ReclaimArenaChunks    SavedEndSlot=7 PreRestoreEndSlot=12
     LoadLocal             Target=16 Slot=13   (closure_environment_normalizes_record_of_list.ash:16:39)
+    RcDrop                SourceTemp=9 TypeName=Function RuntimeManaged=true StructuralDropperLabel=__rc_stage_release_12
     CallClosure           Target=17 ClosureTemp=3 ArgTemp=16   (closure_environment_normalizes_record_of_list.ash:16:32)
     SaveArenaState        CursorLocalSlot=14 EndLocalSlot=15
     LoadEnv               Target=18 Index=1   (closure_environment_normalizes_record_of_list.ash:16:86)
@@ -428,6 +538,7 @@ function lambda_11  [SourceFunction from build]
     RestoreArenaState     CursorLocalSlot=4 EndLocalSlot=5 PreRestoreEndSlot=18
     ReclaimArenaChunks    SavedEndSlot=5 PreRestoreEndSlot=18
     LoadLocal             Target=24 Slot=19   (closure_environment_normalizes_record_of_list.ash:16:32)
+    RcDrop                SourceTemp=17 TypeName=Function RuntimeManaged=true StructuralDropperLabel=__rc_stage_release_12
     CallClosure           Target=25 ClosureTemp=1 ArgTemp=24   (closure_environment_normalizes_record_of_list.ash:16:25)
     SaveArenaState        CursorLocalSlot=20 EndLocalSlot=21
     LoadEnv               Target=26 Index=1   (closure_environment_normalizes_record_of_list.ash:16:101)
@@ -443,216 +554,239 @@ function lambda_11  [SourceFunction from build]
     RestoreArenaState     CursorLocalSlot=2 EndLocalSlot=3 PreRestoreEndSlot=24
     ReclaimArenaChunks    SavedEndSlot=3 PreRestoreEndSlot=24
     LoadLocal             Target=32 Slot=25   (closure_environment_normalizes_record_of_list.ash:16:25)
+    RcDrop                SourceTemp=25 TypeName=Function RuntimeManaged=true StructuralDropperLabel=__rc_stage_release_12
     LoadConstInt          Target=33 Value=0   (closure_environment_normalizes_record_of_list.ash:16:1)
     CmpIntNe              Target=34 Left=32 Right=33   (closure_environment_normalizes_record_of_list.ash:16:1)
-    JumpIfFalse           CondTemp=34 Target=returned_owned_slot_copy_39   (closure_environment_normalizes_record_of_list.ash:16:1)
+    JumpIfFalse           CondTemp=34 Target=returned_owned_slot_copy_57   (closure_environment_normalizes_record_of_list.ash:16:1)
     IsReferenceCounted    Target=35 SourceTemp=32
-    JumpIfFalse           CondTemp=35 Target=returned_owned_slot_copy_39   (closure_environment_normalizes_record_of_list.ash:16:1)
+    JumpIfFalse           CondTemp=35 Target=returned_owned_slot_copy_57   (closure_environment_normalizes_record_of_list.ash:16:1)
     LoadLocal             Target=36 Slot=25   (closure_environment_normalizes_record_of_list.ash:16:1)
     CmpIntEq              Target=37 Left=36 Right=32   (closure_environment_normalizes_record_of_list.ash:16:1)
-    JumpIfFalse           CondTemp=37 Target=returned_owned_slot_other_41   (closure_environment_normalizes_record_of_list.ash:16:1)
+    JumpIfFalse           CondTemp=37 Target=returned_owned_slot_other_59   (closure_environment_normalizes_record_of_list.ash:16:1)
     StoreLocal            Slot=25 Source=33   (closure_environment_normalizes_record_of_list.ash:16:1)
     StoreLocal            Slot=26 Source=32   (closure_environment_normalizes_record_of_list.ash:16:1)
-    Jump                  Target=returned_owned_slot_moved_40   (closure_environment_normalizes_record_of_list.ash:16:1)
-  returned_owned_slot_other_41:
-  returned_owned_slot_copy_39:
+    Jump                  Target=returned_owned_slot_moved_58   (closure_environment_normalizes_record_of_list.ash:16:1)
+  returned_owned_slot_other_59:
+  returned_owned_slot_copy_57:
     IsReferenceCounted    Target=38 SourceTemp=32
-    JumpIfFalse           CondTemp=38 Target=rc_representation_copy_42   (closure_environment_normalizes_record_of_list.ash:16:1)
+    JumpIfFalse           CondTemp=38 Target=rc_representation_copy_60   (closure_environment_normalizes_record_of_list.ash:16:1)
     RcDup                 Target=39 SourceTemp=32 RuntimeManaged=true
     StoreLocal            Slot=27 Source=39   (closure_environment_normalizes_record_of_list.ash:16:1)
-    Jump                  Target=rc_representation_done_43   (closure_environment_normalizes_record_of_list.ash:16:1)
-  rc_representation_copy_42:
+    Jump                  Target=rc_representation_done_61   (closure_environment_normalizes_record_of_list.ash:16:1)
+  rc_representation_copy_60:
     LoadConstInt          Target=41 Value=0   (closure_environment_normalizes_record_of_list.ash:16:1)
-    CallKnown             Target=42 FuncLabel=__rcnorm_2 EnvTemp=41 ArgTemp=32   (closure_environment_normalizes_record_of_list.ash:16:1)
+    CallKnown             Target=42 FuncLabel=__rcnorm_9 EnvTemp=41 ArgTemp=32   (closure_environment_normalizes_record_of_list.ash:16:1)
     StoreLocal            Slot=27 Source=42   (closure_environment_normalizes_record_of_list.ash:16:1)
-  rc_representation_done_43:
+  rc_representation_done_61:
     LoadLocal             Target=43 Slot=27   (closure_environment_normalizes_record_of_list.ash:16:1)
     StoreLocal            Slot=26 Source=43   (closure_environment_normalizes_record_of_list.ash:16:1)
-  returned_owned_slot_moved_40:
+  returned_owned_slot_moved_58:
     LoadLocal             Target=44 Slot=26   (closure_environment_normalizes_record_of_list.ash:16:1)
     LoadArgumentOwnership Target=45   (closure_environment_normalizes_record_of_list.ash:16:1)
     LoadConstInt          Target=46 Value=2   (closure_environment_normalizes_record_of_list.ash:16:1)
     ShrInt                Target=47 Left=45 Right=46   (closure_environment_normalizes_record_of_list.ash:16:1)
     LoadConstInt          Target=48 Value=1   (closure_environment_normalizes_record_of_list.ash:16:1)
     AndInt                Target=49 Left=47 Right=48   (closure_environment_normalizes_record_of_list.ash:16:1)
-    JumpIfFalse           CondTemp=49 Target=independent_result_not_requested_44   (closure_environment_normalizes_record_of_list.ash:16:1)
+    JumpIfFalse           CondTemp=49 Target=independent_result_not_requested_62   (closure_environment_normalizes_record_of_list.ash:16:1)
     LoadArgumentOwnership Target=50   (closure_environment_normalizes_record_of_list.ash:16:1)
-    LoadConstInt          Target=51 Value=-8   (closure_environment_normalizes_record_of_list.ash:16:1)
+    LoadConstInt          Target=51 Value=72057594037927928   (closure_environment_normalizes_record_of_list.ash:16:1)
     AndInt                Target=52 Left=50 Right=51   (closure_environment_normalizes_record_of_list.ash:16:1)
     LoadConstInt          Target=53 Value=2305843009213693952   (closure_environment_normalizes_record_of_list.ash:16:1)
     StoreMemOffset        BasePtr=52 OffsetBytes=0 Source=53   (closure_environment_normalizes_record_of_list.ash:16:1)
-  independent_result_not_requested_44:
+  independent_result_not_requested_62:
     LoadLocal             Target=54 Slot=11   (closure_environment_normalizes_record_of_list.ash:16:1)
     LoadConstInt          Target=55 Value=0   (closure_environment_normalizes_record_of_list.ash:16:1)
     CmpIntNe              Target=56 Left=54 Right=55   (closure_environment_normalizes_record_of_list.ash:16:1)
-    JumpIfFalse           CondTemp=56 Target=general_rc_owned_absent_45   (closure_environment_normalizes_record_of_list.ash:16:1)
+    JumpIfFalse           CondTemp=56 Target=general_rc_owned_absent_63   (closure_environment_normalizes_record_of_list.ash:16:1)
     IsReferenceCounted    Target=57 SourceTemp=54
-    JumpIfFalse           CondTemp=57 Target=general_rc_owned_absent_45   (closure_environment_normalizes_record_of_list.ash:16:1)
+    JumpIfFalse           CondTemp=57 Target=general_rc_owned_absent_63   (closure_environment_normalizes_record_of_list.ash:16:1)
     LoadConstInt          Target=58 Value=0   (closure_environment_normalizes_record_of_list.ash:16:1)
-    CallKnown             Target=59 FuncLabel=__rcdrop_record_8 EnvTemp=58 ArgTemp=54   (closure_environment_normalizes_record_of_list.ash:16:1)
+    CallKnown             Target=59 FuncLabel=__rcdrop_record_7 EnvTemp=58 ArgTemp=54   (closure_environment_normalizes_record_of_list.ash:16:1)
     StoreLocal            Slot=11 Source=55   (closure_environment_normalizes_record_of_list.ash:16:1)
-  general_rc_owned_absent_45:
+  general_rc_owned_absent_63:
     LoadLocal             Target=60 Slot=13   (closure_environment_normalizes_record_of_list.ash:16:1)
     LoadConstInt          Target=61 Value=0   (closure_environment_normalizes_record_of_list.ash:16:1)
     CmpIntNe              Target=62 Left=60 Right=61   (closure_environment_normalizes_record_of_list.ash:16:1)
-    JumpIfFalse           CondTemp=62 Target=general_rc_owned_absent_46   (closure_environment_normalizes_record_of_list.ash:16:1)
+    JumpIfFalse           CondTemp=62 Target=general_rc_owned_absent_64   (closure_environment_normalizes_record_of_list.ash:16:1)
     IsReferenceCounted    Target=63 SourceTemp=60
-    JumpIfFalse           CondTemp=63 Target=general_rc_owned_absent_46   (closure_environment_normalizes_record_of_list.ash:16:1)
+    JumpIfFalse           CondTemp=63 Target=general_rc_owned_absent_64   (closure_environment_normalizes_record_of_list.ash:16:1)
     LoadConstInt          Target=64 Value=0   (closure_environment_normalizes_record_of_list.ash:16:1)
-    CallKnown             Target=65 FuncLabel=__rcdrop_record_7 EnvTemp=64 ArgTemp=60   (closure_environment_normalizes_record_of_list.ash:16:1)
+    CallKnown             Target=65 FuncLabel=__rcdrop_record_6 EnvTemp=64 ArgTemp=60   (closure_environment_normalizes_record_of_list.ash:16:1)
     StoreLocal            Slot=13 Source=61   (closure_environment_normalizes_record_of_list.ash:16:1)
-  general_rc_owned_absent_46:
+  general_rc_owned_absent_64:
     LoadLocal             Target=66 Slot=17   (closure_environment_normalizes_record_of_list.ash:16:1)
     LoadConstInt          Target=67 Value=0   (closure_environment_normalizes_record_of_list.ash:16:1)
     CmpIntNe              Target=68 Left=66 Right=67   (closure_environment_normalizes_record_of_list.ash:16:1)
-    JumpIfFalse           CondTemp=68 Target=general_rc_owned_absent_47   (closure_environment_normalizes_record_of_list.ash:16:1)
+    JumpIfFalse           CondTemp=68 Target=general_rc_owned_absent_65   (closure_environment_normalizes_record_of_list.ash:16:1)
     IsReferenceCounted    Target=69 SourceTemp=66
-    JumpIfFalse           CondTemp=69 Target=general_rc_owned_absent_47   (closure_environment_normalizes_record_of_list.ash:16:1)
+    JumpIfFalse           CondTemp=69 Target=general_rc_owned_absent_65   (closure_environment_normalizes_record_of_list.ash:16:1)
     LoadConstInt          Target=70 Value=0   (closure_environment_normalizes_record_of_list.ash:16:1)
-    CallKnown             Target=71 FuncLabel=__rcdrop_record_8 EnvTemp=70 ArgTemp=66   (closure_environment_normalizes_record_of_list.ash:16:1)
+    CallKnown             Target=71 FuncLabel=__rcdrop_record_7 EnvTemp=70 ArgTemp=66   (closure_environment_normalizes_record_of_list.ash:16:1)
     StoreLocal            Slot=17 Source=67   (closure_environment_normalizes_record_of_list.ash:16:1)
-  general_rc_owned_absent_47:
+  general_rc_owned_absent_65:
     LoadLocal             Target=72 Slot=19   (closure_environment_normalizes_record_of_list.ash:16:1)
     LoadConstInt          Target=73 Value=0   (closure_environment_normalizes_record_of_list.ash:16:1)
     CmpIntNe              Target=74 Left=72 Right=73   (closure_environment_normalizes_record_of_list.ash:16:1)
-    JumpIfFalse           CondTemp=74 Target=general_rc_owned_absent_48   (closure_environment_normalizes_record_of_list.ash:16:1)
+    JumpIfFalse           CondTemp=74 Target=general_rc_owned_absent_66   (closure_environment_normalizes_record_of_list.ash:16:1)
     IsReferenceCounted    Target=75 SourceTemp=72
-    JumpIfFalse           CondTemp=75 Target=general_rc_owned_absent_48   (closure_environment_normalizes_record_of_list.ash:16:1)
+    JumpIfFalse           CondTemp=75 Target=general_rc_owned_absent_66   (closure_environment_normalizes_record_of_list.ash:16:1)
     LoadConstInt          Target=76 Value=0   (closure_environment_normalizes_record_of_list.ash:16:1)
-    CallKnown             Target=77 FuncLabel=__rcdrop_record_7 EnvTemp=76 ArgTemp=72   (closure_environment_normalizes_record_of_list.ash:16:1)
+    CallKnown             Target=77 FuncLabel=__rcdrop_record_6 EnvTemp=76 ArgTemp=72   (closure_environment_normalizes_record_of_list.ash:16:1)
     StoreLocal            Slot=19 Source=73   (closure_environment_normalizes_record_of_list.ash:16:1)
-  general_rc_owned_absent_48:
+  general_rc_owned_absent_66:
     LoadLocal             Target=78 Slot=23   (closure_environment_normalizes_record_of_list.ash:16:1)
     LoadConstInt          Target=79 Value=0   (closure_environment_normalizes_record_of_list.ash:16:1)
     CmpIntNe              Target=80 Left=78 Right=79   (closure_environment_normalizes_record_of_list.ash:16:1)
-    JumpIfFalse           CondTemp=80 Target=general_rc_owned_absent_49   (closure_environment_normalizes_record_of_list.ash:16:1)
+    JumpIfFalse           CondTemp=80 Target=general_rc_owned_absent_67   (closure_environment_normalizes_record_of_list.ash:16:1)
     IsReferenceCounted    Target=81 SourceTemp=78
-    JumpIfFalse           CondTemp=81 Target=general_rc_owned_absent_49   (closure_environment_normalizes_record_of_list.ash:16:1)
+    JumpIfFalse           CondTemp=81 Target=general_rc_owned_absent_67   (closure_environment_normalizes_record_of_list.ash:16:1)
     LoadConstInt          Target=82 Value=0   (closure_environment_normalizes_record_of_list.ash:16:1)
-    CallKnown             Target=83 FuncLabel=__rcdrop_record_8 EnvTemp=82 ArgTemp=78   (closure_environment_normalizes_record_of_list.ash:16:1)
+    CallKnown             Target=83 FuncLabel=__rcdrop_record_7 EnvTemp=82 ArgTemp=78   (closure_environment_normalizes_record_of_list.ash:16:1)
     StoreLocal            Slot=23 Source=79   (closure_environment_normalizes_record_of_list.ash:16:1)
-  general_rc_owned_absent_49:
+  general_rc_owned_absent_67:
     LoadLocal             Target=84 Slot=25   (closure_environment_normalizes_record_of_list.ash:16:1)
     LoadConstInt          Target=85 Value=0   (closure_environment_normalizes_record_of_list.ash:16:1)
     CmpIntNe              Target=86 Left=84 Right=85   (closure_environment_normalizes_record_of_list.ash:16:1)
-    JumpIfFalse           CondTemp=86 Target=general_rc_owned_absent_50   (closure_environment_normalizes_record_of_list.ash:16:1)
+    JumpIfFalse           CondTemp=86 Target=general_rc_owned_absent_68   (closure_environment_normalizes_record_of_list.ash:16:1)
     IsReferenceCounted    Target=87 SourceTemp=84
-    JumpIfFalse           CondTemp=87 Target=general_rc_owned_absent_50   (closure_environment_normalizes_record_of_list.ash:16:1)
+    JumpIfFalse           CondTemp=87 Target=general_rc_owned_absent_68   (closure_environment_normalizes_record_of_list.ash:16:1)
     LoadConstInt          Target=88 Value=0   (closure_environment_normalizes_record_of_list.ash:16:1)
-    CallKnown             Target=89 FuncLabel=__rcdrop_record_7 EnvTemp=88 ArgTemp=84   (closure_environment_normalizes_record_of_list.ash:16:1)
+    CallKnown             Target=89 FuncLabel=__rcdrop_record_6 EnvTemp=88 ArgTemp=84   (closure_environment_normalizes_record_of_list.ash:16:1)
     StoreLocal            Slot=25 Source=85   (closure_environment_normalizes_record_of_list.ash:16:1)
-  general_rc_owned_absent_50:
+  general_rc_owned_absent_68:
     LoadArgumentOwnership Target=90   (closure_environment_normalizes_record_of_list.ash:16:1)
     LoadConstInt          Target=91 Value=1   (closure_environment_normalizes_record_of_list.ash:16:1)
     ShrInt                Target=92 Left=90 Right=91   (closure_environment_normalizes_record_of_list.ash:16:1)
     AndInt                Target=93 Left=92 Right=91   (closure_environment_normalizes_record_of_list.ash:16:1)
-    JumpIfFalse           CondTemp=93 Target=rc_result_owned_51   (closure_environment_normalizes_record_of_list.ash:16:1)
+    JumpIfFalse           CondTemp=93 Target=rc_result_owned_69   (closure_environment_normalizes_record_of_list.ash:16:1)
     Alloc                 Target=94 SizeBytes=8   (closure_environment_normalizes_record_of_list.ash:16:1)
-    MakeClosure           Target=95 FuncLabel=__deepcopy_4 EnvPtrTemp=94 EnvSizeBytes=8   (closure_environment_normalizes_record_of_list.ash:16:1)
+    MakeClosure           Target=95 FuncLabel=__deepcopy_3 EnvPtrTemp=94 EnvSizeBytes=8   (closure_environment_normalizes_record_of_list.ash:16:1)
     StoreMemOffset        BasePtr=94 OffsetBytes=0 Source=95   (closure_environment_normalizes_record_of_list.ash:16:1)
     CallClosure           Target=96 ClosureTemp=95 ArgTemp=44   (closure_environment_normalizes_record_of_list.ash:16:1)
     LoadConstInt          Target=97 Value=0   (closure_environment_normalizes_record_of_list.ash:16:1)
-    CallKnown             Target=98 FuncLabel=__rcdrop_record_7 EnvTemp=97 ArgTemp=44   (closure_environment_normalizes_record_of_list.ash:16:1)
+    CallKnown             Target=98 FuncLabel=__rcdrop_record_6 EnvTemp=97 ArgTemp=44   (closure_environment_normalizes_record_of_list.ash:16:1)
     StoreLocal            Slot=28 Source=96   (closure_environment_normalizes_record_of_list.ash:16:1)
-    Jump                  Target=rc_result_done_52   (closure_environment_normalizes_record_of_list.ash:16:1)
-  rc_result_owned_51:
+    Jump                  Target=rc_result_done_70   (closure_environment_normalizes_record_of_list.ash:16:1)
+  rc_result_owned_69:
     StoreLocal            Slot=28 Source=44   (closure_environment_normalizes_record_of_list.ash:16:1)
-  rc_result_done_52:
+  rc_result_done_70:
     LoadLocal             Target=99 Slot=28   (closure_environment_normalizes_record_of_list.ash:16:1)
     Return                Source=99   (closure_environment_normalizes_record_of_list.ash:16:1)
 
-function __rc_cdrop_12  [RuntimeManagedClosureDropper]
-  locals=2 temps=4
+function __rc_cdrop_13  [RuntimeManagedClosureDropper]
+  locals=2 temps=6
     LoadLocal             Target=0 Slot=1   (closure_environment_normalizes_record_of_list.ash:16:1)
     LoadMemOffset         Target=1 BasePtr=0 OffsetBytes=0   (closure_environment_normalizes_record_of_list.ash:16:1)
+    IsNull                Target=2 SourceTemp=1   (closure_environment_normalizes_record_of_list.ash:16:1)
+    JumpIfFalse           CondTemp=2 Target=rc_capture_released_71   (closure_environment_normalizes_record_of_list.ash:16:1)
+    Jump                  Target=rc_capture_release_skipped_72   (closure_environment_normalizes_record_of_list.ash:16:1)
+  rc_capture_released_71:
     RcDrop                SourceTemp=1 TypeName=Function RuntimeManaged=true
-    LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=8   (closure_environment_normalizes_record_of_list.ash:16:1)
-    RcDrop                SourceTemp=2 TypeName=Function RuntimeManaged=true
-    LoadConstInt          Target=3 Value=0   (closure_environment_normalizes_record_of_list.ash:16:1)
-    Return                Source=3   (closure_environment_normalizes_record_of_list.ash:16:1)
+  rc_capture_release_skipped_72:
+    LoadMemOffset         Target=3 BasePtr=0 OffsetBytes=8   (closure_environment_normalizes_record_of_list.ash:16:1)
+    IsNull                Target=4 SourceTemp=3   (closure_environment_normalizes_record_of_list.ash:16:1)
+    JumpIfFalse           CondTemp=4 Target=rc_capture_released_73   (closure_environment_normalizes_record_of_list.ash:16:1)
+    Jump                  Target=rc_capture_release_skipped_74   (closure_environment_normalizes_record_of_list.ash:16:1)
+  rc_capture_released_73:
+    RcDrop                SourceTemp=3 TypeName=Function RuntimeManaged=true
+  rc_capture_release_skipped_74:
+    LoadConstInt          Target=5 Value=0   (closure_environment_normalizes_record_of_list.ash:16:1)
+    Return                Source=5   (closure_environment_normalizes_record_of_list.ash:16:1)
 
 function lambda_11$env_normalize  [ClosureEnvironmentNormalizer from build]
-  locals=4 temps=13
+  locals=4 temps=15
     LoadLocal             Target=0 Slot=0   (closure_environment_normalizes_record_of_list.ash:16:1)
     LoadLocal             Target=1 Slot=1   (closure_environment_normalizes_record_of_list.ash:16:1)
     LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (closure_environment_normalizes_record_of_list.ash:16:1)
-    IsReferenceCounted    Target=3 SourceTemp=2
-    JumpIfFalse           CondTemp=3 Target=rc_representation_copy_53   (closure_environment_normalizes_record_of_list.ash:16:1)
-    RcDup                 Target=4 SourceTemp=2 RuntimeManaged=true
-    StoreLocal            Slot=2 Source=4   (closure_environment_normalizes_record_of_list.ash:16:1)
-    Jump                  Target=rc_representation_done_54   (closure_environment_normalizes_record_of_list.ash:16:1)
-  rc_representation_copy_53:
-    CopyOutClosure        DestTemp=5 SrcTemp=2 RuntimeManaged=true Purpose=RcNormalization   (closure_environment_normalizes_record_of_list.ash:16:1)
+    IsNull                Target=3 SourceTemp=2   (closure_environment_normalizes_record_of_list.ash:16:1)
+    JumpIfFalse           CondTemp=3 Target=rc_capture_word_normalized_75   (closure_environment_normalizes_record_of_list.ash:16:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=2   (closure_environment_normalizes_record_of_list.ash:16:1)
+    Jump                  Target=rc_capture_word_done_76   (closure_environment_normalizes_record_of_list.ash:16:1)
+  rc_capture_word_normalized_75:
+    IsReferenceCounted    Target=4 SourceTemp=2
+    JumpIfFalse           CondTemp=4 Target=rc_representation_copy_77   (closure_environment_normalizes_record_of_list.ash:16:1)
+    RcDup                 Target=5 SourceTemp=2 RuntimeManaged=true
     StoreLocal            Slot=2 Source=5   (closure_environment_normalizes_record_of_list.ash:16:1)
-  rc_representation_done_54:
-    LoadLocal             Target=6 Slot=2   (closure_environment_normalizes_record_of_list.ash:16:1)
-    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=6   (closure_environment_normalizes_record_of_list.ash:16:1)
-    LoadMemOffset         Target=7 BasePtr=0 OffsetBytes=8   (closure_environment_normalizes_record_of_list.ash:16:1)
-    IsReferenceCounted    Target=8 SourceTemp=7
-    JumpIfFalse           CondTemp=8 Target=rc_representation_copy_55   (closure_environment_normalizes_record_of_list.ash:16:1)
-    RcDup                 Target=9 SourceTemp=7 RuntimeManaged=true
-    StoreLocal            Slot=3 Source=9   (closure_environment_normalizes_record_of_list.ash:16:1)
-    Jump                  Target=rc_representation_done_56   (closure_environment_normalizes_record_of_list.ash:16:1)
-  rc_representation_copy_55:
-    CopyOutClosure        DestTemp=10 SrcTemp=7 RuntimeManaged=true Purpose=RcNormalization   (closure_environment_normalizes_record_of_list.ash:16:1)
-    StoreLocal            Slot=3 Source=10   (closure_environment_normalizes_record_of_list.ash:16:1)
-  rc_representation_done_56:
-    LoadLocal             Target=11 Slot=3   (closure_environment_normalizes_record_of_list.ash:16:1)
-    StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=11   (closure_environment_normalizes_record_of_list.ash:16:1)
-    LoadFuncAddr          Target=12 FuncLabel=__rc_cdrop_12   (closure_environment_normalizes_record_of_list.ash:16:1)
-    Return                Source=12   (closure_environment_normalizes_record_of_list.ash:16:1)
+    Jump                  Target=rc_representation_done_78   (closure_environment_normalizes_record_of_list.ash:16:1)
+  rc_representation_copy_77:
+    CopyOutClosure        DestTemp=6 SrcTemp=2 RuntimeManaged=true Purpose=RcNormalization   (closure_environment_normalizes_record_of_list.ash:16:1)
+    StoreLocal            Slot=2 Source=6   (closure_environment_normalizes_record_of_list.ash:16:1)
+  rc_representation_done_78:
+    LoadLocal             Target=7 Slot=2   (closure_environment_normalizes_record_of_list.ash:16:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=7   (closure_environment_normalizes_record_of_list.ash:16:1)
+  rc_capture_word_done_76:
+    LoadMemOffset         Target=8 BasePtr=0 OffsetBytes=8   (closure_environment_normalizes_record_of_list.ash:16:1)
+    IsNull                Target=9 SourceTemp=8   (closure_environment_normalizes_record_of_list.ash:16:1)
+    JumpIfFalse           CondTemp=9 Target=rc_capture_word_normalized_79   (closure_environment_normalizes_record_of_list.ash:16:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=8   (closure_environment_normalizes_record_of_list.ash:16:1)
+    Jump                  Target=rc_capture_word_done_80   (closure_environment_normalizes_record_of_list.ash:16:1)
+  rc_capture_word_normalized_79:
+    IsReferenceCounted    Target=10 SourceTemp=8
+    JumpIfFalse           CondTemp=10 Target=rc_representation_copy_81   (closure_environment_normalizes_record_of_list.ash:16:1)
+    RcDup                 Target=11 SourceTemp=8 RuntimeManaged=true
+    StoreLocal            Slot=3 Source=11   (closure_environment_normalizes_record_of_list.ash:16:1)
+    Jump                  Target=rc_representation_done_82   (closure_environment_normalizes_record_of_list.ash:16:1)
+  rc_representation_copy_81:
+    CopyOutClosure        DestTemp=12 SrcTemp=8 RuntimeManaged=true Purpose=RcNormalization   (closure_environment_normalizes_record_of_list.ash:16:1)
+    StoreLocal            Slot=3 Source=12   (closure_environment_normalizes_record_of_list.ash:16:1)
+  rc_representation_done_82:
+    LoadLocal             Target=13 Slot=3   (closure_environment_normalizes_record_of_list.ash:16:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=13   (closure_environment_normalizes_record_of_list.ash:16:1)
+  rc_capture_word_done_80:
+    LoadFuncAddr          Target=14 FuncLabel=__rc_cdrop_13   (closure_environment_normalizes_record_of_list.ash:16:1)
+    Return                Source=14   (closure_environment_normalizes_record_of_list.ash:16:1)
 
-function lambda_14  [ClosureHelper from weigh]
+function lambda_15  [ClosureHelper from weigh]
   locals=33 temps=86
     LoadEnv               Target=0 Index=0   (closure_environment_normalizes_record_of_list.ash:18:1)
     StoreLocal            Slot=2 Source=0   (closure_environment_normalizes_record_of_list.ash:18:1)
     LoadLocal             Target=35 Slot=2   (closure_environment_normalizes_record_of_list.ash:18:1)
     IsReferenceCounted    Target=36 SourceTemp=35
-    JumpIfFalse           CondTemp=36 Target=rc_representation_copy_62   (closure_environment_normalizes_record_of_list.ash:18:1)
+    JumpIfFalse           CondTemp=36 Target=rc_representation_copy_88   (closure_environment_normalizes_record_of_list.ash:18:1)
     RcDup                 Target=37 SourceTemp=35 RuntimeManaged=true
     StoreLocal            Slot=24 Source=37   (closure_environment_normalizes_record_of_list.ash:18:1)
-    Jump                  Target=rc_representation_done_63   (closure_environment_normalizes_record_of_list.ash:18:1)
-  rc_representation_copy_62:
+    Jump                  Target=rc_representation_done_89   (closure_environment_normalizes_record_of_list.ash:18:1)
+  rc_representation_copy_88:
     LoadConstInt          Target=39 Value=0   (closure_environment_normalizes_record_of_list.ash:18:1)
     StoreLocal            Slot=25 Source=35   (closure_environment_normalizes_record_of_list.ash:18:1)
     StoreLocal            Slot=26 Source=39   (closure_environment_normalizes_record_of_list.ash:18:1)
     StoreLocal            Slot=27 Source=39   (closure_environment_normalizes_record_of_list.ash:18:1)
-  rc_normalize_list_64:
+  rc_normalize_list_90:
     LoadLocal             Target=40 Slot=25   (closure_environment_normalizes_record_of_list.ash:18:1)
     CmpIntNe              Target=41 Left=40 Right=39   (closure_environment_normalizes_record_of_list.ash:18:1)
-    JumpIfFalse           CondTemp=41 Target=rc_normalize_list_end_65   (closure_environment_normalizes_record_of_list.ash:18:1)
+    JumpIfFalse           CondTemp=41 Target=rc_normalize_list_end_91   (closure_environment_normalizes_record_of_list.ash:18:1)
     LoadMemOffset         Target=42 BasePtr=40 OffsetBytes=0   (closure_environment_normalizes_record_of_list.ash:18:1)
     LoadMemOffset         Target=43 BasePtr=40 OffsetBytes=8   (closure_environment_normalizes_record_of_list.ash:18:1)
     IsReferenceCounted    Target=44 SourceTemp=42
-    JumpIfFalse           CondTemp=44 Target=rc_representation_copy_66   (closure_environment_normalizes_record_of_list.ash:18:1)
+    JumpIfFalse           CondTemp=44 Target=rc_representation_copy_92   (closure_environment_normalizes_record_of_list.ash:18:1)
     RcDup                 Target=45 SourceTemp=42 RuntimeManaged=true
     StoreLocal            Slot=28 Source=45   (closure_environment_normalizes_record_of_list.ash:18:1)
-    Jump                  Target=rc_representation_done_67   (closure_environment_normalizes_record_of_list.ash:18:1)
-  rc_representation_copy_66:
+    Jump                  Target=rc_representation_done_93   (closure_environment_normalizes_record_of_list.ash:18:1)
+  rc_representation_copy_92:
     LoadConstInt          Target=47 Value=0   (closure_environment_normalizes_record_of_list.ash:18:1)
-    CallKnown             Target=48 FuncLabel=__rcnorm_3 EnvTemp=47 ArgTemp=42   (closure_environment_normalizes_record_of_list.ash:18:1)
+    CallKnown             Target=48 FuncLabel=__rcnorm_2 EnvTemp=47 ArgTemp=42   (closure_environment_normalizes_record_of_list.ash:18:1)
     StoreLocal            Slot=28 Source=48   (closure_environment_normalizes_record_of_list.ash:18:1)
-  rc_representation_done_67:
+  rc_representation_done_93:
     LoadLocal             Target=49 Slot=28   (closure_environment_normalizes_record_of_list.ash:18:1)
     Alloc                 Target=50 SizeBytes=16 RuntimeManaged=true   (closure_environment_normalizes_record_of_list.ash:18:1)
     StoreMemOffset        BasePtr=50 OffsetBytes=0 Source=49   (closure_environment_normalizes_record_of_list.ash:18:1)
     StoreMemOffset        BasePtr=50 OffsetBytes=8 Source=39   (closure_environment_normalizes_record_of_list.ash:18:1)
     LoadLocal             Target=51 Slot=26   (closure_environment_normalizes_record_of_list.ash:18:1)
     CmpIntNe              Target=52 Left=51 Right=39   (closure_environment_normalizes_record_of_list.ash:18:1)
-    JumpIfFalse           CondTemp=52 Target=rc_normalize_list_first_68   (closure_environment_normalizes_record_of_list.ash:18:1)
+    JumpIfFalse           CondTemp=52 Target=rc_normalize_list_first_94   (closure_environment_normalizes_record_of_list.ash:18:1)
     LoadLocal             Target=53 Slot=27   (closure_environment_normalizes_record_of_list.ash:18:1)
     StoreMemOffset        BasePtr=53 OffsetBytes=8 Source=50   (closure_environment_normalizes_record_of_list.ash:18:1)
-    Jump                  Target=rc_normalize_list_linked_69   (closure_environment_normalizes_record_of_list.ash:18:1)
-  rc_normalize_list_first_68:
+    Jump                  Target=rc_normalize_list_linked_95   (closure_environment_normalizes_record_of_list.ash:18:1)
+  rc_normalize_list_first_94:
     StoreLocal            Slot=26 Source=50   (closure_environment_normalizes_record_of_list.ash:18:1)
-  rc_normalize_list_linked_69:
+  rc_normalize_list_linked_95:
     StoreLocal            Slot=27 Source=50   (closure_environment_normalizes_record_of_list.ash:18:1)
     StoreLocal            Slot=25 Source=43   (closure_environment_normalizes_record_of_list.ash:18:1)
-    Jump                  Target=rc_normalize_list_64   (closure_environment_normalizes_record_of_list.ash:18:1)
-  rc_normalize_list_end_65:
+    Jump                  Target=rc_normalize_list_90   (closure_environment_normalizes_record_of_list.ash:18:1)
+  rc_normalize_list_end_91:
     LoadLocal             Target=54 Slot=26   (closure_environment_normalizes_record_of_list.ash:18:1)
     StoreLocal            Slot=24 Source=54   (closure_environment_normalizes_record_of_list.ash:18:1)
-  rc_representation_done_63:
+  rc_representation_done_89:
     LoadLocal             Target=55 Slot=24   (closure_environment_normalizes_record_of_list.ash:18:1)
     StoreLocal            Slot=2 Source=55   (closure_environment_normalizes_record_of_list.ash:18:1)
     LoadConstInt          Target=56 Value=1   (closure_environment_normalizes_record_of_list.ash:18:1)
@@ -662,33 +796,33 @@ function lambda_14  [ClosureHelper from weigh]
     StoreLocal            Slot=5 Source=1   (closure_environment_normalizes_record_of_list.ash:18:1)
     StoreLocal            Slot=6 Source=1   (closure_environment_normalizes_record_of_list.ash:18:1)
     StoreLocal            Slot=7 Source=1   (closure_environment_normalizes_record_of_list.ash:18:1)
-  lambda_14_body:
+  lambda_15_body:
     SaveArenaState        CursorLocalSlot=9 EndLocalSlot=10
     SaveStackPointer      Slot=11   (closure_environment_normalizes_record_of_list.ash:18:1)
     LoadLocal             Target=2 Slot=2   (closure_environment_normalizes_record_of_list.ash:19:11)
     SaveArenaState        CursorLocalSlot=13 EndLocalSlot=14
     LoadConstInt          Target=3 Value=0   (closure_environment_normalizes_record_of_list.ash:19:5)
     CmpIntEq              Target=4 Left=2 Right=3   (closure_environment_normalizes_record_of_list.ash:19:5)
-    JumpIfFalse           CondTemp=4 Target=match_arm_cleanup_60   (closure_environment_normalizes_record_of_list.ash:19:5)
+    JumpIfFalse           CondTemp=4 Target=match_arm_cleanup_86   (closure_environment_normalizes_record_of_list.ash:19:5)
     LoadLocal             Target=5 Slot=1   (closure_environment_normalizes_record_of_list.ash:20:17)
     StoreLocal            Slot=12 Source=5   (closure_environment_normalizes_record_of_list.ash:19:5)
     RestoreArenaState     CursorLocalSlot=13 EndLocalSlot=14 PreRestoreEndSlot=15
     ReclaimArenaChunks    SavedEndSlot=14 PreRestoreEndSlot=15
-    Jump                  Target=match_end_57   (closure_environment_normalizes_record_of_list.ash:19:5)
-  match_arm_cleanup_60:
+    Jump                  Target=match_end_83   (closure_environment_normalizes_record_of_list.ash:19:5)
+  match_arm_cleanup_86:
     RestoreArenaState     CursorLocalSlot=13 EndLocalSlot=14 PreRestoreEndSlot=16
     ReclaimArenaChunks    SavedEndSlot=14 PreRestoreEndSlot=16
-    Jump                  Target=match_next_59   (closure_environment_normalizes_record_of_list.ash:19:5)
-  match_next_59:
+    Jump                  Target=match_next_85   (closure_environment_normalizes_record_of_list.ash:19:5)
+  match_next_85:
     SaveArenaState        CursorLocalSlot=17 EndLocalSlot=18
     LoadConstInt          Target=6 Value=0   (closure_environment_normalizes_record_of_list.ash:19:5)
     CmpIntNe              Target=7 Left=2 Right=6   (closure_environment_normalizes_record_of_list.ash:19:5)
-    JumpIfFalse           CondTemp=7 Target=match_arm_cleanup_61   (closure_environment_normalizes_record_of_list.ash:19:5)
+    JumpIfFalse           CondTemp=7 Target=match_arm_cleanup_87   (closure_environment_normalizes_record_of_list.ash:19:5)
     LoadMemOffset         Target=8 BasePtr=2 OffsetBytes=0   (closure_environment_normalizes_record_of_list.ash:19:5)
     LoadMemOffset         Target=9 BasePtr=2 OffsetBytes=8   (closure_environment_normalizes_record_of_list.ash:19:5)
     LoadConstInt          Target=10 Value=0   (closure_environment_normalizes_record_of_list.ash:19:5)
     CmpIntNe              Target=11 Left=8 Right=10   (closure_environment_normalizes_record_of_list.ash:19:5)
-    JumpIfFalse           CondTemp=11 Target=match_arm_cleanup_61   (closure_environment_normalizes_record_of_list.ash:19:5)
+    JumpIfFalse           CondTemp=11 Target=match_arm_cleanup_87   (closure_environment_normalizes_record_of_list.ash:19:5)
     GetAdtField           Target=12 Ptr=8 FieldIndex=0 Tagless=true   (closure_environment_normalizes_record_of_list.ash:19:5)
     StoreLocal            Slot=19 Source=12   (closure_environment_normalizes_record_of_list.ash:19:5)
     GetAdtField           Target=13 Ptr=8 FieldIndex=1 Tagless=true   (closure_environment_normalizes_record_of_list.ash:19:5)
@@ -717,46 +851,46 @@ function lambda_14  [ClosureHelper from weigh]
     StoreLocal            Slot=2 Source=23   (closure_environment_normalizes_record_of_list.ash:21:50)
     StoreLocal            Slot=1 Source=22   (closure_environment_normalizes_record_of_list.ash:21:50)
     LoadLocal             Target=67 Slot=8
-    JumpIfFalse           CondTemp=67 Target=rc_tco_drop_inactive_96
+    JumpIfFalse           CondTemp=67 Target=rc_tco_drop_inactive_130
     StoreLocal            Slot=31 Source=26
-  rcdrop_list_97:
+  rcdrop_list_131:
     LoadLocal             Target=68 Slot=31
     LoadConstInt          Target=69 Value=0
     CmpIntNe              Target=70 Left=68 Right=69
-    JumpIfFalse           CondTemp=70 Target=rcdrop_list_end_99
+    JumpIfFalse           CondTemp=70 Target=rcdrop_list_end_133
     RcIsUnique            Target=71 SourceTemp=68
-    JumpIfFalse           CondTemp=71 Target=rcdrop_list_shared_98
+    JumpIfFalse           CondTemp=71 Target=rcdrop_list_shared_132
     LoadMemOffset         Target=72 BasePtr=68 OffsetBytes=0
     LoadConstInt          Target=73 Value=0
-    CallKnown             Target=74 FuncLabel=__rcdrop_record_8 EnvTemp=73 ArgTemp=72
+    CallKnown             Target=74 FuncLabel=__rcdrop_record_7 EnvTemp=73 ArgTemp=72
     LoadMemOffset         Target=75 BasePtr=68 OffsetBytes=8
     RcDrop                SourceTemp=68 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=31 Source=75
-    Jump                  Target=rcdrop_list_97
-  rcdrop_list_shared_98:
+    Jump                  Target=rcdrop_list_131
+  rcdrop_list_shared_132:
     RcDrop                SourceTemp=68 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_99
-  rcdrop_list_end_99:
-  rc_tco_drop_inactive_96:
+    Jump                  Target=rcdrop_list_end_133
+  rcdrop_list_end_133:
+  rc_tco_drop_inactive_130:
     StoreLocal            Slot=32 Source=24
-  rcdrop_list_100:
+  rcdrop_list_134:
     LoadLocal             Target=76 Slot=32
     LoadConstInt          Target=77 Value=0
     CmpIntNe              Target=78 Left=76 Right=77
-    JumpIfFalse           CondTemp=78 Target=rcdrop_list_end_102
+    JumpIfFalse           CondTemp=78 Target=rcdrop_list_end_136
     RcIsUnique            Target=79 SourceTemp=76
-    JumpIfFalse           CondTemp=79 Target=rcdrop_list_shared_101
+    JumpIfFalse           CondTemp=79 Target=rcdrop_list_shared_135
     LoadMemOffset         Target=80 BasePtr=76 OffsetBytes=0
     LoadConstInt          Target=81 Value=0
-    CallKnown             Target=82 FuncLabel=__rcdrop_record_8 EnvTemp=81 ArgTemp=80
+    CallKnown             Target=82 FuncLabel=__rcdrop_record_7 EnvTemp=81 ArgTemp=80
     LoadMemOffset         Target=83 BasePtr=76 OffsetBytes=8
     RcDrop                SourceTemp=76 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=32 Source=83
-    Jump                  Target=rcdrop_list_100
-  rcdrop_list_shared_101:
+    Jump                  Target=rcdrop_list_134
+  rcdrop_list_shared_135:
     RcDrop                SourceTemp=76 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_102
-  rcdrop_list_end_102:
+    Jump                  Target=rcdrop_list_end_136
+  rcdrop_list_end_136:
     RestoreArenaState     CursorLocalSlot=3 EndLocalSlot=4 PreRestoreEndSlot=30
     LoadConstInt          Target=84 Value=0
     StoreLocal            Slot=6 Source=84
@@ -766,167 +900,178 @@ function lambda_14  [ClosureHelper from weigh]
     StoreLocal            Slot=8 Source=85
     ReclaimArenaChunks    SavedEndSlot=4 PreRestoreEndSlot=30
     RestoreStackPointer   Slot=11   (closure_environment_normalizes_record_of_list.ash:21:50)
-    Jump                  Target=lambda_14_body   (closure_environment_normalizes_record_of_list.ash:21:50)
+    Jump                  Target=lambda_15_body   (closure_environment_normalizes_record_of_list.ash:21:50)
     LoadConstInt          Target=28 Value=0   (closure_environment_normalizes_record_of_list.ash:21:50)
     StoreLocal            Slot=12 Source=28   (closure_environment_normalizes_record_of_list.ash:19:5)
     RestoreArenaState     CursorLocalSlot=17 EndLocalSlot=18 PreRestoreEndSlot=22
     ReclaimArenaChunks    SavedEndSlot=18 PreRestoreEndSlot=22
-    Jump                  Target=match_end_57   (closure_environment_normalizes_record_of_list.ash:19:5)
-  match_arm_cleanup_61:
+    Jump                  Target=match_end_83   (closure_environment_normalizes_record_of_list.ash:19:5)
+  match_arm_cleanup_87:
     RestoreArenaState     CursorLocalSlot=17 EndLocalSlot=18 PreRestoreEndSlot=23
     ReclaimArenaChunks    SavedEndSlot=18 PreRestoreEndSlot=23
-    Jump                  Target=match_none_58   (closure_environment_normalizes_record_of_list.ash:19:5)
-  match_none_58:
+    Jump                  Target=match_none_84   (closure_environment_normalizes_record_of_list.ash:19:5)
+  match_none_84:
     LoadConstInt          Target=31 Value=0   (closure_environment_normalizes_record_of_list.ash:19:5)
     StoreLocal            Slot=12 Source=31   (closure_environment_normalizes_record_of_list.ash:19:5)
-  match_end_57:
+  match_end_83:
     LoadLocal             Target=32 Slot=12   (closure_environment_normalizes_record_of_list.ash:19:5)
     LoadLocal             Target=57 Slot=2   (closure_environment_normalizes_record_of_list.ash:18:1)
     LoadLocal             Target=58 Slot=8   (closure_environment_normalizes_record_of_list.ash:18:1)
-    JumpIfFalse           CondTemp=58 Target=rc_tco_exit_drop_inactive_70   (closure_environment_normalizes_record_of_list.ash:18:1)
+    JumpIfFalse           CondTemp=58 Target=rc_tco_exit_drop_inactive_96   (closure_environment_normalizes_record_of_list.ash:18:1)
     StoreLocal            Slot=29 Source=57   (closure_environment_normalizes_record_of_list.ash:18:1)
-  rcdrop_list_71:
+  rcdrop_list_97:
     LoadLocal             Target=59 Slot=29   (closure_environment_normalizes_record_of_list.ash:18:1)
     LoadConstInt          Target=60 Value=0   (closure_environment_normalizes_record_of_list.ash:18:1)
     CmpIntNe              Target=61 Left=59 Right=60   (closure_environment_normalizes_record_of_list.ash:18:1)
-    JumpIfFalse           CondTemp=61 Target=rcdrop_list_end_73   (closure_environment_normalizes_record_of_list.ash:18:1)
+    JumpIfFalse           CondTemp=61 Target=rcdrop_list_end_99   (closure_environment_normalizes_record_of_list.ash:18:1)
     RcIsUnique            Target=62 SourceTemp=59
-    JumpIfFalse           CondTemp=62 Target=rcdrop_list_shared_72   (closure_environment_normalizes_record_of_list.ash:18:1)
+    JumpIfFalse           CondTemp=62 Target=rcdrop_list_shared_98   (closure_environment_normalizes_record_of_list.ash:18:1)
     LoadMemOffset         Target=63 BasePtr=59 OffsetBytes=0   (closure_environment_normalizes_record_of_list.ash:18:1)
     LoadConstInt          Target=64 Value=0   (closure_environment_normalizes_record_of_list.ash:18:1)
-    CallKnown             Target=65 FuncLabel=__rcdrop_record_8 EnvTemp=64 ArgTemp=63   (closure_environment_normalizes_record_of_list.ash:18:1)
+    CallKnown             Target=65 FuncLabel=__rcdrop_record_7 EnvTemp=64 ArgTemp=63   (closure_environment_normalizes_record_of_list.ash:18:1)
     LoadMemOffset         Target=66 BasePtr=59 OffsetBytes=8   (closure_environment_normalizes_record_of_list.ash:18:1)
     RcDrop                SourceTemp=59 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=29 Source=66   (closure_environment_normalizes_record_of_list.ash:18:1)
-    Jump                  Target=rcdrop_list_71   (closure_environment_normalizes_record_of_list.ash:18:1)
-  rcdrop_list_shared_72:
+    Jump                  Target=rcdrop_list_97   (closure_environment_normalizes_record_of_list.ash:18:1)
+  rcdrop_list_shared_98:
     RcDrop                SourceTemp=59 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_73   (closure_environment_normalizes_record_of_list.ash:18:1)
-  rcdrop_list_end_73:
-  rc_tco_exit_drop_inactive_70:
+    Jump                  Target=rcdrop_list_end_99   (closure_environment_normalizes_record_of_list.ash:18:1)
+  rcdrop_list_end_99:
+  rc_tco_exit_drop_inactive_96:
     Return                Source=32   (closure_environment_normalizes_record_of_list.ash:18:1)
 
-function __rc_cdrop_15  [RuntimeManagedClosureDropper]
-  locals=3 temps=11
+function __rc_cdrop_16  [RuntimeManagedClosureDropper]
+  locals=3 temps=12
     LoadLocal             Target=0 Slot=1   (closure_environment_normalizes_record_of_list.ash:18:1)
     LoadMemOffset         Target=1 BasePtr=0 OffsetBytes=0   (closure_environment_normalizes_record_of_list.ash:18:1)
+    IsNull                Target=2 SourceTemp=1   (closure_environment_normalizes_record_of_list.ash:18:1)
+    JumpIfFalse           CondTemp=2 Target=rc_capture_released_100   (closure_environment_normalizes_record_of_list.ash:18:1)
+    Jump                  Target=rc_capture_release_skipped_101   (closure_environment_normalizes_record_of_list.ash:18:1)
+  rc_capture_released_100:
     StoreLocal            Slot=2 Source=1   (closure_environment_normalizes_record_of_list.ash:18:1)
-  rcdrop_list_74:
-    LoadLocal             Target=2 Slot=2   (closure_environment_normalizes_record_of_list.ash:18:1)
-    LoadConstInt          Target=3 Value=0   (closure_environment_normalizes_record_of_list.ash:18:1)
-    CmpIntNe              Target=4 Left=2 Right=3   (closure_environment_normalizes_record_of_list.ash:18:1)
-    JumpIfFalse           CondTemp=4 Target=rcdrop_list_end_76   (closure_environment_normalizes_record_of_list.ash:18:1)
-    RcIsUnique            Target=5 SourceTemp=2
-    JumpIfFalse           CondTemp=5 Target=rcdrop_list_shared_75   (closure_environment_normalizes_record_of_list.ash:18:1)
-    LoadMemOffset         Target=6 BasePtr=2 OffsetBytes=0   (closure_environment_normalizes_record_of_list.ash:18:1)
-    LoadConstInt          Target=7 Value=0   (closure_environment_normalizes_record_of_list.ash:18:1)
-    CallKnown             Target=8 FuncLabel=__rcdrop_record_8 EnvTemp=7 ArgTemp=6   (closure_environment_normalizes_record_of_list.ash:18:1)
-    LoadMemOffset         Target=9 BasePtr=2 OffsetBytes=8   (closure_environment_normalizes_record_of_list.ash:18:1)
-    RcDrop                SourceTemp=2 TypeName=List RuntimeManaged=true
-    StoreLocal            Slot=2 Source=9   (closure_environment_normalizes_record_of_list.ash:18:1)
-    Jump                  Target=rcdrop_list_74   (closure_environment_normalizes_record_of_list.ash:18:1)
-  rcdrop_list_shared_75:
-    RcDrop                SourceTemp=2 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_76   (closure_environment_normalizes_record_of_list.ash:18:1)
-  rcdrop_list_end_76:
-    LoadConstInt          Target=10 Value=0   (closure_environment_normalizes_record_of_list.ash:18:1)
-    Return                Source=10   (closure_environment_normalizes_record_of_list.ash:18:1)
+  rcdrop_list_102:
+    LoadLocal             Target=3 Slot=2   (closure_environment_normalizes_record_of_list.ash:18:1)
+    LoadConstInt          Target=4 Value=0   (closure_environment_normalizes_record_of_list.ash:18:1)
+    CmpIntNe              Target=5 Left=3 Right=4   (closure_environment_normalizes_record_of_list.ash:18:1)
+    JumpIfFalse           CondTemp=5 Target=rcdrop_list_end_104   (closure_environment_normalizes_record_of_list.ash:18:1)
+    RcIsUnique            Target=6 SourceTemp=3
+    JumpIfFalse           CondTemp=6 Target=rcdrop_list_shared_103   (closure_environment_normalizes_record_of_list.ash:18:1)
+    LoadMemOffset         Target=7 BasePtr=3 OffsetBytes=0   (closure_environment_normalizes_record_of_list.ash:18:1)
+    LoadConstInt          Target=8 Value=0   (closure_environment_normalizes_record_of_list.ash:18:1)
+    CallKnown             Target=9 FuncLabel=__rcdrop_record_7 EnvTemp=8 ArgTemp=7   (closure_environment_normalizes_record_of_list.ash:18:1)
+    LoadMemOffset         Target=10 BasePtr=3 OffsetBytes=8   (closure_environment_normalizes_record_of_list.ash:18:1)
+    RcDrop                SourceTemp=3 TypeName=List RuntimeManaged=true
+    StoreLocal            Slot=2 Source=10   (closure_environment_normalizes_record_of_list.ash:18:1)
+    Jump                  Target=rcdrop_list_102   (closure_environment_normalizes_record_of_list.ash:18:1)
+  rcdrop_list_shared_103:
+    RcDrop                SourceTemp=3 TypeName=List RuntimeManaged=true
+    Jump                  Target=rcdrop_list_end_104   (closure_environment_normalizes_record_of_list.ash:18:1)
+  rcdrop_list_end_104:
+  rc_capture_release_skipped_101:
+    LoadConstInt          Target=11 Value=0   (closure_environment_normalizes_record_of_list.ash:18:1)
+    Return                Source=11   (closure_environment_normalizes_record_of_list.ash:18:1)
 
-function lambda_14$env_normalize  [ClosureEnvironmentNormalizer from weigh]
-  locals=8 temps=32
+function lambda_15$env_normalize  [ClosureEnvironmentNormalizer from weigh]
+  locals=8 temps=33
     LoadLocal             Target=0 Slot=0   (closure_environment_normalizes_record_of_list.ash:18:1)
     LoadLocal             Target=1 Slot=1   (closure_environment_normalizes_record_of_list.ash:18:1)
     LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (closure_environment_normalizes_record_of_list.ash:18:1)
-    IsReferenceCounted    Target=3 SourceTemp=2
-    JumpIfFalse           CondTemp=3 Target=rc_representation_copy_77   (closure_environment_normalizes_record_of_list.ash:18:1)
-    RcDup                 Target=4 SourceTemp=2 RuntimeManaged=true
-    StoreLocal            Slot=2 Source=4   (closure_environment_normalizes_record_of_list.ash:18:1)
-    Jump                  Target=rc_representation_done_78   (closure_environment_normalizes_record_of_list.ash:18:1)
-  rc_representation_copy_77:
-    IsReferenceCounted    Target=6 SourceTemp=2
-    JumpIfFalse           CondTemp=6 Target=rc_representation_copy_79   (closure_environment_normalizes_record_of_list.ash:18:1)
-    RcDup                 Target=7 SourceTemp=2 RuntimeManaged=true
-    StoreLocal            Slot=3 Source=7   (closure_environment_normalizes_record_of_list.ash:18:1)
-    Jump                  Target=rc_representation_done_80   (closure_environment_normalizes_record_of_list.ash:18:1)
-  rc_representation_copy_79:
-    LoadConstInt          Target=8 Value=0   (closure_environment_normalizes_record_of_list.ash:18:1)
+    IsNull                Target=3 SourceTemp=2   (closure_environment_normalizes_record_of_list.ash:18:1)
+    JumpIfFalse           CondTemp=3 Target=rc_capture_word_normalized_105   (closure_environment_normalizes_record_of_list.ash:18:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=2   (closure_environment_normalizes_record_of_list.ash:18:1)
+    Jump                  Target=rc_capture_word_done_106   (closure_environment_normalizes_record_of_list.ash:18:1)
+  rc_capture_word_normalized_105:
+    IsReferenceCounted    Target=4 SourceTemp=2
+    JumpIfFalse           CondTemp=4 Target=rc_representation_copy_107   (closure_environment_normalizes_record_of_list.ash:18:1)
+    RcDup                 Target=5 SourceTemp=2 RuntimeManaged=true
+    StoreLocal            Slot=2 Source=5   (closure_environment_normalizes_record_of_list.ash:18:1)
+    Jump                  Target=rc_representation_done_108   (closure_environment_normalizes_record_of_list.ash:18:1)
+  rc_representation_copy_107:
+    IsReferenceCounted    Target=7 SourceTemp=2
+    JumpIfFalse           CondTemp=7 Target=rc_representation_copy_109   (closure_environment_normalizes_record_of_list.ash:18:1)
+    RcDup                 Target=8 SourceTemp=2 RuntimeManaged=true
+    StoreLocal            Slot=3 Source=8   (closure_environment_normalizes_record_of_list.ash:18:1)
+    Jump                  Target=rc_representation_done_110   (closure_environment_normalizes_record_of_list.ash:18:1)
+  rc_representation_copy_109:
+    LoadConstInt          Target=9 Value=0   (closure_environment_normalizes_record_of_list.ash:18:1)
     StoreLocal            Slot=4 Source=2   (closure_environment_normalizes_record_of_list.ash:18:1)
-    StoreLocal            Slot=5 Source=8   (closure_environment_normalizes_record_of_list.ash:18:1)
-    StoreLocal            Slot=6 Source=8   (closure_environment_normalizes_record_of_list.ash:18:1)
-  rc_normalize_list_81:
-    LoadLocal             Target=9 Slot=4   (closure_environment_normalizes_record_of_list.ash:18:1)
-    CmpIntNe              Target=10 Left=9 Right=8   (closure_environment_normalizes_record_of_list.ash:18:1)
-    JumpIfFalse           CondTemp=10 Target=rc_normalize_list_end_82   (closure_environment_normalizes_record_of_list.ash:18:1)
-    IsReferenceCounted    Target=11 SourceTemp=9
-    JumpIfFalse           CondTemp=11 Target=rc_normalize_list_cell_83   (closure_environment_normalizes_record_of_list.ash:18:1)
-    RcDup                 Target=12 SourceTemp=9 RuntimeManaged=true
-    LoadLocal             Target=13 Slot=5   (closure_environment_normalizes_record_of_list.ash:18:1)
-    CmpIntNe              Target=14 Left=13 Right=8   (closure_environment_normalizes_record_of_list.ash:18:1)
-    JumpIfFalse           CondTemp=14 Target=rc_normalize_list_first_84   (closure_environment_normalizes_record_of_list.ash:18:1)
-    LoadLocal             Target=15 Slot=6   (closure_environment_normalizes_record_of_list.ash:18:1)
-    StoreMemOffset        BasePtr=15 OffsetBytes=8 Source=12   (closure_environment_normalizes_record_of_list.ash:18:1)
-    Jump                  Target=rc_normalize_list_linked_85   (closure_environment_normalizes_record_of_list.ash:18:1)
-  rc_normalize_list_first_84:
-    StoreLocal            Slot=5 Source=12   (closure_environment_normalizes_record_of_list.ash:18:1)
-  rc_normalize_list_linked_85:
-    StoreLocal            Slot=6 Source=12   (closure_environment_normalizes_record_of_list.ash:18:1)
-    Jump                  Target=rc_normalize_list_end_82   (closure_environment_normalizes_record_of_list.ash:18:1)
-  rc_normalize_list_cell_83:
-    LoadMemOffset         Target=16 BasePtr=9 OffsetBytes=0   (closure_environment_normalizes_record_of_list.ash:18:1)
-    LoadMemOffset         Target=17 BasePtr=9 OffsetBytes=8   (closure_environment_normalizes_record_of_list.ash:18:1)
-    IsReferenceCounted    Target=18 SourceTemp=16
-    JumpIfFalse           CondTemp=18 Target=rc_representation_copy_86   (closure_environment_normalizes_record_of_list.ash:18:1)
-    RcDup                 Target=19 SourceTemp=16 RuntimeManaged=true
-    StoreLocal            Slot=7 Source=19   (closure_environment_normalizes_record_of_list.ash:18:1)
-    Jump                  Target=rc_representation_done_87   (closure_environment_normalizes_record_of_list.ash:18:1)
-  rc_representation_copy_86:
-    LoadConstInt          Target=21 Value=0   (closure_environment_normalizes_record_of_list.ash:18:1)
-    CallKnown             Target=22 FuncLabel=__rcnorm_3 EnvTemp=21 ArgTemp=16   (closure_environment_normalizes_record_of_list.ash:18:1)
-    StoreLocal            Slot=7 Source=22   (closure_environment_normalizes_record_of_list.ash:18:1)
-  rc_representation_done_87:
-    LoadLocal             Target=23 Slot=7   (closure_environment_normalizes_record_of_list.ash:18:1)
-    Alloc                 Target=24 SizeBytes=16 RuntimeManaged=true   (closure_environment_normalizes_record_of_list.ash:18:1)
-    StoreMemOffset        BasePtr=24 OffsetBytes=0 Source=23   (closure_environment_normalizes_record_of_list.ash:18:1)
-    StoreMemOffset        BasePtr=24 OffsetBytes=8 Source=8   (closure_environment_normalizes_record_of_list.ash:18:1)
-    LoadLocal             Target=25 Slot=5   (closure_environment_normalizes_record_of_list.ash:18:1)
-    CmpIntNe              Target=26 Left=25 Right=8   (closure_environment_normalizes_record_of_list.ash:18:1)
-    JumpIfFalse           CondTemp=26 Target=rc_normalize_list_first_88   (closure_environment_normalizes_record_of_list.ash:18:1)
-    LoadLocal             Target=27 Slot=6   (closure_environment_normalizes_record_of_list.ash:18:1)
-    StoreMemOffset        BasePtr=27 OffsetBytes=8 Source=24   (closure_environment_normalizes_record_of_list.ash:18:1)
-    Jump                  Target=rc_normalize_list_linked_89   (closure_environment_normalizes_record_of_list.ash:18:1)
-  rc_normalize_list_first_88:
-    StoreLocal            Slot=5 Source=24   (closure_environment_normalizes_record_of_list.ash:18:1)
-  rc_normalize_list_linked_89:
-    StoreLocal            Slot=6 Source=24   (closure_environment_normalizes_record_of_list.ash:18:1)
-    StoreLocal            Slot=4 Source=17   (closure_environment_normalizes_record_of_list.ash:18:1)
-    Jump                  Target=rc_normalize_list_81   (closure_environment_normalizes_record_of_list.ash:18:1)
-  rc_normalize_list_end_82:
-    LoadLocal             Target=28 Slot=5   (closure_environment_normalizes_record_of_list.ash:18:1)
-    StoreLocal            Slot=3 Source=28   (closure_environment_normalizes_record_of_list.ash:18:1)
-  rc_representation_done_80:
-    LoadLocal             Target=29 Slot=3   (closure_environment_normalizes_record_of_list.ash:18:1)
-    StoreLocal            Slot=2 Source=29   (closure_environment_normalizes_record_of_list.ash:18:1)
-  rc_representation_done_78:
-    LoadLocal             Target=30 Slot=2   (closure_environment_normalizes_record_of_list.ash:18:1)
-    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=30   (closure_environment_normalizes_record_of_list.ash:18:1)
-    LoadFuncAddr          Target=31 FuncLabel=__rc_cdrop_15   (closure_environment_normalizes_record_of_list.ash:18:1)
-    Return                Source=31   (closure_environment_normalizes_record_of_list.ash:18:1)
+    StoreLocal            Slot=5 Source=9   (closure_environment_normalizes_record_of_list.ash:18:1)
+    StoreLocal            Slot=6 Source=9   (closure_environment_normalizes_record_of_list.ash:18:1)
+  rc_normalize_list_111:
+    LoadLocal             Target=10 Slot=4   (closure_environment_normalizes_record_of_list.ash:18:1)
+    CmpIntNe              Target=11 Left=10 Right=9   (closure_environment_normalizes_record_of_list.ash:18:1)
+    JumpIfFalse           CondTemp=11 Target=rc_normalize_list_end_112   (closure_environment_normalizes_record_of_list.ash:18:1)
+    IsReferenceCounted    Target=12 SourceTemp=10
+    JumpIfFalse           CondTemp=12 Target=rc_normalize_list_cell_113   (closure_environment_normalizes_record_of_list.ash:18:1)
+    RcDup                 Target=13 SourceTemp=10 RuntimeManaged=true
+    LoadLocal             Target=14 Slot=5   (closure_environment_normalizes_record_of_list.ash:18:1)
+    CmpIntNe              Target=15 Left=14 Right=9   (closure_environment_normalizes_record_of_list.ash:18:1)
+    JumpIfFalse           CondTemp=15 Target=rc_normalize_list_first_114   (closure_environment_normalizes_record_of_list.ash:18:1)
+    LoadLocal             Target=16 Slot=6   (closure_environment_normalizes_record_of_list.ash:18:1)
+    StoreMemOffset        BasePtr=16 OffsetBytes=8 Source=13   (closure_environment_normalizes_record_of_list.ash:18:1)
+    Jump                  Target=rc_normalize_list_linked_115   (closure_environment_normalizes_record_of_list.ash:18:1)
+  rc_normalize_list_first_114:
+    StoreLocal            Slot=5 Source=13   (closure_environment_normalizes_record_of_list.ash:18:1)
+  rc_normalize_list_linked_115:
+    StoreLocal            Slot=6 Source=13   (closure_environment_normalizes_record_of_list.ash:18:1)
+    Jump                  Target=rc_normalize_list_end_112   (closure_environment_normalizes_record_of_list.ash:18:1)
+  rc_normalize_list_cell_113:
+    LoadMemOffset         Target=17 BasePtr=10 OffsetBytes=0   (closure_environment_normalizes_record_of_list.ash:18:1)
+    LoadMemOffset         Target=18 BasePtr=10 OffsetBytes=8   (closure_environment_normalizes_record_of_list.ash:18:1)
+    IsReferenceCounted    Target=19 SourceTemp=17
+    JumpIfFalse           CondTemp=19 Target=rc_representation_copy_116   (closure_environment_normalizes_record_of_list.ash:18:1)
+    RcDup                 Target=20 SourceTemp=17 RuntimeManaged=true
+    StoreLocal            Slot=7 Source=20   (closure_environment_normalizes_record_of_list.ash:18:1)
+    Jump                  Target=rc_representation_done_117   (closure_environment_normalizes_record_of_list.ash:18:1)
+  rc_representation_copy_116:
+    LoadConstInt          Target=22 Value=0   (closure_environment_normalizes_record_of_list.ash:18:1)
+    CallKnown             Target=23 FuncLabel=__rcnorm_2 EnvTemp=22 ArgTemp=17   (closure_environment_normalizes_record_of_list.ash:18:1)
+    StoreLocal            Slot=7 Source=23   (closure_environment_normalizes_record_of_list.ash:18:1)
+  rc_representation_done_117:
+    LoadLocal             Target=24 Slot=7   (closure_environment_normalizes_record_of_list.ash:18:1)
+    Alloc                 Target=25 SizeBytes=16 RuntimeManaged=true   (closure_environment_normalizes_record_of_list.ash:18:1)
+    StoreMemOffset        BasePtr=25 OffsetBytes=0 Source=24   (closure_environment_normalizes_record_of_list.ash:18:1)
+    StoreMemOffset        BasePtr=25 OffsetBytes=8 Source=9   (closure_environment_normalizes_record_of_list.ash:18:1)
+    LoadLocal             Target=26 Slot=5   (closure_environment_normalizes_record_of_list.ash:18:1)
+    CmpIntNe              Target=27 Left=26 Right=9   (closure_environment_normalizes_record_of_list.ash:18:1)
+    JumpIfFalse           CondTemp=27 Target=rc_normalize_list_first_118   (closure_environment_normalizes_record_of_list.ash:18:1)
+    LoadLocal             Target=28 Slot=6   (closure_environment_normalizes_record_of_list.ash:18:1)
+    StoreMemOffset        BasePtr=28 OffsetBytes=8 Source=25   (closure_environment_normalizes_record_of_list.ash:18:1)
+    Jump                  Target=rc_normalize_list_linked_119   (closure_environment_normalizes_record_of_list.ash:18:1)
+  rc_normalize_list_first_118:
+    StoreLocal            Slot=5 Source=25   (closure_environment_normalizes_record_of_list.ash:18:1)
+  rc_normalize_list_linked_119:
+    StoreLocal            Slot=6 Source=25   (closure_environment_normalizes_record_of_list.ash:18:1)
+    StoreLocal            Slot=4 Source=18   (closure_environment_normalizes_record_of_list.ash:18:1)
+    Jump                  Target=rc_normalize_list_111   (closure_environment_normalizes_record_of_list.ash:18:1)
+  rc_normalize_list_end_112:
+    LoadLocal             Target=29 Slot=5   (closure_environment_normalizes_record_of_list.ash:18:1)
+    StoreLocal            Slot=3 Source=29   (closure_environment_normalizes_record_of_list.ash:18:1)
+  rc_representation_done_110:
+    LoadLocal             Target=30 Slot=3   (closure_environment_normalizes_record_of_list.ash:18:1)
+    StoreLocal            Slot=2 Source=30   (closure_environment_normalizes_record_of_list.ash:18:1)
+  rc_representation_done_108:
+    LoadLocal             Target=31 Slot=2   (closure_environment_normalizes_record_of_list.ash:18:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=31   (closure_environment_normalizes_record_of_list.ash:18:1)
+  rc_capture_word_done_106:
+    LoadFuncAddr          Target=32 FuncLabel=__rc_cdrop_16   (closure_environment_normalizes_record_of_list.ash:18:1)
+    Return                Source=32   (closure_environment_normalizes_record_of_list.ash:18:1)
 
-function lambda_13  [SourceFunction from weigh]
+function lambda_14  [SourceFunction from weigh]
   locals=2 temps=5
     Alloc                 Target=0 SizeBytes=8   (closure_environment_normalizes_record_of_list.ash:18:1)
     LoadLocal             Target=1 Slot=1   (closure_environment_normalizes_record_of_list.ash:18:1)
     StoreMemOffset        BasePtr=0 OffsetBytes=0 Source=1   (closure_environment_normalizes_record_of_list.ash:18:1)
-    MakeClosure           Target=4 FuncLabel=lambda_14 EnvPtrTemp=0 EnvSizeBytes=8   (closure_environment_normalizes_record_of_list.ash:18:1)
+    MakeClosure           Target=4 FuncLabel=lambda_15 EnvPtrTemp=0 EnvSizeBytes=8   (closure_environment_normalizes_record_of_list.ash:18:1)
     Return                Source=4   (closure_environment_normalizes_record_of_list.ash:18:1)
 
-function lambda_16  [SourceFunction from describe]
+function lambda_17  [SourceFunction from describe]
   locals=14 temps=20
     LoadLocal             Target=0 Slot=1   (closure_environment_normalizes_record_of_list.ash:24:11)
     SaveArenaState        CursorLocalSlot=3 EndLocalSlot=4
     LoadConstInt          Target=1 Value=0   (closure_environment_normalizes_record_of_list.ash:24:5)
     CmpIntNe              Target=2 Left=0 Right=1   (closure_environment_normalizes_record_of_list.ash:24:5)
-    JumpIfFalse           CondTemp=2 Target=match_arm_cleanup_92   (closure_environment_normalizes_record_of_list.ash:24:5)
+    JumpIfFalse           CondTemp=2 Target=match_arm_cleanup_122   (closure_environment_normalizes_record_of_list.ash:24:5)
     GetAdtField           Target=3 Ptr=0 FieldIndex=0 Tagless=true   (closure_environment_normalizes_record_of_list.ash:24:5)
     StoreLocal            Slot=5 Source=3   (closure_environment_normalizes_record_of_list.ash:24:5)
     SaveArenaState        CursorLocalSlot=6 EndLocalSlot=7
@@ -938,6 +1083,7 @@ function lambda_16  [SourceFunction from describe]
     CallClosure           Target=9 ClosureTemp=7 ArgTemp=8   (closure_environment_normalizes_record_of_list.ash:25:37)
     RestoreArenaState     CursorLocalSlot=6 EndLocalSlot=7 PreRestoreEndSlot=8
     ReclaimArenaChunks    SavedEndSlot=7 PreRestoreEndSlot=8
+    RcDrop                SourceTemp=7 TypeName=Function RuntimeManaged=true StructuralDropperLabel=__rc_stage_release_12
     SaveArenaState        CursorLocalSlot=9 EndLocalSlot=10
     LoadEnv               Target=10 Index=0   (closure_environment_normalizes_record_of_list.ash:25:55)
     LoadLocal             Target=11 Slot=5   (closure_environment_normalizes_record_of_list.ash:25:61)
@@ -945,51 +1091,63 @@ function lambda_16  [SourceFunction from describe]
     CallClosure           Target=13 ClosureTemp=10 ArgTemp=12   (closure_environment_normalizes_record_of_list.ash:25:55)
     LoadConstInt          Target=14 Value=0   (closure_environment_normalizes_record_of_list.ash:25:68)
     CallClosure           Target=15 ClosureTemp=13 ArgTemp=14   (closure_environment_normalizes_record_of_list.ash:25:55)
-    RcDrop                SourceTemp=3 TypeName=List OwnerSlot=5
     RestoreArenaState     CursorLocalSlot=9 EndLocalSlot=10 PreRestoreEndSlot=11
     ReclaimArenaChunks    SavedEndSlot=10 PreRestoreEndSlot=11
+    RcDrop                SourceTemp=13 TypeName=Function RuntimeManaged=true StructuralDropperLabel=__rc_stage_release_12
+    RcDrop                SourceTemp=3 TypeName=List OwnerSlot=5
     AddInt                Target=16 Left=9 Right=15   (closure_environment_normalizes_record_of_list.ash:25:37)
     StoreLocal            Slot=2 Source=16   (closure_environment_normalizes_record_of_list.ash:24:5)
     RestoreArenaState     CursorLocalSlot=3 EndLocalSlot=4 PreRestoreEndSlot=12
     ReclaimArenaChunks    SavedEndSlot=4 PreRestoreEndSlot=12
-    Jump                  Target=match_end_90   (closure_environment_normalizes_record_of_list.ash:24:5)
-  match_arm_cleanup_92:
+    Jump                  Target=match_end_120   (closure_environment_normalizes_record_of_list.ash:24:5)
+  match_arm_cleanup_122:
     RestoreArenaState     CursorLocalSlot=3 EndLocalSlot=4 PreRestoreEndSlot=13
     ReclaimArenaChunks    SavedEndSlot=4 PreRestoreEndSlot=13
-    Jump                  Target=match_none_91   (closure_environment_normalizes_record_of_list.ash:24:5)
-  match_none_91:
+    Jump                  Target=match_none_121   (closure_environment_normalizes_record_of_list.ash:24:5)
+  match_none_121:
     LoadConstInt          Target=18 Value=0   (closure_environment_normalizes_record_of_list.ash:24:5)
     StoreLocal            Slot=2 Source=18   (closure_environment_normalizes_record_of_list.ash:24:5)
-  match_end_90:
+  match_end_120:
     LoadLocal             Target=19 Slot=2   (closure_environment_normalizes_record_of_list.ash:24:5)
     Return                Source=19   (closure_environment_normalizes_record_of_list.ash:23:1)
 
-function __rc_cdrop_17  [RuntimeManagedClosureDropper]
-  locals=2 temps=3
+function __rc_cdrop_18  [RuntimeManagedClosureDropper]
+  locals=2 temps=4
     LoadLocal             Target=0 Slot=1   (closure_environment_normalizes_record_of_list.ash:23:1)
     LoadMemOffset         Target=1 BasePtr=0 OffsetBytes=0   (closure_environment_normalizes_record_of_list.ash:23:1)
+    IsNull                Target=2 SourceTemp=1   (closure_environment_normalizes_record_of_list.ash:23:1)
+    JumpIfFalse           CondTemp=2 Target=rc_capture_released_123   (closure_environment_normalizes_record_of_list.ash:23:1)
+    Jump                  Target=rc_capture_release_skipped_124   (closure_environment_normalizes_record_of_list.ash:23:1)
+  rc_capture_released_123:
     RcDrop                SourceTemp=1 TypeName=Function RuntimeManaged=true
-    LoadConstInt          Target=2 Value=0   (closure_environment_normalizes_record_of_list.ash:23:1)
-    Return                Source=2   (closure_environment_normalizes_record_of_list.ash:23:1)
+  rc_capture_release_skipped_124:
+    LoadConstInt          Target=3 Value=0   (closure_environment_normalizes_record_of_list.ash:23:1)
+    Return                Source=3   (closure_environment_normalizes_record_of_list.ash:23:1)
 
-function lambda_16$env_normalize  [ClosureEnvironmentNormalizer from describe]
-  locals=3 temps=8
+function lambda_17$env_normalize  [ClosureEnvironmentNormalizer from describe]
+  locals=3 temps=9
     LoadLocal             Target=0 Slot=0   (closure_environment_normalizes_record_of_list.ash:23:1)
     LoadLocal             Target=1 Slot=1   (closure_environment_normalizes_record_of_list.ash:23:1)
     LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (closure_environment_normalizes_record_of_list.ash:23:1)
-    IsReferenceCounted    Target=3 SourceTemp=2
-    JumpIfFalse           CondTemp=3 Target=rc_representation_copy_93   (closure_environment_normalizes_record_of_list.ash:23:1)
-    RcDup                 Target=4 SourceTemp=2 RuntimeManaged=true
-    StoreLocal            Slot=2 Source=4   (closure_environment_normalizes_record_of_list.ash:23:1)
-    Jump                  Target=rc_representation_done_94   (closure_environment_normalizes_record_of_list.ash:23:1)
-  rc_representation_copy_93:
-    CopyOutClosure        DestTemp=5 SrcTemp=2 RuntimeManaged=true Purpose=RcNormalization   (closure_environment_normalizes_record_of_list.ash:23:1)
+    IsNull                Target=3 SourceTemp=2   (closure_environment_normalizes_record_of_list.ash:23:1)
+    JumpIfFalse           CondTemp=3 Target=rc_capture_word_normalized_125   (closure_environment_normalizes_record_of_list.ash:23:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=2   (closure_environment_normalizes_record_of_list.ash:23:1)
+    Jump                  Target=rc_capture_word_done_126   (closure_environment_normalizes_record_of_list.ash:23:1)
+  rc_capture_word_normalized_125:
+    IsReferenceCounted    Target=4 SourceTemp=2
+    JumpIfFalse           CondTemp=4 Target=rc_representation_copy_127   (closure_environment_normalizes_record_of_list.ash:23:1)
+    RcDup                 Target=5 SourceTemp=2 RuntimeManaged=true
     StoreLocal            Slot=2 Source=5   (closure_environment_normalizes_record_of_list.ash:23:1)
-  rc_representation_done_94:
-    LoadLocal             Target=6 Slot=2   (closure_environment_normalizes_record_of_list.ash:23:1)
-    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=6   (closure_environment_normalizes_record_of_list.ash:23:1)
-    LoadFuncAddr          Target=7 FuncLabel=__rc_cdrop_17   (closure_environment_normalizes_record_of_list.ash:23:1)
-    Return                Source=7   (closure_environment_normalizes_record_of_list.ash:23:1)
+    Jump                  Target=rc_representation_done_128   (closure_environment_normalizes_record_of_list.ash:23:1)
+  rc_representation_copy_127:
+    CopyOutClosure        DestTemp=6 SrcTemp=2 RuntimeManaged=true Purpose=RcNormalization   (closure_environment_normalizes_record_of_list.ash:23:1)
+    StoreLocal            Slot=2 Source=6   (closure_environment_normalizes_record_of_list.ash:23:1)
+  rc_representation_done_128:
+    LoadLocal             Target=7 Slot=2   (closure_environment_normalizes_record_of_list.ash:23:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=7   (closure_environment_normalizes_record_of_list.ash:23:1)
+  rc_capture_word_done_126:
+    LoadFuncAddr          Target=8 FuncLabel=__rc_cdrop_18   (closure_environment_normalizes_record_of_list.ash:23:1)
+    Return                Source=8   (closure_environment_normalizes_record_of_list.ash:23:1)
 
 function _start_main  [ProgramEntry]
   locals=28 temps=38
@@ -1012,13 +1170,13 @@ function _start_main  [ProgramEntry]
     MakeClosureStack      Target=9 FuncLabel=lambda_11 EnvPtrTemp=4 EnvSizeBytes=16 ReturnsRuntimeManaged=true ReturnsGeneralRcOwned=true   (closure_environment_normalizes_record_of_list.ash:16:1)
     StoreLocal            Slot=8 Source=9   (closure_environment_normalizes_record_of_list.ash:16:1)
     LoadConstInt          Target=10 Value=0   (closure_environment_normalizes_record_of_list.ash:18:1)
-    MakeClosure           Target=11 FuncLabel=lambda_13 EnvPtrTemp=10 EnvSizeBytes=0   (closure_environment_normalizes_record_of_list.ash:18:1)
+    MakeClosure           Target=11 FuncLabel=lambda_14 EnvPtrTemp=10 EnvSizeBytes=0   (closure_environment_normalizes_record_of_list.ash:18:1)
     StoreLocal            Slot=9 Source=11   (closure_environment_normalizes_record_of_list.ash:18:1)
     SaveArenaState        CursorLocalSlot=10 EndLocalSlot=11
     AllocStack            Target=12 SizeBytes=8   (closure_environment_normalizes_record_of_list.ash:23:1)
     LoadLocal             Target=13 Slot=9   (closure_environment_normalizes_record_of_list.ash:23:1)
     StoreMemOffset        BasePtr=12 OffsetBytes=0 Source=13   (closure_environment_normalizes_record_of_list.ash:23:1)
-    MakeClosureStack      Target=14 FuncLabel=lambda_16 EnvPtrTemp=12 EnvSizeBytes=8   (closure_environment_normalizes_record_of_list.ash:23:1)
+    MakeClosureStack      Target=14 FuncLabel=lambda_17 EnvPtrTemp=12 EnvSizeBytes=8   (closure_environment_normalizes_record_of_list.ash:23:1)
     StoreLocal            Slot=12 Source=14   (closure_environment_normalizes_record_of_list.ash:23:1)
     SaveArenaState        CursorLocalSlot=13 EndLocalSlot=14
     LoadLocal             Target=15 Slot=12   (closure_environment_normalizes_record_of_list.ash:27:16)
@@ -1064,12 +1222,12 @@ function _start_main  [ProgramEntry]
     LoadLocal             Target=32 Slot=18
     LoadConstInt          Target=33 Value=0
     CmpIntNe              Target=34 Left=32 Right=33
-    JumpIfFalse           CondTemp=34 Target=general_rc_owned_absent_95
+    JumpIfFalse           CondTemp=34 Target=general_rc_owned_absent_129
     IsReferenceCounted    Target=35 SourceTemp=32
-    JumpIfFalse           CondTemp=35 Target=general_rc_owned_absent_95
+    JumpIfFalse           CondTemp=35 Target=general_rc_owned_absent_129
     LoadConstInt          Target=36 Value=0
-    CallKnown             Target=37 FuncLabel=__rcdrop_record_7 EnvTemp=36 ArgTemp=32
+    CallKnown             Target=37 FuncLabel=__rcdrop_record_6 EnvTemp=36 ArgTemp=32
     StoreLocal            Slot=18 Source=33
-  general_rc_owned_absent_95:
+  general_rc_owned_absent_129:
     Return                Source=31
 

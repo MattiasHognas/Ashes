@@ -51,20 +51,20 @@ Function: step
     reuse tokens:         0
     copies:               0
 
-Function: step [lambda_1__scalarenv0]
+Function: __rc_stage_release_5
   Operations
-    dup:                  4
+    dup:                  0
     drop:                 1
     uniqueness checks:    0
-    allocations:          2
+    allocations:          0
     reused allocations:   0
     reuse tokens:         0
-    copies:               2
+    copies:               0
 
 Function: _start_main
   Operations
     dup:                  0
-    drop:                 0
+    drop:                 1
     uniqueness checks:    0
     allocations:          3
     reused allocations:   0

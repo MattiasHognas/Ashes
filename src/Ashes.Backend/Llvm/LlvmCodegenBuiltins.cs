@@ -190,7 +190,7 @@ internal static partial class LlvmCodegen
         LlvmApi.BuildBr(builder, continueBlock);
 
         LlvmApi.PositionBuilderAtEnd(builder, overflowBlock);
-        EmitPanic(state, EmitStackStringObject(state, "readLine input too long"));
+        EmitPanicWithText(state, "readLine input too long");
     }
 
     /// <summary>

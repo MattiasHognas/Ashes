@@ -15,7 +15,7 @@ public sealed partial class Lowering
 {
     private bool OverAppliedCallReturnsOwnedStageClosure(Expr rootExpr, int argumentCount, TypeRef callResultType)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_OVERAPPLIEDSTAGECLOSURERESULT") is not null
+        if (!RuleSwitches.OVERAPPLIEDSTAGECLOSURERESULT
             || !GeneralRcEnabled
             || argumentCount < 2
             || Prune(callResultType) is not TypeRef.TFun

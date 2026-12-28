@@ -10,7 +10,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool CountedFreshResultCellEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_COUNTEDFRESHRESULTCELL") is null;
+        => RuleSwitches.COUNTEDFRESHRESULTCELL;
 
     // Rebuilds the arena cell that ends the instruction list as a counted one with normalized
     // fields, when the cell is the source about to be copied. Returns the cell, or -1.

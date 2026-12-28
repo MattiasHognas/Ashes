@@ -1,7 +1,8 @@
-// expect: 450000 used!
+// expect: 90000 used!
 // A chain of closures handed to the next iteration, each over the previous closure and the
-// iteration's let-bound list, returned by the loop after 150,000 iterations: every closure stays in
+// iteration's let-bound list, returned by the loop after 30,000 iterations: every closure stays in
 // the arena with an arena copy of its list, and the list itself is released at the back edge.
+// A chain of 150,000 is only built and released: calling one nests a frame of the program for each link.
 let recursive build (i: Int) acc =
     if i <= 0
     then acc
@@ -27,7 +28,10 @@ let thunk f x =
 let usedThunk =
     thunk(given (s: Str) -> s + "!")("used")
 
-let kept =
+let unread =
     go6(150000)(given (u: Unit) -> 0)
+
+let kept =
+    go6(30000)(given (u: Unit) -> 0)
 
 Ashes.IO.print(Ashes.Text.fromInt(kept(Unit)) + " " + usedThunk(Unit))

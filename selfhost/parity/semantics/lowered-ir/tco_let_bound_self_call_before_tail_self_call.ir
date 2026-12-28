@@ -24,6 +24,16 @@ function __deepcopy_2  [AdtDeepCopier]
   __deepcopy_2_default:
     Return                Source=0   (tco_let_bound_self_call_before_tail_self_call.ash:5:1)
 
+function __rc_stage_release_3  [StructuralOwnerDropper]
+  locals=2 temps=3
+    LoadLocal             Target=0 Slot=1   (tco_let_bound_self_call_before_tail_self_call.ash:9:29)
+    IsReferenceCounted    Target=1 SourceTemp=0
+    JumpIfFalse           CondTemp=1 Target=rc_stage_closure_arena_6   (tco_let_bound_self_call_before_tail_self_call.ash:9:29)
+    RcDrop                SourceTemp=0 TypeName=Function RuntimeManaged=true
+  rc_stage_closure_arena_6:
+    LoadConstInt          Target=2 Value=0   (tco_let_bound_self_call_before_tail_self_call.ash:9:29)
+    Return                Source=2   (tco_let_bound_self_call_before_tail_self_call.ash:9:29)
+
 function lambda_1  [ClosureHelper from go]
   locals=30 temps=51
     LoadEnv               Target=0 Index=0   (tco_let_bound_self_call_before_tail_self_call.ash:5:1)
@@ -98,6 +108,7 @@ function lambda_1  [ClosureHelper from go]
     RcDrop                SourceTemp=15 TypeName=T OwnerSlot=16
     RestoreArenaState     CursorLocalSlot=21 EndLocalSlot=22 PreRestoreEndSlot=24
     ReclaimArenaChunks    SavedEndSlot=22 PreRestoreEndSlot=24
+    RcDrop                SourceTemp=26 TypeName=Function RuntimeManaged=true StructuralDropperLabel=__rc_stage_release_3
     StoreLocal            Slot=25 Source=36   (tco_let_bound_self_call_before_tail_self_call.ash:9:13)
     LoadLocal             Target=39 Slot=25   (tco_let_bound_self_call_before_tail_self_call.ash:10:19)
     LoadLocal             Target=40 Slot=17   (tco_let_bound_self_call_before_tail_self_call.ash:10:31)
@@ -129,34 +140,45 @@ function lambda_1  [ClosureHelper from go]
     LoadLocal             Target=50 Slot=9   (tco_let_bound_self_call_before_tail_self_call.ash:6:5)
     Return                Source=50   (tco_let_bound_self_call_before_tail_self_call.ash:5:1)
 
-function __rc_cdrop_3  [RuntimeManagedClosureDropper]
-  locals=2 temps=3
+function __rc_cdrop_4  [RuntimeManagedClosureDropper]
+  locals=2 temps=4
     LoadLocal             Target=0 Slot=1   (tco_let_bound_self_call_before_tail_self_call.ash:5:1)
     LoadMemOffset         Target=1 BasePtr=0 OffsetBytes=8   (tco_let_bound_self_call_before_tail_self_call.ash:5:1)
+    IsNull                Target=2 SourceTemp=1   (tco_let_bound_self_call_before_tail_self_call.ash:5:1)
+    JumpIfFalse           CondTemp=2 Target=rc_capture_released_7   (tco_let_bound_self_call_before_tail_self_call.ash:5:1)
+    Jump                  Target=rc_capture_release_skipped_8   (tco_let_bound_self_call_before_tail_self_call.ash:5:1)
+  rc_capture_released_7:
     RcDrop                SourceTemp=1 TypeName=Function RuntimeManaged=true
-    LoadConstInt          Target=2 Value=0   (tco_let_bound_self_call_before_tail_self_call.ash:5:1)
-    Return                Source=2   (tco_let_bound_self_call_before_tail_self_call.ash:5:1)
+  rc_capture_release_skipped_8:
+    LoadConstInt          Target=3 Value=0   (tco_let_bound_self_call_before_tail_self_call.ash:5:1)
+    Return                Source=3   (tco_let_bound_self_call_before_tail_self_call.ash:5:1)
 
 function lambda_1$env_normalize  [ClosureEnvironmentNormalizer from go]
-  locals=3 temps=9
+  locals=3 temps=10
     LoadLocal             Target=0 Slot=0   (tco_let_bound_self_call_before_tail_self_call.ash:5:1)
     LoadLocal             Target=1 Slot=1   (tco_let_bound_self_call_before_tail_self_call.ash:5:1)
     LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=8   (tco_let_bound_self_call_before_tail_self_call.ash:5:1)
-    IsReferenceCounted    Target=3 SourceTemp=2
-    JumpIfFalse           CondTemp=3 Target=rc_representation_copy_6   (tco_let_bound_self_call_before_tail_self_call.ash:5:1)
-    RcDup                 Target=4 SourceTemp=2 RuntimeManaged=true
-    StoreLocal            Slot=2 Source=4   (tco_let_bound_self_call_before_tail_self_call.ash:5:1)
-    Jump                  Target=rc_representation_done_7   (tco_let_bound_self_call_before_tail_self_call.ash:5:1)
-  rc_representation_copy_6:
-    CopyOutClosure        DestTemp=5 SrcTemp=2 RuntimeManaged=true Purpose=RcNormalization   (tco_let_bound_self_call_before_tail_self_call.ash:5:1)
+    IsNull                Target=3 SourceTemp=2   (tco_let_bound_self_call_before_tail_self_call.ash:5:1)
+    JumpIfFalse           CondTemp=3 Target=rc_capture_word_normalized_9   (tco_let_bound_self_call_before_tail_self_call.ash:5:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=2   (tco_let_bound_self_call_before_tail_self_call.ash:5:1)
+    Jump                  Target=rc_capture_word_done_10   (tco_let_bound_self_call_before_tail_self_call.ash:5:1)
+  rc_capture_word_normalized_9:
+    IsReferenceCounted    Target=4 SourceTemp=2
+    JumpIfFalse           CondTemp=4 Target=rc_representation_copy_11   (tco_let_bound_self_call_before_tail_self_call.ash:5:1)
+    RcDup                 Target=5 SourceTemp=2 RuntimeManaged=true
     StoreLocal            Slot=2 Source=5   (tco_let_bound_self_call_before_tail_self_call.ash:5:1)
-  rc_representation_done_7:
-    LoadLocal             Target=6 Slot=2   (tco_let_bound_self_call_before_tail_self_call.ash:5:1)
-    StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=6   (tco_let_bound_self_call_before_tail_self_call.ash:5:1)
-    LoadMemOffset         Target=7 BasePtr=0 OffsetBytes=0   (tco_let_bound_self_call_before_tail_self_call.ash:5:1)
-    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=7   (tco_let_bound_self_call_before_tail_self_call.ash:5:1)
-    LoadFuncAddr          Target=8 FuncLabel=__rc_cdrop_3   (tco_let_bound_self_call_before_tail_self_call.ash:5:1)
-    Return                Source=8   (tco_let_bound_self_call_before_tail_self_call.ash:5:1)
+    Jump                  Target=rc_representation_done_12   (tco_let_bound_self_call_before_tail_self_call.ash:5:1)
+  rc_representation_copy_11:
+    CopyOutClosure        DestTemp=6 SrcTemp=2 RuntimeManaged=true Purpose=RcNormalization   (tco_let_bound_self_call_before_tail_self_call.ash:5:1)
+    StoreLocal            Slot=2 Source=6   (tco_let_bound_self_call_before_tail_self_call.ash:5:1)
+  rc_representation_done_12:
+    LoadLocal             Target=7 Slot=2   (tco_let_bound_self_call_before_tail_self_call.ash:5:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=7   (tco_let_bound_self_call_before_tail_self_call.ash:5:1)
+  rc_capture_word_done_10:
+    LoadMemOffset         Target=8 BasePtr=0 OffsetBytes=0   (tco_let_bound_self_call_before_tail_self_call.ash:5:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=8   (tco_let_bound_self_call_before_tail_self_call.ash:5:1)
+    LoadFuncAddr          Target=9 FuncLabel=__rc_cdrop_4   (tco_let_bound_self_call_before_tail_self_call.ash:5:1)
+    Return                Source=9   (tco_let_bound_self_call_before_tail_self_call.ash:5:1)
 
 function lambda_0  [SourceFunction from go]
   locals=2 temps=5
@@ -200,6 +222,7 @@ function _start_main  [ProgramEntry]
     CallClosure           Target=15 ClosureTemp=4 ArgTemp=14   (tco_let_bound_self_call_before_tail_self_call.ash:12:1)
     RestoreArenaState     CursorLocalSlot=1 EndLocalSlot=2 PreRestoreEndSlot=3
     ReclaimArenaChunks    SavedEndSlot=2 PreRestoreEndSlot=3
+    RcDrop                SourceTemp=4 TypeName=Function RuntimeManaged=true StructuralDropperLabel=__rc_stage_release_3
     PrintInt              Source=15   (tco_let_bound_self_call_before_tail_self_call.ash:12:1)
     AllocAdt              Target=16 Tag=0 FieldCount=0   (tco_let_bound_self_call_before_tail_self_call.ash:12:1)
     Return                Source=16

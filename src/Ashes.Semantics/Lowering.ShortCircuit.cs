@@ -5,7 +5,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool ShortCircuitTailAnalysisEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_SHORTCIRCUITTAILANALYSIS") is null;
+        => RuleSwitches.SHORTCIRCUITTAILANALYSIS;
 
     // `a && b` is `if a then b else false`: the right operand is a tail position.
     private static Expr.If ShortCircuitAsIf(Expr.LogicalAnd and)
@@ -66,9 +66,9 @@ public sealed partial class Lowering
 
     private static Expr DesugarShortCircuit(Expr expression)
     {
-        if (expression is RecursiveGroupExpr group)
+        if (IsBindingChainLink(expression))
         {
-            return DesugarShortCircuitGroup(group);
+            return DesugarShortCircuitBindingChain(expression);
         }
 
         bool changed = false;
@@ -87,26 +87,69 @@ public sealed partial class Lowering
         };
     }
 
-    private static Expr DesugarShortCircuitGroup(RecursiveGroupExpr group)
+    private static bool IsBindingChainLink(Expr expression)
+        => expression is Expr.Let or Expr.LetResult or Expr.LetRecursive or RecursiveGroupExpr;
+
+    // A program's top-level declarations become one chain of bindings, each the body of the one
+    // before it. The chain is walked in a loop, so its length is not bounded by the native stack:
+    // the bound values are rewritten on the way in and the bindings rebuilt on the way out.
+    private static Expr DesugarShortCircuitBindingChain(Expr first)
     {
+        List<(Expr Binding, List<Expr> Values)> chain = [];
+        Expr current = first;
+        while (IsBindingChainLink(current))
+        {
+            (List<Expr> values, Expr body) = current switch
+            {
+                Expr.Let let => ([DesugarShortCircuit(let.Value)], let.Body),
+                Expr.LetResult let => ([DesugarShortCircuit(let.Value)], let.Body),
+                Expr.LetRecursive let => ([DesugarShortCircuit(let.Value)], let.Body),
+                RecursiveGroupExpr group => (group.Bindings.Select(binding => DesugarShortCircuit(binding.Value)).ToList(), group.Body),
+                _ => throw new InvalidOperationException("Expected a binding expression."),
+            };
+            chain.Add((current, values));
+            current = body;
+        }
+
+        Expr result = DesugarShortCircuit(current);
+        for (int index = chain.Count - 1; index >= 0; index--)
+        {
+            (Expr binding, List<Expr> values) = chain[index];
+            result = WithDesugaredChildren(binding, values, result);
+        }
+
+        return result;
+    }
+
+    private static Expr WithDesugaredChildren(Expr binding, List<Expr> values, Expr body)
+    {
+        if (binding is RecursiveGroupExpr group)
+        {
+            if (ReferenceEquals(body, group.Body)
+                && group.Bindings.Zip(values).All(pair => ReferenceEquals(pair.First.Value, pair.Second)))
+            {
+                return group;
+            }
+
+            RecursiveGroupExpr rewritten = group with
+            {
+                Bindings = [.. group.Bindings.Zip(values, (source, value) => (source.Name, value))],
+                Body = body,
+            };
+            AstSpans.Set(rewritten, AstSpans.GetOrDefault(group));
+            return rewritten;
+        }
+
+        // A binding's children are mapped in order: its value, then its body.
+        Expr[] children = [values[0], body];
+        int position = 0;
         bool changed = false;
-        List<(string Name, Expr Value)> bindings = new(group.Bindings.Count);
-        foreach ((string name, Expr value) in group.Bindings)
+        Expr mapped = MapChildExpressions(binding, child =>
         {
-            Expr desugared = DesugarShortCircuit(value);
-            changed |= !ReferenceEquals(desugared, value);
-            bindings.Add((name, desugared));
-        }
-
-        Expr body = DesugarShortCircuit(group.Body);
-        changed |= !ReferenceEquals(body, group.Body);
-        if (!changed)
-        {
-            return group;
-        }
-
-        RecursiveGroupExpr rewritten = group with { Bindings = bindings, Body = body };
-        AstSpans.Set(rewritten, AstSpans.GetOrDefault(group));
-        return rewritten;
+            Expr desugared = children[position++];
+            changed |= !ReferenceEquals(desugared, child);
+            return desugared;
+        });
+        return changed ? mapped : binding;
     }
 }

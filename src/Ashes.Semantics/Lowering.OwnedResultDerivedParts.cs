@@ -5,7 +5,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool OwnedResultDerivedPartsEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_OWNEDRESULTDERIVEDPARTS") is null;
+        => RuleSwitches.OWNEDRESULTDERIVEDPARTS;
 
     // The call being finished, and the loop body calls whose result became an owned call-result slot
     // of the loop (TakeGeneralRcCallResultSlot): each such result is counted, a reference of its own
@@ -74,6 +74,7 @@ public sealed partial class Lowering
         parameterParts.ExceptWith(ownedBinders);
         HashSet<Expr.Call> ownedCalls = _loopOwnedSlotCalls.GetValueOrDefault(info.Tco) ?? new HashSet<Expr.Call>(ReferenceEqualityComparer.Instance);
         parameterParts.IntersectWith(BareDerivedParameterParts(body, parameters, info.Tco.FlowPolicy, ownedBinders, ownedCalls));
+        parameterParts.UnionWith(OwnedBindersHoldingParameterPart(info, body, ownedBinders));
         bool[] bare = new bool[info.ArgExpressions.Length];
         for (int index = 0; index < bare.Length; index++)
         {

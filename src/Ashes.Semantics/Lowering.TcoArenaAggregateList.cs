@@ -54,7 +54,7 @@ public sealed partial class Lowering
     // after the function released the copy (`GRC_NO_ARENAAGGREGATELIST`).
     private bool IsListKeptOnlyByArenaAggregates(TcoContext tco, TcoParamStaticFacts facts)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_ARENAAGGREGATELIST") is not null
+        if (!RuleSwitches.ARENAAGGREGATELIST
             || !GeneralRcEnabled
             || tco.Body is not { } body)
         {

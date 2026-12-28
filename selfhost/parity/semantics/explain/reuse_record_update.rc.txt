@@ -4,7 +4,7 @@ RC report
 Function: _start_main
   Operations
     dup:                  0
-    drop:                 0
+    drop:                 1
     uniqueness checks:    0
     allocations:          1
     reused allocations:   1

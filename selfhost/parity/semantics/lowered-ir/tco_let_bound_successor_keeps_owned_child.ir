@@ -187,7 +187,7 @@ function lambda_0  [SourceFunction from readNext]
     AndInt                Target=36 Left=34 Right=35   (tco_let_bound_successor_keeps_owned_child.ash:13:1)
     JumpIfFalse           CondTemp=36 Target=independent_result_not_requested_16   (tco_let_bound_successor_keeps_owned_child.ash:13:1)
     LoadArgumentOwnership Target=37   (tco_let_bound_successor_keeps_owned_child.ash:13:1)
-    LoadConstInt          Target=38 Value=-8   (tco_let_bound_successor_keeps_owned_child.ash:13:1)
+    LoadConstInt          Target=38 Value=72057594037927928   (tco_let_bound_successor_keeps_owned_child.ash:13:1)
     AndInt                Target=39 Left=37 Right=38   (tco_let_bound_successor_keeps_owned_child.ash:13:1)
     LoadConstInt          Target=40 Value=2305843009213693952   (tco_let_bound_successor_keeps_owned_child.ash:13:1)
     StoreMemOffset        BasePtr=39 OffsetBytes=0 Source=40   (tco_let_bound_successor_keeps_owned_child.ash:13:1)
@@ -229,51 +229,129 @@ function lambda_0  [SourceFunction from readNext]
     Return                Source=61   (tco_let_bound_successor_keeps_owned_child.ash:13:1)
 
 function __deepcopy_list_11  [ListDeepCopier]
-  locals=2 temps=12
-    LoadLocal             Target=0 Slot=1   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    LoadEnv               Target=1 Index=0   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+  locals=4 temps=15
+    LoadConstInt          Target=0 Value=0   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    StoreLocal            Slot=2 Source=0   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    StoreLocal            Slot=3 Source=0   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+  __deepcopy_list_11_next:
+    LoadLocal             Target=1 Slot=1   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
     LoadConstInt          Target=2 Value=0   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    CmpIntEq              Target=3 Left=0 Right=2   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    JumpIfFalse           CondTemp=3 Target=__deepcopy_list_11_copy   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    LoadConstInt          Target=4 Value=0   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    Return                Source=4   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-  __deepcopy_list_11_copy:
-    LoadMemOffset         Target=5 BasePtr=0 OffsetBytes=0   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    LoadMemOffset         Target=6 BasePtr=0 OffsetBytes=8   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    Alloc                 Target=7 SizeBytes=8   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    MakeClosure           Target=8 FuncLabel=__deepcopy_3 EnvPtrTemp=7 EnvSizeBytes=8   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    StoreMemOffset        BasePtr=7 OffsetBytes=0 Source=8   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    CallClosure           Target=9 ClosureTemp=8 ArgTemp=5   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    CallClosure           Target=10 ClosureTemp=1 ArgTemp=6   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    Alloc                 Target=11 SizeBytes=16   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    StoreMemOffset        BasePtr=11 OffsetBytes=0 Source=9   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    StoreMemOffset        BasePtr=11 OffsetBytes=8 Source=10   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    Return                Source=11   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    CmpIntNe              Target=3 Left=1 Right=2   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    JumpIfFalse           CondTemp=3 Target=__deepcopy_list_11_done   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    LoadMemOffset         Target=4 BasePtr=1 OffsetBytes=0   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    Alloc                 Target=5 SizeBytes=8   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    MakeClosure           Target=6 FuncLabel=__deepcopy_3 EnvPtrTemp=5 EnvSizeBytes=8   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    StoreMemOffset        BasePtr=5 OffsetBytes=0 Source=6   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    CallClosure           Target=7 ClosureTemp=6 ArgTemp=4   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    Alloc                 Target=8 SizeBytes=16   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    StoreMemOffset        BasePtr=8 OffsetBytes=0 Source=7   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    LoadConstInt          Target=9 Value=0   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    StoreMemOffset        BasePtr=8 OffsetBytes=8 Source=9   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    LoadLocal             Target=10 Slot=3   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    LoadConstInt          Target=11 Value=0   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    CmpIntNe              Target=12 Left=10 Right=11   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    JumpIfFalse           CondTemp=12 Target=__deepcopy_list_11_first   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    StoreMemOffset        BasePtr=10 OffsetBytes=8 Source=8   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    Jump                  Target=__deepcopy_list_11_linked   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+  __deepcopy_list_11_first:
+    StoreLocal            Slot=2 Source=8   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+  __deepcopy_list_11_linked:
+    StoreLocal            Slot=3 Source=8   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    LoadMemOffset         Target=13 BasePtr=1 OffsetBytes=8   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    StoreLocal            Slot=1 Source=13   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    Jump                  Target=__deepcopy_list_11_next   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+  __deepcopy_list_11_done:
+    LoadLocal             Target=14 Slot=2   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    Return                Source=14   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
 
 function __deepcopy_list_12  [ListDeepCopier]
-  locals=2 temps=12
-    LoadLocal             Target=0 Slot=1   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    LoadEnv               Target=1 Index=0   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+  locals=4 temps=15
+    LoadConstInt          Target=0 Value=0   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    StoreLocal            Slot=2 Source=0   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    StoreLocal            Slot=3 Source=0   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+  __deepcopy_list_12_next:
+    LoadLocal             Target=1 Slot=1   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
     LoadConstInt          Target=2 Value=0   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    CmpIntEq              Target=3 Left=0 Right=2   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    JumpIfFalse           CondTemp=3 Target=__deepcopy_list_12_copy   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    CmpIntNe              Target=3 Left=1 Right=2   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    JumpIfFalse           CondTemp=3 Target=__deepcopy_list_12_done   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    LoadMemOffset         Target=4 BasePtr=1 OffsetBytes=0   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    Alloc                 Target=5 SizeBytes=8   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    MakeClosure           Target=6 FuncLabel=__deepcopy_4 EnvPtrTemp=5 EnvSizeBytes=8   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    StoreMemOffset        BasePtr=5 OffsetBytes=0 Source=6   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    CallClosure           Target=7 ClosureTemp=6 ArgTemp=4   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    Alloc                 Target=8 SizeBytes=16   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    StoreMemOffset        BasePtr=8 OffsetBytes=0 Source=7   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    LoadConstInt          Target=9 Value=0   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    StoreMemOffset        BasePtr=8 OffsetBytes=8 Source=9   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    LoadLocal             Target=10 Slot=3   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    LoadConstInt          Target=11 Value=0   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    CmpIntNe              Target=12 Left=10 Right=11   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    JumpIfFalse           CondTemp=12 Target=__deepcopy_list_12_first   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    StoreMemOffset        BasePtr=10 OffsetBytes=8 Source=8   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    Jump                  Target=__deepcopy_list_12_linked   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+  __deepcopy_list_12_first:
+    StoreLocal            Slot=2 Source=8   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+  __deepcopy_list_12_linked:
+    StoreLocal            Slot=3 Source=8   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    LoadMemOffset         Target=13 BasePtr=1 OffsetBytes=8   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    StoreLocal            Slot=1 Source=13   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    Jump                  Target=__deepcopy_list_12_next   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+  __deepcopy_list_12_done:
+    LoadLocal             Target=14 Slot=2   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    Return                Source=14   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+
+function __rcdrop_wide_13  [RuntimeManagedAdtDropper]
+  locals=4 temps=21
+    LoadLocal             Target=0 Slot=1   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    RcIsUnique            Target=1 SourceTemp=0
+    JumpIfFalse           CondTemp=1 Target=rc_drop_tuple_shared_148   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    StoreLocal            Slot=2 Source=2   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+  rcdrop_list_149:
+    LoadLocal             Target=3 Slot=2   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
     LoadConstInt          Target=4 Value=0   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    Return                Source=4   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-  __deepcopy_list_12_copy:
-    LoadMemOffset         Target=5 BasePtr=0 OffsetBytes=0   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    LoadMemOffset         Target=6 BasePtr=0 OffsetBytes=8   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    Alloc                 Target=7 SizeBytes=8   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    MakeClosure           Target=8 FuncLabel=__deepcopy_4 EnvPtrTemp=7 EnvSizeBytes=8   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    StoreMemOffset        BasePtr=7 OffsetBytes=0 Source=8   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    CallClosure           Target=9 ClosureTemp=8 ArgTemp=5   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    CallClosure           Target=10 ClosureTemp=1 ArgTemp=6   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    Alloc                 Target=11 SizeBytes=16   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    StoreMemOffset        BasePtr=11 OffsetBytes=0 Source=9   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    StoreMemOffset        BasePtr=11 OffsetBytes=8 Source=10   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    Return                Source=11   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    CmpIntNe              Target=5 Left=3 Right=4   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    JumpIfFalse           CondTemp=5 Target=rcdrop_list_end_151   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    RcIsUnique            Target=6 SourceTemp=3
+    JumpIfFalse           CondTemp=6 Target=rcdrop_list_shared_150   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    LoadMemOffset         Target=7 BasePtr=3 OffsetBytes=0   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    LoadConstInt          Target=8 Value=0   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    CallKnown             Target=9 FuncLabel=__rcdrop_record_5 EnvTemp=8 ArgTemp=7   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    LoadMemOffset         Target=10 BasePtr=3 OffsetBytes=8   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    RcDrop                SourceTemp=3 TypeName=List RuntimeManaged=true
+    StoreLocal            Slot=2 Source=10   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    Jump                  Target=rcdrop_list_149   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+  rcdrop_list_shared_150:
+    RcDrop                SourceTemp=3 TypeName=List RuntimeManaged=true
+    Jump                  Target=rcdrop_list_end_151   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+  rcdrop_list_end_151:
+    LoadMemOffset         Target=11 BasePtr=0 OffsetBytes=8   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    StoreLocal            Slot=3 Source=11   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+  rcdrop_list_152:
+    LoadLocal             Target=12 Slot=3   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    LoadConstInt          Target=13 Value=0   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    CmpIntNe              Target=14 Left=12 Right=13   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    JumpIfFalse           CondTemp=14 Target=rcdrop_list_end_154   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    RcIsUnique            Target=15 SourceTemp=12
+    JumpIfFalse           CondTemp=15 Target=rcdrop_list_shared_153   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    LoadMemOffset         Target=16 BasePtr=12 OffsetBytes=0   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    LoadConstInt          Target=17 Value=0   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    CallKnown             Target=18 FuncLabel=__rcdrop_record_6 EnvTemp=17 ArgTemp=16   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    LoadMemOffset         Target=19 BasePtr=12 OffsetBytes=8   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    RcDrop                SourceTemp=12 TypeName=List RuntimeManaged=true
+    StoreLocal            Slot=3 Source=19   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    Jump                  Target=rcdrop_list_152   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+  rcdrop_list_shared_153:
+    RcDrop                SourceTemp=12 TypeName=List RuntimeManaged=true
+    Jump                  Target=rcdrop_list_end_154   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+  rcdrop_list_end_154:
+  rc_drop_tuple_shared_148:
+    RcDrop                SourceTemp=0 TypeName=Tuple RuntimeManaged=true
+    LoadConstInt          Target=20 Value=0   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    Return                Source=20   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
 
 function lambda_10  [ClosureHelper from scan]
-  locals=94 temps=443
+  locals=92 temps=426
     LoadEnv               Target=0 Index=0   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
     StoreLocal            Slot=2 Source=0   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
     LoadEnv               Target=1 Index=1   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
@@ -773,94 +851,94 @@ function lambda_10  [ClosureHelper from scan]
     StoreLocal            Slot=2 Source=135   (tco_let_bound_successor_keeps_owned_child.ash:28:20)
     StoreLocal            Slot=4 Source=168   (tco_let_bound_successor_keeps_owned_child.ash:28:20)
     StoreLocal            Slot=1 Source=171   (tco_let_bound_successor_keeps_owned_child.ash:28:20)
-    LoadLocal             Target=401 Slot=9
-    JumpIfFalse           CondTemp=401 Target=rc_tco_drop_inactive_270
-    StoreLocal            Slot=92 Source=175
-  rcdrop_list_271:
-    LoadLocal             Target=402 Slot=92
+    LoadLocal             Target=384 Slot=9
+    JumpIfFalse           CondTemp=384 Target=rc_tco_drop_inactive_295
+    StoreLocal            Slot=90 Source=175
+  rcdrop_list_296:
+    LoadLocal             Target=385 Slot=90
+    LoadConstInt          Target=386 Value=0
+    CmpIntNe              Target=387 Left=385 Right=386
+    JumpIfFalse           CondTemp=387 Target=rcdrop_list_end_298
+    RcIsUnique            Target=388 SourceTemp=385
+    JumpIfFalse           CondTemp=388 Target=rcdrop_list_shared_297
+    LoadMemOffset         Target=389 BasePtr=385 OffsetBytes=0
+    LoadConstInt          Target=390 Value=0
+    CallKnown             Target=391 FuncLabel=__rcdrop_record_6 EnvTemp=390 ArgTemp=389
+    LoadMemOffset         Target=392 BasePtr=385 OffsetBytes=8
+    RcDrop                SourceTemp=385 TypeName=List RuntimeManaged=true
+    StoreLocal            Slot=90 Source=392
+    Jump                  Target=rcdrop_list_296
+  rcdrop_list_shared_297:
+    RcDrop                SourceTemp=385 TypeName=List RuntimeManaged=true
+    Jump                  Target=rcdrop_list_end_298
+  rcdrop_list_end_298:
+  rc_tco_drop_inactive_295:
+    LoadLocal             Target=393 Slot=48
+    StoreLocal            Slot=91 Source=393
+  rcdrop_list_299:
+    LoadLocal             Target=394 Slot=91
+    LoadConstInt          Target=395 Value=0
+    CmpIntNe              Target=396 Left=394 Right=395
+    JumpIfFalse           CondTemp=396 Target=lambda_10_rc_edge_24_122
+    RcIsUnique            Target=397 SourceTemp=394
+    JumpIfFalse           CondTemp=397 Target=rcdrop_list_shared_300
+    LoadMemOffset         Target=398 BasePtr=394 OffsetBytes=0
+    LoadConstInt          Target=399 Value=0
+    CallKnown             Target=400 FuncLabel=__rcdrop_record_6 EnvTemp=399 ArgTemp=398
+    LoadMemOffset         Target=401 BasePtr=394 OffsetBytes=8
+    RcDrop                SourceTemp=394 TypeName=List RuntimeManaged=true
+    StoreLocal            Slot=91 Source=401
+    Jump                  Target=rcdrop_list_299
+  rcdrop_list_shared_300:
+    RcDrop                SourceTemp=394 TypeName=List RuntimeManaged=true
+    RcDrop                SourceTemp=25 TypeName=Diag OwnerSlot=24
+    Jump                  Target=rcdrop_list_end_301
+  rcdrop_list_end_301:
+    LoadLocal             Target=402 Slot=18
     LoadConstInt          Target=403 Value=0
     CmpIntNe              Target=404 Left=402 Right=403
-    JumpIfFalse           CondTemp=404 Target=rcdrop_list_end_273
-    RcIsUnique            Target=405 SourceTemp=402
-    JumpIfFalse           CondTemp=405 Target=rcdrop_list_shared_272
-    LoadMemOffset         Target=406 BasePtr=402 OffsetBytes=0
-    LoadConstInt          Target=407 Value=0
-    CallKnown             Target=408 FuncLabel=__rcdrop_record_6 EnvTemp=407 ArgTemp=406
-    LoadMemOffset         Target=409 BasePtr=402 OffsetBytes=8
-    RcDrop                SourceTemp=402 TypeName=List RuntimeManaged=true
-    StoreLocal            Slot=92 Source=409
-    Jump                  Target=rcdrop_list_271
-  rcdrop_list_shared_272:
-    RcDrop                SourceTemp=402 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_273
-  rcdrop_list_end_273:
-  rc_tco_drop_inactive_270:
-    LoadLocal             Target=410 Slot=48
-    StoreLocal            Slot=93 Source=410
-  rcdrop_list_274:
-    LoadLocal             Target=411 Slot=93
-    LoadConstInt          Target=412 Value=0
-    CmpIntNe              Target=413 Left=411 Right=412
-    JumpIfFalse           CondTemp=413 Target=lambda_10_rc_edge_24_122
-    RcIsUnique            Target=414 SourceTemp=411
-    JumpIfFalse           CondTemp=414 Target=rcdrop_list_shared_275
-    LoadMemOffset         Target=415 BasePtr=411 OffsetBytes=0
-    LoadConstInt          Target=416 Value=0
-    CallKnown             Target=417 FuncLabel=__rcdrop_record_6 EnvTemp=416 ArgTemp=415
-    LoadMemOffset         Target=418 BasePtr=411 OffsetBytes=8
-    RcDrop                SourceTemp=411 TypeName=List RuntimeManaged=true
-    StoreLocal            Slot=93 Source=418
-    Jump                  Target=rcdrop_list_274
-  rcdrop_list_shared_275:
-    RcDrop                SourceTemp=411 TypeName=List RuntimeManaged=true
-    RcDrop                SourceTemp=25 TypeName=Diag OwnerSlot=24
-    Jump                  Target=rcdrop_list_end_276
-  rcdrop_list_end_276:
-    LoadLocal             Target=419 Slot=18
-    LoadConstInt          Target=420 Value=0
-    CmpIntNe              Target=421 Left=419 Right=420
-    JumpIfFalse           CondTemp=421 Target=general_rc_owned_absent_277
-    IsReferenceCounted    Target=422 SourceTemp=419
-    JumpIfFalse           CondTemp=422 Target=general_rc_owned_absent_277
-    RcIsUnique            Target=423 SourceTemp=419
-    JumpIfFalse           CondTemp=423 Target=rc_drop_tuple_shared_278
-    LoadMemOffset         Target=424 BasePtr=419 OffsetBytes=0
-    LoadConstInt          Target=425 Value=0
-    CallKnown             Target=426 FuncLabel=__rcdrop_record_5 EnvTemp=425 ArgTemp=424
-    LoadMemOffset         Target=427 BasePtr=419 OffsetBytes=8
-    LoadConstInt          Target=428 Value=0
-    CallKnown             Target=429 FuncLabel=__rcdrop_record_6 EnvTemp=428 ArgTemp=427
-  rc_drop_tuple_shared_278:
-    RcDrop                SourceTemp=419 TypeName=Tuple RuntimeManaged=true
-    StoreLocal            Slot=18 Source=420
-  general_rc_owned_absent_277:
-    LoadLocal             Target=430 Slot=17
-    LoadConstInt          Target=431 Value=0
-    CmpIntNe              Target=432 Left=430 Right=431
-    JumpIfFalse           CondTemp=432 Target=general_rc_owned_absent_279
-    IsReferenceCounted    Target=433 SourceTemp=430
-    JumpIfFalse           CondTemp=433 Target=general_rc_owned_absent_279
-    RcIsUnique            Target=434 SourceTemp=430
-    JumpIfFalse           CondTemp=434 Target=rc_drop_tuple_shared_280
-    LoadMemOffset         Target=435 BasePtr=430 OffsetBytes=0
-    LoadConstInt          Target=436 Value=0
-    CallKnown             Target=437 FuncLabel=__rcdrop_record_5 EnvTemp=436 ArgTemp=435
-    LoadMemOffset         Target=438 BasePtr=430 OffsetBytes=8
-    LoadConstInt          Target=439 Value=0
-    CallKnown             Target=440 FuncLabel=__rcdrop_record_6 EnvTemp=439 ArgTemp=438
-  rc_drop_tuple_shared_280:
-    RcDrop                SourceTemp=430 TypeName=Tuple RuntimeManaged=true
-    StoreLocal            Slot=17 Source=431
-  general_rc_owned_absent_279:
-    RestoreArenaState     CursorLocalSlot=5 EndLocalSlot=6 PreRestoreEndSlot=91
+    JumpIfFalse           CondTemp=404 Target=general_rc_owned_absent_302
+    IsReferenceCounted    Target=405 SourceTemp=402
+    JumpIfFalse           CondTemp=405 Target=general_rc_owned_absent_302
+    RcIsUnique            Target=406 SourceTemp=402
+    JumpIfFalse           CondTemp=406 Target=rc_drop_tuple_shared_303
+    LoadMemOffset         Target=407 BasePtr=402 OffsetBytes=0
+    LoadConstInt          Target=408 Value=0
+    CallKnown             Target=409 FuncLabel=__rcdrop_record_5 EnvTemp=408 ArgTemp=407
+    LoadMemOffset         Target=410 BasePtr=402 OffsetBytes=8
+    LoadConstInt          Target=411 Value=0
+    CallKnown             Target=412 FuncLabel=__rcdrop_record_6 EnvTemp=411 ArgTemp=410
+  rc_drop_tuple_shared_303:
+    RcDrop                SourceTemp=402 TypeName=Tuple RuntimeManaged=true
+    StoreLocal            Slot=18 Source=403
+  general_rc_owned_absent_302:
+    LoadLocal             Target=413 Slot=17
+    LoadConstInt          Target=414 Value=0
+    CmpIntNe              Target=415 Left=413 Right=414
+    JumpIfFalse           CondTemp=415 Target=general_rc_owned_absent_304
+    IsReferenceCounted    Target=416 SourceTemp=413
+    JumpIfFalse           CondTemp=416 Target=general_rc_owned_absent_304
+    RcIsUnique            Target=417 SourceTemp=413
+    JumpIfFalse           CondTemp=417 Target=rc_drop_tuple_shared_305
+    LoadMemOffset         Target=418 BasePtr=413 OffsetBytes=0
+    LoadConstInt          Target=419 Value=0
+    CallKnown             Target=420 FuncLabel=__rcdrop_record_5 EnvTemp=419 ArgTemp=418
+    LoadMemOffset         Target=421 BasePtr=413 OffsetBytes=8
+    LoadConstInt          Target=422 Value=0
+    CallKnown             Target=423 FuncLabel=__rcdrop_record_6 EnvTemp=422 ArgTemp=421
+  rc_drop_tuple_shared_305:
+    RcDrop                SourceTemp=413 TypeName=Tuple RuntimeManaged=true
+    StoreLocal            Slot=17 Source=414
+  general_rc_owned_absent_304:
+    RestoreArenaState     CursorLocalSlot=5 EndLocalSlot=6 PreRestoreEndSlot=89
     StoreLocal            Slot=4 Source=168
     RcDrop                SourceTemp=24 TypeName=Tok OwnerSlot=23
-    LoadConstInt          Target=441 Value=1
-    StoreLocal            Slot=8 Source=441
+    LoadConstInt          Target=424 Value=1
+    StoreLocal            Slot=8 Source=424
     StoreLocal            Slot=1 Source=171
-    LoadConstInt          Target=442 Value=1
-    StoreLocal            Slot=9 Source=442
-    ReclaimArenaChunks    SavedEndSlot=6 PreRestoreEndSlot=91
+    LoadConstInt          Target=425 Value=1
+    StoreLocal            Slot=9 Source=425
+    ReclaimArenaChunks    SavedEndSlot=6 PreRestoreEndSlot=89
     RestoreStackPointer   Slot=12   (tco_let_bound_successor_keeps_owned_child.ash:28:20)
     Jump                  Target=lambda_10_body   (tco_let_bound_successor_keeps_owned_child.ash:28:20)
     LoadConstInt          Target=176 Value=0   (tco_let_bound_successor_keeps_owned_child.ash:28:20)
@@ -1075,7 +1153,7 @@ function lambda_10  [ClosureHelper from scan]
     AndInt                Target=308 Left=306 Right=307   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
     JumpIfFalse           CondTemp=308 Target=independent_result_not_requested_133   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
     LoadArgumentOwnership Target=309   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    LoadConstInt          Target=310 Value=-8   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    LoadConstInt          Target=310 Value=72057594037927928   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
     AndInt                Target=311 Left=309 Right=310   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
     LoadConstInt          Target=312 Value=2305843009213693952   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
     StoreMemOffset        BasePtr=311 OffsetBytes=0 Source=312   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
@@ -1180,214 +1258,206 @@ function lambda_10  [ClosureHelper from scan]
     StoreMemOffset        BasePtr=365 OffsetBytes=0 Source=366   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
     CallClosure           Target=367 ClosureTemp=366 ArgTemp=364   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
     StoreMemOffset        BasePtr=359 OffsetBytes=8 Source=367   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    RcIsUnique            Target=368 SourceTemp=303
-    JumpIfFalse           CondTemp=368 Target=rc_drop_tuple_shared_148   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    LoadMemOffset         Target=369 BasePtr=303 OffsetBytes=0   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    StoreLocal            Slot=88 Source=369   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-  rcdrop_list_149:
-    LoadLocal             Target=370 Slot=88   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    LoadConstInt          Target=371 Value=0   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    CmpIntNe              Target=372 Left=370 Right=371   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    JumpIfFalse           CondTemp=372 Target=rcdrop_list_end_151   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    RcIsUnique            Target=373 SourceTemp=370
-    JumpIfFalse           CondTemp=373 Target=rcdrop_list_shared_150   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    LoadMemOffset         Target=374 BasePtr=370 OffsetBytes=0   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    LoadConstInt          Target=375 Value=0   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    CallKnown             Target=376 FuncLabel=__rcdrop_record_5 EnvTemp=375 ArgTemp=374   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    LoadMemOffset         Target=377 BasePtr=370 OffsetBytes=8   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    RcDrop                SourceTemp=370 TypeName=List RuntimeManaged=true
-    StoreLocal            Slot=88 Source=377   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    Jump                  Target=rcdrop_list_149   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-  rcdrop_list_shared_150:
-    RcDrop                SourceTemp=370 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_151   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-  rcdrop_list_end_151:
-    LoadMemOffset         Target=378 BasePtr=303 OffsetBytes=8   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    StoreLocal            Slot=89 Source=378   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-  rcdrop_list_152:
-    LoadLocal             Target=379 Slot=89   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    LoadConstInt          Target=380 Value=0   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    CmpIntNe              Target=381 Left=379 Right=380   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    JumpIfFalse           CondTemp=381 Target=rcdrop_list_end_154   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    RcIsUnique            Target=382 SourceTemp=379
-    JumpIfFalse           CondTemp=382 Target=rcdrop_list_shared_153   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    LoadMemOffset         Target=383 BasePtr=379 OffsetBytes=0   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    LoadConstInt          Target=384 Value=0   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    CallKnown             Target=385 FuncLabel=__rcdrop_record_6 EnvTemp=384 ArgTemp=383   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    LoadMemOffset         Target=386 BasePtr=379 OffsetBytes=8   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    RcDrop                SourceTemp=379 TypeName=List RuntimeManaged=true
-    StoreLocal            Slot=89 Source=386   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    Jump                  Target=rcdrop_list_152   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-  rcdrop_list_shared_153:
-    RcDrop                SourceTemp=379 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_154   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-  rcdrop_list_end_154:
-  rc_drop_tuple_shared_148:
-    RcDrop                SourceTemp=303 TypeName=Tuple RuntimeManaged=true
+    LoadConstInt          Target=368 Value=0   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    CallKnown             Target=369 FuncLabel=__rcdrop_wide_13 EnvTemp=368 ArgTemp=303   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
     StoreLocal            Slot=87 Source=359   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
     Jump                  Target=rc_result_done_147   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
   rc_result_owned_146:
     StoreLocal            Slot=87 Source=303   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
   rc_result_done_147:
-    LoadLocal             Target=387 Slot=87   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    LoadEnv               Target=388 Index=4   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    JumpIfFalse           CondTemp=388 Target=adoption_record_not_taken_over_155   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    LoadEnv               Target=389 Index=2   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    LoadConstInt          Target=390 Value=0   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    CmpIntNe              Target=391 Left=389 Right=390   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    JumpIfFalse           CondTemp=391 Target=adoption_record_not_taken_over_155   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    IsReferenceCounted    Target=392 SourceTemp=389
-    JumpIfFalse           CondTemp=392 Target=adoption_record_not_taken_over_155   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    StoreLocal            Slot=90 Source=389   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    LoadLocal             Target=370 Slot=87   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    LoadEnv               Target=371 Index=4   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    JumpIfFalse           CondTemp=371 Target=adoption_record_not_taken_over_155   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    LoadEnv               Target=372 Index=2   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    LoadConstInt          Target=373 Value=0   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    CmpIntNe              Target=374 Left=372 Right=373   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    JumpIfFalse           CondTemp=374 Target=adoption_record_not_taken_over_155   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    IsReferenceCounted    Target=375 SourceTemp=372
+    JumpIfFalse           CondTemp=375 Target=adoption_record_not_taken_over_155   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    StoreLocal            Slot=88 Source=372   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
   rcdrop_list_156:
-    LoadLocal             Target=393 Slot=90   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    LoadConstInt          Target=394 Value=0   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    CmpIntNe              Target=395 Left=393 Right=394   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    JumpIfFalse           CondTemp=395 Target=rcdrop_list_end_158   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    RcIsUnique            Target=396 SourceTemp=393
-    JumpIfFalse           CondTemp=396 Target=rcdrop_list_shared_157   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    LoadMemOffset         Target=397 BasePtr=393 OffsetBytes=0   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    LoadConstInt          Target=398 Value=0   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    CallKnown             Target=399 FuncLabel=__rcdrop_record_5 EnvTemp=398 ArgTemp=397   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    LoadMemOffset         Target=400 BasePtr=393 OffsetBytes=8   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    RcDrop                SourceTemp=393 TypeName=List RuntimeManaged=true
-    StoreLocal            Slot=90 Source=400   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    LoadLocal             Target=376 Slot=88   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    LoadConstInt          Target=377 Value=0   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    CmpIntNe              Target=378 Left=376 Right=377   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    JumpIfFalse           CondTemp=378 Target=rcdrop_list_end_158   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    RcIsUnique            Target=379 SourceTemp=376
+    JumpIfFalse           CondTemp=379 Target=rcdrop_list_shared_157   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    LoadMemOffset         Target=380 BasePtr=376 OffsetBytes=0   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    LoadConstInt          Target=381 Value=0   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    CallKnown             Target=382 FuncLabel=__rcdrop_record_5 EnvTemp=381 ArgTemp=380   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    LoadMemOffset         Target=383 BasePtr=376 OffsetBytes=8   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    RcDrop                SourceTemp=376 TypeName=List RuntimeManaged=true
+    StoreLocal            Slot=88 Source=383   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
     Jump                  Target=rcdrop_list_156   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
   rcdrop_list_shared_157:
-    RcDrop                SourceTemp=393 TypeName=List RuntimeManaged=true
+    RcDrop                SourceTemp=376 TypeName=List RuntimeManaged=true
     Jump                  Target=rcdrop_list_end_158   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
   rcdrop_list_end_158:
   adoption_record_not_taken_over_155:
-    Return                Source=387   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    Return                Source=370   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
   lambda_10_rc_edge_24_122:
     RcDrop                SourceTemp=25 TypeName=Diag OwnerSlot=24
-    Jump                  Target=rcdrop_list_end_276
+    Jump                  Target=rcdrop_list_end_301
 
-function __rc_cdrop_13  [RuntimeManagedClosureDropper]
-  locals=3 temps=12
+function __rc_cdrop_14  [RuntimeManagedClosureDropper]
+  locals=3 temps=14
     LoadLocal             Target=0 Slot=1   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
     LoadMemOffset         Target=1 BasePtr=0 OffsetBytes=16   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    IsNull                Target=2 SourceTemp=1   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    JumpIfFalse           CondTemp=2 Target=rc_capture_released_159   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    Jump                  Target=rc_capture_release_skipped_160   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+  rc_capture_released_159:
     StoreLocal            Slot=2 Source=1   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-  rcdrop_list_159:
-    LoadLocal             Target=2 Slot=2   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    LoadConstInt          Target=3 Value=0   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    CmpIntNe              Target=4 Left=2 Right=3   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    JumpIfFalse           CondTemp=4 Target=rcdrop_list_end_161   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    RcIsUnique            Target=5 SourceTemp=2
-    JumpIfFalse           CondTemp=5 Target=rcdrop_list_shared_160   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    LoadMemOffset         Target=6 BasePtr=2 OffsetBytes=0   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    LoadConstInt          Target=7 Value=0   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    CallKnown             Target=8 FuncLabel=__rcdrop_record_5 EnvTemp=7 ArgTemp=6   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    LoadMemOffset         Target=9 BasePtr=2 OffsetBytes=8   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    RcDrop                SourceTemp=2 TypeName=List RuntimeManaged=true
-    StoreLocal            Slot=2 Source=9   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    Jump                  Target=rcdrop_list_159   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-  rcdrop_list_shared_160:
-    RcDrop                SourceTemp=2 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_161   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-  rcdrop_list_end_161:
-    LoadMemOffset         Target=10 BasePtr=0 OffsetBytes=24   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    RcDrop                SourceTemp=10 TypeName=Function RuntimeManaged=true
-    LoadConstInt          Target=11 Value=0   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    Return                Source=11   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+  rcdrop_list_161:
+    LoadLocal             Target=3 Slot=2   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    LoadConstInt          Target=4 Value=0   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    CmpIntNe              Target=5 Left=3 Right=4   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    JumpIfFalse           CondTemp=5 Target=rcdrop_list_end_163   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    RcIsUnique            Target=6 SourceTemp=3
+    JumpIfFalse           CondTemp=6 Target=rcdrop_list_shared_162   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    LoadMemOffset         Target=7 BasePtr=3 OffsetBytes=0   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    LoadConstInt          Target=8 Value=0   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    CallKnown             Target=9 FuncLabel=__rcdrop_record_5 EnvTemp=8 ArgTemp=7   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    LoadMemOffset         Target=10 BasePtr=3 OffsetBytes=8   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    RcDrop                SourceTemp=3 TypeName=List RuntimeManaged=true
+    StoreLocal            Slot=2 Source=10   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    Jump                  Target=rcdrop_list_161   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+  rcdrop_list_shared_162:
+    RcDrop                SourceTemp=3 TypeName=List RuntimeManaged=true
+    Jump                  Target=rcdrop_list_end_163   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+  rcdrop_list_end_163:
+  rc_capture_release_skipped_160:
+    LoadMemOffset         Target=11 BasePtr=0 OffsetBytes=24   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    IsNull                Target=12 SourceTemp=11   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    JumpIfFalse           CondTemp=12 Target=rc_capture_released_164   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    Jump                  Target=rc_capture_release_skipped_165   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+  rc_capture_released_164:
+    RcDrop                SourceTemp=11 TypeName=Function RuntimeManaged=true
+  rc_capture_release_skipped_165:
+    LoadConstInt          Target=13 Value=0   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    Return                Source=13   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
 
 function lambda_10$env_normalize  [ClosureEnvironmentNormalizer from scan]
-  locals=9 temps=40
+  locals=9 temps=44
     LoadLocal             Target=0 Slot=0   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
     LoadLocal             Target=1 Slot=1   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
     LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    IsNull                Target=3 SourceTemp=2   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    JumpIfFalse           CondTemp=3 Target=rc_capture_word_normalized_166   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=2   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    LoadMemOffset         Target=3 BasePtr=0 OffsetBytes=8   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=3   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    LoadMemOffset         Target=4 BasePtr=0 OffsetBytes=16   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    IsReferenceCounted    Target=5 SourceTemp=4
-    JumpIfFalse           CondTemp=5 Target=rc_representation_copy_162   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    RcDup                 Target=6 SourceTemp=4 RuntimeManaged=true
-    StoreLocal            Slot=2 Source=6   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    Jump                  Target=rc_representation_done_163   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-  rc_representation_copy_162:
-    IsReferenceCounted    Target=8 SourceTemp=4
-    JumpIfFalse           CondTemp=8 Target=rc_representation_copy_164   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    RcDup                 Target=9 SourceTemp=4 RuntimeManaged=true
-    StoreLocal            Slot=3 Source=9   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    Jump                  Target=rc_representation_done_165   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-  rc_representation_copy_164:
-    LoadConstInt          Target=10 Value=0   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    StoreLocal            Slot=4 Source=4   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    StoreLocal            Slot=5 Source=10   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    StoreLocal            Slot=6 Source=10   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-  rc_normalize_list_166:
-    LoadLocal             Target=11 Slot=4   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    CmpIntNe              Target=12 Left=11 Right=10   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    JumpIfFalse           CondTemp=12 Target=rc_normalize_list_end_167   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    IsReferenceCounted    Target=13 SourceTemp=11
-    JumpIfFalse           CondTemp=13 Target=rc_normalize_list_cell_168   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    RcDup                 Target=14 SourceTemp=11 RuntimeManaged=true
-    LoadLocal             Target=15 Slot=5   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    CmpIntNe              Target=16 Left=15 Right=10   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    JumpIfFalse           CondTemp=16 Target=rc_normalize_list_first_169   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    LoadLocal             Target=17 Slot=6   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    StoreMemOffset        BasePtr=17 OffsetBytes=8 Source=14   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    Jump                  Target=rc_normalize_list_linked_170   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-  rc_normalize_list_first_169:
-    StoreLocal            Slot=5 Source=14   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-  rc_normalize_list_linked_170:
-    StoreLocal            Slot=6 Source=14   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    Jump                  Target=rc_normalize_list_end_167   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-  rc_normalize_list_cell_168:
-    LoadMemOffset         Target=18 BasePtr=11 OffsetBytes=0   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    LoadMemOffset         Target=19 BasePtr=11 OffsetBytes=8   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    IsReferenceCounted    Target=20 SourceTemp=18
-    JumpIfFalse           CondTemp=20 Target=rc_representation_copy_171   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    RcDup                 Target=21 SourceTemp=18 RuntimeManaged=true
-    StoreLocal            Slot=7 Source=21   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    Jump                  Target=rc_representation_done_172   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-  rc_representation_copy_171:
-    LoadConstInt          Target=23 Value=0   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    CallKnown             Target=24 FuncLabel=__rcnorm_1 EnvTemp=23 ArgTemp=18   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    Jump                  Target=rc_capture_word_done_167   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+  rc_capture_word_normalized_166:
+    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=2   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+  rc_capture_word_done_167:
+    LoadMemOffset         Target=4 BasePtr=0 OffsetBytes=8   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    IsNull                Target=5 SourceTemp=4   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    JumpIfFalse           CondTemp=5 Target=rc_capture_word_normalized_168   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=4   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    Jump                  Target=rc_capture_word_done_169   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+  rc_capture_word_normalized_168:
+    StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=4   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+  rc_capture_word_done_169:
+    LoadMemOffset         Target=6 BasePtr=0 OffsetBytes=16   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    IsNull                Target=7 SourceTemp=6   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    JumpIfFalse           CondTemp=7 Target=rc_capture_word_normalized_170   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=16 Source=6   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    Jump                  Target=rc_capture_word_done_171   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+  rc_capture_word_normalized_170:
+    IsReferenceCounted    Target=8 SourceTemp=6
+    JumpIfFalse           CondTemp=8 Target=rc_representation_copy_172   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    RcDup                 Target=9 SourceTemp=6 RuntimeManaged=true
+    StoreLocal            Slot=2 Source=9   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    Jump                  Target=rc_representation_done_173   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+  rc_representation_copy_172:
+    IsReferenceCounted    Target=11 SourceTemp=6
+    JumpIfFalse           CondTemp=11 Target=rc_representation_copy_174   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    RcDup                 Target=12 SourceTemp=6 RuntimeManaged=true
+    StoreLocal            Slot=3 Source=12   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    Jump                  Target=rc_representation_done_175   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+  rc_representation_copy_174:
+    LoadConstInt          Target=13 Value=0   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    StoreLocal            Slot=4 Source=6   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    StoreLocal            Slot=5 Source=13   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    StoreLocal            Slot=6 Source=13   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+  rc_normalize_list_176:
+    LoadLocal             Target=14 Slot=4   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    CmpIntNe              Target=15 Left=14 Right=13   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    JumpIfFalse           CondTemp=15 Target=rc_normalize_list_end_177   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    IsReferenceCounted    Target=16 SourceTemp=14
+    JumpIfFalse           CondTemp=16 Target=rc_normalize_list_cell_178   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    RcDup                 Target=17 SourceTemp=14 RuntimeManaged=true
+    LoadLocal             Target=18 Slot=5   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    CmpIntNe              Target=19 Left=18 Right=13   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    JumpIfFalse           CondTemp=19 Target=rc_normalize_list_first_179   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    LoadLocal             Target=20 Slot=6   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    StoreMemOffset        BasePtr=20 OffsetBytes=8 Source=17   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    Jump                  Target=rc_normalize_list_linked_180   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+  rc_normalize_list_first_179:
+    StoreLocal            Slot=5 Source=17   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+  rc_normalize_list_linked_180:
+    StoreLocal            Slot=6 Source=17   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    Jump                  Target=rc_normalize_list_end_177   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+  rc_normalize_list_cell_178:
+    LoadMemOffset         Target=21 BasePtr=14 OffsetBytes=0   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    LoadMemOffset         Target=22 BasePtr=14 OffsetBytes=8   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    IsReferenceCounted    Target=23 SourceTemp=21
+    JumpIfFalse           CondTemp=23 Target=rc_representation_copy_181   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    RcDup                 Target=24 SourceTemp=21 RuntimeManaged=true
     StoreLocal            Slot=7 Source=24   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-  rc_representation_done_172:
-    LoadLocal             Target=25 Slot=7   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    Alloc                 Target=26 SizeBytes=16 RuntimeManaged=true   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    StoreMemOffset        BasePtr=26 OffsetBytes=0 Source=25   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    StoreMemOffset        BasePtr=26 OffsetBytes=8 Source=10   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    LoadLocal             Target=27 Slot=5   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    CmpIntNe              Target=28 Left=27 Right=10   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    JumpIfFalse           CondTemp=28 Target=rc_normalize_list_first_173   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    LoadLocal             Target=29 Slot=6   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    StoreMemOffset        BasePtr=29 OffsetBytes=8 Source=26   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    Jump                  Target=rc_normalize_list_linked_174   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-  rc_normalize_list_first_173:
-    StoreLocal            Slot=5 Source=26   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-  rc_normalize_list_linked_174:
-    StoreLocal            Slot=6 Source=26   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    StoreLocal            Slot=4 Source=19   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    Jump                  Target=rc_normalize_list_166   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-  rc_normalize_list_end_167:
+    Jump                  Target=rc_representation_done_182   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+  rc_representation_copy_181:
+    LoadConstInt          Target=26 Value=0   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    CallKnown             Target=27 FuncLabel=__rcnorm_1 EnvTemp=26 ArgTemp=21   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    StoreLocal            Slot=7 Source=27   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+  rc_representation_done_182:
+    LoadLocal             Target=28 Slot=7   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    Alloc                 Target=29 SizeBytes=16 RuntimeManaged=true   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    StoreMemOffset        BasePtr=29 OffsetBytes=0 Source=28   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    StoreMemOffset        BasePtr=29 OffsetBytes=8 Source=13   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
     LoadLocal             Target=30 Slot=5   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    StoreLocal            Slot=3 Source=30   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-  rc_representation_done_165:
-    LoadLocal             Target=31 Slot=3   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    StoreLocal            Slot=2 Source=31   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-  rc_representation_done_163:
-    LoadLocal             Target=32 Slot=2   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    StoreMemOffset        BasePtr=1 OffsetBytes=16 Source=32   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    LoadMemOffset         Target=33 BasePtr=0 OffsetBytes=24   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    IsReferenceCounted    Target=34 SourceTemp=33
-    JumpIfFalse           CondTemp=34 Target=rc_representation_copy_175   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    RcDup                 Target=35 SourceTemp=33 RuntimeManaged=true
-    StoreLocal            Slot=8 Source=35   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    Jump                  Target=rc_representation_done_176   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-  rc_representation_copy_175:
-    CopyOutClosure        DestTemp=36 SrcTemp=33 RuntimeManaged=true Purpose=RcNormalization   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    StoreLocal            Slot=8 Source=36   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-  rc_representation_done_176:
-    LoadLocal             Target=37 Slot=8   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    StoreMemOffset        BasePtr=1 OffsetBytes=24 Source=37   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    LoadMemOffset         Target=38 BasePtr=0 OffsetBytes=32   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    StoreMemOffset        BasePtr=1 OffsetBytes=32 Source=38   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    LoadFuncAddr          Target=39 FuncLabel=__rc_cdrop_13   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    Return                Source=39   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    CmpIntNe              Target=31 Left=30 Right=13   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    JumpIfFalse           CondTemp=31 Target=rc_normalize_list_first_183   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    LoadLocal             Target=32 Slot=6   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    StoreMemOffset        BasePtr=32 OffsetBytes=8 Source=29   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    Jump                  Target=rc_normalize_list_linked_184   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+  rc_normalize_list_first_183:
+    StoreLocal            Slot=5 Source=29   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+  rc_normalize_list_linked_184:
+    StoreLocal            Slot=6 Source=29   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    StoreLocal            Slot=4 Source=22   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    Jump                  Target=rc_normalize_list_176   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+  rc_normalize_list_end_177:
+    LoadLocal             Target=33 Slot=5   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    StoreLocal            Slot=3 Source=33   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+  rc_representation_done_175:
+    LoadLocal             Target=34 Slot=3   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    StoreLocal            Slot=2 Source=34   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+  rc_representation_done_173:
+    LoadLocal             Target=35 Slot=2   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=16 Source=35   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+  rc_capture_word_done_171:
+    LoadMemOffset         Target=36 BasePtr=0 OffsetBytes=24   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    IsNull                Target=37 SourceTemp=36   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    JumpIfFalse           CondTemp=37 Target=rc_capture_word_normalized_185   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=24 Source=36   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    Jump                  Target=rc_capture_word_done_186   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+  rc_capture_word_normalized_185:
+    IsReferenceCounted    Target=38 SourceTemp=36
+    JumpIfFalse           CondTemp=38 Target=rc_representation_copy_187   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    RcDup                 Target=39 SourceTemp=36 RuntimeManaged=true
+    StoreLocal            Slot=8 Source=39   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    Jump                  Target=rc_representation_done_188   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+  rc_representation_copy_187:
+    CopyOutClosure        DestTemp=40 SrcTemp=36 RuntimeManaged=true Purpose=RcNormalization   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    StoreLocal            Slot=8 Source=40   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+  rc_representation_done_188:
+    LoadLocal             Target=41 Slot=8   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=24 Source=41   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+  rc_capture_word_done_186:
+    LoadMemOffset         Target=42 BasePtr=0 OffsetBytes=32   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=32 Source=42   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    LoadFuncAddr          Target=43 FuncLabel=__rc_cdrop_14   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    Return                Source=43   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
 
 function lambda_9  [ClosureHelper from scan]
   locals=2 temps=9
@@ -1406,36 +1476,59 @@ function lambda_9  [ClosureHelper from scan]
     MakeClosure           Target=8 FuncLabel=lambda_10 EnvPtrTemp=0 EnvSizeBytes=40 ReturnsRuntimeManaged=true AcceptsRuntimeManagedArgument=true ReturnsGeneralRcOwned=true   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
     Return                Source=8   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
 
-function __rc_cdrop_14  [RuntimeManagedClosureDropper]
-  locals=2 temps=3
+function __rc_cdrop_15  [RuntimeManagedClosureDropper]
+  locals=2 temps=4
     LoadLocal             Target=0 Slot=1   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
     LoadMemOffset         Target=1 BasePtr=0 OffsetBytes=16   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    IsNull                Target=2 SourceTemp=1   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    JumpIfFalse           CondTemp=2 Target=rc_capture_released_189   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    Jump                  Target=rc_capture_release_skipped_190   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+  rc_capture_released_189:
     RcDrop                SourceTemp=1 TypeName=Function RuntimeManaged=true
-    LoadConstInt          Target=2 Value=0   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    Return                Source=2   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+  rc_capture_release_skipped_190:
+    LoadConstInt          Target=3 Value=0   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    Return                Source=3   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
 
 function lambda_9$env_normalize  [ClosureEnvironmentNormalizer from scan]
-  locals=3 temps=10
+  locals=3 temps=13
     LoadLocal             Target=0 Slot=0   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
     LoadLocal             Target=1 Slot=1   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
     LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    IsNull                Target=3 SourceTemp=2   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    JumpIfFalse           CondTemp=3 Target=rc_capture_word_normalized_191   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=2   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    LoadMemOffset         Target=3 BasePtr=0 OffsetBytes=8   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=3   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    LoadMemOffset         Target=4 BasePtr=0 OffsetBytes=16   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    IsReferenceCounted    Target=5 SourceTemp=4
-    JumpIfFalse           CondTemp=5 Target=rc_representation_copy_177   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    RcDup                 Target=6 SourceTemp=4 RuntimeManaged=true
-    StoreLocal            Slot=2 Source=6   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    Jump                  Target=rc_representation_done_178   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-  rc_representation_copy_177:
-    CopyOutClosure        DestTemp=7 SrcTemp=4 RuntimeManaged=true Purpose=RcNormalization   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    StoreLocal            Slot=2 Source=7   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-  rc_representation_done_178:
-    LoadLocal             Target=8 Slot=2   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    StoreMemOffset        BasePtr=1 OffsetBytes=16 Source=8   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    LoadFuncAddr          Target=9 FuncLabel=__rc_cdrop_14   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    Return                Source=9   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    Jump                  Target=rc_capture_word_done_192   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+  rc_capture_word_normalized_191:
+    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=2   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+  rc_capture_word_done_192:
+    LoadMemOffset         Target=4 BasePtr=0 OffsetBytes=8   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    IsNull                Target=5 SourceTemp=4   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    JumpIfFalse           CondTemp=5 Target=rc_capture_word_normalized_193   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=4   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    Jump                  Target=rc_capture_word_done_194   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+  rc_capture_word_normalized_193:
+    StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=4   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+  rc_capture_word_done_194:
+    LoadMemOffset         Target=6 BasePtr=0 OffsetBytes=16   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    IsNull                Target=7 SourceTemp=6   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    JumpIfFalse           CondTemp=7 Target=rc_capture_word_normalized_195   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=16 Source=6   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    Jump                  Target=rc_capture_word_done_196   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+  rc_capture_word_normalized_195:
+    IsReferenceCounted    Target=8 SourceTemp=6
+    JumpIfFalse           CondTemp=8 Target=rc_representation_copy_197   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    RcDup                 Target=9 SourceTemp=6 RuntimeManaged=true
+    StoreLocal            Slot=2 Source=9   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    Jump                  Target=rc_representation_done_198   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+  rc_representation_copy_197:
+    CopyOutClosure        DestTemp=10 SrcTemp=6 RuntimeManaged=true Purpose=RcNormalization   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    StoreLocal            Slot=2 Source=10   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+  rc_representation_done_198:
+    LoadLocal             Target=11 Slot=2   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=16 Source=11   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+  rc_capture_word_done_196:
+    LoadFuncAddr          Target=12 FuncLabel=__rc_cdrop_15   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    Return                Source=12   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
 
 function lambda_8  [ClosureHelper from scan]
   locals=2 temps=7
@@ -1450,34 +1543,51 @@ function lambda_8  [ClosureHelper from scan]
     MakeClosure           Target=6 FuncLabel=lambda_9 EnvPtrTemp=0 EnvSizeBytes=24 TakesOverHandedArgument=true   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
     Return                Source=6   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
 
-function __rc_cdrop_15  [RuntimeManagedClosureDropper]
-  locals=2 temps=3
+function __rc_cdrop_16  [RuntimeManagedClosureDropper]
+  locals=2 temps=4
     LoadLocal             Target=0 Slot=1   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
     LoadMemOffset         Target=1 BasePtr=0 OffsetBytes=8   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    IsNull                Target=2 SourceTemp=1   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    JumpIfFalse           CondTemp=2 Target=rc_capture_released_199   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    Jump                  Target=rc_capture_release_skipped_200   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+  rc_capture_released_199:
     RcDrop                SourceTemp=1 TypeName=Function RuntimeManaged=true
-    LoadConstInt          Target=2 Value=0   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    Return                Source=2   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+  rc_capture_release_skipped_200:
+    LoadConstInt          Target=3 Value=0   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    Return                Source=3   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
 
 function lambda_8$env_normalize  [ClosureEnvironmentNormalizer from scan]
-  locals=3 temps=9
+  locals=3 temps=11
     LoadLocal             Target=0 Slot=0   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
     LoadLocal             Target=1 Slot=1   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
     LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    IsNull                Target=3 SourceTemp=2   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    JumpIfFalse           CondTemp=3 Target=rc_capture_word_normalized_201   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=2   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    LoadMemOffset         Target=3 BasePtr=0 OffsetBytes=8   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    IsReferenceCounted    Target=4 SourceTemp=3
-    JumpIfFalse           CondTemp=4 Target=rc_representation_copy_179   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    RcDup                 Target=5 SourceTemp=3 RuntimeManaged=true
-    StoreLocal            Slot=2 Source=5   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    Jump                  Target=rc_representation_done_180   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-  rc_representation_copy_179:
-    CopyOutClosure        DestTemp=6 SrcTemp=3 RuntimeManaged=true Purpose=RcNormalization   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    StoreLocal            Slot=2 Source=6   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-  rc_representation_done_180:
-    LoadLocal             Target=7 Slot=2   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=7   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    LoadFuncAddr          Target=8 FuncLabel=__rc_cdrop_15   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    Return                Source=8   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    Jump                  Target=rc_capture_word_done_202   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+  rc_capture_word_normalized_201:
+    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=2   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+  rc_capture_word_done_202:
+    LoadMemOffset         Target=4 BasePtr=0 OffsetBytes=8   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    IsNull                Target=5 SourceTemp=4   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    JumpIfFalse           CondTemp=5 Target=rc_capture_word_normalized_203   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=4   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    Jump                  Target=rc_capture_word_done_204   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+  rc_capture_word_normalized_203:
+    IsReferenceCounted    Target=6 SourceTemp=4
+    JumpIfFalse           CondTemp=6 Target=rc_representation_copy_205   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    RcDup                 Target=7 SourceTemp=4 RuntimeManaged=true
+    StoreLocal            Slot=2 Source=7   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    Jump                  Target=rc_representation_done_206   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+  rc_representation_copy_205:
+    CopyOutClosure        DestTemp=8 SrcTemp=4 RuntimeManaged=true Purpose=RcNormalization   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    StoreLocal            Slot=2 Source=8   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+  rc_representation_done_206:
+    LoadLocal             Target=9 Slot=2   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=9   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+  rc_capture_word_done_204:
+    LoadFuncAddr          Target=10 FuncLabel=__rc_cdrop_16   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    Return                Source=10   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
 
 function lambda_7  [SourceFunction from scan]
   locals=2 temps=7
@@ -1490,84 +1600,95 @@ function lambda_7  [SourceFunction from scan]
     MakeClosure           Target=6 FuncLabel=lambda_8 EnvPtrTemp=0 EnvSizeBytes=16   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
     Return                Source=6   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
 
-function __rc_cdrop_16  [RuntimeManagedClosureDropper]
-  locals=2 temps=3
+function __rc_cdrop_17  [RuntimeManagedClosureDropper]
+  locals=2 temps=4
     LoadLocal             Target=0 Slot=1   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
     LoadMemOffset         Target=1 BasePtr=0 OffsetBytes=0   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    IsNull                Target=2 SourceTemp=1   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    JumpIfFalse           CondTemp=2 Target=rc_capture_released_207   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    Jump                  Target=rc_capture_release_skipped_208   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+  rc_capture_released_207:
     RcDrop                SourceTemp=1 TypeName=Function RuntimeManaged=true
-    LoadConstInt          Target=2 Value=0   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    Return                Source=2   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+  rc_capture_release_skipped_208:
+    LoadConstInt          Target=3 Value=0   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    Return                Source=3   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
 
 function lambda_7$env_normalize  [ClosureEnvironmentNormalizer from scan]
-  locals=3 temps=8
+  locals=3 temps=9
     LoadLocal             Target=0 Slot=0   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
     LoadLocal             Target=1 Slot=1   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
     LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    IsReferenceCounted    Target=3 SourceTemp=2
-    JumpIfFalse           CondTemp=3 Target=rc_representation_copy_181   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    RcDup                 Target=4 SourceTemp=2 RuntimeManaged=true
-    StoreLocal            Slot=2 Source=4   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    Jump                  Target=rc_representation_done_182   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-  rc_representation_copy_181:
-    CopyOutClosure        DestTemp=5 SrcTemp=2 RuntimeManaged=true Purpose=RcNormalization   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    IsNull                Target=3 SourceTemp=2   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    JumpIfFalse           CondTemp=3 Target=rc_capture_word_normalized_209   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=2   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    Jump                  Target=rc_capture_word_done_210   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+  rc_capture_word_normalized_209:
+    IsReferenceCounted    Target=4 SourceTemp=2
+    JumpIfFalse           CondTemp=4 Target=rc_representation_copy_211   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    RcDup                 Target=5 SourceTemp=2 RuntimeManaged=true
     StoreLocal            Slot=2 Source=5   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-  rc_representation_done_182:
-    LoadLocal             Target=6 Slot=2   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=6   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    LoadFuncAddr          Target=7 FuncLabel=__rc_cdrop_16   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
-    Return                Source=7   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    Jump                  Target=rc_representation_done_212   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+  rc_representation_copy_211:
+    CopyOutClosure        DestTemp=6 SrcTemp=2 RuntimeManaged=true Purpose=RcNormalization   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    StoreLocal            Slot=2 Source=6   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+  rc_representation_done_212:
+    LoadLocal             Target=7 Slot=2   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=7   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+  rc_capture_word_done_210:
+    LoadFuncAddr          Target=8 FuncLabel=__rc_cdrop_17   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
+    Return                Source=8   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
 
-function lambda_18  [ClosureHelper from count]
+function lambda_19  [ClosureHelper from count]
   locals=32 temps=78
     LoadEnv               Target=0 Index=0   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
     StoreLocal            Slot=2 Source=0   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
     LoadLocal             Target=27 Slot=2   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
     IsReferenceCounted    Target=28 SourceTemp=27
-    JumpIfFalse           CondTemp=28 Target=rc_representation_copy_188   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
+    JumpIfFalse           CondTemp=28 Target=rc_representation_copy_218   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
     RcDup                 Target=29 SourceTemp=27 RuntimeManaged=true
     StoreLocal            Slot=23 Source=29   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
-    Jump                  Target=rc_representation_done_189   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
-  rc_representation_copy_188:
+    Jump                  Target=rc_representation_done_219   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
+  rc_representation_copy_218:
     LoadConstInt          Target=31 Value=0   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
     StoreLocal            Slot=24 Source=27   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
     StoreLocal            Slot=25 Source=31   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
     StoreLocal            Slot=26 Source=31   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
-  rc_normalize_list_190:
+  rc_normalize_list_220:
     LoadLocal             Target=32 Slot=24   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
     CmpIntNe              Target=33 Left=32 Right=31   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
-    JumpIfFalse           CondTemp=33 Target=rc_normalize_list_end_191   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
+    JumpIfFalse           CondTemp=33 Target=rc_normalize_list_end_221   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
     LoadMemOffset         Target=34 BasePtr=32 OffsetBytes=0   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
     LoadMemOffset         Target=35 BasePtr=32 OffsetBytes=8   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
     IsReferenceCounted    Target=36 SourceTemp=34
-    JumpIfFalse           CondTemp=36 Target=rc_representation_copy_192   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
+    JumpIfFalse           CondTemp=36 Target=rc_representation_copy_222   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
     RcDup                 Target=37 SourceTemp=34 RuntimeManaged=true
     StoreLocal            Slot=27 Source=37   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
-    Jump                  Target=rc_representation_done_193   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
-  rc_representation_copy_192:
+    Jump                  Target=rc_representation_done_223   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
+  rc_representation_copy_222:
     LoadConstInt          Target=39 Value=0   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
     CallKnown             Target=40 FuncLabel=__rcnorm_1 EnvTemp=39 ArgTemp=34   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
     StoreLocal            Slot=27 Source=40   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
-  rc_representation_done_193:
+  rc_representation_done_223:
     LoadLocal             Target=41 Slot=27   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
     Alloc                 Target=42 SizeBytes=16 RuntimeManaged=true   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
     StoreMemOffset        BasePtr=42 OffsetBytes=0 Source=41   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
     StoreMemOffset        BasePtr=42 OffsetBytes=8 Source=31   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
     LoadLocal             Target=43 Slot=25   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
     CmpIntNe              Target=44 Left=43 Right=31   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
-    JumpIfFalse           CondTemp=44 Target=rc_normalize_list_first_194   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
+    JumpIfFalse           CondTemp=44 Target=rc_normalize_list_first_224   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
     LoadLocal             Target=45 Slot=26   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
     StoreMemOffset        BasePtr=45 OffsetBytes=8 Source=42   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
-    Jump                  Target=rc_normalize_list_linked_195   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
-  rc_normalize_list_first_194:
+    Jump                  Target=rc_normalize_list_linked_225   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
+  rc_normalize_list_first_224:
     StoreLocal            Slot=25 Source=42   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
-  rc_normalize_list_linked_195:
+  rc_normalize_list_linked_225:
     StoreLocal            Slot=26 Source=42   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
     StoreLocal            Slot=24 Source=35   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
-    Jump                  Target=rc_normalize_list_190   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
-  rc_normalize_list_end_191:
+    Jump                  Target=rc_normalize_list_220   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
+  rc_normalize_list_end_221:
     LoadLocal             Target=46 Slot=25   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
     StoreLocal            Slot=23 Source=46   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
-  rc_representation_done_189:
+  rc_representation_done_219:
     LoadLocal             Target=47 Slot=23   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
     StoreLocal            Slot=2 Source=47   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
     LoadConstInt          Target=48 Value=1   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
@@ -1577,28 +1698,28 @@ function lambda_18  [ClosureHelper from count]
     StoreLocal            Slot=5 Source=1   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
     StoreLocal            Slot=6 Source=1   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
     StoreLocal            Slot=7 Source=1   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
-  lambda_18_body:
+  lambda_19_body:
     SaveArenaState        CursorLocalSlot=9 EndLocalSlot=10
     SaveStackPointer      Slot=11   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
     LoadLocal             Target=2 Slot=2   (tco_let_bound_successor_keeps_owned_child.ash:31:11)
     SaveArenaState        CursorLocalSlot=13 EndLocalSlot=14
     LoadConstInt          Target=3 Value=0   (tco_let_bound_successor_keeps_owned_child.ash:31:5)
     CmpIntEq              Target=4 Left=2 Right=3   (tco_let_bound_successor_keeps_owned_child.ash:31:5)
-    JumpIfFalse           CondTemp=4 Target=match_arm_cleanup_186   (tco_let_bound_successor_keeps_owned_child.ash:31:5)
+    JumpIfFalse           CondTemp=4 Target=match_arm_cleanup_216   (tco_let_bound_successor_keeps_owned_child.ash:31:5)
     LoadLocal             Target=5 Slot=1   (tco_let_bound_successor_keeps_owned_child.ash:32:17)
     StoreLocal            Slot=12 Source=5   (tco_let_bound_successor_keeps_owned_child.ash:31:5)
     RestoreArenaState     CursorLocalSlot=13 EndLocalSlot=14 PreRestoreEndSlot=15
     ReclaimArenaChunks    SavedEndSlot=14 PreRestoreEndSlot=15
-    Jump                  Target=match_end_183   (tco_let_bound_successor_keeps_owned_child.ash:31:5)
-  match_arm_cleanup_186:
+    Jump                  Target=match_end_213   (tco_let_bound_successor_keeps_owned_child.ash:31:5)
+  match_arm_cleanup_216:
     RestoreArenaState     CursorLocalSlot=13 EndLocalSlot=14 PreRestoreEndSlot=16
     ReclaimArenaChunks    SavedEndSlot=14 PreRestoreEndSlot=16
-    Jump                  Target=match_next_185   (tco_let_bound_successor_keeps_owned_child.ash:31:5)
-  match_next_185:
+    Jump                  Target=match_next_215   (tco_let_bound_successor_keeps_owned_child.ash:31:5)
+  match_next_215:
     SaveArenaState        CursorLocalSlot=17 EndLocalSlot=18
     LoadConstInt          Target=6 Value=0   (tco_let_bound_successor_keeps_owned_child.ash:31:5)
     CmpIntNe              Target=7 Left=2 Right=6   (tco_let_bound_successor_keeps_owned_child.ash:31:5)
-    JumpIfFalse           CondTemp=7 Target=match_arm_cleanup_187   (tco_let_bound_successor_keeps_owned_child.ash:31:5)
+    JumpIfFalse           CondTemp=7 Target=match_arm_cleanup_217   (tco_let_bound_successor_keeps_owned_child.ash:31:5)
     LoadMemOffset         Target=8 BasePtr=2 OffsetBytes=0   (tco_let_bound_successor_keeps_owned_child.ash:31:5)
     LoadMemOffset         Target=9 BasePtr=2 OffsetBytes=8   (tco_let_bound_successor_keeps_owned_child.ash:31:5)
     StoreLocal            Slot=19 Source=8   (tco_let_bound_successor_keeps_owned_child.ash:31:5)
@@ -1621,46 +1742,46 @@ function lambda_18  [ClosureHelper from count]
     StoreLocal            Slot=2 Source=17   (tco_let_bound_successor_keeps_owned_child.ash:33:28)
     StoreLocal            Slot=1 Source=16   (tco_let_bound_successor_keeps_owned_child.ash:33:28)
     LoadLocal             Target=59 Slot=8
-    JumpIfFalse           CondTemp=59 Target=rc_tco_drop_inactive_281
+    JumpIfFalse           CondTemp=59 Target=rc_tco_drop_inactive_306
     StoreLocal            Slot=30 Source=20
-  rcdrop_list_282:
+  rcdrop_list_307:
     LoadLocal             Target=60 Slot=30
     LoadConstInt          Target=61 Value=0
     CmpIntNe              Target=62 Left=60 Right=61
-    JumpIfFalse           CondTemp=62 Target=rcdrop_list_end_284
+    JumpIfFalse           CondTemp=62 Target=rcdrop_list_end_309
     RcIsUnique            Target=63 SourceTemp=60
-    JumpIfFalse           CondTemp=63 Target=rcdrop_list_shared_283
+    JumpIfFalse           CondTemp=63 Target=rcdrop_list_shared_308
     LoadMemOffset         Target=64 BasePtr=60 OffsetBytes=0
     LoadConstInt          Target=65 Value=0
     CallKnown             Target=66 FuncLabel=__rcdrop_record_5 EnvTemp=65 ArgTemp=64
     LoadMemOffset         Target=67 BasePtr=60 OffsetBytes=8
     RcDrop                SourceTemp=60 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=30 Source=67
-    Jump                  Target=rcdrop_list_282
-  rcdrop_list_shared_283:
+    Jump                  Target=rcdrop_list_307
+  rcdrop_list_shared_308:
     RcDrop                SourceTemp=60 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_284
-  rcdrop_list_end_284:
-  rc_tco_drop_inactive_281:
+    Jump                  Target=rcdrop_list_end_309
+  rcdrop_list_end_309:
+  rc_tco_drop_inactive_306:
     StoreLocal            Slot=31 Source=18
-  rcdrop_list_285:
+  rcdrop_list_310:
     LoadLocal             Target=68 Slot=31
     LoadConstInt          Target=69 Value=0
     CmpIntNe              Target=70 Left=68 Right=69
-    JumpIfFalse           CondTemp=70 Target=rcdrop_list_end_287
+    JumpIfFalse           CondTemp=70 Target=rcdrop_list_end_312
     RcIsUnique            Target=71 SourceTemp=68
-    JumpIfFalse           CondTemp=71 Target=rcdrop_list_shared_286
+    JumpIfFalse           CondTemp=71 Target=rcdrop_list_shared_311
     LoadMemOffset         Target=72 BasePtr=68 OffsetBytes=0
     LoadConstInt          Target=73 Value=0
     CallKnown             Target=74 FuncLabel=__rcdrop_record_5 EnvTemp=73 ArgTemp=72
     LoadMemOffset         Target=75 BasePtr=68 OffsetBytes=8
     RcDrop                SourceTemp=68 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=31 Source=75
-    Jump                  Target=rcdrop_list_285
-  rcdrop_list_shared_286:
+    Jump                  Target=rcdrop_list_310
+  rcdrop_list_shared_311:
     RcDrop                SourceTemp=68 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_287
-  rcdrop_list_end_287:
+    Jump                  Target=rcdrop_list_end_312
+  rcdrop_list_end_312:
     RestoreArenaState     CursorLocalSlot=3 EndLocalSlot=4 PreRestoreEndSlot=29
     LoadConstInt          Target=76 Value=0
     StoreLocal            Slot=6 Source=76
@@ -1670,211 +1791,222 @@ function lambda_18  [ClosureHelper from count]
     StoreLocal            Slot=8 Source=77
     ReclaimArenaChunks    SavedEndSlot=4 PreRestoreEndSlot=29
     RestoreStackPointer   Slot=11   (tco_let_bound_successor_keeps_owned_child.ash:33:28)
-    Jump                  Target=lambda_18_body   (tco_let_bound_successor_keeps_owned_child.ash:33:28)
+    Jump                  Target=lambda_19_body   (tco_let_bound_successor_keeps_owned_child.ash:33:28)
     LoadConstInt          Target=22 Value=0   (tco_let_bound_successor_keeps_owned_child.ash:33:28)
     StoreLocal            Slot=12 Source=22   (tco_let_bound_successor_keeps_owned_child.ash:31:5)
     RestoreArenaState     CursorLocalSlot=17 EndLocalSlot=18 PreRestoreEndSlot=21
     ReclaimArenaChunks    SavedEndSlot=18 PreRestoreEndSlot=21
-    Jump                  Target=match_end_183   (tco_let_bound_successor_keeps_owned_child.ash:31:5)
-  match_arm_cleanup_187:
+    Jump                  Target=match_end_213   (tco_let_bound_successor_keeps_owned_child.ash:31:5)
+  match_arm_cleanup_217:
     RestoreArenaState     CursorLocalSlot=17 EndLocalSlot=18 PreRestoreEndSlot=22
     ReclaimArenaChunks    SavedEndSlot=18 PreRestoreEndSlot=22
-    Jump                  Target=match_none_184   (tco_let_bound_successor_keeps_owned_child.ash:31:5)
-  match_none_184:
+    Jump                  Target=match_none_214   (tco_let_bound_successor_keeps_owned_child.ash:31:5)
+  match_none_214:
     LoadConstInt          Target=25 Value=0   (tco_let_bound_successor_keeps_owned_child.ash:31:5)
     StoreLocal            Slot=12 Source=25   (tco_let_bound_successor_keeps_owned_child.ash:31:5)
-  match_end_183:
+  match_end_213:
     LoadLocal             Target=26 Slot=12   (tco_let_bound_successor_keeps_owned_child.ash:31:5)
     LoadLocal             Target=49 Slot=2   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
     LoadLocal             Target=50 Slot=8   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
-    JumpIfFalse           CondTemp=50 Target=rc_tco_exit_drop_inactive_196   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
+    JumpIfFalse           CondTemp=50 Target=rc_tco_exit_drop_inactive_226   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
     StoreLocal            Slot=28 Source=49   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
-  rcdrop_list_197:
+  rcdrop_list_227:
     LoadLocal             Target=51 Slot=28   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
     LoadConstInt          Target=52 Value=0   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
     CmpIntNe              Target=53 Left=51 Right=52   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
-    JumpIfFalse           CondTemp=53 Target=rcdrop_list_end_199   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
+    JumpIfFalse           CondTemp=53 Target=rcdrop_list_end_229   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
     RcIsUnique            Target=54 SourceTemp=51
-    JumpIfFalse           CondTemp=54 Target=rcdrop_list_shared_198   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
+    JumpIfFalse           CondTemp=54 Target=rcdrop_list_shared_228   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
     LoadMemOffset         Target=55 BasePtr=51 OffsetBytes=0   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
     LoadConstInt          Target=56 Value=0   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
     CallKnown             Target=57 FuncLabel=__rcdrop_record_5 EnvTemp=56 ArgTemp=55   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
     LoadMemOffset         Target=58 BasePtr=51 OffsetBytes=8   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
     RcDrop                SourceTemp=51 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=28 Source=58   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
-    Jump                  Target=rcdrop_list_197   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
-  rcdrop_list_shared_198:
+    Jump                  Target=rcdrop_list_227   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
+  rcdrop_list_shared_228:
     RcDrop                SourceTemp=51 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_199   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
-  rcdrop_list_end_199:
-  rc_tco_exit_drop_inactive_196:
+    Jump                  Target=rcdrop_list_end_229   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
+  rcdrop_list_end_229:
+  rc_tco_exit_drop_inactive_226:
     Return                Source=26   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
 
-function __rc_cdrop_19  [RuntimeManagedClosureDropper]
-  locals=3 temps=11
+function __rc_cdrop_20  [RuntimeManagedClosureDropper]
+  locals=3 temps=12
     LoadLocal             Target=0 Slot=1   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
     LoadMemOffset         Target=1 BasePtr=0 OffsetBytes=0   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
+    IsNull                Target=2 SourceTemp=1   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
+    JumpIfFalse           CondTemp=2 Target=rc_capture_released_230   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
+    Jump                  Target=rc_capture_release_skipped_231   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
+  rc_capture_released_230:
     StoreLocal            Slot=2 Source=1   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
-  rcdrop_list_200:
-    LoadLocal             Target=2 Slot=2   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
-    LoadConstInt          Target=3 Value=0   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
-    CmpIntNe              Target=4 Left=2 Right=3   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
-    JumpIfFalse           CondTemp=4 Target=rcdrop_list_end_202   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
-    RcIsUnique            Target=5 SourceTemp=2
-    JumpIfFalse           CondTemp=5 Target=rcdrop_list_shared_201   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
-    LoadMemOffset         Target=6 BasePtr=2 OffsetBytes=0   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
-    LoadConstInt          Target=7 Value=0   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
-    CallKnown             Target=8 FuncLabel=__rcdrop_record_5 EnvTemp=7 ArgTemp=6   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
-    LoadMemOffset         Target=9 BasePtr=2 OffsetBytes=8   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
-    RcDrop                SourceTemp=2 TypeName=List RuntimeManaged=true
-    StoreLocal            Slot=2 Source=9   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
-    Jump                  Target=rcdrop_list_200   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
-  rcdrop_list_shared_201:
-    RcDrop                SourceTemp=2 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_202   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
-  rcdrop_list_end_202:
-    LoadConstInt          Target=10 Value=0   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
-    Return                Source=10   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
+  rcdrop_list_232:
+    LoadLocal             Target=3 Slot=2   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
+    LoadConstInt          Target=4 Value=0   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
+    CmpIntNe              Target=5 Left=3 Right=4   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
+    JumpIfFalse           CondTemp=5 Target=rcdrop_list_end_234   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
+    RcIsUnique            Target=6 SourceTemp=3
+    JumpIfFalse           CondTemp=6 Target=rcdrop_list_shared_233   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
+    LoadMemOffset         Target=7 BasePtr=3 OffsetBytes=0   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
+    LoadConstInt          Target=8 Value=0   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
+    CallKnown             Target=9 FuncLabel=__rcdrop_record_5 EnvTemp=8 ArgTemp=7   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
+    LoadMemOffset         Target=10 BasePtr=3 OffsetBytes=8   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
+    RcDrop                SourceTemp=3 TypeName=List RuntimeManaged=true
+    StoreLocal            Slot=2 Source=10   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
+    Jump                  Target=rcdrop_list_232   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
+  rcdrop_list_shared_233:
+    RcDrop                SourceTemp=3 TypeName=List RuntimeManaged=true
+    Jump                  Target=rcdrop_list_end_234   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
+  rcdrop_list_end_234:
+  rc_capture_release_skipped_231:
+    LoadConstInt          Target=11 Value=0   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
+    Return                Source=11   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
 
-function lambda_18$env_normalize  [ClosureEnvironmentNormalizer from count]
-  locals=8 temps=32
+function lambda_19$env_normalize  [ClosureEnvironmentNormalizer from count]
+  locals=8 temps=33
     LoadLocal             Target=0 Slot=0   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
     LoadLocal             Target=1 Slot=1   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
     LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
-    IsReferenceCounted    Target=3 SourceTemp=2
-    JumpIfFalse           CondTemp=3 Target=rc_representation_copy_203   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
-    RcDup                 Target=4 SourceTemp=2 RuntimeManaged=true
-    StoreLocal            Slot=2 Source=4   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
-    Jump                  Target=rc_representation_done_204   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
-  rc_representation_copy_203:
-    IsReferenceCounted    Target=6 SourceTemp=2
-    JumpIfFalse           CondTemp=6 Target=rc_representation_copy_205   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
-    RcDup                 Target=7 SourceTemp=2 RuntimeManaged=true
-    StoreLocal            Slot=3 Source=7   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
-    Jump                  Target=rc_representation_done_206   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
-  rc_representation_copy_205:
-    LoadConstInt          Target=8 Value=0   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
+    IsNull                Target=3 SourceTemp=2   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
+    JumpIfFalse           CondTemp=3 Target=rc_capture_word_normalized_235   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=2   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
+    Jump                  Target=rc_capture_word_done_236   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
+  rc_capture_word_normalized_235:
+    IsReferenceCounted    Target=4 SourceTemp=2
+    JumpIfFalse           CondTemp=4 Target=rc_representation_copy_237   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
+    RcDup                 Target=5 SourceTemp=2 RuntimeManaged=true
+    StoreLocal            Slot=2 Source=5   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
+    Jump                  Target=rc_representation_done_238   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
+  rc_representation_copy_237:
+    IsReferenceCounted    Target=7 SourceTemp=2
+    JumpIfFalse           CondTemp=7 Target=rc_representation_copy_239   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
+    RcDup                 Target=8 SourceTemp=2 RuntimeManaged=true
+    StoreLocal            Slot=3 Source=8   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
+    Jump                  Target=rc_representation_done_240   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
+  rc_representation_copy_239:
+    LoadConstInt          Target=9 Value=0   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
     StoreLocal            Slot=4 Source=2   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
-    StoreLocal            Slot=5 Source=8   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
-    StoreLocal            Slot=6 Source=8   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
-  rc_normalize_list_207:
-    LoadLocal             Target=9 Slot=4   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
-    CmpIntNe              Target=10 Left=9 Right=8   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
-    JumpIfFalse           CondTemp=10 Target=rc_normalize_list_end_208   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
-    IsReferenceCounted    Target=11 SourceTemp=9
-    JumpIfFalse           CondTemp=11 Target=rc_normalize_list_cell_209   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
-    RcDup                 Target=12 SourceTemp=9 RuntimeManaged=true
-    LoadLocal             Target=13 Slot=5   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
-    CmpIntNe              Target=14 Left=13 Right=8   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
-    JumpIfFalse           CondTemp=14 Target=rc_normalize_list_first_210   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
-    LoadLocal             Target=15 Slot=6   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
-    StoreMemOffset        BasePtr=15 OffsetBytes=8 Source=12   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
-    Jump                  Target=rc_normalize_list_linked_211   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
-  rc_normalize_list_first_210:
-    StoreLocal            Slot=5 Source=12   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
-  rc_normalize_list_linked_211:
-    StoreLocal            Slot=6 Source=12   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
-    Jump                  Target=rc_normalize_list_end_208   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
-  rc_normalize_list_cell_209:
-    LoadMemOffset         Target=16 BasePtr=9 OffsetBytes=0   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
-    LoadMemOffset         Target=17 BasePtr=9 OffsetBytes=8   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
-    IsReferenceCounted    Target=18 SourceTemp=16
-    JumpIfFalse           CondTemp=18 Target=rc_representation_copy_212   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
-    RcDup                 Target=19 SourceTemp=16 RuntimeManaged=true
-    StoreLocal            Slot=7 Source=19   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
-    Jump                  Target=rc_representation_done_213   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
-  rc_representation_copy_212:
-    LoadConstInt          Target=21 Value=0   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
-    CallKnown             Target=22 FuncLabel=__rcnorm_1 EnvTemp=21 ArgTemp=16   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
-    StoreLocal            Slot=7 Source=22   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
-  rc_representation_done_213:
-    LoadLocal             Target=23 Slot=7   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
-    Alloc                 Target=24 SizeBytes=16 RuntimeManaged=true   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
-    StoreMemOffset        BasePtr=24 OffsetBytes=0 Source=23   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
-    StoreMemOffset        BasePtr=24 OffsetBytes=8 Source=8   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
-    LoadLocal             Target=25 Slot=5   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
-    CmpIntNe              Target=26 Left=25 Right=8   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
-    JumpIfFalse           CondTemp=26 Target=rc_normalize_list_first_214   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
-    LoadLocal             Target=27 Slot=6   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
-    StoreMemOffset        BasePtr=27 OffsetBytes=8 Source=24   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
-    Jump                  Target=rc_normalize_list_linked_215   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
-  rc_normalize_list_first_214:
-    StoreLocal            Slot=5 Source=24   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
-  rc_normalize_list_linked_215:
-    StoreLocal            Slot=6 Source=24   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
-    StoreLocal            Slot=4 Source=17   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
-    Jump                  Target=rc_normalize_list_207   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
-  rc_normalize_list_end_208:
-    LoadLocal             Target=28 Slot=5   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
-    StoreLocal            Slot=3 Source=28   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
-  rc_representation_done_206:
-    LoadLocal             Target=29 Slot=3   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
-    StoreLocal            Slot=2 Source=29   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
-  rc_representation_done_204:
-    LoadLocal             Target=30 Slot=2   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
-    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=30   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
-    LoadFuncAddr          Target=31 FuncLabel=__rc_cdrop_19   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
-    Return                Source=31   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
+    StoreLocal            Slot=5 Source=9   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
+    StoreLocal            Slot=6 Source=9   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
+  rc_normalize_list_241:
+    LoadLocal             Target=10 Slot=4   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
+    CmpIntNe              Target=11 Left=10 Right=9   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
+    JumpIfFalse           CondTemp=11 Target=rc_normalize_list_end_242   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
+    IsReferenceCounted    Target=12 SourceTemp=10
+    JumpIfFalse           CondTemp=12 Target=rc_normalize_list_cell_243   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
+    RcDup                 Target=13 SourceTemp=10 RuntimeManaged=true
+    LoadLocal             Target=14 Slot=5   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
+    CmpIntNe              Target=15 Left=14 Right=9   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
+    JumpIfFalse           CondTemp=15 Target=rc_normalize_list_first_244   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
+    LoadLocal             Target=16 Slot=6   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
+    StoreMemOffset        BasePtr=16 OffsetBytes=8 Source=13   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
+    Jump                  Target=rc_normalize_list_linked_245   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
+  rc_normalize_list_first_244:
+    StoreLocal            Slot=5 Source=13   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
+  rc_normalize_list_linked_245:
+    StoreLocal            Slot=6 Source=13   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
+    Jump                  Target=rc_normalize_list_end_242   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
+  rc_normalize_list_cell_243:
+    LoadMemOffset         Target=17 BasePtr=10 OffsetBytes=0   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
+    LoadMemOffset         Target=18 BasePtr=10 OffsetBytes=8   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
+    IsReferenceCounted    Target=19 SourceTemp=17
+    JumpIfFalse           CondTemp=19 Target=rc_representation_copy_246   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
+    RcDup                 Target=20 SourceTemp=17 RuntimeManaged=true
+    StoreLocal            Slot=7 Source=20   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
+    Jump                  Target=rc_representation_done_247   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
+  rc_representation_copy_246:
+    LoadConstInt          Target=22 Value=0   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
+    CallKnown             Target=23 FuncLabel=__rcnorm_1 EnvTemp=22 ArgTemp=17   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
+    StoreLocal            Slot=7 Source=23   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
+  rc_representation_done_247:
+    LoadLocal             Target=24 Slot=7   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
+    Alloc                 Target=25 SizeBytes=16 RuntimeManaged=true   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
+    StoreMemOffset        BasePtr=25 OffsetBytes=0 Source=24   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
+    StoreMemOffset        BasePtr=25 OffsetBytes=8 Source=9   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
+    LoadLocal             Target=26 Slot=5   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
+    CmpIntNe              Target=27 Left=26 Right=9   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
+    JumpIfFalse           CondTemp=27 Target=rc_normalize_list_first_248   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
+    LoadLocal             Target=28 Slot=6   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
+    StoreMemOffset        BasePtr=28 OffsetBytes=8 Source=25   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
+    Jump                  Target=rc_normalize_list_linked_249   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
+  rc_normalize_list_first_248:
+    StoreLocal            Slot=5 Source=25   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
+  rc_normalize_list_linked_249:
+    StoreLocal            Slot=6 Source=25   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
+    StoreLocal            Slot=4 Source=18   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
+    Jump                  Target=rc_normalize_list_241   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
+  rc_normalize_list_end_242:
+    LoadLocal             Target=29 Slot=5   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
+    StoreLocal            Slot=3 Source=29   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
+  rc_representation_done_240:
+    LoadLocal             Target=30 Slot=3   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
+    StoreLocal            Slot=2 Source=30   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
+  rc_representation_done_238:
+    LoadLocal             Target=31 Slot=2   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=31   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
+  rc_capture_word_done_236:
+    LoadFuncAddr          Target=32 FuncLabel=__rc_cdrop_20   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
+    Return                Source=32   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
 
-function lambda_17  [SourceFunction from count]
+function lambda_18  [SourceFunction from count]
   locals=2 temps=5
     Alloc                 Target=0 SizeBytes=8   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
     LoadLocal             Target=1 Slot=1   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
     StoreMemOffset        BasePtr=0 OffsetBytes=0 Source=1   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
-    MakeClosure           Target=4 FuncLabel=lambda_18 EnvPtrTemp=0 EnvSizeBytes=8   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
+    MakeClosure           Target=4 FuncLabel=lambda_19 EnvPtrTemp=0 EnvSizeBytes=8   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
     Return                Source=4   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
 
-function lambda_21  [ClosureHelper from weigh]
+function lambda_22  [ClosureHelper from weigh]
   locals=32 temps=81
     LoadEnv               Target=0 Index=0   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
     StoreLocal            Slot=2 Source=0   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
     LoadLocal             Target=30 Slot=2   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
     IsReferenceCounted    Target=31 SourceTemp=30
-    JumpIfFalse           CondTemp=31 Target=rc_representation_copy_221   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
+    JumpIfFalse           CondTemp=31 Target=rc_representation_copy_255   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
     RcDup                 Target=32 SourceTemp=30 RuntimeManaged=true
     StoreLocal            Slot=23 Source=32   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
-    Jump                  Target=rc_representation_done_222   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
-  rc_representation_copy_221:
+    Jump                  Target=rc_representation_done_256   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
+  rc_representation_copy_255:
     LoadConstInt          Target=34 Value=0   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
     StoreLocal            Slot=24 Source=30   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
     StoreLocal            Slot=25 Source=34   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
     StoreLocal            Slot=26 Source=34   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
-  rc_normalize_list_223:
+  rc_normalize_list_257:
     LoadLocal             Target=35 Slot=24   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
     CmpIntNe              Target=36 Left=35 Right=34   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
-    JumpIfFalse           CondTemp=36 Target=rc_normalize_list_end_224   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
+    JumpIfFalse           CondTemp=36 Target=rc_normalize_list_end_258   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
     LoadMemOffset         Target=37 BasePtr=35 OffsetBytes=0   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
     LoadMemOffset         Target=38 BasePtr=35 OffsetBytes=8   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
     IsReferenceCounted    Target=39 SourceTemp=37
-    JumpIfFalse           CondTemp=39 Target=rc_representation_copy_225   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
+    JumpIfFalse           CondTemp=39 Target=rc_representation_copy_259   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
     RcDup                 Target=40 SourceTemp=37 RuntimeManaged=true
     StoreLocal            Slot=27 Source=40   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
-    Jump                  Target=rc_representation_done_226   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
-  rc_representation_copy_225:
+    Jump                  Target=rc_representation_done_260   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
+  rc_representation_copy_259:
     LoadConstInt          Target=42 Value=0   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
     CallKnown             Target=43 FuncLabel=__rcnorm_2 EnvTemp=42 ArgTemp=37   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
     StoreLocal            Slot=27 Source=43   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
-  rc_representation_done_226:
+  rc_representation_done_260:
     LoadLocal             Target=44 Slot=27   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
     Alloc                 Target=45 SizeBytes=16 RuntimeManaged=true   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
     StoreMemOffset        BasePtr=45 OffsetBytes=0 Source=44   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
     StoreMemOffset        BasePtr=45 OffsetBytes=8 Source=34   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
     LoadLocal             Target=46 Slot=25   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
     CmpIntNe              Target=47 Left=46 Right=34   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
-    JumpIfFalse           CondTemp=47 Target=rc_normalize_list_first_227   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
+    JumpIfFalse           CondTemp=47 Target=rc_normalize_list_first_261   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
     LoadLocal             Target=48 Slot=26   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
     StoreMemOffset        BasePtr=48 OffsetBytes=8 Source=45   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
-    Jump                  Target=rc_normalize_list_linked_228   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
-  rc_normalize_list_first_227:
+    Jump                  Target=rc_normalize_list_linked_262   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
+  rc_normalize_list_first_261:
     StoreLocal            Slot=25 Source=45   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
-  rc_normalize_list_linked_228:
+  rc_normalize_list_linked_262:
     StoreLocal            Slot=26 Source=45   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
     StoreLocal            Slot=24 Source=38   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
-    Jump                  Target=rc_normalize_list_223   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
-  rc_normalize_list_end_224:
+    Jump                  Target=rc_normalize_list_257   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
+  rc_normalize_list_end_258:
     LoadLocal             Target=49 Slot=25   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
     StoreLocal            Slot=23 Source=49   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
-  rc_representation_done_222:
+  rc_representation_done_256:
     LoadLocal             Target=50 Slot=23   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
     StoreLocal            Slot=2 Source=50   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
     LoadConstInt          Target=51 Value=1   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
@@ -1884,28 +2016,28 @@ function lambda_21  [ClosureHelper from weigh]
     StoreLocal            Slot=5 Source=1   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
     StoreLocal            Slot=6 Source=1   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
     StoreLocal            Slot=7 Source=1   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
-  lambda_21_body:
+  lambda_22_body:
     SaveArenaState        CursorLocalSlot=9 EndLocalSlot=10
     SaveStackPointer      Slot=11   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
     LoadLocal             Target=2 Slot=2   (tco_let_bound_successor_keeps_owned_child.ash:36:11)
     SaveArenaState        CursorLocalSlot=13 EndLocalSlot=14
     LoadConstInt          Target=3 Value=0   (tco_let_bound_successor_keeps_owned_child.ash:36:5)
     CmpIntEq              Target=4 Left=2 Right=3   (tco_let_bound_successor_keeps_owned_child.ash:36:5)
-    JumpIfFalse           CondTemp=4 Target=match_arm_cleanup_219   (tco_let_bound_successor_keeps_owned_child.ash:36:5)
+    JumpIfFalse           CondTemp=4 Target=match_arm_cleanup_253   (tco_let_bound_successor_keeps_owned_child.ash:36:5)
     LoadLocal             Target=5 Slot=1   (tco_let_bound_successor_keeps_owned_child.ash:37:17)
     StoreLocal            Slot=12 Source=5   (tco_let_bound_successor_keeps_owned_child.ash:36:5)
     RestoreArenaState     CursorLocalSlot=13 EndLocalSlot=14 PreRestoreEndSlot=15
     ReclaimArenaChunks    SavedEndSlot=14 PreRestoreEndSlot=15
-    Jump                  Target=match_end_216   (tco_let_bound_successor_keeps_owned_child.ash:36:5)
-  match_arm_cleanup_219:
+    Jump                  Target=match_end_250   (tco_let_bound_successor_keeps_owned_child.ash:36:5)
+  match_arm_cleanup_253:
     RestoreArenaState     CursorLocalSlot=13 EndLocalSlot=14 PreRestoreEndSlot=16
     ReclaimArenaChunks    SavedEndSlot=14 PreRestoreEndSlot=16
-    Jump                  Target=match_next_218   (tco_let_bound_successor_keeps_owned_child.ash:36:5)
-  match_next_218:
+    Jump                  Target=match_next_252   (tco_let_bound_successor_keeps_owned_child.ash:36:5)
+  match_next_252:
     SaveArenaState        CursorLocalSlot=17 EndLocalSlot=18
     LoadConstInt          Target=6 Value=0   (tco_let_bound_successor_keeps_owned_child.ash:36:5)
     CmpIntNe              Target=7 Left=2 Right=6   (tco_let_bound_successor_keeps_owned_child.ash:36:5)
-    JumpIfFalse           CondTemp=7 Target=match_arm_cleanup_220   (tco_let_bound_successor_keeps_owned_child.ash:36:5)
+    JumpIfFalse           CondTemp=7 Target=match_arm_cleanup_254   (tco_let_bound_successor_keeps_owned_child.ash:36:5)
     LoadMemOffset         Target=8 BasePtr=2 OffsetBytes=0   (tco_let_bound_successor_keeps_owned_child.ash:36:5)
     LoadMemOffset         Target=9 BasePtr=2 OffsetBytes=8   (tco_let_bound_successor_keeps_owned_child.ash:36:5)
     StoreLocal            Slot=19 Source=8   (tco_let_bound_successor_keeps_owned_child.ash:36:5)
@@ -1931,46 +2063,46 @@ function lambda_21  [ClosureHelper from weigh]
     StoreLocal            Slot=2 Source=20   (tco_let_bound_successor_keeps_owned_child.ash:38:33)
     StoreLocal            Slot=1 Source=19   (tco_let_bound_successor_keeps_owned_child.ash:38:33)
     LoadLocal             Target=62 Slot=8
-    JumpIfFalse           CondTemp=62 Target=rc_tco_drop_inactive_288
+    JumpIfFalse           CondTemp=62 Target=rc_tco_drop_inactive_313
     StoreLocal            Slot=30 Source=23
-  rcdrop_list_289:
+  rcdrop_list_314:
     LoadLocal             Target=63 Slot=30
     LoadConstInt          Target=64 Value=0
     CmpIntNe              Target=65 Left=63 Right=64
-    JumpIfFalse           CondTemp=65 Target=rcdrop_list_end_291
+    JumpIfFalse           CondTemp=65 Target=rcdrop_list_end_316
     RcIsUnique            Target=66 SourceTemp=63
-    JumpIfFalse           CondTemp=66 Target=rcdrop_list_shared_290
+    JumpIfFalse           CondTemp=66 Target=rcdrop_list_shared_315
     LoadMemOffset         Target=67 BasePtr=63 OffsetBytes=0
     LoadConstInt          Target=68 Value=0
     CallKnown             Target=69 FuncLabel=__rcdrop_record_6 EnvTemp=68 ArgTemp=67
     LoadMemOffset         Target=70 BasePtr=63 OffsetBytes=8
     RcDrop                SourceTemp=63 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=30 Source=70
-    Jump                  Target=rcdrop_list_289
-  rcdrop_list_shared_290:
+    Jump                  Target=rcdrop_list_314
+  rcdrop_list_shared_315:
     RcDrop                SourceTemp=63 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_291
-  rcdrop_list_end_291:
-  rc_tco_drop_inactive_288:
+    Jump                  Target=rcdrop_list_end_316
+  rcdrop_list_end_316:
+  rc_tco_drop_inactive_313:
     StoreLocal            Slot=31 Source=21
-  rcdrop_list_292:
+  rcdrop_list_317:
     LoadLocal             Target=71 Slot=31
     LoadConstInt          Target=72 Value=0
     CmpIntNe              Target=73 Left=71 Right=72
-    JumpIfFalse           CondTemp=73 Target=rcdrop_list_end_294
+    JumpIfFalse           CondTemp=73 Target=rcdrop_list_end_319
     RcIsUnique            Target=74 SourceTemp=71
-    JumpIfFalse           CondTemp=74 Target=rcdrop_list_shared_293
+    JumpIfFalse           CondTemp=74 Target=rcdrop_list_shared_318
     LoadMemOffset         Target=75 BasePtr=71 OffsetBytes=0
     LoadConstInt          Target=76 Value=0
     CallKnown             Target=77 FuncLabel=__rcdrop_record_6 EnvTemp=76 ArgTemp=75
     LoadMemOffset         Target=78 BasePtr=71 OffsetBytes=8
     RcDrop                SourceTemp=71 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=31 Source=78
-    Jump                  Target=rcdrop_list_292
-  rcdrop_list_shared_293:
+    Jump                  Target=rcdrop_list_317
+  rcdrop_list_shared_318:
     RcDrop                SourceTemp=71 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_294
-  rcdrop_list_end_294:
+    Jump                  Target=rcdrop_list_end_319
+  rcdrop_list_end_319:
     RestoreArenaState     CursorLocalSlot=3 EndLocalSlot=4 PreRestoreEndSlot=29
     LoadConstInt          Target=79 Value=0
     StoreLocal            Slot=6 Source=79
@@ -1980,162 +2112,183 @@ function lambda_21  [ClosureHelper from weigh]
     StoreLocal            Slot=8 Source=80
     ReclaimArenaChunks    SavedEndSlot=4 PreRestoreEndSlot=29
     RestoreStackPointer   Slot=11   (tco_let_bound_successor_keeps_owned_child.ash:38:33)
-    Jump                  Target=lambda_21_body   (tco_let_bound_successor_keeps_owned_child.ash:38:33)
+    Jump                  Target=lambda_22_body   (tco_let_bound_successor_keeps_owned_child.ash:38:33)
     LoadConstInt          Target=25 Value=0   (tco_let_bound_successor_keeps_owned_child.ash:38:33)
     StoreLocal            Slot=12 Source=25   (tco_let_bound_successor_keeps_owned_child.ash:36:5)
     RestoreArenaState     CursorLocalSlot=17 EndLocalSlot=18 PreRestoreEndSlot=21
     ReclaimArenaChunks    SavedEndSlot=18 PreRestoreEndSlot=21
-    Jump                  Target=match_end_216   (tco_let_bound_successor_keeps_owned_child.ash:36:5)
-  match_arm_cleanup_220:
+    Jump                  Target=match_end_250   (tco_let_bound_successor_keeps_owned_child.ash:36:5)
+  match_arm_cleanup_254:
     RestoreArenaState     CursorLocalSlot=17 EndLocalSlot=18 PreRestoreEndSlot=22
     ReclaimArenaChunks    SavedEndSlot=18 PreRestoreEndSlot=22
-    Jump                  Target=match_none_217   (tco_let_bound_successor_keeps_owned_child.ash:36:5)
-  match_none_217:
+    Jump                  Target=match_none_251   (tco_let_bound_successor_keeps_owned_child.ash:36:5)
+  match_none_251:
     LoadConstInt          Target=28 Value=0   (tco_let_bound_successor_keeps_owned_child.ash:36:5)
     StoreLocal            Slot=12 Source=28   (tco_let_bound_successor_keeps_owned_child.ash:36:5)
-  match_end_216:
+  match_end_250:
     LoadLocal             Target=29 Slot=12   (tco_let_bound_successor_keeps_owned_child.ash:36:5)
     LoadLocal             Target=52 Slot=2   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
     LoadLocal             Target=53 Slot=8   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
-    JumpIfFalse           CondTemp=53 Target=rc_tco_exit_drop_inactive_229   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
+    JumpIfFalse           CondTemp=53 Target=rc_tco_exit_drop_inactive_263   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
     StoreLocal            Slot=28 Source=52   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
-  rcdrop_list_230:
+  rcdrop_list_264:
     LoadLocal             Target=54 Slot=28   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
     LoadConstInt          Target=55 Value=0   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
     CmpIntNe              Target=56 Left=54 Right=55   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
-    JumpIfFalse           CondTemp=56 Target=rcdrop_list_end_232   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
+    JumpIfFalse           CondTemp=56 Target=rcdrop_list_end_266   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
     RcIsUnique            Target=57 SourceTemp=54
-    JumpIfFalse           CondTemp=57 Target=rcdrop_list_shared_231   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
+    JumpIfFalse           CondTemp=57 Target=rcdrop_list_shared_265   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
     LoadMemOffset         Target=58 BasePtr=54 OffsetBytes=0   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
     LoadConstInt          Target=59 Value=0   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
     CallKnown             Target=60 FuncLabel=__rcdrop_record_6 EnvTemp=59 ArgTemp=58   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
     LoadMemOffset         Target=61 BasePtr=54 OffsetBytes=8   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
     RcDrop                SourceTemp=54 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=28 Source=61   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
-    Jump                  Target=rcdrop_list_230   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
-  rcdrop_list_shared_231:
+    Jump                  Target=rcdrop_list_264   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
+  rcdrop_list_shared_265:
     RcDrop                SourceTemp=54 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_232   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
-  rcdrop_list_end_232:
-  rc_tco_exit_drop_inactive_229:
+    Jump                  Target=rcdrop_list_end_266   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
+  rcdrop_list_end_266:
+  rc_tco_exit_drop_inactive_263:
     Return                Source=29   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
 
-function __rc_cdrop_22  [RuntimeManagedClosureDropper]
-  locals=3 temps=11
+function __rc_cdrop_23  [RuntimeManagedClosureDropper]
+  locals=3 temps=12
     LoadLocal             Target=0 Slot=1   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
     LoadMemOffset         Target=1 BasePtr=0 OffsetBytes=0   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
+    IsNull                Target=2 SourceTemp=1   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
+    JumpIfFalse           CondTemp=2 Target=rc_capture_released_267   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
+    Jump                  Target=rc_capture_release_skipped_268   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
+  rc_capture_released_267:
     StoreLocal            Slot=2 Source=1   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
-  rcdrop_list_233:
-    LoadLocal             Target=2 Slot=2   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
-    LoadConstInt          Target=3 Value=0   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
-    CmpIntNe              Target=4 Left=2 Right=3   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
-    JumpIfFalse           CondTemp=4 Target=rcdrop_list_end_235   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
-    RcIsUnique            Target=5 SourceTemp=2
-    JumpIfFalse           CondTemp=5 Target=rcdrop_list_shared_234   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
-    LoadMemOffset         Target=6 BasePtr=2 OffsetBytes=0   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
-    LoadConstInt          Target=7 Value=0   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
-    CallKnown             Target=8 FuncLabel=__rcdrop_record_6 EnvTemp=7 ArgTemp=6   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
-    LoadMemOffset         Target=9 BasePtr=2 OffsetBytes=8   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
-    RcDrop                SourceTemp=2 TypeName=List RuntimeManaged=true
-    StoreLocal            Slot=2 Source=9   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
-    Jump                  Target=rcdrop_list_233   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
-  rcdrop_list_shared_234:
-    RcDrop                SourceTemp=2 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_235   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
-  rcdrop_list_end_235:
-    LoadConstInt          Target=10 Value=0   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
-    Return                Source=10   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
+  rcdrop_list_269:
+    LoadLocal             Target=3 Slot=2   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
+    LoadConstInt          Target=4 Value=0   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
+    CmpIntNe              Target=5 Left=3 Right=4   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
+    JumpIfFalse           CondTemp=5 Target=rcdrop_list_end_271   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
+    RcIsUnique            Target=6 SourceTemp=3
+    JumpIfFalse           CondTemp=6 Target=rcdrop_list_shared_270   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
+    LoadMemOffset         Target=7 BasePtr=3 OffsetBytes=0   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
+    LoadConstInt          Target=8 Value=0   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
+    CallKnown             Target=9 FuncLabel=__rcdrop_record_6 EnvTemp=8 ArgTemp=7   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
+    LoadMemOffset         Target=10 BasePtr=3 OffsetBytes=8   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
+    RcDrop                SourceTemp=3 TypeName=List RuntimeManaged=true
+    StoreLocal            Slot=2 Source=10   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
+    Jump                  Target=rcdrop_list_269   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
+  rcdrop_list_shared_270:
+    RcDrop                SourceTemp=3 TypeName=List RuntimeManaged=true
+    Jump                  Target=rcdrop_list_end_271   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
+  rcdrop_list_end_271:
+  rc_capture_release_skipped_268:
+    LoadConstInt          Target=11 Value=0   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
+    Return                Source=11   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
 
-function lambda_21$env_normalize  [ClosureEnvironmentNormalizer from weigh]
-  locals=8 temps=32
+function lambda_22$env_normalize  [ClosureEnvironmentNormalizer from weigh]
+  locals=8 temps=33
     LoadLocal             Target=0 Slot=0   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
     LoadLocal             Target=1 Slot=1   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
     LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
-    IsReferenceCounted    Target=3 SourceTemp=2
-    JumpIfFalse           CondTemp=3 Target=rc_representation_copy_236   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
-    RcDup                 Target=4 SourceTemp=2 RuntimeManaged=true
-    StoreLocal            Slot=2 Source=4   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
-    Jump                  Target=rc_representation_done_237   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
-  rc_representation_copy_236:
-    IsReferenceCounted    Target=6 SourceTemp=2
-    JumpIfFalse           CondTemp=6 Target=rc_representation_copy_238   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
-    RcDup                 Target=7 SourceTemp=2 RuntimeManaged=true
-    StoreLocal            Slot=3 Source=7   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
-    Jump                  Target=rc_representation_done_239   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
-  rc_representation_copy_238:
-    LoadConstInt          Target=8 Value=0   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
+    IsNull                Target=3 SourceTemp=2   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
+    JumpIfFalse           CondTemp=3 Target=rc_capture_word_normalized_272   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=2   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
+    Jump                  Target=rc_capture_word_done_273   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
+  rc_capture_word_normalized_272:
+    IsReferenceCounted    Target=4 SourceTemp=2
+    JumpIfFalse           CondTemp=4 Target=rc_representation_copy_274   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
+    RcDup                 Target=5 SourceTemp=2 RuntimeManaged=true
+    StoreLocal            Slot=2 Source=5   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
+    Jump                  Target=rc_representation_done_275   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
+  rc_representation_copy_274:
+    IsReferenceCounted    Target=7 SourceTemp=2
+    JumpIfFalse           CondTemp=7 Target=rc_representation_copy_276   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
+    RcDup                 Target=8 SourceTemp=2 RuntimeManaged=true
+    StoreLocal            Slot=3 Source=8   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
+    Jump                  Target=rc_representation_done_277   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
+  rc_representation_copy_276:
+    LoadConstInt          Target=9 Value=0   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
     StoreLocal            Slot=4 Source=2   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
-    StoreLocal            Slot=5 Source=8   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
-    StoreLocal            Slot=6 Source=8   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
-  rc_normalize_list_240:
-    LoadLocal             Target=9 Slot=4   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
-    CmpIntNe              Target=10 Left=9 Right=8   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
-    JumpIfFalse           CondTemp=10 Target=rc_normalize_list_end_241   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
-    IsReferenceCounted    Target=11 SourceTemp=9
-    JumpIfFalse           CondTemp=11 Target=rc_normalize_list_cell_242   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
-    RcDup                 Target=12 SourceTemp=9 RuntimeManaged=true
-    LoadLocal             Target=13 Slot=5   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
-    CmpIntNe              Target=14 Left=13 Right=8   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
-    JumpIfFalse           CondTemp=14 Target=rc_normalize_list_first_243   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
-    LoadLocal             Target=15 Slot=6   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
-    StoreMemOffset        BasePtr=15 OffsetBytes=8 Source=12   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
-    Jump                  Target=rc_normalize_list_linked_244   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
-  rc_normalize_list_first_243:
-    StoreLocal            Slot=5 Source=12   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
-  rc_normalize_list_linked_244:
-    StoreLocal            Slot=6 Source=12   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
-    Jump                  Target=rc_normalize_list_end_241   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
-  rc_normalize_list_cell_242:
-    LoadMemOffset         Target=16 BasePtr=9 OffsetBytes=0   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
-    LoadMemOffset         Target=17 BasePtr=9 OffsetBytes=8   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
-    IsReferenceCounted    Target=18 SourceTemp=16
-    JumpIfFalse           CondTemp=18 Target=rc_representation_copy_245   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
-    RcDup                 Target=19 SourceTemp=16 RuntimeManaged=true
-    StoreLocal            Slot=7 Source=19   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
-    Jump                  Target=rc_representation_done_246   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
-  rc_representation_copy_245:
-    LoadConstInt          Target=21 Value=0   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
-    CallKnown             Target=22 FuncLabel=__rcnorm_2 EnvTemp=21 ArgTemp=16   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
-    StoreLocal            Slot=7 Source=22   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
-  rc_representation_done_246:
-    LoadLocal             Target=23 Slot=7   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
-    Alloc                 Target=24 SizeBytes=16 RuntimeManaged=true   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
-    StoreMemOffset        BasePtr=24 OffsetBytes=0 Source=23   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
-    StoreMemOffset        BasePtr=24 OffsetBytes=8 Source=8   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
-    LoadLocal             Target=25 Slot=5   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
-    CmpIntNe              Target=26 Left=25 Right=8   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
-    JumpIfFalse           CondTemp=26 Target=rc_normalize_list_first_247   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
-    LoadLocal             Target=27 Slot=6   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
-    StoreMemOffset        BasePtr=27 OffsetBytes=8 Source=24   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
-    Jump                  Target=rc_normalize_list_linked_248   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
-  rc_normalize_list_first_247:
-    StoreLocal            Slot=5 Source=24   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
-  rc_normalize_list_linked_248:
-    StoreLocal            Slot=6 Source=24   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
-    StoreLocal            Slot=4 Source=17   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
-    Jump                  Target=rc_normalize_list_240   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
-  rc_normalize_list_end_241:
-    LoadLocal             Target=28 Slot=5   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
-    StoreLocal            Slot=3 Source=28   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
-  rc_representation_done_239:
-    LoadLocal             Target=29 Slot=3   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
-    StoreLocal            Slot=2 Source=29   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
-  rc_representation_done_237:
-    LoadLocal             Target=30 Slot=2   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
-    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=30   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
-    LoadFuncAddr          Target=31 FuncLabel=__rc_cdrop_22   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
-    Return                Source=31   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
+    StoreLocal            Slot=5 Source=9   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
+    StoreLocal            Slot=6 Source=9   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
+  rc_normalize_list_278:
+    LoadLocal             Target=10 Slot=4   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
+    CmpIntNe              Target=11 Left=10 Right=9   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
+    JumpIfFalse           CondTemp=11 Target=rc_normalize_list_end_279   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
+    IsReferenceCounted    Target=12 SourceTemp=10
+    JumpIfFalse           CondTemp=12 Target=rc_normalize_list_cell_280   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
+    RcDup                 Target=13 SourceTemp=10 RuntimeManaged=true
+    LoadLocal             Target=14 Slot=5   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
+    CmpIntNe              Target=15 Left=14 Right=9   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
+    JumpIfFalse           CondTemp=15 Target=rc_normalize_list_first_281   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
+    LoadLocal             Target=16 Slot=6   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
+    StoreMemOffset        BasePtr=16 OffsetBytes=8 Source=13   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
+    Jump                  Target=rc_normalize_list_linked_282   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
+  rc_normalize_list_first_281:
+    StoreLocal            Slot=5 Source=13   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
+  rc_normalize_list_linked_282:
+    StoreLocal            Slot=6 Source=13   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
+    Jump                  Target=rc_normalize_list_end_279   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
+  rc_normalize_list_cell_280:
+    LoadMemOffset         Target=17 BasePtr=10 OffsetBytes=0   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
+    LoadMemOffset         Target=18 BasePtr=10 OffsetBytes=8   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
+    IsReferenceCounted    Target=19 SourceTemp=17
+    JumpIfFalse           CondTemp=19 Target=rc_representation_copy_283   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
+    RcDup                 Target=20 SourceTemp=17 RuntimeManaged=true
+    StoreLocal            Slot=7 Source=20   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
+    Jump                  Target=rc_representation_done_284   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
+  rc_representation_copy_283:
+    LoadConstInt          Target=22 Value=0   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
+    CallKnown             Target=23 FuncLabel=__rcnorm_2 EnvTemp=22 ArgTemp=17   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
+    StoreLocal            Slot=7 Source=23   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
+  rc_representation_done_284:
+    LoadLocal             Target=24 Slot=7   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
+    Alloc                 Target=25 SizeBytes=16 RuntimeManaged=true   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
+    StoreMemOffset        BasePtr=25 OffsetBytes=0 Source=24   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
+    StoreMemOffset        BasePtr=25 OffsetBytes=8 Source=9   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
+    LoadLocal             Target=26 Slot=5   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
+    CmpIntNe              Target=27 Left=26 Right=9   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
+    JumpIfFalse           CondTemp=27 Target=rc_normalize_list_first_285   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
+    LoadLocal             Target=28 Slot=6   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
+    StoreMemOffset        BasePtr=28 OffsetBytes=8 Source=25   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
+    Jump                  Target=rc_normalize_list_linked_286   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
+  rc_normalize_list_first_285:
+    StoreLocal            Slot=5 Source=25   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
+  rc_normalize_list_linked_286:
+    StoreLocal            Slot=6 Source=25   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
+    StoreLocal            Slot=4 Source=18   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
+    Jump                  Target=rc_normalize_list_278   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
+  rc_normalize_list_end_279:
+    LoadLocal             Target=29 Slot=5   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
+    StoreLocal            Slot=3 Source=29   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
+  rc_representation_done_277:
+    LoadLocal             Target=30 Slot=3   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
+    StoreLocal            Slot=2 Source=30   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
+  rc_representation_done_275:
+    LoadLocal             Target=31 Slot=2   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=31   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
+  rc_capture_word_done_273:
+    LoadFuncAddr          Target=32 FuncLabel=__rc_cdrop_23   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
+    Return                Source=32   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
 
-function lambda_20  [SourceFunction from weigh]
+function lambda_21  [SourceFunction from weigh]
   locals=2 temps=5
     Alloc                 Target=0 SizeBytes=8   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
     LoadLocal             Target=1 Slot=1   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
     StoreMemOffset        BasePtr=0 OffsetBytes=0 Source=1   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
-    MakeClosure           Target=4 FuncLabel=lambda_21 EnvPtrTemp=0 EnvSizeBytes=8   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
+    MakeClosure           Target=4 FuncLabel=lambda_22 EnvPtrTemp=0 EnvSizeBytes=8   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
     Return                Source=4   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
 
-function lambda_24  [ClosureHelper from rounds]
-  locals=40 temps=138
+function __rc_stage_release_26  [StructuralOwnerDropper]
+  locals=2 temps=3
+    LoadLocal             Target=0 Slot=1   (tco_let_bound_successor_keeps_owned_child.ash:44:15)
+    IsReferenceCounted    Target=1 SourceTemp=0
+    JumpIfFalse           CondTemp=1 Target=rc_stage_closure_arena_289   (tco_let_bound_successor_keeps_owned_child.ash:44:15)
+    RcDrop                SourceTemp=0 TypeName=Function RuntimeManaged=true
+  rc_stage_closure_arena_289:
+    LoadConstInt          Target=2 Value=0   (tco_let_bound_successor_keeps_owned_child.ash:44:15)
+    Return                Source=2   (tco_let_bound_successor_keeps_owned_child.ash:44:15)
+
+function lambda_25  [ClosureHelper from rounds]
+  locals=32 temps=70
     LoadEnv               Target=0 Index=0   (tco_let_bound_successor_keeps_owned_child.ash:40:1)
     StoreLocal            Slot=2 Source=0   (tco_let_bound_successor_keeps_owned_child.ash:40:1)
     SaveArenaState        CursorLocalSlot=3 EndLocalSlot=4
@@ -2143,17 +2296,17 @@ function lambda_24  [ClosureHelper from rounds]
     StoreLocal            Slot=5 Source=1   (tco_let_bound_successor_keeps_owned_child.ash:40:1)
     StoreLocal            Slot=6 Source=1   (tco_let_bound_successor_keeps_owned_child.ash:40:1)
     StoreLocal            Slot=7 Source=1   (tco_let_bound_successor_keeps_owned_child.ash:40:1)
-  lambda_24_body:
+  lambda_25_body:
     SaveArenaState        CursorLocalSlot=8 EndLocalSlot=9
     SaveStackPointer      Slot=10   (tco_let_bound_successor_keeps_owned_child.ash:40:1)
     LoadLocal             Target=2 Slot=2   (tco_let_bound_successor_keeps_owned_child.ash:41:8)
     LoadConstInt          Target=3 Value=0   (tco_let_bound_successor_keeps_owned_child.ash:41:13)
     CmpIntEq              Target=4 Left=2 Right=3   (tco_let_bound_successor_keeps_owned_child.ash:41:8)
-    JumpIfFalse           CondTemp=4 Target=else_249   (tco_let_bound_successor_keeps_owned_child.ash:41:5)
+    JumpIfFalse           CondTemp=4 Target=else_287   (tco_let_bound_successor_keeps_owned_child.ash:41:5)
     LoadLocal             Target=5 Slot=1   (tco_let_bound_successor_keeps_owned_child.ash:42:10)
     StoreLocal            Slot=11 Source=5   (tco_let_bound_successor_keeps_owned_child.ash:41:5)
-    Jump                  Target=endif_250   (tco_let_bound_successor_keeps_owned_child.ash:41:5)
-  else_249:
+    Jump                  Target=endif_288   (tco_let_bound_successor_keeps_owned_child.ash:41:5)
+  else_287:
     SaveArenaState        CursorLocalSlot=12 EndLocalSlot=13
     LoadEnv               Target=6 Index=1   (tco_let_bound_successor_keeps_owned_child.ash:44:15)
     LoadConstInt          Target=7 Value=2000   (tco_let_bound_successor_keeps_owned_child.ash:44:20)
@@ -2172,6 +2325,9 @@ function lambda_24  [ClosureHelper from rounds]
     LoadConstInt          Target=16 Value=1   (tco_let_bound_successor_keeps_owned_child.ash:44:15)
     StoreLocal            Slot=17 Source=16   (tco_let_bound_successor_keeps_owned_child.ash:44:15)
     LoadLocal             Target=17 Slot=15   (tco_let_bound_successor_keeps_owned_child.ash:44:15)
+    RcDrop                SourceTemp=8 TypeName=Function RuntimeManaged=true StructuralDropperLabel=__rc_stage_release_26
+    RcDrop                SourceTemp=10 TypeName=Function RuntimeManaged=true StructuralDropperLabel=__rc_stage_release_26
+    RcDrop                SourceTemp=12 TypeName=Function RuntimeManaged=true StructuralDropperLabel=__rc_stage_release_26
     SaveArenaState        CursorLocalSlot=19 EndLocalSlot=20
     LoadMemOffset         Target=18 BasePtr=17 OffsetBytes=0   (tco_let_bound_successor_keeps_owned_child.ash:44:9)
     StoreLocal            Slot=21 Source=18   (tco_let_bound_successor_keeps_owned_child.ash:44:9)
@@ -2188,9 +2344,10 @@ function lambda_24  [ClosureHelper from rounds]
     CallClosure           Target=27 ClosureTemp=24 ArgTemp=26   (tco_let_bound_successor_keeps_owned_child.ash:45:62)
     LoadConstInt          Target=28 Value=0   (tco_let_bound_successor_keeps_owned_child.ash:45:76)
     CallClosure           Target=29 ClosureTemp=27 ArgTemp=28   (tco_let_bound_successor_keeps_owned_child.ash:45:62)
-    RcDrop                SourceTemp=18 TypeName=List OwnerSlot=21
     RestoreArenaState     CursorLocalSlot=23 EndLocalSlot=24 PreRestoreEndSlot=25
     ReclaimArenaChunks    SavedEndSlot=24 PreRestoreEndSlot=25
+    RcDrop                SourceTemp=27 TypeName=Function RuntimeManaged=true StructuralDropperLabel=__rc_stage_release_26
+    RcDrop                SourceTemp=18 TypeName=List OwnerSlot=21
     AddInt                Target=30 Left=23 Right=29   (tco_let_bound_successor_keeps_owned_child.ash:45:54)
     SaveArenaState        CursorLocalSlot=26 EndLocalSlot=27
     LoadEnv               Target=31 Index=3   (tco_let_bound_successor_keeps_owned_child.ash:45:81)
@@ -2199,246 +2356,79 @@ function lambda_24  [ClosureHelper from rounds]
     CallClosure           Target=34 ClosureTemp=31 ArgTemp=33   (tco_let_bound_successor_keeps_owned_child.ash:45:81)
     LoadConstInt          Target=35 Value=0   (tco_let_bound_successor_keeps_owned_child.ash:45:100)
     CallClosure           Target=36 ClosureTemp=34 ArgTemp=35   (tco_let_bound_successor_keeps_owned_child.ash:45:81)
-    RcDrop                SourceTemp=19 TypeName=List OwnerSlot=22
     RestoreArenaState     CursorLocalSlot=26 EndLocalSlot=27 PreRestoreEndSlot=28
     ReclaimArenaChunks    SavedEndSlot=27 PreRestoreEndSlot=28
+    RcDrop                SourceTemp=34 TypeName=Function RuntimeManaged=true StructuralDropperLabel=__rc_stage_release_26
+    RcDrop                SourceTemp=19 TypeName=List OwnerSlot=22
     AddInt                Target=37 Left=30 Right=36   (tco_let_bound_successor_keeps_owned_child.ash:45:54)
     LoadLocal             Target=38 Slot=2   (tco_let_bound_successor_keeps_owned_child.ash:45:40)
     LoadLocal             Target=39 Slot=1   (tco_let_bound_successor_keeps_owned_child.ash:45:40)
     StoreLocal            Slot=2 Source=22   (tco_let_bound_successor_keeps_owned_child.ash:45:40)
     StoreLocal            Slot=1 Source=37   (tco_let_bound_successor_keeps_owned_child.ash:45:40)
-    LoadLocal             Target=92 Slot=16
-    LoadConstInt          Target=93 Value=0
-    CmpIntNe              Target=94 Left=92 Right=93
-    JumpIfFalse           CondTemp=94 Target=general_rc_owned_absent_295
-    IsReferenceCounted    Target=95 SourceTemp=92
-    JumpIfFalse           CondTemp=95 Target=general_rc_owned_absent_295
-    RcIsUnique            Target=96 SourceTemp=92
-    JumpIfFalse           CondTemp=96 Target=rc_drop_tuple_shared_296
-    LoadMemOffset         Target=97 BasePtr=92 OffsetBytes=0
-    StoreLocal            Slot=36 Source=97
-  rcdrop_list_297:
-    LoadLocal             Target=98 Slot=36
-    LoadConstInt          Target=99 Value=0
-    CmpIntNe              Target=100 Left=98 Right=99
-    JumpIfFalse           CondTemp=100 Target=rcdrop_list_end_299
-    RcIsUnique            Target=101 SourceTemp=98
-    JumpIfFalse           CondTemp=101 Target=rcdrop_list_shared_298
-    LoadMemOffset         Target=102 BasePtr=98 OffsetBytes=0
-    LoadConstInt          Target=103 Value=0
-    CallKnown             Target=104 FuncLabel=__rcdrop_record_5 EnvTemp=103 ArgTemp=102
-    LoadMemOffset         Target=105 BasePtr=98 OffsetBytes=8
-    RcDrop                SourceTemp=98 TypeName=List RuntimeManaged=true
-    StoreLocal            Slot=36 Source=105
-    Jump                  Target=rcdrop_list_297
-  rcdrop_list_shared_298:
-    RcDrop                SourceTemp=98 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_299
-  rcdrop_list_end_299:
-    LoadMemOffset         Target=106 BasePtr=92 OffsetBytes=8
-    StoreLocal            Slot=37 Source=106
-  rcdrop_list_300:
-    LoadLocal             Target=107 Slot=37
-    LoadConstInt          Target=108 Value=0
-    CmpIntNe              Target=109 Left=107 Right=108
-    JumpIfFalse           CondTemp=109 Target=rcdrop_list_end_302
-    RcIsUnique            Target=110 SourceTemp=107
-    JumpIfFalse           CondTemp=110 Target=rcdrop_list_shared_301
-    LoadMemOffset         Target=111 BasePtr=107 OffsetBytes=0
-    LoadConstInt          Target=112 Value=0
-    CallKnown             Target=113 FuncLabel=__rcdrop_record_6 EnvTemp=112 ArgTemp=111
-    LoadMemOffset         Target=114 BasePtr=107 OffsetBytes=8
-    RcDrop                SourceTemp=107 TypeName=List RuntimeManaged=true
-    StoreLocal            Slot=37 Source=114
-    Jump                  Target=rcdrop_list_300
-  rcdrop_list_shared_301:
-    RcDrop                SourceTemp=107 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_302
-  rcdrop_list_end_302:
-  rc_drop_tuple_shared_296:
-    RcDrop                SourceTemp=92 TypeName=Tuple RuntimeManaged=true
-    StoreLocal            Slot=16 Source=93
-  general_rc_owned_absent_295:
-    LoadLocal             Target=115 Slot=15
-    LoadConstInt          Target=116 Value=0
-    CmpIntNe              Target=117 Left=115 Right=116
-    JumpIfFalse           CondTemp=117 Target=general_rc_owned_absent_303
-    IsReferenceCounted    Target=118 SourceTemp=115
-    JumpIfFalse           CondTemp=118 Target=general_rc_owned_absent_303
-    RcIsUnique            Target=119 SourceTemp=115
-    JumpIfFalse           CondTemp=119 Target=rc_drop_tuple_shared_304
-    LoadMemOffset         Target=120 BasePtr=115 OffsetBytes=0
-    StoreLocal            Slot=38 Source=120
-  rcdrop_list_305:
-    LoadLocal             Target=121 Slot=38
-    LoadConstInt          Target=122 Value=0
-    CmpIntNe              Target=123 Left=121 Right=122
-    JumpIfFalse           CondTemp=123 Target=rcdrop_list_end_307
-    RcIsUnique            Target=124 SourceTemp=121
-    JumpIfFalse           CondTemp=124 Target=rcdrop_list_shared_306
-    LoadMemOffset         Target=125 BasePtr=121 OffsetBytes=0
-    LoadConstInt          Target=126 Value=0
-    CallKnown             Target=127 FuncLabel=__rcdrop_record_5 EnvTemp=126 ArgTemp=125
-    LoadMemOffset         Target=128 BasePtr=121 OffsetBytes=8
-    RcDrop                SourceTemp=121 TypeName=List RuntimeManaged=true
-    StoreLocal            Slot=38 Source=128
-    Jump                  Target=rcdrop_list_305
-  rcdrop_list_shared_306:
-    RcDrop                SourceTemp=121 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_307
-  rcdrop_list_end_307:
-    LoadMemOffset         Target=129 BasePtr=115 OffsetBytes=8
-    StoreLocal            Slot=39 Source=129
-  rcdrop_list_308:
-    LoadLocal             Target=130 Slot=39
-    LoadConstInt          Target=131 Value=0
-    CmpIntNe              Target=132 Left=130 Right=131
-    JumpIfFalse           CondTemp=132 Target=rcdrop_list_end_310
-    RcIsUnique            Target=133 SourceTemp=130
-    JumpIfFalse           CondTemp=133 Target=rcdrop_list_shared_309
-    LoadMemOffset         Target=134 BasePtr=130 OffsetBytes=0
-    LoadConstInt          Target=135 Value=0
-    CallKnown             Target=136 FuncLabel=__rcdrop_record_6 EnvTemp=135 ArgTemp=134
-    LoadMemOffset         Target=137 BasePtr=130 OffsetBytes=8
-    RcDrop                SourceTemp=130 TypeName=List RuntimeManaged=true
-    StoreLocal            Slot=39 Source=137
-    Jump                  Target=rcdrop_list_308
-  rcdrop_list_shared_309:
-    RcDrop                SourceTemp=130 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_310
-  rcdrop_list_end_310:
-  rc_drop_tuple_shared_304:
-    RcDrop                SourceTemp=115 TypeName=Tuple RuntimeManaged=true
-    StoreLocal            Slot=15 Source=116
-  general_rc_owned_absent_303:
-    RestoreArenaState     CursorLocalSlot=8 EndLocalSlot=9 PreRestoreEndSlot=35
-    ReclaimArenaChunks    SavedEndSlot=9 PreRestoreEndSlot=35
+    LoadLocal             Target=58 Slot=16
+    LoadConstInt          Target=59 Value=0
+    CmpIntNe              Target=60 Left=58 Right=59
+    JumpIfFalse           CondTemp=60 Target=general_rc_owned_absent_320
+    IsReferenceCounted    Target=61 SourceTemp=58
+    JumpIfFalse           CondTemp=61 Target=general_rc_owned_absent_320
+    LoadConstInt          Target=62 Value=0
+    CallKnown             Target=63 FuncLabel=__rcdrop_wide_13 EnvTemp=62 ArgTemp=58
+    StoreLocal            Slot=16 Source=59
+  general_rc_owned_absent_320:
+    LoadLocal             Target=64 Slot=15
+    LoadConstInt          Target=65 Value=0
+    CmpIntNe              Target=66 Left=64 Right=65
+    JumpIfFalse           CondTemp=66 Target=general_rc_owned_absent_321
+    IsReferenceCounted    Target=67 SourceTemp=64
+    JumpIfFalse           CondTemp=67 Target=general_rc_owned_absent_321
+    LoadConstInt          Target=68 Value=0
+    CallKnown             Target=69 FuncLabel=__rcdrop_wide_13 EnvTemp=68 ArgTemp=64
+    StoreLocal            Slot=15 Source=65
+  general_rc_owned_absent_321:
+    RestoreArenaState     CursorLocalSlot=8 EndLocalSlot=9 PreRestoreEndSlot=31
+    ReclaimArenaChunks    SavedEndSlot=9 PreRestoreEndSlot=31
     RestoreStackPointer   Slot=10   (tco_let_bound_successor_keeps_owned_child.ash:45:40)
-    Jump                  Target=lambda_24_body   (tco_let_bound_successor_keeps_owned_child.ash:45:40)
+    Jump                  Target=lambda_25_body   (tco_let_bound_successor_keeps_owned_child.ash:45:40)
     LoadConstInt          Target=40 Value=0   (tco_let_bound_successor_keeps_owned_child.ash:45:40)
     StoreLocal            Slot=18 Source=40   (tco_let_bound_successor_keeps_owned_child.ash:44:9)
     RestoreArenaState     CursorLocalSlot=19 EndLocalSlot=20 PreRestoreEndSlot=29
     ReclaimArenaChunks    SavedEndSlot=20 PreRestoreEndSlot=29
-    Jump                  Target=match_end_251   (tco_let_bound_successor_keeps_owned_child.ash:44:9)
-  match_arm_cleanup_253:
+    Jump                  Target=match_end_290   (tco_let_bound_successor_keeps_owned_child.ash:44:9)
+  match_arm_cleanup_292:
     RestoreArenaState     CursorLocalSlot=19 EndLocalSlot=20 PreRestoreEndSlot=30
     ReclaimArenaChunks    SavedEndSlot=20 PreRestoreEndSlot=30
-    Jump                  Target=match_none_252   (tco_let_bound_successor_keeps_owned_child.ash:44:9)
-  match_none_252:
+    Jump                  Target=match_none_291   (tco_let_bound_successor_keeps_owned_child.ash:44:9)
+  match_none_291:
     LoadConstInt          Target=43 Value=0   (tco_let_bound_successor_keeps_owned_child.ash:44:9)
     StoreLocal            Slot=18 Source=43   (tco_let_bound_successor_keeps_owned_child.ash:44:9)
-  match_end_251:
+  match_end_290:
     LoadLocal             Target=44 Slot=18   (tco_let_bound_successor_keeps_owned_child.ash:44:9)
     StoreLocal            Slot=11 Source=44   (tco_let_bound_successor_keeps_owned_child.ash:41:5)
-  endif_250:
+  endif_288:
     LoadLocal             Target=45 Slot=11   (tco_let_bound_successor_keeps_owned_child.ash:41:5)
     LoadLocal             Target=46 Slot=15   (tco_let_bound_successor_keeps_owned_child.ash:40:1)
     LoadConstInt          Target=47 Value=0   (tco_let_bound_successor_keeps_owned_child.ash:40:1)
     CmpIntNe              Target=48 Left=46 Right=47   (tco_let_bound_successor_keeps_owned_child.ash:40:1)
-    JumpIfFalse           CondTemp=48 Target=general_rc_owned_absent_254   (tco_let_bound_successor_keeps_owned_child.ash:40:1)
+    JumpIfFalse           CondTemp=48 Target=general_rc_owned_absent_293   (tco_let_bound_successor_keeps_owned_child.ash:40:1)
     IsReferenceCounted    Target=49 SourceTemp=46
-    JumpIfFalse           CondTemp=49 Target=general_rc_owned_absent_254   (tco_let_bound_successor_keeps_owned_child.ash:40:1)
-    RcIsUnique            Target=50 SourceTemp=46
-    JumpIfFalse           CondTemp=50 Target=rc_drop_tuple_shared_255   (tco_let_bound_successor_keeps_owned_child.ash:40:1)
-    LoadMemOffset         Target=51 BasePtr=46 OffsetBytes=0   (tco_let_bound_successor_keeps_owned_child.ash:40:1)
-    StoreLocal            Slot=31 Source=51   (tco_let_bound_successor_keeps_owned_child.ash:40:1)
-  rcdrop_list_256:
-    LoadLocal             Target=52 Slot=31   (tco_let_bound_successor_keeps_owned_child.ash:40:1)
+    JumpIfFalse           CondTemp=49 Target=general_rc_owned_absent_293   (tco_let_bound_successor_keeps_owned_child.ash:40:1)
+    LoadConstInt          Target=50 Value=0   (tco_let_bound_successor_keeps_owned_child.ash:40:1)
+    CallKnown             Target=51 FuncLabel=__rcdrop_wide_13 EnvTemp=50 ArgTemp=46   (tco_let_bound_successor_keeps_owned_child.ash:40:1)
+    StoreLocal            Slot=15 Source=47   (tco_let_bound_successor_keeps_owned_child.ash:40:1)
+  general_rc_owned_absent_293:
+    LoadLocal             Target=52 Slot=16   (tco_let_bound_successor_keeps_owned_child.ash:40:1)
     LoadConstInt          Target=53 Value=0   (tco_let_bound_successor_keeps_owned_child.ash:40:1)
     CmpIntNe              Target=54 Left=52 Right=53   (tco_let_bound_successor_keeps_owned_child.ash:40:1)
-    JumpIfFalse           CondTemp=54 Target=rcdrop_list_end_258   (tco_let_bound_successor_keeps_owned_child.ash:40:1)
-    RcIsUnique            Target=55 SourceTemp=52
-    JumpIfFalse           CondTemp=55 Target=rcdrop_list_shared_257   (tco_let_bound_successor_keeps_owned_child.ash:40:1)
-    LoadMemOffset         Target=56 BasePtr=52 OffsetBytes=0   (tco_let_bound_successor_keeps_owned_child.ash:40:1)
-    LoadConstInt          Target=57 Value=0   (tco_let_bound_successor_keeps_owned_child.ash:40:1)
-    CallKnown             Target=58 FuncLabel=__rcdrop_record_5 EnvTemp=57 ArgTemp=56   (tco_let_bound_successor_keeps_owned_child.ash:40:1)
-    LoadMemOffset         Target=59 BasePtr=52 OffsetBytes=8   (tco_let_bound_successor_keeps_owned_child.ash:40:1)
-    RcDrop                SourceTemp=52 TypeName=List RuntimeManaged=true
-    StoreLocal            Slot=31 Source=59   (tco_let_bound_successor_keeps_owned_child.ash:40:1)
-    Jump                  Target=rcdrop_list_256   (tco_let_bound_successor_keeps_owned_child.ash:40:1)
-  rcdrop_list_shared_257:
-    RcDrop                SourceTemp=52 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_258   (tco_let_bound_successor_keeps_owned_child.ash:40:1)
-  rcdrop_list_end_258:
-    LoadMemOffset         Target=60 BasePtr=46 OffsetBytes=8   (tco_let_bound_successor_keeps_owned_child.ash:40:1)
-    StoreLocal            Slot=32 Source=60   (tco_let_bound_successor_keeps_owned_child.ash:40:1)
-  rcdrop_list_259:
-    LoadLocal             Target=61 Slot=32   (tco_let_bound_successor_keeps_owned_child.ash:40:1)
-    LoadConstInt          Target=62 Value=0   (tco_let_bound_successor_keeps_owned_child.ash:40:1)
-    CmpIntNe              Target=63 Left=61 Right=62   (tco_let_bound_successor_keeps_owned_child.ash:40:1)
-    JumpIfFalse           CondTemp=63 Target=rcdrop_list_end_261   (tco_let_bound_successor_keeps_owned_child.ash:40:1)
-    RcIsUnique            Target=64 SourceTemp=61
-    JumpIfFalse           CondTemp=64 Target=rcdrop_list_shared_260   (tco_let_bound_successor_keeps_owned_child.ash:40:1)
-    LoadMemOffset         Target=65 BasePtr=61 OffsetBytes=0   (tco_let_bound_successor_keeps_owned_child.ash:40:1)
-    LoadConstInt          Target=66 Value=0   (tco_let_bound_successor_keeps_owned_child.ash:40:1)
-    CallKnown             Target=67 FuncLabel=__rcdrop_record_6 EnvTemp=66 ArgTemp=65   (tco_let_bound_successor_keeps_owned_child.ash:40:1)
-    LoadMemOffset         Target=68 BasePtr=61 OffsetBytes=8   (tco_let_bound_successor_keeps_owned_child.ash:40:1)
-    RcDrop                SourceTemp=61 TypeName=List RuntimeManaged=true
-    StoreLocal            Slot=32 Source=68   (tco_let_bound_successor_keeps_owned_child.ash:40:1)
-    Jump                  Target=rcdrop_list_259   (tco_let_bound_successor_keeps_owned_child.ash:40:1)
-  rcdrop_list_shared_260:
-    RcDrop                SourceTemp=61 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_261   (tco_let_bound_successor_keeps_owned_child.ash:40:1)
-  rcdrop_list_end_261:
-  rc_drop_tuple_shared_255:
-    RcDrop                SourceTemp=46 TypeName=Tuple RuntimeManaged=true
-    StoreLocal            Slot=15 Source=47   (tco_let_bound_successor_keeps_owned_child.ash:40:1)
-  general_rc_owned_absent_254:
-    LoadLocal             Target=69 Slot=16   (tco_let_bound_successor_keeps_owned_child.ash:40:1)
-    LoadConstInt          Target=70 Value=0   (tco_let_bound_successor_keeps_owned_child.ash:40:1)
-    CmpIntNe              Target=71 Left=69 Right=70   (tco_let_bound_successor_keeps_owned_child.ash:40:1)
-    JumpIfFalse           CondTemp=71 Target=general_rc_owned_absent_262   (tco_let_bound_successor_keeps_owned_child.ash:40:1)
-    IsReferenceCounted    Target=72 SourceTemp=69
-    JumpIfFalse           CondTemp=72 Target=general_rc_owned_absent_262   (tco_let_bound_successor_keeps_owned_child.ash:40:1)
-    RcIsUnique            Target=73 SourceTemp=69
-    JumpIfFalse           CondTemp=73 Target=rc_drop_tuple_shared_263   (tco_let_bound_successor_keeps_owned_child.ash:40:1)
-    LoadMemOffset         Target=74 BasePtr=69 OffsetBytes=0   (tco_let_bound_successor_keeps_owned_child.ash:40:1)
-    StoreLocal            Slot=33 Source=74   (tco_let_bound_successor_keeps_owned_child.ash:40:1)
-  rcdrop_list_264:
-    LoadLocal             Target=75 Slot=33   (tco_let_bound_successor_keeps_owned_child.ash:40:1)
-    LoadConstInt          Target=76 Value=0   (tco_let_bound_successor_keeps_owned_child.ash:40:1)
-    CmpIntNe              Target=77 Left=75 Right=76   (tco_let_bound_successor_keeps_owned_child.ash:40:1)
-    JumpIfFalse           CondTemp=77 Target=rcdrop_list_end_266   (tco_let_bound_successor_keeps_owned_child.ash:40:1)
-    RcIsUnique            Target=78 SourceTemp=75
-    JumpIfFalse           CondTemp=78 Target=rcdrop_list_shared_265   (tco_let_bound_successor_keeps_owned_child.ash:40:1)
-    LoadMemOffset         Target=79 BasePtr=75 OffsetBytes=0   (tco_let_bound_successor_keeps_owned_child.ash:40:1)
-    LoadConstInt          Target=80 Value=0   (tco_let_bound_successor_keeps_owned_child.ash:40:1)
-    CallKnown             Target=81 FuncLabel=__rcdrop_record_5 EnvTemp=80 ArgTemp=79   (tco_let_bound_successor_keeps_owned_child.ash:40:1)
-    LoadMemOffset         Target=82 BasePtr=75 OffsetBytes=8   (tco_let_bound_successor_keeps_owned_child.ash:40:1)
-    RcDrop                SourceTemp=75 TypeName=List RuntimeManaged=true
-    StoreLocal            Slot=33 Source=82   (tco_let_bound_successor_keeps_owned_child.ash:40:1)
-    Jump                  Target=rcdrop_list_264   (tco_let_bound_successor_keeps_owned_child.ash:40:1)
-  rcdrop_list_shared_265:
-    RcDrop                SourceTemp=75 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_266   (tco_let_bound_successor_keeps_owned_child.ash:40:1)
-  rcdrop_list_end_266:
-    LoadMemOffset         Target=83 BasePtr=69 OffsetBytes=8   (tco_let_bound_successor_keeps_owned_child.ash:40:1)
-    StoreLocal            Slot=34 Source=83   (tco_let_bound_successor_keeps_owned_child.ash:40:1)
-  rcdrop_list_267:
-    LoadLocal             Target=84 Slot=34   (tco_let_bound_successor_keeps_owned_child.ash:40:1)
-    LoadConstInt          Target=85 Value=0   (tco_let_bound_successor_keeps_owned_child.ash:40:1)
-    CmpIntNe              Target=86 Left=84 Right=85   (tco_let_bound_successor_keeps_owned_child.ash:40:1)
-    JumpIfFalse           CondTemp=86 Target=rcdrop_list_end_269   (tco_let_bound_successor_keeps_owned_child.ash:40:1)
-    RcIsUnique            Target=87 SourceTemp=84
-    JumpIfFalse           CondTemp=87 Target=rcdrop_list_shared_268   (tco_let_bound_successor_keeps_owned_child.ash:40:1)
-    LoadMemOffset         Target=88 BasePtr=84 OffsetBytes=0   (tco_let_bound_successor_keeps_owned_child.ash:40:1)
-    LoadConstInt          Target=89 Value=0   (tco_let_bound_successor_keeps_owned_child.ash:40:1)
-    CallKnown             Target=90 FuncLabel=__rcdrop_record_6 EnvTemp=89 ArgTemp=88   (tco_let_bound_successor_keeps_owned_child.ash:40:1)
-    LoadMemOffset         Target=91 BasePtr=84 OffsetBytes=8   (tco_let_bound_successor_keeps_owned_child.ash:40:1)
-    RcDrop                SourceTemp=84 TypeName=List RuntimeManaged=true
-    StoreLocal            Slot=34 Source=91   (tco_let_bound_successor_keeps_owned_child.ash:40:1)
-    Jump                  Target=rcdrop_list_267   (tco_let_bound_successor_keeps_owned_child.ash:40:1)
-  rcdrop_list_shared_268:
-    RcDrop                SourceTemp=84 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_269   (tco_let_bound_successor_keeps_owned_child.ash:40:1)
-  rcdrop_list_end_269:
-  rc_drop_tuple_shared_263:
-    RcDrop                SourceTemp=69 TypeName=Tuple RuntimeManaged=true
-    StoreLocal            Slot=16 Source=70   (tco_let_bound_successor_keeps_owned_child.ash:40:1)
-  general_rc_owned_absent_262:
+    JumpIfFalse           CondTemp=54 Target=general_rc_owned_absent_294   (tco_let_bound_successor_keeps_owned_child.ash:40:1)
+    IsReferenceCounted    Target=55 SourceTemp=52
+    JumpIfFalse           CondTemp=55 Target=general_rc_owned_absent_294   (tco_let_bound_successor_keeps_owned_child.ash:40:1)
+    LoadConstInt          Target=56 Value=0   (tco_let_bound_successor_keeps_owned_child.ash:40:1)
+    CallKnown             Target=57 FuncLabel=__rcdrop_wide_13 EnvTemp=56 ArgTemp=52   (tco_let_bound_successor_keeps_owned_child.ash:40:1)
+    StoreLocal            Slot=16 Source=53   (tco_let_bound_successor_keeps_owned_child.ash:40:1)
+  general_rc_owned_absent_294:
     Return                Source=45   (tco_let_bound_successor_keeps_owned_child.ash:40:1)
 
-function lambda_23  [SourceFunction from rounds]
+function lambda_24  [SourceFunction from rounds]
   locals=2 temps=8
     Alloc                 Target=0 SizeBytes=32   (tco_let_bound_successor_keeps_owned_child.ash:40:1)
     LoadLocal             Target=1 Slot=1   (tco_let_bound_successor_keeps_owned_child.ash:40:1)
@@ -2449,7 +2439,7 @@ function lambda_23  [SourceFunction from rounds]
     StoreMemOffset        BasePtr=0 OffsetBytes=16 Source=5   (tco_let_bound_successor_keeps_owned_child.ash:40:1)
     LoadEnv               Target=6 Index=2   (tco_let_bound_successor_keeps_owned_child.ash:40:1)
     StoreMemOffset        BasePtr=0 OffsetBytes=24 Source=6   (tco_let_bound_successor_keeps_owned_child.ash:40:1)
-    MakeClosure           Target=7 FuncLabel=lambda_24 EnvPtrTemp=0 EnvSizeBytes=32   (tco_let_bound_successor_keeps_owned_child.ash:40:1)
+    MakeClosure           Target=7 FuncLabel=lambda_25 EnvPtrTemp=0 EnvSizeBytes=32   (tco_let_bound_successor_keeps_owned_child.ash:40:1)
     Return                Source=7   (tco_let_bound_successor_keeps_owned_child.ash:40:1)
 
 function _start_main  [ProgramEntry]
@@ -2465,10 +2455,10 @@ function _start_main  [ProgramEntry]
     MakeClosure           Target=5 FuncLabel=lambda_7 EnvPtrTemp=2 EnvSizeBytes=8   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
     StoreLocal            Slot=3 Source=5   (tco_let_bound_successor_keeps_owned_child.ash:15:1)
     LoadConstInt          Target=6 Value=0   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
-    MakeClosure           Target=7 FuncLabel=lambda_17 EnvPtrTemp=6 EnvSizeBytes=0   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
+    MakeClosure           Target=7 FuncLabel=lambda_18 EnvPtrTemp=6 EnvSizeBytes=0   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
     StoreLocal            Slot=4 Source=7   (tco_let_bound_successor_keeps_owned_child.ash:30:1)
     LoadConstInt          Target=8 Value=0   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
-    MakeClosure           Target=9 FuncLabel=lambda_20 EnvPtrTemp=8 EnvSizeBytes=0   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
+    MakeClosure           Target=9 FuncLabel=lambda_21 EnvPtrTemp=8 EnvSizeBytes=0   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
     StoreLocal            Slot=5 Source=9   (tco_let_bound_successor_keeps_owned_child.ash:35:1)
     Alloc                 Target=10 SizeBytes=24   (tco_let_bound_successor_keeps_owned_child.ash:40:1)
     LoadLocal             Target=11 Slot=3   (tco_let_bound_successor_keeps_owned_child.ash:40:1)
@@ -2477,7 +2467,7 @@ function _start_main  [ProgramEntry]
     StoreMemOffset        BasePtr=10 OffsetBytes=8 Source=12   (tco_let_bound_successor_keeps_owned_child.ash:40:1)
     LoadLocal             Target=13 Slot=5   (tco_let_bound_successor_keeps_owned_child.ash:40:1)
     StoreMemOffset        BasePtr=10 OffsetBytes=16 Source=13   (tco_let_bound_successor_keeps_owned_child.ash:40:1)
-    MakeClosure           Target=14 FuncLabel=lambda_23 EnvPtrTemp=10 EnvSizeBytes=24   (tco_let_bound_successor_keeps_owned_child.ash:40:1)
+    MakeClosure           Target=14 FuncLabel=lambda_24 EnvPtrTemp=10 EnvSizeBytes=24   (tco_let_bound_successor_keeps_owned_child.ash:40:1)
     StoreLocal            Slot=6 Source=14   (tco_let_bound_successor_keeps_owned_child.ash:40:1)
     SaveArenaState        CursorLocalSlot=7 EndLocalSlot=8
     LoadLocal             Target=15 Slot=6   (tco_let_bound_successor_keeps_owned_child.ash:48:4)
@@ -2487,6 +2477,7 @@ function _start_main  [ProgramEntry]
     CallClosure           Target=19 ClosureTemp=17 ArgTemp=18   (tco_let_bound_successor_keeps_owned_child.ash:47:1)
     RestoreArenaState     CursorLocalSlot=7 EndLocalSlot=8 PreRestoreEndSlot=9
     ReclaimArenaChunks    SavedEndSlot=8 PreRestoreEndSlot=9
+    RcDrop                SourceTemp=17 TypeName=Function RuntimeManaged=true StructuralDropperLabel=__rc_stage_release_26
     PrintInt              Source=19   (tco_let_bound_successor_keeps_owned_child.ash:47:1)
     AllocAdt              Target=20 Tag=0 FieldCount=0   (tco_let_bound_successor_keeps_owned_child.ash:47:1)
     StoreLocal            Slot=10 Source=20   (tco_let_bound_successor_keeps_owned_child.ash:13:1)

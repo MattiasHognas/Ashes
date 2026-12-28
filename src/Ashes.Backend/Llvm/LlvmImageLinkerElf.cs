@@ -6,6 +6,7 @@ namespace Ashes.Backend.Llvm;
 internal static partial class LlvmImageLinker
 {
     private const ulong ElfSectionFlagAlloc = 0x2;
+    private const ulong ElfSectionFlagExecutable = 0x4;
     private const ulong ElfSectionFlagTls = 0x400;
     private const uint SectionTypeRela = 4;
     private const uint SectionTypeNoBits = 8;
@@ -619,6 +620,12 @@ internal static partial class LlvmImageLinker
             else if (string.Equals(name, ".symtab", StringComparison.Ordinal))
             {
                 symtab = sections[i];
+            }
+            else if ((sections[i].Flags & ElfSectionFlagExecutable) != 0 && sections[i].Size > 0)
+            {
+                // Only .text is mapped as code: a function placed here (LLVM moves one marked `cold`
+                // to .text.unlikely) would crash the program when it is called.
+                throw new InvalidOperationException($"LLVM object has code in section {name}, which the image linker does not map as code.");
             }
         }
 

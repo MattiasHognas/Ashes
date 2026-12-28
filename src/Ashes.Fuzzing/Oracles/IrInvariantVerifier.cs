@@ -88,7 +88,7 @@ internal sealed class IrInvariantVerifier
         }
 
         Dictionary<string, int> labels = new(StringComparer.Ordinal);
-        HashSet<int> reuseTokens = [];
+        HashSet<int> producedTokens = [];
         for (int index = 0; index < function.Instructions.Count; index++)
         {
             IrInst instruction = function.Instructions[index];
@@ -96,7 +96,7 @@ internal sealed class IrInvariantVerifier
             {
                 errors.Add($"Function '{function.Label}' contains duplicate block label '{label.Name}'.");
             }
-            if (instruction is IrInst.DropReuse dropReuse && !reuseTokens.Add(dropReuse.Target))
+            if (instruction is IrInst.DropReuse dropReuse && !producedTokens.Add(dropReuse.Target))
             {
                 errors.Add($"Function '{function.Label}' produces reuse token %{dropReuse.Target} more than once.");
             }
@@ -106,6 +106,7 @@ internal sealed class IrInvariantVerifier
             ValidateInstructionShape(function, instruction, stringLabels, externalFunctions, errors);
         }
 
+        IReadOnlyDictionary<int, ReuseTokenCell> reuseTokens = CollectReuseTokens(function);
         foreach (IrInst instruction in function.Instructions)
         {
             switch (instruction)
@@ -129,37 +130,92 @@ internal sealed class IrInvariantVerifier
                         }
                     }
                     break;
-                case IrInst.AllocReusing reuse when !reuseTokens.Contains(reuse.TokenTemp):
+                case IrInst.AllocReusing reuse when !reuseTokens.ContainsKey(reuse.TokenTemp):
                     errors.Add($"Function '{function.Label}' consumes unknown reuse token %{reuse.TokenTemp}.");
                     break;
             }
         }
 
-        VerifyReuseTokensConsumedOncePerPath(function, labels, errors);
+        VerifyReuseTokensConsumedOncePerPath(function, labels, reuseTokens, errors);
 
         VerifyLocalMetadata(function, function.LocalNames?.Keys, "name", errors);
         VerifyLocalMetadata(function, function.LocalTypes?.Keys, "type", errors);
         VerifyDefinedTemps(function, labels, errors);
-        VerifyNoUseAfterConsume(function, labels, errors);
+        VerifyNoUseAfterConsume(function, labels, reuseTokens, errors);
     }
 
+    // The matched node a reuse token stands for: the token's identity along a path, and the temps
+    // that hold the node.
+    private sealed record ReuseTokenCell(int Identity, IReadOnlyList<int> NodeTemps);
+
+    // A token is a DropReuse's result, or the value of a local that holds one. The counted reuse
+    // specialization joins its two cases in such a local: the DropReuse's result for a counted node,
+    // and the matched node itself for an arena one. Every load of the local reads the same token, so
+    // it is identified by the local (~slot, disjoint from the temps) and not by the loaded temp.
+    private static IReadOnlyDictionary<int, ReuseTokenCell> CollectReuseTokens(IrFunction function)
+    {
+        Dictionary<int, ReuseTokenCell> tokens = [];
+        HashSet<int> matchedNodes = [];
+        foreach (IrInst.DropReuse drop in function.Instructions.OfType<IrInst.DropReuse>())
+        {
+            tokens[drop.Target] = new ReuseTokenCell(drop.Target, [drop.SourceTemp]);
+            matchedNodes.Add(drop.SourceTemp);
+        }
+
+        Dictionary<int, ReuseTokenCell> tokenLocals = [];
+        foreach (IGrouping<int, IrInst.StoreLocal> stores in function.Instructions.OfType<IrInst.StoreLocal>().GroupBy(store => store.Slot))
+        {
+            int[] stored = [.. stores.Select(store => store.Source)];
+            int[] sources = [.. stored.Where(tokens.ContainsKey).SelectMany(temp => tokens[temp].NodeTemps).Distinct()];
+            if (sources.Length > 0 && stored.All(temp => tokens.ContainsKey(temp) || (matchedNodes.Contains(temp) && sources.Contains(temp))))
+            {
+                tokenLocals[stores.Key] = new ReuseTokenCell(~stores.Key, sources);
+            }
+        }
+
+        foreach (IrInst.LoadLocal load in function.Instructions.OfType<IrInst.LoadLocal>())
+        {
+            if (tokenLocals.TryGetValue(load.Slot, out ReuseTokenCell? token))
+            {
+                tokens[load.Target] = token;
+            }
+        }
+
+        return tokens;
+    }
+
+    // A runtime-managed DropReuse gives the node's reference up but leaves the node readable: a
+    // unique one is the token itself, a shared one is held by its other owners. Its fields may be
+    // read until the token is rewritten into a new cell; any other use is one after the consumption.
     private static void VerifyNoUseAfterConsume(
         IrFunction function,
         IReadOnlyDictionary<string, int> labels,
+        IReadOnlyDictionary<int, ReuseTokenCell> reuseTokens,
         List<string> errors)
     {
-        (HashSet<int>[] input, bool[] reachable) = ConsumedOnSomePath(function, labels, ConsumedSource);
+        (HashSet<int>[] released, bool[] reachable) = ConsumedOnSomePath(
+            function,
+            labels,
+            instruction => ReleasedSources(instruction, reuseTokens),
+            Destinations);
+        (HashSet<int>[] turnedIntoToken, _) = ConsumedOnSomePath(
+            function,
+            labels,
+            instruction => instruction is IrInst.DropReuse { RuntimeManaged: true } drop ? [drop.SourceTemp] : [],
+            Destinations);
         for (int index = 0; index < function.Instructions.Count; index++)
         {
             if (!reachable[index])
             {
                 continue;
             }
-            foreach (int used in Sources(function.Instructions[index]))
+            IrInst instruction = function.Instructions[index];
+            foreach (int used in Sources(instruction))
             {
-                if (input[index].Contains(used))
+                if (released[index].Contains(used)
+                    || (instruction is not IrInst.GetAdtField && turnedIntoToken[index].Contains(used)))
                 {
-                    errors.Add($"Function '{function.Label}' instruction {index} '{function.Instructions[index].GetType().Name}' uses consumed temp %{used}.");
+                    errors.Add($"Function '{function.Label}' instruction {index} '{instruction.GetType().Name}' uses consumed temp %{used}.");
                 }
             }
         }
@@ -171,17 +227,20 @@ internal sealed class IrInvariantVerifier
     private static void VerifyReuseTokensConsumedOncePerPath(
         IrFunction function,
         IReadOnlyDictionary<string, int> labels,
+        IReadOnlyDictionary<int, ReuseTokenCell> reuseTokens,
         List<string> errors)
     {
+        int Identity(int tokenTemp) => reuseTokens.TryGetValue(tokenTemp, out ReuseTokenCell? token) ? token.Identity : tokenTemp;
         (HashSet<int>[] input, bool[] reachable) = ConsumedOnSomePath(
             function,
             labels,
-            instruction => instruction is IrInst.AllocReusing reuse ? reuse.TokenTemp : null);
+            instruction => instruction is IrInst.AllocReusing reuse ? [Identity(reuse.TokenTemp)] : [],
+            instruction => instruction is IrInst.StoreLocal store ? [~store.Slot] : Destinations(instruction));
         for (int index = 0; index < function.Instructions.Count; index++)
         {
             if (reachable[index]
                 && function.Instructions[index] is IrInst.AllocReusing reuse
-                && input[index].Contains(reuse.TokenTemp))
+                && input[index].Contains(Identity(reuse.TokenTemp)))
             {
                 errors.Add($"Function '{function.Label}' instruction {index} consumes reuse token %{reuse.TokenTemp} a second time on one path.");
             }
@@ -189,11 +248,12 @@ internal sealed class IrInvariantVerifier
     }
 
     // A forward may-analysis: the temps some path to each instruction has consumed (by
-    // <paramref name="consumed"/>) and not redefined since.
+    // <paramref name="consumed"/>) and not redefined since (by <paramref name="redefined"/>).
     private static (HashSet<int>[] Input, bool[] Reachable) ConsumedOnSomePath(
         IrFunction function,
         IReadOnlyDictionary<string, int> labels,
-        Func<IrInst, int?> consumed)
+        Func<IrInst, IEnumerable<int>> consumed,
+        Func<IrInst, IEnumerable<int>> redefined)
     {
         int count = function.Instructions.Count;
         List<int>[] successors = BuildSuccessors(function, labels);
@@ -225,11 +285,8 @@ internal sealed class IrInvariantVerifier
                     nextInput.UnionWith(output[predecessor]);
                 }
                 HashSet<int> nextOutput = new(nextInput);
-                nextOutput.ExceptWith(Destinations(function.Instructions[index]));
-                if (consumed(function.Instructions[index]) is int consumedTemp)
-                {
-                    nextOutput.Add(consumedTemp);
-                }
+                nextOutput.ExceptWith(redefined(function.Instructions[index]));
+                nextOutput.UnionWith(consumed(function.Instructions[index]));
                 if (!input[index].SetEquals(nextInput) || !output[index].SetEquals(nextOutput))
                 {
                     input[index] = nextInput;
@@ -243,12 +300,15 @@ internal sealed class IrInvariantVerifier
         return (input, reachable);
     }
 
-    private static int? ConsumedSource(IrInst instruction) => instruction switch
+    // The temps whose value an instruction releases or overwrites. Rewriting a token overwrites the
+    // node it stands for.
+    private static IEnumerable<int> ReleasedSources(IrInst instruction, IReadOnlyDictionary<int, ReuseTokenCell> reuseTokens) => instruction switch
     {
-        IrInst.RcDrop drop => drop.SourceTemp,
-        IrInst.CleanupResource cleanup => cleanup.SourceTemp,
-        IrInst.DropReuse reuse => reuse.SourceTemp,
-        _ => null,
+        IrInst.RcDrop drop => [drop.SourceTemp],
+        IrInst.CleanupResource cleanup => [cleanup.SourceTemp],
+        IrInst.DropReuse { RuntimeManaged: false } reuse => [reuse.SourceTemp],
+        IrInst.AllocReusing reuse when reuseTokens.TryGetValue(reuse.TokenTemp, out ReuseTokenCell? token) => token.NodeTemps,
+        _ => [],
     };
 
     private static void VerifyDefinedTemps(IrFunction function, IReadOnlyDictionary<string, int> labels, List<string> errors)

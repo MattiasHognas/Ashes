@@ -15,7 +15,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool ProducerChainCellEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_PRODUCERCHAINCELL") is null;
+        => RuleSwitches.PRODUCERCHAINCELL;
 
     private bool IsProducerChainCell(Expr.Cons cons)
         => ProducerChainCellEnabled

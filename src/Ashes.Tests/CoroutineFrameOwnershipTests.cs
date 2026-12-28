@@ -124,8 +124,10 @@ public sealed class CoroutineFrameOwnershipTests
     public void Capture_the_result_returns_is_released_by_teardown_behind_the_result_copy()
     {
         // Teardown runs when the task completes, before the awaiter reads the result. A suspending
-        // task's result is a copy demoted into the arena, so a result that is the captured string
-        // does not share the frame's word: the frame owns the capture and teardown releases it once.
+        // task's result is a copy demoted into the arena, so it shares nothing with the frame: each
+        // counted word the frame owns (here the capture slot and the register saved across the
+        // suspend) is released once behind its nil guard, then cleared, so a second teardown finds
+        // nothing to release.
         var diagnostics = new Frontend.Diagnostics();
         Frontend.Program parsed = new Frontend.Parser(
             """
@@ -147,12 +149,12 @@ public sealed class CoroutineFrameOwnershipTests
         lowering.CoroutineRepresentationDecisions.ShouldNotContain(record =>
             record.Kind == CoroutineFrameSlotKind.Capture
             && record.Reason == CoroutineFrameSlotReason.SharedWithTaskResult);
-        program.Functions
+        List<IrInst.RcDrop> teardownDrops = [.. program.Functions
             .Where(function => function.Origin?.Kind == IrFunctionOriginKind.CoroutineFrameDropper)
             .SelectMany(function => function.Instructions)
-            .OfType<IrInst.RcDrop>()
-            .ShouldHaveSingleItem()
-            .TypeName.ShouldBe("String");
+            .OfType<IrInst.RcDrop>()];
+        teardownDrops.Count.ShouldBe(2);
+        teardownDrops.ShouldAllBe(drop => string.Equals(drop.TypeName, "String", StringComparison.Ordinal));
     }
 
     [Test]

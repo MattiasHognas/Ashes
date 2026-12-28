@@ -3,7 +3,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool ScalarTupleArenaJoinEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_SCALARTUPLEARENAJOIN") is null;
+        => RuleSwitches.SCALARTUPLEARENAJOIN;
 
     // A tuple of scalars only holds no heap part and is placed in the arena like any scalar value.
     private bool IsScalarOnlyTuple(TypeRef pruned)

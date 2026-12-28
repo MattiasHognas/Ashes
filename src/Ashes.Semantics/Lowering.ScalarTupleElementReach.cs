@@ -11,7 +11,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool ScalarTupleElementReachEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_SCALARTUPLEELEMENTREACH") is null;
+        => RuleSwitches.SCALARTUPLEELEMENTREACH;
 
     private readonly Dictionary<List<IrInst>, HashSet<int>> _scalarTupleElementTemps = new(ReferenceEqualityComparer.Instance);
 

@@ -1,40 +1,13 @@
 IR (lowered)
 ============
 
-function __rcnorm_1  [RuntimeManagedAdtNormalizer]
-  locals=4 temps=10
-    LoadLocal             Target=0 Slot=1   (lambda_returns_record.ash:5:1)
-    IsReferenceCounted    Target=1 SourceTemp=0
-    JumpIfFalse           CondTemp=1 Target=rc_representation_copy_4   (lambda_returns_record.ash:5:1)
-    RcDup                 Target=2 SourceTemp=0 RuntimeManaged=true
-    StoreLocal            Slot=2 Source=2   (lambda_returns_record.ash:5:1)
-    Jump                  Target=rc_representation_done_5   (lambda_returns_record.ash:5:1)
-  rc_representation_copy_4:
-    CopyOutArena          DestTemp=3 SrcTemp=0 StaticSizeBytes=16 RuntimeManaged=true Purpose=RcNormalization
-    GetAdtField           Target=4 Ptr=0 FieldIndex=0 Tagless=true   (lambda_returns_record.ash:5:1)
-    IsReferenceCounted    Target=5 SourceTemp=4
-    JumpIfFalse           CondTemp=5 Target=rc_representation_copy_6   (lambda_returns_record.ash:5:1)
-    RcDup                 Target=6 SourceTemp=4 RuntimeManaged=true
-    StoreLocal            Slot=3 Source=6   (lambda_returns_record.ash:5:1)
-    Jump                  Target=rc_representation_done_7   (lambda_returns_record.ash:5:1)
-  rc_representation_copy_6:
-    CopyOutArena          DestTemp=7 SrcTemp=4 RuntimeManaged=true Purpose=RcNormalization
-    StoreLocal            Slot=3 Source=7   (lambda_returns_record.ash:5:1)
-  rc_representation_done_7:
-    LoadLocal             Target=8 Slot=3   (lambda_returns_record.ash:5:1)
-    SetAdtField           Ptr=3 FieldIndex=0 Source=8 Tagless=true   (lambda_returns_record.ash:5:1)
-    StoreLocal            Slot=2 Source=3   (lambda_returns_record.ash:5:1)
-  rc_representation_done_5:
-    LoadLocal             Target=9 Slot=2   (lambda_returns_record.ash:5:1)
-    Return                Source=9   (lambda_returns_record.ash:5:1)
-
-function __deepcopy_2  [AdtDeepCopier]
+function __deepcopy_1  [AdtDeepCopier]
   locals=2 temps=7
     LoadLocal             Target=0 Slot=1   (lambda_returns_record.ash:5:1)
     LoadEnv               Target=1 Index=0   (lambda_returns_record.ash:5:1)
     LoadConstInt          Target=2 Value=0   (lambda_returns_record.ash:5:1)
-    SwitchTag             TagTemp=2 Cases=[1] DefaultLabel=__deepcopy_2_default   (lambda_returns_record.ash:5:1)
-  __deepcopy_2_c0:
+    SwitchTag             TagTemp=2 Cases=[1] DefaultLabel=__deepcopy_1_default   (lambda_returns_record.ash:5:1)
+  __deepcopy_1_c0:
     AllocAdt              Target=3 Tag=0 FieldCount=2 Tagless=true   (lambda_returns_record.ash:5:1)
     LoadMemOffset         Target=4 BasePtr=0 OffsetBytes=0   (lambda_returns_record.ash:5:1)
     CopyOutArena          DestTemp=5 SrcTemp=4 Purpose=IndependentClone
@@ -42,23 +15,23 @@ function __deepcopy_2  [AdtDeepCopier]
     LoadMemOffset         Target=6 BasePtr=0 OffsetBytes=8   (lambda_returns_record.ash:5:1)
     StoreMemOffset        BasePtr=3 OffsetBytes=8 Source=6   (lambda_returns_record.ash:5:1)
     Return                Source=3   (lambda_returns_record.ash:5:1)
-  __deepcopy_2_default:
+  __deepcopy_1_default:
     Return                Source=0   (lambda_returns_record.ash:5:1)
 
-function __rcdrop_record_3  [RuntimeManagedAdtDropper]
+function __rcdrop_record_2  [RuntimeManagedAdtDropper]
   locals=2 temps=4
     LoadLocal             Target=0 Slot=1   (lambda_returns_record.ash:5:1)
     RcIsUnique            Target=1 SourceTemp=0
-    JumpIfFalse           CondTemp=1 Target=rc_drop_shared_11   (lambda_returns_record.ash:5:1)
+    JumpIfFalse           CondTemp=1 Target=rc_drop_shared_9   (lambda_returns_record.ash:5:1)
     GetAdtField           Target=2 Ptr=0 FieldIndex=0 Tagless=true   (lambda_returns_record.ash:5:1)
     RcDrop                SourceTemp=2 TypeName=String RuntimeManaged=true
-  rc_drop_shared_11:
+  rc_drop_shared_9:
     RcDrop                SourceTemp=0 TypeName=Label RuntimeManaged=true
     LoadConstInt          Target=3 Value=0   (lambda_returns_record.ash:5:1)
     Return                Source=3   (lambda_returns_record.ash:5:1)
 
 function lambda_0  [SourceFunction from label]
-  locals=5 temps=31
+  locals=6 temps=35
     LoadLocal             Target=0 Slot=1   (lambda_returns_record.ash:5:47)
     TextFromInt           Target=1 ValueTemp=0 RuntimeManaged=true   (lambda_returns_record.ash:5:28)
     LoadLocal             Target=2 Slot=1   (lambda_returns_record.ash:5:59)
@@ -76,44 +49,55 @@ function lambda_0  [SourceFunction from label]
     StoreLocal            Slot=3 Source=6   (lambda_returns_record.ash:5:1)
     Jump                  Target=rc_representation_done_3   (lambda_returns_record.ash:5:1)
   rc_representation_copy_2:
-    LoadConstInt          Target=8 Value=0   (lambda_returns_record.ash:5:1)
-    CallKnown             Target=9 FuncLabel=__rcnorm_1 EnvTemp=8 ArgTemp=3   (lambda_returns_record.ash:5:1)
-    StoreLocal            Slot=3 Source=9   (lambda_returns_record.ash:5:1)
-  rc_representation_done_3:
-    LoadLocal             Target=10 Slot=3   (lambda_returns_record.ash:5:1)
-    StoreLocal            Slot=2 Source=10   (lambda_returns_record.ash:5:1)
-  general_rc_result_already_owned_1:
-    LoadLocal             Target=11 Slot=2   (lambda_returns_record.ash:5:1)
-    LoadArgumentOwnership Target=12   (lambda_returns_record.ash:5:1)
-    LoadConstInt          Target=13 Value=2   (lambda_returns_record.ash:5:1)
-    ShrInt                Target=14 Left=12 Right=13   (lambda_returns_record.ash:5:1)
-    LoadConstInt          Target=15 Value=1   (lambda_returns_record.ash:5:1)
-    AndInt                Target=16 Left=14 Right=15   (lambda_returns_record.ash:5:1)
-    JumpIfFalse           CondTemp=16 Target=independent_result_not_requested_8   (lambda_returns_record.ash:5:1)
-    LoadArgumentOwnership Target=17   (lambda_returns_record.ash:5:1)
-    LoadConstInt          Target=18 Value=-8   (lambda_returns_record.ash:5:1)
-    AndInt                Target=19 Left=17 Right=18   (lambda_returns_record.ash:5:1)
-    LoadConstInt          Target=20 Value=2305843009213693952   (lambda_returns_record.ash:5:1)
-    StoreMemOffset        BasePtr=19 OffsetBytes=0 Source=20   (lambda_returns_record.ash:5:1)
-  independent_result_not_requested_8:
-    LoadArgumentOwnership Target=21   (lambda_returns_record.ash:5:1)
-    LoadConstInt          Target=22 Value=1   (lambda_returns_record.ash:5:1)
-    ShrInt                Target=23 Left=21 Right=22   (lambda_returns_record.ash:5:1)
-    AndInt                Target=24 Left=23 Right=22   (lambda_returns_record.ash:5:1)
-    JumpIfFalse           CondTemp=24 Target=rc_result_owned_9   (lambda_returns_record.ash:5:1)
-    Alloc                 Target=25 SizeBytes=8   (lambda_returns_record.ash:5:1)
-    MakeClosure           Target=26 FuncLabel=__deepcopy_2 EnvPtrTemp=25 EnvSizeBytes=8   (lambda_returns_record.ash:5:1)
-    StoreMemOffset        BasePtr=25 OffsetBytes=0 Source=26   (lambda_returns_record.ash:5:1)
-    CallClosure           Target=27 ClosureTemp=26 ArgTemp=11   (lambda_returns_record.ash:5:1)
-    LoadConstInt          Target=28 Value=0   (lambda_returns_record.ash:5:1)
-    CallKnown             Target=29 FuncLabel=__rcdrop_record_3 EnvTemp=28 ArgTemp=11   (lambda_returns_record.ash:5:1)
-    StoreLocal            Slot=4 Source=27   (lambda_returns_record.ash:5:1)
-    Jump                  Target=rc_result_done_10   (lambda_returns_record.ash:5:1)
-  rc_result_owned_9:
+    CopyOutArena          DestTemp=8 SrcTemp=3 StaticSizeBytes=16 RuntimeManaged=true Purpose=RcNormalization
+    GetAdtField           Target=9 Ptr=3 FieldIndex=0 Tagless=true   (lambda_returns_record.ash:5:1)
+    IsReferenceCounted    Target=10 SourceTemp=9
+    JumpIfFalse           CondTemp=10 Target=rc_representation_copy_4   (lambda_returns_record.ash:5:1)
+    RcDup                 Target=11 SourceTemp=9 RuntimeManaged=true
     StoreLocal            Slot=4 Source=11   (lambda_returns_record.ash:5:1)
-  rc_result_done_10:
-    LoadLocal             Target=30 Slot=4   (lambda_returns_record.ash:5:1)
-    Return                Source=30   (lambda_returns_record.ash:5:1)
+    Jump                  Target=rc_representation_done_5   (lambda_returns_record.ash:5:1)
+  rc_representation_copy_4:
+    CopyOutArena          DestTemp=12 SrcTemp=9 RuntimeManaged=true Purpose=RcNormalization
+    StoreLocal            Slot=4 Source=12   (lambda_returns_record.ash:5:1)
+  rc_representation_done_5:
+    LoadLocal             Target=13 Slot=4   (lambda_returns_record.ash:5:1)
+    SetAdtField           Ptr=8 FieldIndex=0 Source=13 Tagless=true   (lambda_returns_record.ash:5:1)
+    StoreLocal            Slot=3 Source=8   (lambda_returns_record.ash:5:1)
+  rc_representation_done_3:
+    LoadLocal             Target=14 Slot=3   (lambda_returns_record.ash:5:1)
+    StoreLocal            Slot=2 Source=14   (lambda_returns_record.ash:5:1)
+  general_rc_result_already_owned_1:
+    LoadLocal             Target=15 Slot=2   (lambda_returns_record.ash:5:1)
+    LoadArgumentOwnership Target=16   (lambda_returns_record.ash:5:1)
+    LoadConstInt          Target=17 Value=2   (lambda_returns_record.ash:5:1)
+    ShrInt                Target=18 Left=16 Right=17   (lambda_returns_record.ash:5:1)
+    LoadConstInt          Target=19 Value=1   (lambda_returns_record.ash:5:1)
+    AndInt                Target=20 Left=18 Right=19   (lambda_returns_record.ash:5:1)
+    JumpIfFalse           CondTemp=20 Target=independent_result_not_requested_6   (lambda_returns_record.ash:5:1)
+    LoadArgumentOwnership Target=21   (lambda_returns_record.ash:5:1)
+    LoadConstInt          Target=22 Value=72057594037927928   (lambda_returns_record.ash:5:1)
+    AndInt                Target=23 Left=21 Right=22   (lambda_returns_record.ash:5:1)
+    LoadConstInt          Target=24 Value=2305843009213693952   (lambda_returns_record.ash:5:1)
+    StoreMemOffset        BasePtr=23 OffsetBytes=0 Source=24   (lambda_returns_record.ash:5:1)
+  independent_result_not_requested_6:
+    LoadArgumentOwnership Target=25   (lambda_returns_record.ash:5:1)
+    LoadConstInt          Target=26 Value=1   (lambda_returns_record.ash:5:1)
+    ShrInt                Target=27 Left=25 Right=26   (lambda_returns_record.ash:5:1)
+    AndInt                Target=28 Left=27 Right=26   (lambda_returns_record.ash:5:1)
+    JumpIfFalse           CondTemp=28 Target=rc_result_owned_7   (lambda_returns_record.ash:5:1)
+    Alloc                 Target=29 SizeBytes=8   (lambda_returns_record.ash:5:1)
+    MakeClosure           Target=30 FuncLabel=__deepcopy_1 EnvPtrTemp=29 EnvSizeBytes=8   (lambda_returns_record.ash:5:1)
+    StoreMemOffset        BasePtr=29 OffsetBytes=0 Source=30   (lambda_returns_record.ash:5:1)
+    CallClosure           Target=31 ClosureTemp=30 ArgTemp=15   (lambda_returns_record.ash:5:1)
+    LoadConstInt          Target=32 Value=0   (lambda_returns_record.ash:5:1)
+    CallKnown             Target=33 FuncLabel=__rcdrop_record_2 EnvTemp=32 ArgTemp=15   (lambda_returns_record.ash:5:1)
+    StoreLocal            Slot=5 Source=31   (lambda_returns_record.ash:5:1)
+    Jump                  Target=rc_result_done_8   (lambda_returns_record.ash:5:1)
+  rc_result_owned_7:
+    StoreLocal            Slot=5 Source=15   (lambda_returns_record.ash:5:1)
+  rc_result_done_8:
+    LoadLocal             Target=34 Slot=5   (lambda_returns_record.ash:5:1)
+    Return                Source=34   (lambda_returns_record.ash:5:1)
 
 function _start_main  [ProgramEntry]
   locals=20 temps=29
@@ -137,7 +121,7 @@ function _start_main  [ProgramEntry]
     SaveArenaState        CursorLocalSlot=11 EndLocalSlot=12
     LoadConstInt          Target=9 Value=0   (lambda_returns_record.ash:9:1)
     CmpIntNe              Target=10 Left=8 Right=9   (lambda_returns_record.ash:9:1)
-    JumpIfFalse           CondTemp=10 Target=match_arm_cleanup_14   (lambda_returns_record.ash:9:1)
+    JumpIfFalse           CondTemp=10 Target=match_arm_cleanup_12   (lambda_returns_record.ash:9:1)
     GetAdtField           Target=11 Ptr=8 FieldIndex=0 Tagless=true   (lambda_returns_record.ash:9:1)
     RcDrop                SourceTemp=6 TypeName=Label OwnerSlot=9
     StoreLocal            Slot=13 Source=11   (lambda_returns_record.ash:9:1)
@@ -151,16 +135,16 @@ function _start_main  [ProgramEntry]
     AllocAdt              Target=16 Tag=0 FieldCount=0 RuntimeManaged=true   (lambda_returns_record.ash:9:1)
     ReclaimArenaChunks    SavedEndSlot=12 PreRestoreEndSlot=14
     StoreLocal            Slot=10 Source=16   (lambda_returns_record.ash:9:1)
-    Jump                  Target=match_end_12   (lambda_returns_record.ash:9:1)
-  match_arm_cleanup_14:
+    Jump                  Target=match_end_10   (lambda_returns_record.ash:9:1)
+  match_arm_cleanup_12:
     RcDrop                SourceTemp=6 TypeName=Label OwnerSlot=9
     RestoreArenaState     CursorLocalSlot=11 EndLocalSlot=12 PreRestoreEndSlot=15
     ReclaimArenaChunks    SavedEndSlot=12 PreRestoreEndSlot=15
-    Jump                  Target=match_none_13   (lambda_returns_record.ash:9:1)
-  match_none_13:
+    Jump                  Target=match_none_11   (lambda_returns_record.ash:9:1)
+  match_none_11:
     LoadConstInt          Target=17 Value=0   (lambda_returns_record.ash:9:1)
     StoreLocal            Slot=10 Source=17   (lambda_returns_record.ash:9:1)
-  match_end_12:
+  match_end_10:
     LoadLocal             Target=18 Slot=10   (lambda_returns_record.ash:9:1)
     StoreLocal            Slot=16 Source=18   (lambda_returns_record.ash:7:1)
     RestoreArenaState     CursorLocalSlot=3 EndLocalSlot=4 PreRestoreEndSlot=17
@@ -175,12 +159,12 @@ function _start_main  [ProgramEntry]
     LoadLocal             Target=23 Slot=8
     LoadConstInt          Target=24 Value=0
     CmpIntNe              Target=25 Left=23 Right=24
-    JumpIfFalse           CondTemp=25 Target=general_rc_owned_absent_15
+    JumpIfFalse           CondTemp=25 Target=general_rc_owned_absent_13
     IsReferenceCounted    Target=26 SourceTemp=23
-    JumpIfFalse           CondTemp=26 Target=general_rc_owned_absent_15
+    JumpIfFalse           CondTemp=26 Target=general_rc_owned_absent_13
     LoadConstInt          Target=27 Value=0
-    CallKnown             Target=28 FuncLabel=__rcdrop_record_3 EnvTemp=27 ArgTemp=23
+    CallKnown             Target=28 FuncLabel=__rcdrop_record_2 EnvTemp=27 ArgTemp=23
     StoreLocal            Slot=8 Source=24
-  general_rc_owned_absent_15:
+  general_rc_owned_absent_13:
     Return                Source=22
 

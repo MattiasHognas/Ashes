@@ -12,12 +12,12 @@ public sealed partial class Lowering
     // and reads a copy living as long as it does. Only when nothing else the closure captures can
     // hold a part of the value (`GRC_NO_RETURNEDCLOSURECAPTUREDEMOTE`).
     private static bool ReturnedClosureCaptureDemoteEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_RETURNEDCLOSURECAPTUREDEMOTE") is null;
+        => RuleSwitches.RETURNEDCLOSURECAPTUREDEMOTE;
 
     // A capture that may hold a part of the demoted value is copied with it, its owned slot released
     // when it held its own reference (`GRC_NO_RETURNEDCLOSUREPARTCAPTURECOPY`).
     private static bool ReturnedClosurePartCaptureCopyEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_RETURNEDCLOSUREPARTCAPTURECOPY") is null;
+        => RuleSwitches.RETURNEDCLOSUREPARTCAPTURECOPY;
 
     private void DemoteOwnedCapturesOfReturnedClosure(int bodyTemp, TypeRef resultType, bool loop)
     {
@@ -36,11 +36,12 @@ public sealed partial class Lowering
             return;
         }
 
+        HashSet<int> unreachedSlots = SlotsReturnedClosureDoesNotReach(bodyTemp, resultType);
         for (int index = 0; index < captures.Count; index++)
         {
             if (ReturnedClosureClosureCaptureType(captures, index) is { } closureType)
             {
-                foreach (GeneralRcOwnedSlot owned in OwnedSlotsOfType(closureType))
+                foreach (GeneralRcOwnedSlot owned in OwnedSlotsOfType(closureType).Where(owned => !unreachedSlots.Contains(owned.Slot)))
                 {
                     EmitOwnedClosureCaptureDemote(make.EnvPtrTemp, index * 8, owned, closureType);
                 }
@@ -57,12 +58,22 @@ public sealed partial class Lowering
                 continue;
             }
 
-            foreach (GeneralRcOwnedSlot owned in OwnedSlotsOfType(captureType))
+            foreach (GeneralRcOwnedSlot owned in OwnedSlotsOfType(captureType).Where(owned => !unreachedSlots.Contains(owned.Slot)))
             {
                 EmitOwnedCaptureDemote(make.EnvPtrTemp, index * 8, owned, captureType, partCopies);
             }
         }
     }
+
+    // The owned slots the closure is not made from: the exit releases them behind it. A slot of a
+    // capture's type is not always the capture's (`let expanded = expandCases(cases)(environment)([])
+    // in given (prefix) -> prefix + render(cases)`, both lists of one type), and the copy stored into
+    // the capture field where the two are the same value made the closure reach the slot
+    // (GRC_NO_UNREACHEDSLOTNOTDEMOTED).
+    private HashSet<int> SlotsReturnedClosureDoesNotReach(int bodyTemp, TypeRef resultType)
+        => RuleSwitches.UNREACHEDSLOTNOTDEMOTED
+            ? [.. OwnedSlotsOutOfResultReach(bodyTemp, resultType, _generalRcOwnedSlots).Select(owned => owned.Slot)]
+            : [];
 
     // A counted closure the returned closure captures from an owned slot (a closure handed through a
     // generic identity, `let f = same(mk(n)) in given (u) -> f(u)`, waits in the slot of the
@@ -73,7 +84,7 @@ public sealed partial class Lowering
     // (`GRC_NO_RETURNEDCLOSURECLOSURECAPTUREDEMOTE`).
     private TypeRef? ReturnedClosureClosureCaptureType(IReadOnlyList<(Binding? Binding, string? FunctionLabel)> captures, int index)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_RETURNEDCLOSURECLOSURECAPTUREDEMOTE") is not null
+        if (!RuleSwitches.RETURNEDCLOSURECLOSURECAPTUREDEMOTE
             || !ArenaClosureTwinEnabled
             || captures[index].Binding is not { } binding
             || Prune(binding.Type) is not TypeRef.TFun closureType
@@ -97,7 +108,7 @@ public sealed partial class Lowering
     private bool CaptureHoldsNoHeapValue((Binding? Binding, string? FunctionLabel) capture)
         => capture.Binding is { } binding
             && (capture.FunctionLabel is { } label
-                ? _closureLayoutsByLabel.TryGetValue(label, out (IReadOnlyList<string> Captures, int Records) layout) && layout.Captures.Count == 0 && layout.Records == 0
+                ? IsStaticClosureLabel(label)
                 : CanArenaReset(binding.Type));
 
     // Where the capture field holds the slot's counted closure and the dispatcher copies it: the field

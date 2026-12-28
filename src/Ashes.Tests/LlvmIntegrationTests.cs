@@ -109,8 +109,8 @@ public sealed class LlvmIntegrationTests
     [Test]
     [Arguments(TargetIds.LinuxX64, "Process.spawn: fork failed")]
     [Arguments(TargetIds.LinuxArm64, "Process.spawn: fork failed")]
-    [Arguments(TargetIds.WindowsX64, "Process.spawn: CreateProcessA failed")]
-    [Arguments(TargetIds.WindowsArm64, "Process.spawn: CreateProcessA failed")]
+    [Arguments(TargetIds.WindowsX64, "Process.spawn: CreateProcessW failed")]
+    [Arguments(TargetIds.WindowsArm64, "Process.spawn: CreateProcessW failed")]
     public void Error_messages_a_program_can_keep_carry_an_immortal_reference_count(string targetId, string spawnMessage)
     {
         // A Result's error message is a string the program may keep, return or store: it is a

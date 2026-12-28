@@ -152,7 +152,7 @@ internal static partial class LlvmCodegen
     private const ulong Pcre2CodeBlockSizeOffset = 72;
 
     private static bool RegexCodeValueEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_REGEXCODEVALUE") is null;
+        => RuleSwitches.REGEXCODEVALUE;
 
     // Compiles the pattern into a Bytes value holding the compiled code. A compiled pattern with
     // the default character tables is relocatable (pcre2_code_copy is a memcpy), so its block is

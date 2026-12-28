@@ -11,7 +11,7 @@ public sealed partial class Lowering
     private bool ArenaSuccessorCopiedOntoAffineList(PendingTcoReset info, LateCopiedHeadTupleDuplicate duplicate)
     {
         int index = duplicate.Index;
-        return Environment.GetEnvironmentVariable("GRC_NO_AFFINELATEHEADTUPLE") is null
+        return RuleSwitches.AFFINELATEHEADTUPLE
             && !duplicate.CellHead
             && !duplicate.RecordFieldCell
             && index < info.ArgTypes.Length

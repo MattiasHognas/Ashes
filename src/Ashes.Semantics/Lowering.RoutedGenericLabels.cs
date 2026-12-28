@@ -29,6 +29,7 @@ public sealed partial class Lowering
             && _partialCopyGenericLabels.Contains(label))
         {
             _partialCopyGenericReads[label] = _partialCopyGenericReads.GetValueOrDefault(label) + 1;
+            NotePartialCopyReadSite(label, 1);
         }
     }
 
@@ -38,6 +39,7 @@ public sealed partial class Lowering
         {
             _partialCopyGenericRoutedReads[candidate.GenericLabel] =
                 _partialCopyGenericRoutedReads.GetValueOrDefault(candidate.GenericLabel) + 1;
+            NotePartialCopyReadSite(candidate.GenericLabel, -1);
         }
     }
 
@@ -46,10 +48,11 @@ public sealed partial class Lowering
     private HashSet<string> CollectNeverAppliedGenericLabels(IrProgram program)
     {
         HashSet<string> never = new(StringComparer.Ordinal);
+        HashSet<string>? cannotRun = FunctionsThatCannotRun(program);
         foreach (string label in _partialCopyGenericLabels)
         {
             int reads = _partialCopyGenericReads.GetValueOrDefault(label);
-            if (reads > 0 && reads == _partialCopyGenericRoutedReads.GetValueOrDefault(label))
+            if (reads > 0 && (reads == _partialCopyGenericRoutedReads.GetValueOrDefault(label) || UnroutedReadsSitOnlyInFunctionsThatCannotRun(label, cannotRun)))
             {
                 never.Add(label);
             }
@@ -71,7 +74,7 @@ public sealed partial class Lowering
         }
         while (AddNeverAppliedConstrainedLabels(never));
 
-        return CalledFromOutside(functions, never) ? new HashSet<string>(StringComparer.Ordinal) : never;
+        return CalledFromOutside(functions, never, cannotRun) ? new HashSet<string>(StringComparer.Ordinal) : never;
     }
 
     private static bool AddClosuresMadeOnlyBy(List<IrFunction> functions, HashSet<string> never)
@@ -104,11 +107,11 @@ public sealed partial class Lowering
         return added;
     }
 
-    private static bool CalledFromOutside(List<IrFunction> functions, HashSet<string> never)
+    private static bool CalledFromOutside(List<IrFunction> functions, HashSet<string> never, HashSet<string>? cannotRun)
     {
         foreach (IrFunction function in functions)
         {
-            if (never.Contains(function.Label))
+            if (never.Contains(function.Label) || cannotRun?.Contains(function.Label) == true)
             {
                 continue;
             }
@@ -127,21 +130,20 @@ public sealed partial class Lowering
     }
 
     private static bool StaticGenericFunctionCaptureEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_STATICGENERICFUNCTIONCAPTURE") is null;
+        => RuleSwitches.STATICGENERICFUNCTIONCAPTURE;
 
     // A captured partial-only candidate, a top-level function of a still-quantified type whose
     // closure has an empty environment: every value of the binding is that closure, which a copy
-    // owns without the closure data admission its type could never get.
+    // owns without the closure data admission its type could never get. So is a generic local function
+    // lifted to the top level (the `go` inside List.length).
     private bool IsStaticGenericFunctionCapture(string name, Binding binding, TypeRef type)
         => StaticGenericFunctionCaptureEnabled
             && type is TypeRef.TFun
             && binding is not Binding.Self
             && ValueTypeRemainsAbstract(type)
             && TryResolveKnownFunctionLabel(name, out string label)
-            && _partialCopyGenericLabels.Contains(label)
-            && _closureLayoutsByLabel.TryGetValue(label, out var layout)
-            && layout.Captures.Count == 0
-            && layout.Records == 0;
+            && (_partialCopyGenericLabels.Contains(label) || IsLiftedStaticFunction(name))
+            && IsStaticClosureLabel(label);
 }
 
 // A constrained candidate's dictionary-taking closure is the generic function itself: when every read
@@ -161,7 +163,7 @@ public sealed partial class Lowering
     private int _constrainedRoutingDepth;
 
     private static bool ConstrainedNeverAppliedEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_CONSTRAINEDNEVERAPPLIED") is null;
+        => RuleSwitches.CONSTRAINEDNEVERAPPLIED;
 
     // The dictionary-taking closure just lowered for the candidate's own declaration.
     private void NoteConstrainedDictionaryLabel(string name, ConstrainedSpecializationCandidate candidate)
@@ -217,5 +219,63 @@ public sealed partial class Lowering
         }
 
         return added;
+    }
+}
+
+// A read of a partial-only candidate's generic closure that no call routed to a copy applies the
+// closure only if the function it sits in runs. A generic function nothing calls
+// (`let pick st = match (cl(st(Unit)), st) with ...`, never named again) reads `cl` at its own
+// open type, which no copy can take: the read kept `cl`'s generic stages among the closures the
+// gate judges, and their capture of a type variable declined every function type they can be for
+// the whole program. Such a function is not among the functions that can run, the ones the image
+// is pruned to, so its reads apply nothing (GRC_NO_UNROUTEDREADINDEADFUNCTION).
+public sealed partial class Lowering
+{
+    // Per generic label and enclosing function ("" for the program entry), the reads of the
+    // generic closure less the routed ones.
+    private readonly Dictionary<string, Dictionary<string, int>> _partialCopyUnroutedReadSites = new(StringComparer.Ordinal);
+
+    private void NotePartialCopyReadSite(string label, int delta)
+    {
+        if (!_partialCopyUnroutedReadSites.TryGetValue(label, out Dictionary<string, int>? sites))
+        {
+            sites = new Dictionary<string, int>(StringComparer.Ordinal);
+            _partialCopyUnroutedReadSites[label] = sites;
+        }
+
+        string site = _loweringLambdaLabels.TryPeek(out string? enclosing) ? enclosing : "";
+        sites[site] = sites.GetValueOrDefault(site) + delta;
+    }
+
+    // The labels of the functions only an unread top-level binding names; null with the rule off.
+    private static HashSet<string>? FunctionsThatCannotRun(IrProgram program)
+    {
+        if (!RuleSwitches.UNROUTEDREADINDEADFUNCTION || !ReachableClosureGateEnabled)
+        {
+            return null;
+        }
+
+        return IrOptimizer.FunctionsOnlyUnreadBindingsName(program);
+    }
+
+    // Whether every function holding more reads of the generic closure than routed ones cannot run.
+    // A site's routed reads are counted where its reads are, so a site with a surplus of routed
+    // reads beside one with a surplus of plain ones is no evidence, and declines.
+    private bool UnroutedReadsSitOnlyInFunctionsThatCannotRun(string label, HashSet<string>? cannotRun)
+    {
+        if (cannotRun is null || !_partialCopyUnroutedReadSites.TryGetValue(label, out Dictionary<string, int>? sites))
+        {
+            return false;
+        }
+
+        foreach ((string site, int unrouted) in sites)
+        {
+            if (unrouted < 0 || (unrouted > 0 && !cannotRun.Contains(site)))
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 }

@@ -11,7 +11,7 @@ public sealed partial class Lowering
     private readonly Dictionary<string, string> _callReturnedClosureLabels = new(StringComparer.Ordinal);
 
     private static bool ReturnedCallClosureLabelEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_RETURNEDCALLCLOSURELABEL") is null;
+        => RuleSwitches.RETURNEDCALLCLOSURELABEL;
 
     private void RecordReturnedCallClosureLabel(string label, int bodyTemp)
     {

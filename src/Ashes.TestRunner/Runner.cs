@@ -88,10 +88,12 @@ public static class Runner
     /// <param name="Enabled">Whether a TCP fixture is active for this test.</param>
     /// <param name="ExpectedText">Text the fixture asserts it receives from the program, or null to skip the check.</param>
     /// <param name="SendText">Text the fixture sends to the program, or null to send nothing.</param>
+    /// <param name="Hold">Whether the fixture keeps the accepted connection open, reading nothing more, until the program has ended.</param>
     public sealed record TcpServerFixture(
         bool Enabled,
         string? ExpectedText,
-        string? SendText);
+        string? SendText,
+        bool Hold = false);
 
     /// <summary>A loopback TLS server fixture the test program connects to, extending
     /// <see cref="TcpServerFixture"/> with certificate trust and handshake behavior.</summary>
@@ -570,7 +572,7 @@ public static class Runner
             acc.FileFixtures,
             acc.ExecutableDirectory,
             acc.WorkingDirectory,
-            new TcpServerFixture(acc.TcpServerEnabled, acc.TcpExpectedText, acc.TcpSendText),
+            new TcpServerFixture(acc.TcpServerEnabled, acc.TcpExpectedText, acc.TcpSendText, acc.TcpHold),
             new TlsServerFixture(acc.TlsServerEnabled, acc.TlsExpectedText, acc.TlsSendText, acc.TlsTrustMode, acc.TlsHandshakeMode, acc.TlsCertificateHost),
             acc.SkipOnTargets);
     }
@@ -592,6 +594,7 @@ public static class Runner
         public bool TcpServerEnabled;
         public string? TcpExpectedText;
         public string? TcpSendText;
+        public bool TcpHold;
         public bool TlsServerEnabled;
         public string? TlsExpectedText;
         public string? TlsSendText;
@@ -680,12 +683,14 @@ public static class Runner
         if (commentText.StartsWith("tcp-server:", StringComparison.OrdinalIgnoreCase))
         {
             var mode = commentText.Substring("tcp-server:".Length).Trim();
-            if (!string.Equals(mode, "accept", StringComparison.OrdinalIgnoreCase))
+            bool hold = string.Equals(mode, "hold", StringComparison.OrdinalIgnoreCase);
+            if (!hold && !string.Equals(mode, "accept", StringComparison.OrdinalIgnoreCase))
             {
-                throw new InvalidOperationException($"Unsupported tcp-server mode '{mode}'. Expected 'accept'.");
+                throw new InvalidOperationException($"Unsupported tcp-server mode '{mode}'. Expected 'accept' or 'hold'.");
             }
 
             acc.TcpServerEnabled = true;
+            acc.TcpHold = hold;
             return;
         }
 
@@ -1465,6 +1470,7 @@ public static class Runner
         private readonly TcpListener _listener;
         private readonly TcpServerFixture _fixture;
         private Task<string?>? _serverTask;
+        private readonly TaskCompletionSource _programEnded = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
         private TcpServerInstance(TcpListener listener, TcpServerFixture fixture, int port)
         {
@@ -1524,6 +1530,11 @@ public static class Runner
                         await stream.FlushAsync().ConfigureAwait(false);
                     }
 
+                    if (_fixture.Hold)
+                    {
+                        await _programEnded.Task.ConfigureAwait(false);
+                    }
+
                     return null;
                 }
                 catch (OperationCanceledException)
@@ -1543,11 +1554,13 @@ public static class Runner
 
         public override string? Complete()
         {
+            _programEnded.TrySetResult();
             return _serverTask?.GetAwaiter().GetResult();
         }
 
         public override void Dispose()
         {
+            _programEnded.TrySetResult();
             try
             {
                 _listener.Stop();

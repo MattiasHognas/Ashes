@@ -13,7 +13,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool AbstractCallResultArgumentCopiesEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_ABSTRACTCALLRESULTARGUMENTCOPIES") is null;
+        => RuleSwitches.ABSTRACTCALLRESULTARGUMENTCOPIES;
 
     // The types of call results passed on as arguments inside a function body while their type was
     // a bare type variable; judged again once the function is lowered.
@@ -41,7 +41,7 @@ public sealed partial class Lowering
     {
         if (!AbstractCallResultArgumentCopiesEnabled
             || _abstractCallResultArguments.Count <= countBefore
-            || !_abstractCallResultArguments.Skip(countBefore).Any(type => Prune(type) is TypeRef.TVar))
+            || !_abstractCallResultArguments.Skip(countBefore).Any(type => Prune(type) is TypeRef.TVar || IsUnresolvedLoopState(type)))
         {
             return false;
         }
@@ -61,6 +61,6 @@ public sealed partial class Lowering
 
         HashSet<int> resultVariables = [];
         FtvType(stage, resultVariables);
-        return parameterVariables.Count > 0 && resultVariables.IsSubsetOf(parameterVariables);
+        return parameterVariables.Count > 0 && ResultVariablesSettleWithParameters(stage, resultVariables, parameterVariables);
     }
 }

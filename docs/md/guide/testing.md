@@ -291,6 +291,21 @@ Meaning:
 - The test source may reference the placeholder `__TCP_PORT__`, which is
   substituted before compilation.
 
+### `// tcp-server: hold`
+
+Syntax:
+
+```ash
+// tcp-server: hold
+```
+
+Meaning:
+
+- As `accept`, and the fixture then keeps the accepted connection open, reading
+  nothing beyond a `tcp-expect` text, until the program has ended. A send larger
+  than the socket buffers therefore stays pending, which is how a test cancels
+  an operation in flight.
+
 ### `// tcp-expect: ...`
 
 Syntax:

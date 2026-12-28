@@ -10,7 +10,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private bool IsFreshConstructorListHead(TypeRef.TList list)
-        => Environment.GetEnvironmentVariable("GRC_NO_ARENACELLFRESHCTORLISTHEAD") is null
+        => RuleSwitches.ARENACELLFRESHCTORLISTHEAD
             && Prune(list.Element) is TypeRef.TNamedType named
             && !BuiltinRegistry.IsResourceTypeName(named.Symbol.Name)
             && !IsGeneralRcValueType(named)

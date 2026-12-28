@@ -11,7 +11,27 @@ Function: __recgroup_dispatch_2
     reuse tokens:         0
     copies:               0
 
-Function: __rc_cdrop_5
+Function: __rc_stage_release_5
+  Operations
+    dup:                  0
+    drop:                 1
+    uniqueness checks:    0
+    allocations:          0
+    reused allocations:   0
+    reuse tokens:         0
+    copies:               0
+
+Function: isEven [lambda_4]
+  Operations
+    dup:                  0
+    drop:                 1
+    uniqueness checks:    0
+    allocations:          0
+    reused allocations:   0
+    reuse tokens:         0
+    copies:               0
+
+Function: __rc_cdrop_6
   Operations
     dup:                  0
     drop:                 1
@@ -31,7 +51,17 @@ Function: isEven [lambda_4$env_normalize]
     reuse tokens:         0
     copies:               0
 
-Function: isOdd [lambda_6$env_normalize]
+Function: isOdd [lambda_7]
+  Operations
+    dup:                  0
+    drop:                 1
+    uniqueness checks:    0
+    allocations:          0
+    reused allocations:   0
+    reuse tokens:         0
+    copies:               0
+
+Function: isOdd [lambda_7$env_normalize]
   Operations
     dup:                  1
     drop:                 0

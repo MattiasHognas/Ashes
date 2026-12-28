@@ -18,10 +18,6 @@ Function: count
     dup:                  0
     drop:                 0
     uniqueness checks:    0
-  perceus [lambda_9__scalarenv0]
-    dup:                  3
-    drop:                 6
-    uniqueness checks:    3
   representation [lambda_9]
     conservative unknown: 1
     runtime rc:           11
@@ -36,13 +32,13 @@ Function: makeFunction
     name: consumed, move-safe yes
     result fresh: no
   perceus [lambda_0]
-    dup:                  3
+    dup:                  6
     drop:                 1
     uniqueness checks:    0
   representation [lambda_0]
     conservative unknown: 5
     region:               11
-    runtime rc:           24
+    runtime rc:           35
 
 Function: mark
   ownership
@@ -50,10 +46,10 @@ Function: mark
     result fresh: no
   perceus [lambda_6]
     dup:                  10
-    drop:                 10
-    uniqueness checks:    4
+    drop:                 13
+    uniqueness checks:    5
   representation [lambda_6]
-    conservative unknown: 13
+    conservative unknown: 12
     region:               9
-    runtime rc:           32
+    runtime rc:           33
 

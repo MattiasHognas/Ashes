@@ -55,6 +55,7 @@ public sealed partial class Lowering
         if (IsRuntimeManagedResultTemp(copiedTemp))
         {
             MarkRuntimeManagedTemp(resultTemp);
+            NoteOwnedCopyOfCallResult(sourceTemp, resultTemp);
         }
 
         RecordPossiblySharedChild();

@@ -58,26 +58,40 @@ function __deepcopy_6  [AdtDeepCopier]
     Return                Source=0   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
 
 function __deepcopy_list_5  [ListDeepCopier]
-  locals=2 temps=12
-    LoadLocal             Target=0 Slot=1   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
-    LoadEnv               Target=1 Index=0   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
+  locals=4 temps=15
+    LoadConstInt          Target=0 Value=0   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
+    StoreLocal            Slot=2 Source=0   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
+    StoreLocal            Slot=3 Source=0   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
+  __deepcopy_list_5_next:
+    LoadLocal             Target=1 Slot=1   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
     LoadConstInt          Target=2 Value=0   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
-    CmpIntEq              Target=3 Left=0 Right=2   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
-    JumpIfFalse           CondTemp=3 Target=__deepcopy_list_5_copy   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
-    LoadConstInt          Target=4 Value=0   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
-    Return                Source=4   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
-  __deepcopy_list_5_copy:
-    LoadMemOffset         Target=5 BasePtr=0 OffsetBytes=0   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
-    LoadMemOffset         Target=6 BasePtr=0 OffsetBytes=8   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
-    Alloc                 Target=7 SizeBytes=8   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
-    MakeClosure           Target=8 FuncLabel=__deepcopy_6 EnvPtrTemp=7 EnvSizeBytes=8   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
-    StoreMemOffset        BasePtr=7 OffsetBytes=0 Source=8   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
-    CallClosure           Target=9 ClosureTemp=8 ArgTemp=5   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
-    CallClosure           Target=10 ClosureTemp=1 ArgTemp=6   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
-    Alloc                 Target=11 SizeBytes=16   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
-    StoreMemOffset        BasePtr=11 OffsetBytes=0 Source=9   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
-    StoreMemOffset        BasePtr=11 OffsetBytes=8 Source=10   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
-    Return                Source=11   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
+    CmpIntNe              Target=3 Left=1 Right=2   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
+    JumpIfFalse           CondTemp=3 Target=__deepcopy_list_5_done   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
+    LoadMemOffset         Target=4 BasePtr=1 OffsetBytes=0   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
+    Alloc                 Target=5 SizeBytes=8   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
+    MakeClosure           Target=6 FuncLabel=__deepcopy_6 EnvPtrTemp=5 EnvSizeBytes=8   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
+    StoreMemOffset        BasePtr=5 OffsetBytes=0 Source=6   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
+    CallClosure           Target=7 ClosureTemp=6 ArgTemp=4   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
+    Alloc                 Target=8 SizeBytes=16   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
+    StoreMemOffset        BasePtr=8 OffsetBytes=0 Source=7   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
+    LoadConstInt          Target=9 Value=0   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
+    StoreMemOffset        BasePtr=8 OffsetBytes=8 Source=9   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
+    LoadLocal             Target=10 Slot=3   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
+    LoadConstInt          Target=11 Value=0   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
+    CmpIntNe              Target=12 Left=10 Right=11   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
+    JumpIfFalse           CondTemp=12 Target=__deepcopy_list_5_first   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
+    StoreMemOffset        BasePtr=10 OffsetBytes=8 Source=8   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
+    Jump                  Target=__deepcopy_list_5_linked   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
+  __deepcopy_list_5_first:
+    StoreLocal            Slot=2 Source=8   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
+  __deepcopy_list_5_linked:
+    StoreLocal            Slot=3 Source=8   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
+    LoadMemOffset         Target=13 BasePtr=1 OffsetBytes=8   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
+    StoreLocal            Slot=1 Source=13   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
+    Jump                  Target=__deepcopy_list_5_next   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
+  __deepcopy_list_5_done:
+    LoadLocal             Target=14 Slot=2   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
+    Return                Source=14   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
 
 function lambda_2  [ClosureHelper from collect]
   locals=43 temps=199
@@ -301,36 +315,36 @@ function lambda_2  [ClosureHelper from collect]
     StoreLocal            Slot=3 Source=39   (tco_record_parameter_exit_before_list_accumulator.ash:15:10)
     StoreLocal            Slot=1 Source=65   (tco_record_parameter_exit_before_list_accumulator.ash:15:10)
     IsReferenceCounted    Target=182 SourceTemp=39
-    JumpIfFalse           CondTemp=182 Target=rc_representation_copy_101
+    JumpIfFalse           CondTemp=182 Target=rc_representation_copy_114
     RcDup                 Target=183 SourceTemp=39 RuntimeManaged=true
     StoreLocal            Slot=41 Source=183
-    Jump                  Target=rc_representation_done_102
-  rc_representation_copy_101:
+    Jump                  Target=rc_representation_done_115
+  rc_representation_copy_114:
     CopyOutArena          DestTemp=186 SrcTemp=39 StaticSizeBytes=16 RuntimeManaged=true Purpose=RcNormalization
     GetAdtField           Target=187 Ptr=39 FieldIndex=0 Tagless=true
     IsReferenceCounted    Target=188 SourceTemp=187
-    JumpIfFalse           CondTemp=188 Target=rc_representation_copy_103
+    JumpIfFalse           CondTemp=188 Target=rc_representation_copy_116
     RcDup                 Target=189 SourceTemp=187 RuntimeManaged=true
     StoreLocal            Slot=42 Source=189
-    Jump                  Target=rc_representation_done_104
-  rc_representation_copy_103:
+    Jump                  Target=rc_representation_done_117
+  rc_representation_copy_116:
     CopyOutArena          DestTemp=190 SrcTemp=187 RuntimeManaged=true Purpose=RcNormalization
     StoreLocal            Slot=42 Source=190
-  rc_representation_done_104:
+  rc_representation_done_117:
     LoadLocal             Target=191 Slot=42
     SetAdtField           Ptr=186 FieldIndex=0 Source=191 Tagless=true
     IsReferenceCounted    Target=192 SourceTemp=187
-    JumpIfFalse           CondTemp=192 Target=rc_source_child_in_arena_105
+    JumpIfFalse           CondTemp=192 Target=rc_source_child_in_arena_118
     RcDrop                SourceTemp=187 TypeName=String RuntimeManaged=true
-  rc_source_child_in_arena_105:
+  rc_source_child_in_arena_118:
     StoreLocal            Slot=41 Source=186
-  rc_representation_done_102:
+  rc_representation_done_115:
     LoadLocal             Target=193 Slot=41
     LoadLocal             Target=194 Slot=7
-    JumpIfFalse           CondTemp=194 Target=rc_tco_drop_inactive_106
+    JumpIfFalse           CondTemp=194 Target=rc_tco_drop_inactive_119
     LoadConstInt          Target=195 Value=0
     CallKnown             Target=196 FuncLabel=__rcdrop_record_4 EnvTemp=195 ArgTemp=67
-  rc_tco_drop_inactive_106:
+  rc_tco_drop_inactive_119:
     RestoreArenaState     CursorLocalSlot=4 EndLocalSlot=5 PreRestoreEndSlot=40
     StoreLocal            Slot=3 Source=193
     LoadConstInt          Target=197 Value=1
@@ -431,7 +445,7 @@ function lambda_2  [ClosureHelper from collect]
     AndInt                Target=140 Left=138 Right=139   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
     JumpIfFalse           CondTemp=140 Target=independent_result_not_requested_49   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
     LoadArgumentOwnership Target=141   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
-    LoadConstInt          Target=142 Value=-8   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
+    LoadConstInt          Target=142 Value=72057594037927928   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
     AndInt                Target=143 Left=141 Right=142   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
     LoadConstInt          Target=144 Value=2305843009213693952   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
     StoreMemOffset        BasePtr=143 OffsetBytes=0 Source=144   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
@@ -513,37 +527,54 @@ function lambda_2  [ClosureHelper from collect]
     Return                Source=174   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
 
 function __rc_cdrop_7  [RuntimeManagedClosureDropper]
-  locals=2 temps=5
+  locals=2 temps=6
     LoadLocal             Target=0 Slot=1   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
     LoadMemOffset         Target=1 BasePtr=0 OffsetBytes=8   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
-    LoadConstInt          Target=2 Value=0   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
-    CallKnown             Target=3 FuncLabel=__rcdrop_record_4 EnvTemp=2 ArgTemp=1   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
-    LoadConstInt          Target=4 Value=0   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
-    Return                Source=4   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
+    IsNull                Target=2 SourceTemp=1   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
+    JumpIfFalse           CondTemp=2 Target=rc_capture_released_62   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
+    Jump                  Target=rc_capture_release_skipped_63   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
+  rc_capture_released_62:
+    LoadConstInt          Target=3 Value=0   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
+    CallKnown             Target=4 FuncLabel=__rcdrop_record_4 EnvTemp=3 ArgTemp=1   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
+  rc_capture_release_skipped_63:
+    LoadConstInt          Target=5 Value=0   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
+    Return                Source=5   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
 
 function lambda_2$env_normalize  [ClosureEnvironmentNormalizer from collect]
-  locals=3 temps=12
+  locals=3 temps=14
     LoadLocal             Target=0 Slot=0   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
     LoadLocal             Target=1 Slot=1   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
     LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
+    IsNull                Target=3 SourceTemp=2   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
+    JumpIfFalse           CondTemp=3 Target=rc_capture_word_normalized_64   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=2   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
-    LoadMemOffset         Target=3 BasePtr=0 OffsetBytes=8   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
-    IsReferenceCounted    Target=4 SourceTemp=3
-    JumpIfFalse           CondTemp=4 Target=rc_representation_copy_62   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
-    RcDup                 Target=5 SourceTemp=3 RuntimeManaged=true
-    StoreLocal            Slot=2 Source=5   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
-    Jump                  Target=rc_representation_done_63   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
-  rc_representation_copy_62:
-    LoadConstInt          Target=7 Value=0   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
-    CallKnown             Target=8 FuncLabel=__rcnorm_3 EnvTemp=7 ArgTemp=3   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
-    StoreLocal            Slot=2 Source=8   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
-  rc_representation_done_63:
-    LoadLocal             Target=9 Slot=2   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
-    StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=9   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
-    LoadMemOffset         Target=10 BasePtr=0 OffsetBytes=16   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
-    StoreMemOffset        BasePtr=1 OffsetBytes=16 Source=10   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
-    LoadFuncAddr          Target=11 FuncLabel=__rc_cdrop_7   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
-    Return                Source=11   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
+    Jump                  Target=rc_capture_word_done_65   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
+  rc_capture_word_normalized_64:
+    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=2   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
+  rc_capture_word_done_65:
+    LoadMemOffset         Target=4 BasePtr=0 OffsetBytes=8   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
+    IsNull                Target=5 SourceTemp=4   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
+    JumpIfFalse           CondTemp=5 Target=rc_capture_word_normalized_66   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=4   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
+    Jump                  Target=rc_capture_word_done_67   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
+  rc_capture_word_normalized_66:
+    IsReferenceCounted    Target=6 SourceTemp=4
+    JumpIfFalse           CondTemp=6 Target=rc_representation_copy_68   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
+    RcDup                 Target=7 SourceTemp=4 RuntimeManaged=true
+    StoreLocal            Slot=2 Source=7   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
+    Jump                  Target=rc_representation_done_69   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
+  rc_representation_copy_68:
+    LoadConstInt          Target=9 Value=0   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
+    CallKnown             Target=10 FuncLabel=__rcnorm_3 EnvTemp=9 ArgTemp=4   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
+    StoreLocal            Slot=2 Source=10   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
+  rc_representation_done_69:
+    LoadLocal             Target=11 Slot=2   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=8 Source=11   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
+  rc_capture_word_done_67:
+    LoadMemOffset         Target=12 BasePtr=0 OffsetBytes=16   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=16 Source=12   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
+    LoadFuncAddr          Target=13 FuncLabel=__rc_cdrop_7   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
+    Return                Source=13   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
 
 function lambda_1  [ClosureHelper from collect]
   locals=2 temps=6
@@ -558,13 +589,19 @@ function lambda_1  [ClosureHelper from collect]
     Return                Source=5   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
 
 function lambda_1$env_normalize  [ClosureEnvironmentNormalizer from collect]
-  locals=2 temps=4
+  locals=2 temps=5
     LoadLocal             Target=0 Slot=0   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
     LoadLocal             Target=1 Slot=1   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
     LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
+    IsNull                Target=3 SourceTemp=2   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
+    JumpIfFalse           CondTemp=3 Target=rc_capture_word_normalized_70   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
     StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=2   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
-    LoadConstInt          Target=3 Value=0   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
-    Return                Source=3   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
+    Jump                  Target=rc_capture_word_done_71   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
+  rc_capture_word_normalized_70:
+    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=2   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
+  rc_capture_word_done_71:
+    LoadConstInt          Target=4 Value=0   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
+    Return                Source=4   (tco_record_parameter_exit_before_list_accumulator.ash:12:1)
 
 function lambda_0  [SourceFunction from collect]
   locals=2 temps=5
@@ -580,51 +617,51 @@ function lambda_9  [ClosureHelper from labelBytes]
     StoreLocal            Slot=2 Source=0   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
     LoadLocal             Target=27 Slot=2   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
     IsReferenceCounted    Target=28 SourceTemp=27
-    JumpIfFalse           CondTemp=28 Target=rc_representation_copy_69   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
+    JumpIfFalse           CondTemp=28 Target=rc_representation_copy_77   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
     RcDup                 Target=29 SourceTemp=27 RuntimeManaged=true
     StoreLocal            Slot=23 Source=29   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
-    Jump                  Target=rc_representation_done_70   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
-  rc_representation_copy_69:
+    Jump                  Target=rc_representation_done_78   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
+  rc_representation_copy_77:
     LoadConstInt          Target=31 Value=0   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
     StoreLocal            Slot=24 Source=27   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
     StoreLocal            Slot=25 Source=31   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
     StoreLocal            Slot=26 Source=31   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
-  rc_normalize_list_71:
+  rc_normalize_list_79:
     LoadLocal             Target=32 Slot=24   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
     CmpIntNe              Target=33 Left=32 Right=31   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
-    JumpIfFalse           CondTemp=33 Target=rc_normalize_list_end_72   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
+    JumpIfFalse           CondTemp=33 Target=rc_normalize_list_end_80   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
     LoadMemOffset         Target=34 BasePtr=32 OffsetBytes=0   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
     LoadMemOffset         Target=35 BasePtr=32 OffsetBytes=8   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
     IsReferenceCounted    Target=36 SourceTemp=34
-    JumpIfFalse           CondTemp=36 Target=rc_representation_copy_73   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
+    JumpIfFalse           CondTemp=36 Target=rc_representation_copy_81   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
     RcDup                 Target=37 SourceTemp=34 RuntimeManaged=true
     StoreLocal            Slot=27 Source=37   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
-    Jump                  Target=rc_representation_done_74   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
-  rc_representation_copy_73:
+    Jump                  Target=rc_representation_done_82   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
+  rc_representation_copy_81:
     LoadConstInt          Target=39 Value=0   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
     CallKnown             Target=40 FuncLabel=__rcnorm_3 EnvTemp=39 ArgTemp=34   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
     StoreLocal            Slot=27 Source=40   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
-  rc_representation_done_74:
+  rc_representation_done_82:
     LoadLocal             Target=41 Slot=27   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
     Alloc                 Target=42 SizeBytes=16 RuntimeManaged=true   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
     StoreMemOffset        BasePtr=42 OffsetBytes=0 Source=41   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
     StoreMemOffset        BasePtr=42 OffsetBytes=8 Source=31   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
     LoadLocal             Target=43 Slot=25   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
     CmpIntNe              Target=44 Left=43 Right=31   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
-    JumpIfFalse           CondTemp=44 Target=rc_normalize_list_first_75   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
+    JumpIfFalse           CondTemp=44 Target=rc_normalize_list_first_83   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
     LoadLocal             Target=45 Slot=26   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
     StoreMemOffset        BasePtr=45 OffsetBytes=8 Source=42   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
-    Jump                  Target=rc_normalize_list_linked_76   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
-  rc_normalize_list_first_75:
+    Jump                  Target=rc_normalize_list_linked_84   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
+  rc_normalize_list_first_83:
     StoreLocal            Slot=25 Source=42   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
-  rc_normalize_list_linked_76:
+  rc_normalize_list_linked_84:
     StoreLocal            Slot=26 Source=42   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
     StoreLocal            Slot=24 Source=35   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
-    Jump                  Target=rc_normalize_list_71   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
-  rc_normalize_list_end_72:
+    Jump                  Target=rc_normalize_list_79   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
+  rc_normalize_list_end_80:
     LoadLocal             Target=46 Slot=25   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
     StoreLocal            Slot=23 Source=46   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
-  rc_representation_done_70:
+  rc_representation_done_78:
     LoadLocal             Target=47 Slot=23   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
     StoreLocal            Slot=2 Source=47   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
     LoadConstInt          Target=48 Value=1   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
@@ -641,21 +678,21 @@ function lambda_9  [ClosureHelper from labelBytes]
     SaveArenaState        CursorLocalSlot=13 EndLocalSlot=14
     LoadConstInt          Target=3 Value=0   (tco_record_parameter_exit_before_list_accumulator.ash:18:5)
     CmpIntEq              Target=4 Left=2 Right=3   (tco_record_parameter_exit_before_list_accumulator.ash:18:5)
-    JumpIfFalse           CondTemp=4 Target=match_arm_cleanup_67   (tco_record_parameter_exit_before_list_accumulator.ash:18:5)
+    JumpIfFalse           CondTemp=4 Target=match_arm_cleanup_75   (tco_record_parameter_exit_before_list_accumulator.ash:18:5)
     LoadLocal             Target=5 Slot=1   (tco_record_parameter_exit_before_list_accumulator.ash:19:17)
     StoreLocal            Slot=12 Source=5   (tco_record_parameter_exit_before_list_accumulator.ash:18:5)
     RestoreArenaState     CursorLocalSlot=13 EndLocalSlot=14 PreRestoreEndSlot=15
     ReclaimArenaChunks    SavedEndSlot=14 PreRestoreEndSlot=15
-    Jump                  Target=match_end_64   (tco_record_parameter_exit_before_list_accumulator.ash:18:5)
-  match_arm_cleanup_67:
+    Jump                  Target=match_end_72   (tco_record_parameter_exit_before_list_accumulator.ash:18:5)
+  match_arm_cleanup_75:
     RestoreArenaState     CursorLocalSlot=13 EndLocalSlot=14 PreRestoreEndSlot=16
     ReclaimArenaChunks    SavedEndSlot=14 PreRestoreEndSlot=16
-    Jump                  Target=match_next_66   (tco_record_parameter_exit_before_list_accumulator.ash:18:5)
-  match_next_66:
+    Jump                  Target=match_next_74   (tco_record_parameter_exit_before_list_accumulator.ash:18:5)
+  match_next_74:
     SaveArenaState        CursorLocalSlot=17 EndLocalSlot=18
     LoadConstInt          Target=6 Value=0   (tco_record_parameter_exit_before_list_accumulator.ash:18:5)
     CmpIntNe              Target=7 Left=2 Right=6   (tco_record_parameter_exit_before_list_accumulator.ash:18:5)
-    JumpIfFalse           CondTemp=7 Target=match_arm_cleanup_68   (tco_record_parameter_exit_before_list_accumulator.ash:18:5)
+    JumpIfFalse           CondTemp=7 Target=match_arm_cleanup_76   (tco_record_parameter_exit_before_list_accumulator.ash:18:5)
     LoadMemOffset         Target=8 BasePtr=2 OffsetBytes=0   (tco_record_parameter_exit_before_list_accumulator.ash:18:5)
     LoadMemOffset         Target=9 BasePtr=2 OffsetBytes=8   (tco_record_parameter_exit_before_list_accumulator.ash:18:5)
     StoreLocal            Slot=19 Source=8   (tco_record_parameter_exit_before_list_accumulator.ash:18:5)
@@ -678,46 +715,46 @@ function lambda_9  [ClosureHelper from labelBytes]
     StoreLocal            Slot=2 Source=17   (tco_record_parameter_exit_before_list_accumulator.ash:20:27)
     StoreLocal            Slot=1 Source=16   (tco_record_parameter_exit_before_list_accumulator.ash:20:27)
     LoadLocal             Target=59 Slot=8
-    JumpIfFalse           CondTemp=59 Target=rc_tco_drop_inactive_107
+    JumpIfFalse           CondTemp=59 Target=rc_tco_drop_inactive_120
     StoreLocal            Slot=30 Source=20
-  rcdrop_list_108:
+  rcdrop_list_121:
     LoadLocal             Target=60 Slot=30
     LoadConstInt          Target=61 Value=0
     CmpIntNe              Target=62 Left=60 Right=61
-    JumpIfFalse           CondTemp=62 Target=rcdrop_list_end_110
+    JumpIfFalse           CondTemp=62 Target=rcdrop_list_end_123
     RcIsUnique            Target=63 SourceTemp=60
-    JumpIfFalse           CondTemp=63 Target=rcdrop_list_shared_109
+    JumpIfFalse           CondTemp=63 Target=rcdrop_list_shared_122
     LoadMemOffset         Target=64 BasePtr=60 OffsetBytes=0
     LoadConstInt          Target=65 Value=0
     CallKnown             Target=66 FuncLabel=__rcdrop_record_4 EnvTemp=65 ArgTemp=64
     LoadMemOffset         Target=67 BasePtr=60 OffsetBytes=8
     RcDrop                SourceTemp=60 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=30 Source=67
-    Jump                  Target=rcdrop_list_108
-  rcdrop_list_shared_109:
+    Jump                  Target=rcdrop_list_121
+  rcdrop_list_shared_122:
     RcDrop                SourceTemp=60 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_110
-  rcdrop_list_end_110:
-  rc_tco_drop_inactive_107:
+    Jump                  Target=rcdrop_list_end_123
+  rcdrop_list_end_123:
+  rc_tco_drop_inactive_120:
     StoreLocal            Slot=31 Source=18
-  rcdrop_list_111:
+  rcdrop_list_124:
     LoadLocal             Target=68 Slot=31
     LoadConstInt          Target=69 Value=0
     CmpIntNe              Target=70 Left=68 Right=69
-    JumpIfFalse           CondTemp=70 Target=rcdrop_list_end_113
+    JumpIfFalse           CondTemp=70 Target=rcdrop_list_end_126
     RcIsUnique            Target=71 SourceTemp=68
-    JumpIfFalse           CondTemp=71 Target=rcdrop_list_shared_112
+    JumpIfFalse           CondTemp=71 Target=rcdrop_list_shared_125
     LoadMemOffset         Target=72 BasePtr=68 OffsetBytes=0
     LoadConstInt          Target=73 Value=0
     CallKnown             Target=74 FuncLabel=__rcdrop_record_4 EnvTemp=73 ArgTemp=72
     LoadMemOffset         Target=75 BasePtr=68 OffsetBytes=8
     RcDrop                SourceTemp=68 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=31 Source=75
-    Jump                  Target=rcdrop_list_111
-  rcdrop_list_shared_112:
+    Jump                  Target=rcdrop_list_124
+  rcdrop_list_shared_125:
     RcDrop                SourceTemp=68 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_113
-  rcdrop_list_end_113:
+    Jump                  Target=rcdrop_list_end_126
+  rcdrop_list_end_126:
     RestoreArenaState     CursorLocalSlot=3 EndLocalSlot=4 PreRestoreEndSlot=29
     LoadConstInt          Target=76 Value=0
     StoreLocal            Slot=6 Source=76
@@ -732,146 +769,157 @@ function lambda_9  [ClosureHelper from labelBytes]
     StoreLocal            Slot=12 Source=22   (tco_record_parameter_exit_before_list_accumulator.ash:18:5)
     RestoreArenaState     CursorLocalSlot=17 EndLocalSlot=18 PreRestoreEndSlot=21
     ReclaimArenaChunks    SavedEndSlot=18 PreRestoreEndSlot=21
-    Jump                  Target=match_end_64   (tco_record_parameter_exit_before_list_accumulator.ash:18:5)
-  match_arm_cleanup_68:
+    Jump                  Target=match_end_72   (tco_record_parameter_exit_before_list_accumulator.ash:18:5)
+  match_arm_cleanup_76:
     RestoreArenaState     CursorLocalSlot=17 EndLocalSlot=18 PreRestoreEndSlot=22
     ReclaimArenaChunks    SavedEndSlot=18 PreRestoreEndSlot=22
-    Jump                  Target=match_none_65   (tco_record_parameter_exit_before_list_accumulator.ash:18:5)
-  match_none_65:
+    Jump                  Target=match_none_73   (tco_record_parameter_exit_before_list_accumulator.ash:18:5)
+  match_none_73:
     LoadConstInt          Target=25 Value=0   (tco_record_parameter_exit_before_list_accumulator.ash:18:5)
     StoreLocal            Slot=12 Source=25   (tco_record_parameter_exit_before_list_accumulator.ash:18:5)
-  match_end_64:
+  match_end_72:
     LoadLocal             Target=26 Slot=12   (tco_record_parameter_exit_before_list_accumulator.ash:18:5)
     LoadLocal             Target=49 Slot=2   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
     LoadLocal             Target=50 Slot=8   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
-    JumpIfFalse           CondTemp=50 Target=rc_tco_exit_drop_inactive_77   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
+    JumpIfFalse           CondTemp=50 Target=rc_tco_exit_drop_inactive_85   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
     StoreLocal            Slot=28 Source=49   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
-  rcdrop_list_78:
+  rcdrop_list_86:
     LoadLocal             Target=51 Slot=28   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
     LoadConstInt          Target=52 Value=0   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
     CmpIntNe              Target=53 Left=51 Right=52   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
-    JumpIfFalse           CondTemp=53 Target=rcdrop_list_end_80   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
+    JumpIfFalse           CondTemp=53 Target=rcdrop_list_end_88   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
     RcIsUnique            Target=54 SourceTemp=51
-    JumpIfFalse           CondTemp=54 Target=rcdrop_list_shared_79   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
+    JumpIfFalse           CondTemp=54 Target=rcdrop_list_shared_87   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
     LoadMemOffset         Target=55 BasePtr=51 OffsetBytes=0   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
     LoadConstInt          Target=56 Value=0   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
     CallKnown             Target=57 FuncLabel=__rcdrop_record_4 EnvTemp=56 ArgTemp=55   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
     LoadMemOffset         Target=58 BasePtr=51 OffsetBytes=8   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
     RcDrop                SourceTemp=51 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=28 Source=58   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
-    Jump                  Target=rcdrop_list_78   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
-  rcdrop_list_shared_79:
+    Jump                  Target=rcdrop_list_86   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
+  rcdrop_list_shared_87:
     RcDrop                SourceTemp=51 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_80   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
-  rcdrop_list_end_80:
-  rc_tco_exit_drop_inactive_77:
+    Jump                  Target=rcdrop_list_end_88   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
+  rcdrop_list_end_88:
+  rc_tco_exit_drop_inactive_85:
     Return                Source=26   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
 
 function __rc_cdrop_10  [RuntimeManagedClosureDropper]
-  locals=3 temps=11
+  locals=3 temps=12
     LoadLocal             Target=0 Slot=1   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
     LoadMemOffset         Target=1 BasePtr=0 OffsetBytes=0   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
+    IsNull                Target=2 SourceTemp=1   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
+    JumpIfFalse           CondTemp=2 Target=rc_capture_released_89   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
+    Jump                  Target=rc_capture_release_skipped_90   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
+  rc_capture_released_89:
     StoreLocal            Slot=2 Source=1   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
-  rcdrop_list_81:
-    LoadLocal             Target=2 Slot=2   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
-    LoadConstInt          Target=3 Value=0   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
-    CmpIntNe              Target=4 Left=2 Right=3   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
-    JumpIfFalse           CondTemp=4 Target=rcdrop_list_end_83   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
-    RcIsUnique            Target=5 SourceTemp=2
-    JumpIfFalse           CondTemp=5 Target=rcdrop_list_shared_82   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
-    LoadMemOffset         Target=6 BasePtr=2 OffsetBytes=0   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
-    LoadConstInt          Target=7 Value=0   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
-    CallKnown             Target=8 FuncLabel=__rcdrop_record_4 EnvTemp=7 ArgTemp=6   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
-    LoadMemOffset         Target=9 BasePtr=2 OffsetBytes=8   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
-    RcDrop                SourceTemp=2 TypeName=List RuntimeManaged=true
-    StoreLocal            Slot=2 Source=9   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
-    Jump                  Target=rcdrop_list_81   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
-  rcdrop_list_shared_82:
-    RcDrop                SourceTemp=2 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_83   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
-  rcdrop_list_end_83:
-    LoadConstInt          Target=10 Value=0   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
-    Return                Source=10   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
+  rcdrop_list_91:
+    LoadLocal             Target=3 Slot=2   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
+    LoadConstInt          Target=4 Value=0   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
+    CmpIntNe              Target=5 Left=3 Right=4   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
+    JumpIfFalse           CondTemp=5 Target=rcdrop_list_end_93   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
+    RcIsUnique            Target=6 SourceTemp=3
+    JumpIfFalse           CondTemp=6 Target=rcdrop_list_shared_92   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
+    LoadMemOffset         Target=7 BasePtr=3 OffsetBytes=0   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
+    LoadConstInt          Target=8 Value=0   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
+    CallKnown             Target=9 FuncLabel=__rcdrop_record_4 EnvTemp=8 ArgTemp=7   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
+    LoadMemOffset         Target=10 BasePtr=3 OffsetBytes=8   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
+    RcDrop                SourceTemp=3 TypeName=List RuntimeManaged=true
+    StoreLocal            Slot=2 Source=10   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
+    Jump                  Target=rcdrop_list_91   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
+  rcdrop_list_shared_92:
+    RcDrop                SourceTemp=3 TypeName=List RuntimeManaged=true
+    Jump                  Target=rcdrop_list_end_93   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
+  rcdrop_list_end_93:
+  rc_capture_release_skipped_90:
+    LoadConstInt          Target=11 Value=0   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
+    Return                Source=11   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
 
 function lambda_9$env_normalize  [ClosureEnvironmentNormalizer from labelBytes]
-  locals=8 temps=32
+  locals=8 temps=33
     LoadLocal             Target=0 Slot=0   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
     LoadLocal             Target=1 Slot=1   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
     LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
-    IsReferenceCounted    Target=3 SourceTemp=2
-    JumpIfFalse           CondTemp=3 Target=rc_representation_copy_84   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
-    RcDup                 Target=4 SourceTemp=2 RuntimeManaged=true
-    StoreLocal            Slot=2 Source=4   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
-    Jump                  Target=rc_representation_done_85   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
-  rc_representation_copy_84:
-    IsReferenceCounted    Target=6 SourceTemp=2
-    JumpIfFalse           CondTemp=6 Target=rc_representation_copy_86   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
-    RcDup                 Target=7 SourceTemp=2 RuntimeManaged=true
-    StoreLocal            Slot=3 Source=7   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
-    Jump                  Target=rc_representation_done_87   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
-  rc_representation_copy_86:
-    LoadConstInt          Target=8 Value=0   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
+    IsNull                Target=3 SourceTemp=2   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
+    JumpIfFalse           CondTemp=3 Target=rc_capture_word_normalized_94   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=2   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
+    Jump                  Target=rc_capture_word_done_95   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
+  rc_capture_word_normalized_94:
+    IsReferenceCounted    Target=4 SourceTemp=2
+    JumpIfFalse           CondTemp=4 Target=rc_representation_copy_96   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
+    RcDup                 Target=5 SourceTemp=2 RuntimeManaged=true
+    StoreLocal            Slot=2 Source=5   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
+    Jump                  Target=rc_representation_done_97   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
+  rc_representation_copy_96:
+    IsReferenceCounted    Target=7 SourceTemp=2
+    JumpIfFalse           CondTemp=7 Target=rc_representation_copy_98   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
+    RcDup                 Target=8 SourceTemp=2 RuntimeManaged=true
+    StoreLocal            Slot=3 Source=8   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
+    Jump                  Target=rc_representation_done_99   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
+  rc_representation_copy_98:
+    LoadConstInt          Target=9 Value=0   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
     StoreLocal            Slot=4 Source=2   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
-    StoreLocal            Slot=5 Source=8   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
-    StoreLocal            Slot=6 Source=8   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
-  rc_normalize_list_88:
-    LoadLocal             Target=9 Slot=4   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
-    CmpIntNe              Target=10 Left=9 Right=8   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
-    JumpIfFalse           CondTemp=10 Target=rc_normalize_list_end_89   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
-    IsReferenceCounted    Target=11 SourceTemp=9
-    JumpIfFalse           CondTemp=11 Target=rc_normalize_list_cell_90   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
-    RcDup                 Target=12 SourceTemp=9 RuntimeManaged=true
-    LoadLocal             Target=13 Slot=5   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
-    CmpIntNe              Target=14 Left=13 Right=8   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
-    JumpIfFalse           CondTemp=14 Target=rc_normalize_list_first_91   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
-    LoadLocal             Target=15 Slot=6   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
-    StoreMemOffset        BasePtr=15 OffsetBytes=8 Source=12   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
-    Jump                  Target=rc_normalize_list_linked_92   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
-  rc_normalize_list_first_91:
-    StoreLocal            Slot=5 Source=12   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
-  rc_normalize_list_linked_92:
-    StoreLocal            Slot=6 Source=12   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
-    Jump                  Target=rc_normalize_list_end_89   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
-  rc_normalize_list_cell_90:
-    LoadMemOffset         Target=16 BasePtr=9 OffsetBytes=0   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
-    LoadMemOffset         Target=17 BasePtr=9 OffsetBytes=8   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
-    IsReferenceCounted    Target=18 SourceTemp=16
-    JumpIfFalse           CondTemp=18 Target=rc_representation_copy_93   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
-    RcDup                 Target=19 SourceTemp=16 RuntimeManaged=true
-    StoreLocal            Slot=7 Source=19   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
-    Jump                  Target=rc_representation_done_94   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
-  rc_representation_copy_93:
-    LoadConstInt          Target=21 Value=0   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
-    CallKnown             Target=22 FuncLabel=__rcnorm_3 EnvTemp=21 ArgTemp=16   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
-    StoreLocal            Slot=7 Source=22   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
-  rc_representation_done_94:
-    LoadLocal             Target=23 Slot=7   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
-    Alloc                 Target=24 SizeBytes=16 RuntimeManaged=true   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
-    StoreMemOffset        BasePtr=24 OffsetBytes=0 Source=23   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
-    StoreMemOffset        BasePtr=24 OffsetBytes=8 Source=8   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
-    LoadLocal             Target=25 Slot=5   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
-    CmpIntNe              Target=26 Left=25 Right=8   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
-    JumpIfFalse           CondTemp=26 Target=rc_normalize_list_first_95   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
-    LoadLocal             Target=27 Slot=6   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
-    StoreMemOffset        BasePtr=27 OffsetBytes=8 Source=24   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
-    Jump                  Target=rc_normalize_list_linked_96   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
-  rc_normalize_list_first_95:
-    StoreLocal            Slot=5 Source=24   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
-  rc_normalize_list_linked_96:
-    StoreLocal            Slot=6 Source=24   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
-    StoreLocal            Slot=4 Source=17   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
-    Jump                  Target=rc_normalize_list_88   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
-  rc_normalize_list_end_89:
-    LoadLocal             Target=28 Slot=5   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
-    StoreLocal            Slot=3 Source=28   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
-  rc_representation_done_87:
-    LoadLocal             Target=29 Slot=3   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
-    StoreLocal            Slot=2 Source=29   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
-  rc_representation_done_85:
-    LoadLocal             Target=30 Slot=2   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
-    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=30   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
-    LoadFuncAddr          Target=31 FuncLabel=__rc_cdrop_10   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
-    Return                Source=31   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
+    StoreLocal            Slot=5 Source=9   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
+    StoreLocal            Slot=6 Source=9   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
+  rc_normalize_list_100:
+    LoadLocal             Target=10 Slot=4   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
+    CmpIntNe              Target=11 Left=10 Right=9   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
+    JumpIfFalse           CondTemp=11 Target=rc_normalize_list_end_101   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
+    IsReferenceCounted    Target=12 SourceTemp=10
+    JumpIfFalse           CondTemp=12 Target=rc_normalize_list_cell_102   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
+    RcDup                 Target=13 SourceTemp=10 RuntimeManaged=true
+    LoadLocal             Target=14 Slot=5   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
+    CmpIntNe              Target=15 Left=14 Right=9   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
+    JumpIfFalse           CondTemp=15 Target=rc_normalize_list_first_103   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
+    LoadLocal             Target=16 Slot=6   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
+    StoreMemOffset        BasePtr=16 OffsetBytes=8 Source=13   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
+    Jump                  Target=rc_normalize_list_linked_104   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
+  rc_normalize_list_first_103:
+    StoreLocal            Slot=5 Source=13   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
+  rc_normalize_list_linked_104:
+    StoreLocal            Slot=6 Source=13   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
+    Jump                  Target=rc_normalize_list_end_101   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
+  rc_normalize_list_cell_102:
+    LoadMemOffset         Target=17 BasePtr=10 OffsetBytes=0   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
+    LoadMemOffset         Target=18 BasePtr=10 OffsetBytes=8   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
+    IsReferenceCounted    Target=19 SourceTemp=17
+    JumpIfFalse           CondTemp=19 Target=rc_representation_copy_105   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
+    RcDup                 Target=20 SourceTemp=17 RuntimeManaged=true
+    StoreLocal            Slot=7 Source=20   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
+    Jump                  Target=rc_representation_done_106   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
+  rc_representation_copy_105:
+    LoadConstInt          Target=22 Value=0   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
+    CallKnown             Target=23 FuncLabel=__rcnorm_3 EnvTemp=22 ArgTemp=17   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
+    StoreLocal            Slot=7 Source=23   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
+  rc_representation_done_106:
+    LoadLocal             Target=24 Slot=7   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
+    Alloc                 Target=25 SizeBytes=16 RuntimeManaged=true   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
+    StoreMemOffset        BasePtr=25 OffsetBytes=0 Source=24   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
+    StoreMemOffset        BasePtr=25 OffsetBytes=8 Source=9   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
+    LoadLocal             Target=26 Slot=5   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
+    CmpIntNe              Target=27 Left=26 Right=9   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
+    JumpIfFalse           CondTemp=27 Target=rc_normalize_list_first_107   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
+    LoadLocal             Target=28 Slot=6   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
+    StoreMemOffset        BasePtr=28 OffsetBytes=8 Source=25   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
+    Jump                  Target=rc_normalize_list_linked_108   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
+  rc_normalize_list_first_107:
+    StoreLocal            Slot=5 Source=25   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
+  rc_normalize_list_linked_108:
+    StoreLocal            Slot=6 Source=25   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
+    StoreLocal            Slot=4 Source=18   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
+    Jump                  Target=rc_normalize_list_100   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
+  rc_normalize_list_end_101:
+    LoadLocal             Target=29 Slot=5   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
+    StoreLocal            Slot=3 Source=29   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
+  rc_representation_done_99:
+    LoadLocal             Target=30 Slot=3   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
+    StoreLocal            Slot=2 Source=30   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
+  rc_representation_done_97:
+    LoadLocal             Target=31 Slot=2   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=31   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
+  rc_capture_word_done_95:
+    LoadFuncAddr          Target=32 FuncLabel=__rc_cdrop_10   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
+    Return                Source=32   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
 
 function lambda_8  [SourceFunction from labelBytes]
   locals=2 temps=5
@@ -880,6 +928,16 @@ function lambda_8  [SourceFunction from labelBytes]
     StoreMemOffset        BasePtr=0 OffsetBytes=0 Source=1   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
     MakeClosure           Target=4 FuncLabel=lambda_9 EnvPtrTemp=0 EnvSizeBytes=8   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
     Return                Source=4   (tco_record_parameter_exit_before_list_accumulator.ash:17:1)
+
+function __rc_stage_release_11  [StructuralOwnerDropper]
+  locals=2 temps=3
+    LoadLocal             Target=0 Slot=1   (tco_record_parameter_exit_before_list_accumulator.ash:22:13)
+    IsReferenceCounted    Target=1 SourceTemp=0
+    JumpIfFalse           CondTemp=1 Target=rc_stage_closure_arena_109   (tco_record_parameter_exit_before_list_accumulator.ash:22:13)
+    RcDrop                SourceTemp=0 TypeName=Function RuntimeManaged=true
+  rc_stage_closure_arena_109:
+    LoadConstInt          Target=2 Value=0   (tco_record_parameter_exit_before_list_accumulator.ash:22:13)
+    Return                Source=2   (tco_record_parameter_exit_before_list_accumulator.ash:22:13)
 
 function _start_main  [ProgramEntry]
   locals=15 temps=36
@@ -906,6 +964,8 @@ function _start_main  [ProgramEntry]
     RestoreArenaState     CursorLocalSlot=4 EndLocalSlot=5 PreRestoreEndSlot=6
     ReclaimArenaChunks    SavedEndSlot=5 PreRestoreEndSlot=6
     LoadLocal             Target=13 Slot=7   (tco_record_parameter_exit_before_list_accumulator.ash:22:13)
+    RcDrop                SourceTemp=6 TypeName=Function RuntimeManaged=true StructuralDropperLabel=__rc_stage_release_11
+    RcDrop                SourceTemp=10 TypeName=Function RuntimeManaged=true StructuralDropperLabel=__rc_stage_release_11
     StoreLocal            Slot=8 Source=13   (tco_record_parameter_exit_before_list_accumulator.ash:22:1)
     SaveArenaState        CursorLocalSlot=9 EndLocalSlot=10
     LoadLocal             Target=14 Slot=1   (tco_record_parameter_exit_before_list_accumulator.ash:24:35)
@@ -914,9 +974,10 @@ function _start_main  [ProgramEntry]
     CallClosure           Target=17 ClosureTemp=14 ArgTemp=16   (tco_record_parameter_exit_before_list_accumulator.ash:24:35)
     LoadConstInt          Target=18 Value=0   (tco_record_parameter_exit_before_list_accumulator.ash:24:53)
     CallClosure           Target=19 ClosureTemp=17 ArgTemp=18   (tco_record_parameter_exit_before_list_accumulator.ash:24:35)
-    RcDrop                SourceTemp=13 TypeName=List OwnerSlot=8
     RestoreArenaState     CursorLocalSlot=9 EndLocalSlot=10 PreRestoreEndSlot=11
     ReclaimArenaChunks    SavedEndSlot=10 PreRestoreEndSlot=11
+    RcDrop                SourceTemp=17 TypeName=Function RuntimeManaged=true StructuralDropperLabel=__rc_stage_release_11
+    RcDrop                SourceTemp=13 TypeName=List OwnerSlot=8
     TextFromInt           Target=20 ValueTemp=19   (tco_record_parameter_exit_before_list_accumulator.ash:24:16)
     PrintStr              Source=20   (tco_record_parameter_exit_before_list_accumulator.ash:24:1)
     AllocAdt              Target=21 Tag=0 FieldCount=0   (tco_record_parameter_exit_before_list_accumulator.ash:24:1)
@@ -927,29 +988,29 @@ function _start_main  [ProgramEntry]
     LoadLocal             Target=24 Slot=7
     LoadConstInt          Target=25 Value=0
     CmpIntNe              Target=26 Left=24 Right=25
-    JumpIfFalse           CondTemp=26 Target=general_rc_owned_absent_97
+    JumpIfFalse           CondTemp=26 Target=general_rc_owned_absent_110
     IsReferenceCounted    Target=27 SourceTemp=24
-    JumpIfFalse           CondTemp=27 Target=general_rc_owned_absent_97
+    JumpIfFalse           CondTemp=27 Target=general_rc_owned_absent_110
     StoreLocal            Slot=14 Source=24
-  rcdrop_list_98:
+  rcdrop_list_111:
     LoadLocal             Target=28 Slot=14
     LoadConstInt          Target=29 Value=0
     CmpIntNe              Target=30 Left=28 Right=29
-    JumpIfFalse           CondTemp=30 Target=rcdrop_list_end_100
+    JumpIfFalse           CondTemp=30 Target=rcdrop_list_end_113
     RcIsUnique            Target=31 SourceTemp=28
-    JumpIfFalse           CondTemp=31 Target=rcdrop_list_shared_99
+    JumpIfFalse           CondTemp=31 Target=rcdrop_list_shared_112
     LoadMemOffset         Target=32 BasePtr=28 OffsetBytes=0
     LoadConstInt          Target=33 Value=0
     CallKnown             Target=34 FuncLabel=__rcdrop_record_4 EnvTemp=33 ArgTemp=32
     LoadMemOffset         Target=35 BasePtr=28 OffsetBytes=8
     RcDrop                SourceTemp=28 TypeName=List RuntimeManaged=true
     StoreLocal            Slot=14 Source=35
-    Jump                  Target=rcdrop_list_98
-  rcdrop_list_shared_99:
+    Jump                  Target=rcdrop_list_111
+  rcdrop_list_shared_112:
     RcDrop                SourceTemp=28 TypeName=List RuntimeManaged=true
-    Jump                  Target=rcdrop_list_end_100
-  rcdrop_list_end_100:
+    Jump                  Target=rcdrop_list_end_113
+  rcdrop_list_end_113:
     StoreLocal            Slot=7 Source=25
-  general_rc_owned_absent_97:
+  general_rc_owned_absent_110:
     Return                Source=23
 

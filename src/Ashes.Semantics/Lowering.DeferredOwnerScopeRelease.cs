@@ -9,7 +9,7 @@ public sealed partial class Lowering
     // emitted when the scope is popped and kept only if the type resolves to a string
     // (GRC_NO_DEFERREDOWNERSCOPERELEASE).
     private static bool DeferredOwnerScopeReleaseRuleEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_DEFERREDOWNERSCOPERELEASE") is null;
+        RuleSwitches.DEFERREDOWNERSCOPERELEASE;
 
     private readonly Dictionary<List<IrInst>, Dictionary<int, List<OwnershipInfo>>> _deferredOwnerJoinTempsByBody =
         new(ReferenceEqualityComparer.Instance);

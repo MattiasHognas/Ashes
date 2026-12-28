@@ -22,10 +22,6 @@ Function: fill
     dup:                  1
     drop:                 0
     uniqueness checks:    0
-  perceus [lambda_2__scalarenv0]
-    dup:                  1
-    drop:                 0
-    uniqueness checks:    0
   reuse: entry copy omitted
   reuse: specialization candidate qualification rejected
   representation [lambda_2]

@@ -48,7 +48,7 @@ public sealed partial class Lowering
 
     private void RecordCurryStageCall(string? label)
     {
-        if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable("GRC_NO_ARENACURRYBORROW"))
+        if (RuleSwitches.ARENACURRYBORROW
             && label is not null
             && _inst[^1] is IrInst.CallClosure call)
         {

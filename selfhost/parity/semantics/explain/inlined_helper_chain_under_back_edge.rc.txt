@@ -21,6 +21,26 @@ Function: go
     reuse tokens:         0
     copies:               0
 
+Function: __rc_stage_release_4
+  Operations
+    dup:                  0
+    drop:                 1
+    uniqueness checks:    0
+    allocations:          0
+    reused allocations:   0
+    reuse tokens:         0
+    copies:               0
+
+Function: count
+  Operations
+    dup:                  0
+    drop:                 1
+    uniqueness checks:    0
+    allocations:          0
+    reused allocations:   0
+    reuse tokens:         0
+    copies:               0
+
 Function: go
   Operations
     dup:                  0
@@ -31,17 +51,17 @@ Function: go
     reuse tokens:         0
     copies:               0
 
-Function: loop [lambda_5]
+Function: loop [lambda_6]
   Operations
     dup:                  0
-    drop:                 2
+    drop:                 3
     uniqueness checks:    1
     allocations:          0
     reused allocations:   0
     reuse tokens:         0
     copies:               0
 
-Function: __rc_cdrop_8
+Function: __rc_cdrop_9
   Operations
     dup:                  0
     drop:                 1
@@ -51,7 +71,7 @@ Function: __rc_cdrop_8
     reuse tokens:         0
     copies:               0
 
-Function: loop [lambda_5$env_normalize]
+Function: loop [lambda_6$env_normalize]
   Operations
     dup:                  1
     drop:                 0
@@ -71,7 +91,7 @@ Function: loop
     reuse tokens:         0
     copies:               0
 
-Function: __rc_cdrop_9
+Function: __rc_cdrop_10
   Operations
     dup:                  0
     drop:                 2
@@ -81,7 +101,7 @@ Function: __rc_cdrop_9
     reuse tokens:         0
     copies:               0
 
-Function: loop [lambda_4$env_normalize]
+Function: loop [lambda_5$env_normalize]
   Operations
     dup:                  2
     drop:                 0
@@ -91,20 +111,10 @@ Function: loop [lambda_4$env_normalize]
     reuse tokens:         0
     copies:               0
 
-Function: loop [lambda_5__scalarenv0]
-  Operations
-    dup:                  0
-    drop:                 2
-    uniqueness checks:    1
-    allocations:          0
-    reused allocations:   0
-    reuse tokens:         0
-    copies:               0
-
 Function: _start_main
   Operations
     dup:                  0
-    drop:                 0
+    drop:                 1
     uniqueness checks:    0
     allocations:          3
     reused allocations:   0

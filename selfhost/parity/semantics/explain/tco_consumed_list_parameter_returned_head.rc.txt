@@ -61,17 +61,27 @@ Function: findLong
     reuse tokens:         0
     copies:               0
 
+Function: __rc_stage_release_7
+  Operations
+    dup:                  0
+    drop:                 1
+    uniqueness checks:    0
+    allocations:          0
+    reused allocations:   0
+    reuse tokens:         0
+    copies:               0
+
 Function: run [lambda_6]
   Operations
     dup:                  1
-    drop:                 4
+    drop:                 6
     uniqueness checks:    1
     allocations:          0
     reused allocations:   0
     reuse tokens:         0
     copies:               0
 
-Function: __rc_cdrop_7
+Function: __rc_cdrop_8
   Operations
     dup:                  0
     drop:                 2
@@ -101,7 +111,7 @@ Function: run
     reuse tokens:         0
     copies:               0
 
-Function: __rc_cdrop_8
+Function: __rc_cdrop_9
   Operations
     dup:                  0
     drop:                 2
@@ -121,30 +131,10 @@ Function: run [lambda_5$env_normalize]
     reuse tokens:         0
     copies:               0
 
-Function: build [lambda_1__scalarenv0]
-  Operations
-    dup:                  1
-    drop:                 6
-    uniqueness checks:    2
-    allocations:          1
-    reused allocations:   0
-    reuse tokens:         0
-    copies:               3
-
-Function: findLong [lambda_3__scalarenv1]
-  Operations
-    dup:                  4
-    drop:                 12
-    uniqueness checks:    3
-    allocations:          0
-    reused allocations:   0
-    reuse tokens:         0
-    copies:               3
-
 Function: _start_main
   Operations
     dup:                  0
-    drop:                 0
+    drop:                 1
     uniqueness checks:    0
     allocations:          2
     reused allocations:   0

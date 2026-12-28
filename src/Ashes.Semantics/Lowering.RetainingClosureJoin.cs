@@ -10,7 +10,7 @@ public sealed partial class Lowering
 {
     private bool ResultIsRetainingClosureJoin(int resultTemp, TypeRef resultType)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_RETAININGCLOSUREJOIN") is not null
+        if (!RuleSwitches.RETAININGCLOSUREJOIN
             || Prune(resultType) is not TypeRef.TFun)
         {
             return false;

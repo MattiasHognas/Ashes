@@ -12,7 +12,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool EscapingClosureArenaCopyEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_ESCAPINGCLOSUREARENACOPY") is null;
+        => RuleSwitches.ESCAPINGCLOSUREARENACOPY;
 
     private readonly Dictionary<Expr.Lambda, int> _escapingArenaCopyClosures = new(ReferenceEqualityComparer.Instance);
 
@@ -22,19 +22,142 @@ public sealed partial class Lowering
     private (int Temp, TypeRef Type) LowerSequentialBindingChainResult(Expr terminal, SequentialBindingKind lastKind, LoweredValueRequest request)
     {
         (List<Expr.Lambda> Closures, List<Expr.Lambda> Elements)? escapingClosures = RegisterEscapingArenaCopyClosures(terminal);
+        List<Expr.Call> terminalCalls = EnterEscapingTerminalCalls(terminal);
         try
         {
-            return lastKind != SequentialBindingKind.Recursive
+            return NoteOwnedClosureJoin(terminal, lastKind != SequentialBindingKind.Recursive
                 ? LowerEscapingResult(terminal, request: request)
-                : LowerExpr(terminal, request).AsPair();
+                : LowerExpr(terminal, request).AsPair());
         }
         finally
         {
+            LeaveEscapingTerminalCalls(terminalCalls);
             if (escapingClosures is { } registered)
             {
                 CountDown(_escapingArenaCopyClosures, registered.Closures);
                 CountDown(_escapingAggregateElementClosures, registered.Elements);
             }
+        }
+    }
+
+    // A closure literal a chain's `let` binds (`let h = given (y) -> tag + y`) escapes with the
+    // chain's result when the terminal reaches it through the chain's other bindings (a stage of a
+    // local function capturing it, `mk(1)`). Such a closure stays in the arena when the stage copy
+    // is declined, so it is registered as a terminal closure is, from the chain's start: its counted
+    // captures of this frame are copied into the arena beside its environment and their owners
+    // released at their scope's end, instead of kept for the rest of the program
+    // (GRC_NO_CHAINREACHEDCLOSUREARENACOPY).
+    private static bool ChainReachedClosureArenaCopyEnabled
+        => RuleSwitches.CHAINREACHEDCLOSUREARENACOPY;
+
+    private List<Expr.Lambda>? RegisterChainReachedArenaCopyClosures(Expr first)
+    {
+        if (!ChainReachedClosureArenaCopyEnabled || !EscapingClosureArenaCopyEnabled || !GeneralRcEnabled || first is not Expr.Let)
+        {
+            return null;
+        }
+
+        List<Expr.Let> lets = [];
+        Expr current = first;
+        while (current is Expr.Let binding)
+        {
+            lets.Add(binding);
+            current = binding.Body;
+        }
+
+        if (lets.Count < 2 || current is Expr.Lambda)
+        {
+            return null;
+        }
+
+        HashSet<string> reached = FreeVars(current, new HashSet<string>(StringComparer.Ordinal));
+        List<Expr.Lambda> closures = [];
+        for (int index = lets.Count - 1; index >= 0; index--)
+        {
+            Expr.Let binding = lets[index];
+            if (!reached.Remove(binding.Name))
+            {
+                continue;
+            }
+
+            reached.UnionWith(FreeVars(binding.Value, new HashSet<string>(StringComparer.Ordinal)));
+            if (binding.Value is Expr.Lambda closure)
+            {
+                closures.Add(closure);
+            }
+            else if (ChainReachedBranchClosureArenaCopyEnabled)
+            {
+                CollectBranchLambdas(binding.Value, closures, 0);
+            }
+        }
+
+        CountUp(_escapingArenaCopyClosures, closures);
+        return closures;
+    }
+
+    // A chain's let bound to a conditional or a match whose arms are closure literals
+    // (`let h = if flag then given (y) -> tag + y else given (y) -> y + tag`) holds whichever arm ran,
+    // and escapes as a let bound to a closure literal does: the arms' literals are registered
+    // alike (GRC_NO_CHAINREACHEDBRANCHCLOSUREARENACOPY).
+    private static bool ChainReachedBranchClosureArenaCopyEnabled
+        => RuleSwitches.CHAINREACHEDBRANCHCLOSUREARENACOPY;
+
+    private static void CollectBranchLambdas(Expr expression, List<Expr.Lambda> closures, int depth)
+    {
+        if (depth > 16)
+        {
+            return;
+        }
+
+        switch (expression)
+        {
+            case Expr.Lambda lambda when depth > 0:
+                closures.Add(lambda);
+                break;
+            case Expr.If conditional:
+                CollectBranchLambdas(conditional.Then, closures, depth + 1);
+                CollectBranchLambdas(conditional.Else, closures, depth + 1);
+                break;
+            case Expr.Match match:
+                foreach (MatchCase matchCase in match.Cases)
+                {
+                    CollectBranchLambdas(matchCase.Body, closures, depth + 1);
+                }
+
+                break;
+            case Expr.Call call when depth > 0 && ChainReachedArmCallArgumentArenaCopyEnabled:
+                CollectCallArgumentLambdas(call, closures);
+                break;
+        }
+    }
+
+    // An arm that is a call taking a closure literal (`thunk(given (s) -> s + tag)("t" + tag)`) may
+    // return a closure keeping the literal, which then escapes with the let as an arm's literal
+    // does: the literal was left borrowing the counted owners it captures, so they were kept for the
+    // rest of the program. It is registered alike, its captures copied into the arena
+    // (GRC_NO_CHAINREACHEDARMCALLARGUMENTARENACOPY).
+    private static bool ChainReachedArmCallArgumentArenaCopyEnabled
+        => RuleSwitches.CHAINREACHEDARMCALLARGUMENTARENACOPY;
+
+    private static void CollectCallArgumentLambdas(Expr.Call call, List<Expr.Lambda> closures)
+    {
+        Expr current = call;
+        while (current is Expr.Call application)
+        {
+            if (application.Arg is Expr.Lambda argument)
+            {
+                closures.Add(argument);
+            }
+
+            current = application.Func;
+        }
+    }
+
+    private void UnregisterChainReachedArenaCopyClosures(List<Expr.Lambda>? closures)
+    {
+        if (closures is not null)
+        {
+            CountDown(_escapingArenaCopyClosures, closures);
         }
     }
 
@@ -118,7 +241,7 @@ public sealed partial class Lowering
     }
 
     private static bool EscapingAggregateClosureCopyEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_ESCAPINGAGGREGATECLOSURECOPY") is null;
+        => RuleSwitches.ESCAPINGAGGREGATECLOSURECOPY;
 
     // A closure literal that is an element of an aggregate literal the chain returns (a cons, list,
     // tuple or record literal, nested) escapes with it as a terminal closure does
@@ -152,7 +275,7 @@ public sealed partial class Lowering
     {
         List<Expr.Lambda> closures = [];
         List<Expr.Lambda> elements = [];
-        if (Environment.GetEnvironmentVariable("GRC_NO_ESCAPINGLETAGGREGATECLOSURECOPY") is null
+        if (RuleSwitches.ESCAPINGLETAGGREGATECLOSURECOPY
             && EscapingClosureArenaCopyEnabled
             && GeneralRcEnabled
             && let.Value is Expr.Cons or Expr.ListLit or Expr.TupleLit or Expr.RecordLit
@@ -208,7 +331,7 @@ public sealed partial class Lowering
     // demoted right before the return (Lowering.ReturnedClosureCaptureDemote.cs).
     private TypeRef? EscapingOwnedSlotCaptureType(string capture)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_ESCAPINGOWNEDSLOTCAPTURECOPY") is not null
+        if (!RuleSwitches.ESCAPINGOWNEDSLOTCAPTURECOPY
             || !EscapingAggregateClosureCopyEnabled
             || Lookup(capture) is not { } binding
             || binding switch { Binding.Local local => local.Slot, Binding.Scheme scheme => scheme.Slot, _ => -1 } is not (>= 0 and int slot)
@@ -276,6 +399,11 @@ public sealed partial class Lowering
     // The arena copy of a counted capture of a registered closure that stays in the arena.
     private bool TryCopyEscapingCaptureIntoArena(Expr.Lambda lambda, string capture, int captureTemp, LoweredValueRequest request, out int copyTemp)
     {
+        if (TryCopyMatchedPartCapture(lambda, capture, captureTemp, request, out copyTemp))
+        {
+            return true;
+        }
+
         copyTemp = captureTemp;
         bool copiesEveryCapture = _escapingArenaCopyClosures.ContainsKey(lambda);
         if (!copiesEveryCapture && !_closureCopyClosures.ContainsKey(lambda)

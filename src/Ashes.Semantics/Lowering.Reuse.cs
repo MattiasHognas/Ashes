@@ -629,8 +629,10 @@ public sealed partial class Lowering
         IReadOnlyList<string> paramNames,
         Expr body,
         List<Expr> args,
-        LoweredValueRequest request = default)
+        LoweredValueRequest request = default,
+        Expr? rootExpression = null)
     {
+        MoveResourceFieldsIntoInlinedBody(paramNames, body, args);
         var argSlots = new int[paramNames.Count];
         var argTemps = new int[paramNames.Count];
         var argTypes = new TypeRef[paramNames.Count];
@@ -678,13 +680,14 @@ public sealed partial class Lowering
         _inliningInProgress.Add(fnName);
         foreach (var p in linearParams) _linearReuseNames.Add(p);
         if (_specFreshInputNames is not null) foreach (var p in freshParams) _specFreshInputNames.Add(p);
-        LoweredValue result = LowerExpr(body, request);
+        LoweredValue result = LowerInlinedBody(rootExpression, body, request);
         if (_specFreshInputNames is not null) foreach (var p in freshParams) _specFreshInputNames.Remove(p);
         foreach (var p in linearParams) _linearReuseNames.Remove(p);
         _inliningInProgress.Remove(fnName);
         _scopes.Pop();
         HashSet<int> released = ReleaseMaterializedInlinedArguments(trackedSlots, argTemps, argTypes);
-        ReleaseInlinedFreshArguments(fnName, args, argTemps, argTypes, result.Temp, released);
+        ReleaseInlinedFreshArguments(fnName, args, argTemps, argTypes, result.Temp, released,
+            index => IsAppliedClosureBehindOwnResult(body, paramNames[index], argTypes[index], result));
         NoteInlinedCallResult(result.Temp);
         return result.AsPair();
     }
@@ -811,7 +814,8 @@ public sealed partial class Lowering
         int[] argTemps,
         TypeRef[] argTypes,
         int resultTemp,
-        HashSet<int> released)
+        HashSet<int> released,
+        Func<int, bool> resultHoldsNothingOf)
     {
         FunctionOwnershipSummary? summary = GetOwnershipSummaryForCallRoot(new Expr.Var(fnName));
         for (int i = 0; i < args.Count; i++)
@@ -820,11 +824,13 @@ public sealed partial class Lowering
                 || released.Contains(i)
                 || argTemps[i] == resultTemp
                 || !IsRuntimeManagedResultTemp(argTemps[i])
+                || IsScalarInlinedArgument(argTypes[i])
                 || IsBorrowedOwnershipTemp(argTemps[i])
-                || summary is null
-                || summary.ResultPoisoned
-                || i >= summary.Parameters.Count
-                || summary.ResultReaches(summary.Parameters[i]))
+                || ((summary is null
+                        || summary.ResultPoisoned
+                        || i >= summary.Parameters.Count
+                        || summary.ResultReaches(summary.Parameters[i]))
+                    && !resultHoldsNothingOf(i)))
             {
                 continue;
             }
@@ -1386,7 +1392,7 @@ public sealed partial class Lowering
         Expr rootExpr,
         IReadOnlyList<Expr> arguments)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_REGIONREUSESPECIALIZATION") is not null
+        if (!RuleSwitches.REGIONREUSESPECIALIZATION
             || ResolveSpecializableCalleeName(rootExpr) is not { } targetFunction
             || !TryGetSpecializableFunction(targetFunction, out var specialization)
             || arguments.Count != specialization.ArgCount)
@@ -1448,7 +1454,7 @@ public sealed partial class Lowering
         {
             if (Lookup(reference) is not null
                 || _topLevelFunctionRefs.ContainsKey(reference)
-                || _inlinableFunctions.ContainsKey(reference)
+                || InlinesEveryUseOf(reference, GetInnermostBody(lambda))
                 || _constructorSymbols.ContainsKey(reference)
                 || IsTopLevelSelfBinding(reference))
             {
@@ -1536,7 +1542,7 @@ public sealed partial class Lowering
     // element type holds owned heads.
     private bool ReturnsUncopiableHeadValue(TypeRef functionType)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_REUSESPECUNCOPIABLEHEAD") is not null)
+        if (!RuleSwitches.REUSESPECUNCOPIABLEHEAD)
         {
             return false;
         }
@@ -1771,7 +1777,7 @@ public sealed partial class Lowering
     // typing work establishes; the reclaim is folded into that work rather than a standalone
     // to-space freelist here.
     private static bool ReuseSpecFreshHeadGuardEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_REUSESPECFRESHHEAD") is null;
+        => RuleSwitches.REUSESPECFRESHHEAD;
 
     // A reuse specialization builds its result in place, in cells outside every window of the
     // call, and its callers reclaim the call's window around it. A head the body builds fresh (a
@@ -1908,7 +1914,7 @@ public sealed partial class Lowering
     // accumulator.
     private bool SpecializationHandsResultOverCounted(string name, TypeRef functionType, int argumentCount, Expr call)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_COUNTEDSPECRESULT") is not null)
+        if (!RuleSwitches.COUNTEDSPECRESULT)
         {
             return false;
         }
@@ -1952,7 +1958,7 @@ public sealed partial class Lowering
     private void ReleaseFreshUnreusedAccumulator(string name, List<Expr> args, PreparedReuseArguments prepared, int resultTemp)
     {
         int accumulatorTemp = prepared.SourceTemps[^1];
-        if (Environment.GetEnvironmentVariable("GRC_NO_UNREUSEDSPECACCUMULATOR") is not null
+        if (!RuleSwitches.UNREUSEDSPECACCUMULATOR
             || args[^1] is Expr.Var
             || accumulatorTemp == resultTemp
             || !IsRuntimeManagedResultTemp(accumulatorTemp)
@@ -1983,7 +1989,7 @@ public sealed partial class Lowering
     private void RecordReuseSpecializationResultOwnership(string label, int argumentCount, int resultTemp, TypeRef resultType)
     {
         TypeRef pruned = Prune(resultType);
-        if (Environment.GetEnvironmentVariable("GRC_NO_REUSESPECRESULT") is not null
+        if (!RuleSwitches.REUSESPECRESULT
             || IsGeneralRcValueType(pruned)
             || !IsConcretelyRuntimeManageableResultType(pruned)
             || !TryGetCompiledFunctionResultRuntimeManaged(label, argumentCount, out bool runtimeManaged)
@@ -2027,12 +2033,13 @@ public sealed partial class Lowering
             return ApplyLoweredArgs(
                 unspecializedFunctionTemp.Value,
                 prepared.AppliedTemps,
-                prepared.ResultType);
+                prepared.ResultType,
+                prepared.SpecializationTypes);
         }
         (int sourceTemp, TypeRef sourceType) = TryLowerTraitDictionaryFunctionValue(new Expr.Var(name), funcType)
             ?? LowerVar(new Expr.Var(name));
         Unify(sourceType, funcType);
-        return ApplyLoweredArgs(sourceTemp, prepared.SourceTemps, prepared.ResultType);
+        return ApplyLoweredArgs(sourceTemp, prepared.SourceTemps, prepared.ResultType, prepared.SourceTypes);
     }
 
     // A list accumulator's cells are rebuilt in the ordinary heap; only a named ADT accumulator has
@@ -2330,7 +2337,10 @@ public sealed partial class Lowering
             Emit(new IrInst.LoadConstInt(envPtr, 0));
             int closureTemp = NewTemp();
             Emit(new IrInst.MakeClosure(closureTemp, label, envPtr, 0));
-            (int, TypeRef) applied = ApplyParallelSpecializationArgs(closureTemp, argTemps, resultType);
+            // A fresh list of inline elements is released once, by the list release below: the chain
+            // leaves that argument alone.
+            bool listReleasedHere = ReleasesParallelSpecializationScalarList(argTemps[^1], concreteParamTypes[^1]);
+            (int, TypeRef) applied = ApplyParallelSpecializationArgs(closureTemp, argTemps, resultType, concreteParamTypes, listReleasedHere);
             ReleaseParallelSpecializationScalarList(argTemps[^1], concreteParamTypes[^1]);
             return applied;
         }
@@ -2343,11 +2353,11 @@ public sealed partial class Lowering
         if (UnscopedCombinatorWrapper(name) is { } wrapper)
         {
             var (wrapperTemp, _) = LowerVar(new Expr.Var(wrapper));
-            return ApplyLoweredArgs(wrapperTemp, argTemps[1..], resultType);
+            return ApplyLoweredArgs(wrapperTemp, argTemps[1..], resultType, concreteParamTypes[1..]);
         }
 
         var (combinatorTemp, _) = LowerVar(new Expr.Var(name));
-        return ApplyLoweredArgs(combinatorTemp, argTemps, resultType);
+        return ApplyLoweredArgs(combinatorTemp, argTemps, resultType, concreteParamTypes);
     }
 
     // At a type variable no specialization exists, but a grained combinator out of scope was reached
@@ -2356,7 +2366,7 @@ public sealed partial class Lowering
     private string? UnscopedCombinatorWrapper(string name)
     {
         string wrapper = string.Equals(name, ParallelMapGrainedName, StringComparison.Ordinal) ? ParallelMapName : ParallelReduceName;
-        return Environment.GetEnvironmentVariable("GRC_NO_UNSCOPEDCOMBINATORSPECIALIZATION") is null
+        return RuleSwitches.UNSCOPEDCOMBINATORSPECIALIZATION
             && Lookup(name) is null
             && Lookup(wrapper) is not null
                 ? wrapper
@@ -2371,7 +2381,7 @@ public sealed partial class Lowering
     // fresh binding, which owns its result as a hand-written call does
     // (GRC_NO_SEQUENTIALCOMBINATORCALL).
     private bool SequentialCombinatorAsSourceCall(TypeRef resultType)
-        => Environment.GetEnvironmentVariable("GRC_NO_SEQUENTIALCOMBINATORCALL") is null
+        => RuleSwitches.SEQUENTIALCOMBINATORCALL
             && ThunkResultEscapesArenaRequest(resultType);
 
     // The polymorphic combinator captures the module's helpers, so it is no static function a body
@@ -2379,7 +2389,7 @@ public sealed partial class Lowering
     // and the program was rejected (ASH014). At a concrete result type the fallback runs the
     // label-addressed specialization instead (GRC_NO_UNSCOPEDCOMBINATORSPECIALIZATION).
     private bool UnscopedCombinatorFallback(string name, TypeRef resultType)
-        => Environment.GetEnvironmentVariable("GRC_NO_UNSCOPEDCOMBINATORSPECIALIZATION") is null
+        => RuleSwitches.UNSCOPEDCOMBINATORSPECIALIZATION
             && Lookup(name) is null
             && !ContainsUnresolvedLayoutType(resultType, []);
 
@@ -2423,11 +2433,8 @@ public sealed partial class Lowering
     // inline elements leaves nothing of it in the result, so it is released once the call returns.
     private void ReleaseParallelSpecializationScalarList(int listTemp, TypeRef listType)
     {
-        if (!GeneralRcEnabled
-            || Environment.GetEnvironmentVariable("GRC_NO_PARALLELSPECLISTRELEASE") is not null
-            || Prune(listType) is not TypeRef.TList list
-            || !CanArenaReset(Prune(list.Element))
-            || !IsNewlyProducedRcTemp(listTemp))
+        if (!ReleasesParallelSpecializationScalarList(listTemp, listType)
+            || Prune(listType) is not TypeRef.TList list)
         {
             return;
         }
@@ -2436,14 +2443,29 @@ public sealed partial class Lowering
         MarkTempTransferred(listTemp);
     }
 
+    // Whether the list release above releases this argument: a list of inline elements the call's
+    // last argument just produced on the reference-counted heap.
+    private bool ReleasesParallelSpecializationScalarList(int listTemp, TypeRef listType)
+        => GeneralRcEnabled
+            && RuleSwitches.PARALLELSPECLISTRELEASE
+            && Prune(listType) is TypeRef.TList list
+            && CanArenaReset(Prune(list.Element))
+            && IsNewlyProducedRcTemp(listTemp);
+
     private static bool ParallelSpecializationArenaResultEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_PARALLELSPECARENARESULT") is null;
+        => RuleSwitches.PARALLELSPECARENARESULT;
 
     // The specialization's call is applied raw, so nothing takes its result over: a result its body
     // built on the reference-counted heap (the list `map` rebuilds) was never released by the caller.
     // The final call asks for an arena result instead, which the body deep-copies before releasing its
-    // own, as a call that cannot own its result does.
-    private (int, TypeRef) ApplyParallelSpecializationArgs(int closureTemp, int[] argTemps, TypeRef resultType)
+    // own, as a call that cannot own its result does. A last argument the caller releases itself is
+    // not released here as well.
+    private (int, TypeRef) ApplyParallelSpecializationArgs(
+        int closureTemp,
+        int[] argTemps,
+        TypeRef resultType,
+        IReadOnlyList<TypeRef>? argTypes = null,
+        bool lastArgumentReleasedByCaller = false)
     {
         if (!ParallelSpecializationArenaResultEnabled
             || !GeneralRcEnabled
@@ -2451,12 +2473,37 @@ public sealed partial class Lowering
             || CanArenaReset(Prune(resultType))
             || !CanNormalizeRuntimeManagedResultIntoArena(resultType))
         {
-            return ApplyLoweredArgs(closureTemp, argTemps, resultType);
+            return ApplyLoweredArgs(closureTemp, argTemps, resultType, argTypes, lastArgumentReleasedByCaller);
         }
 
-        (int stageTemp, _) = ApplyLoweredArgs(closureTemp, argTemps[..^1], resultType);
+        List<TypeRef>? leadingTypes = null;
+        if (argTypes is not null)
+        {
+            leadingTypes = [];
+            for (int index = 0; index < argTypes.Count - 1; index++)
+            {
+                leadingTypes.Add(argTypes[index]);
+            }
+        }
+
+        (int stageTemp, _) = ApplyLoweredArgs(closureTemp, argTemps[..^1], resultType, leadingTypes);
         int resultTemp = NewTemp();
         Emit(new IrInst.CallClosure(resultTemp, stageTemp, argTemps[^1], EmitArenaResultRequestWord(-1)));
+        ReleaseParallelSpecStages([stageTemp]);
+        if (lastArgumentReleasedByCaller)
+        {
+            return (resultTemp, resultType);
+        }
+
+        if (argTypes is not null)
+        {
+            ReleaseParallelSpecArguments([argTemps[^1]], [argTypes[argTypes.Count - 1]]);
+        }
+        else
+        {
+            ReleaseParallelSpecArguments([argTemps[^1]], null);
+        }
+
         return (resultTemp, resultType);
     }
 
@@ -2512,21 +2559,150 @@ public sealed partial class Lowering
     }
 
     // Applies a sequence of already-lowered argument temps to a callable closure temp, returning the
-    // final result temp paired with the supplied result type.
-    private (int, TypeRef) ApplyLoweredArgs(int closureTemp, IReadOnlyList<int> argTemps, TypeRef resultType)
+    // final result temp paired with the supplied result type. The raw chain owns every argument it
+    // consumes: once the arguments are applied, each counted one is released through its own release
+    // path — an arena-placed one simply goes with the call's window (GRC_NO_PARALLELSPECCHAINRELEASE).
+    // Each settled intermediate stage is released cell and environment only, without running the
+    // stage's capture dropper: a curried step's stage closure is what the next step builds on, and
+    // the continuation — or a forked worker thunk — still references the words it holds, so the
+    // dropper-free shape frees the chain's own cells and leaves the captured values to their owners.
+    // A last argument the caller releases itself (a fresh list of inline elements, released by the
+    // specialized call's list release) is left to the caller: one value has one release.
+    private (int, TypeRef) ApplyLoweredArgs(
+        int closureTemp,
+        IReadOnlyList<int> argTemps,
+        TypeRef resultType,
+        IReadOnlyList<TypeRef>? argTypes = null,
+        bool lastArgumentReleasedByCaller = false)
     {
         int current = closureTemp;
         string? stageLabel = ArenaCurryPlacementLabel(closureTemp);
+        var settledStages = new List<int>();
         foreach (var argTemp in argTemps)
         {
             int next = NewTemp();
             Emit(new IrInst.CallClosure(next, current, argTemp));
             RecordCurryStageCall(stageLabel);
             stageLabel = stageLabel is null ? null : _functionReturnedClosureLabels.GetValueOrDefault(stageLabel);
+            settledStages.Add(current);
             current = next;
         }
 
+        ReleaseParallelSpecStages(settledStages);
+        ReleaseParallelSpecArguments(argTemps, argTypes, lastArgumentReleasedByCaller ? argTemps.Count - 1 : argTemps.Count);
         return (current, resultType);
+    }
+
+    // Releases each settled intermediate stage of a raw application chain: the chain's own cell and
+    // environment, sharing whatever the stage holds (a borrowed capture word stays with its owner) —
+    // a dropper run here would free captures the continuation or a worker thunk still reads. A stage
+    // another owned structure holds is left to that owner, and one read by borrowing is released by
+    // its owning scope.
+    private void ReleaseParallelSpecStages(IReadOnlyList<int> stageTemps)
+    {
+        if (!RuleSwitches.PARALLELSPECCHAINRELEASE || stageTemps.Count == 0)
+        {
+            return;
+        }
+
+        string stageReleaser = SynthesizeStageClosureReleaser(keepsDropper: false);
+        foreach (int stageTemp in stageTemps)
+        {
+            if (StageHeldByOwnedSlot(stageTemp))
+            {
+                continue;
+            }
+
+            // A stage read by borrowing — a recursive call's closure from the environment, say — is
+            // released by its owning scope, not by the chain that consumed it.
+            if (SpecChainTempIsBorrowed(stageTemp))
+            {
+                continue;
+            }
+
+            Emit(new IrInst.RcDrop(stageTemp, "Function", RuntimeManaged: true, StructuralDropperLabel: stageReleaser));
+        }
+    }
+
+    // Releases the arguments a raw application chain consumed: each counted argument runs its own
+    // release path — a closure through its dropper, a list or tuple through its shape — while an
+    // arena-placed one is reclaimed by the call's window. A type the caller did not supply is
+    // released as a function value, which is what a combinator chain's arguments are: callables and
+    // factories. Only the first `releasedCount` arguments are released when the caller releases the
+    // rest itself (GRC_NO_PARALLELSPECCHAINRELEASE).
+    private void ReleaseParallelSpecArguments(IReadOnlyList<int> argTemps, IReadOnlyList<TypeRef>? argTypes, int? releasedCount = null)
+    {
+        if (!RuleSwitches.PARALLELSPECCHAINRELEASE || argTemps.Count == 0)
+        {
+            return;
+        }
+
+        int count = releasedCount ?? argTemps.Count;
+        for (int index = 0; index < count; index++)
+        {
+            // An argument the chain read by borrowing — an environment capture word, a parameter
+            // slot — stays owned by the scope it came from: releasing the read would free memory
+            // that scope's own release frees again.
+            if (SpecChainTempIsBorrowed(argTemps[index]))
+            {
+                continue;
+            }
+
+            TypeRef prunedArgument = argTypes is not null && index < argTypes.Count
+                ? Prune(argTypes[index])
+                : new TypeRef.TFun(NewTypeVar(), NewTypeVar());
+
+            // A scalar argument is an unboxed value; it never rides a counted cell, so it needs no
+            // release at all.
+            if (prunedArgument is TypeRef.TInt or TypeRef.TUInt or TypeRef.TFloat or TypeRef.TRune or TypeRef.TBool)
+            {
+                continue;
+            }
+
+            int countedTemp = NewTemp();
+            Emit(new IrInst.IsReferenceCounted(countedTemp, argTemps[index]));
+            string releaseSkippedLabel = NewLabel("rc_spec_argument_arena");
+            Emit(new IrInst.JumpIfFalse(countedTemp, releaseSkippedLabel));
+            if (prunedArgument is TypeRef.TList or TypeRef.TTuple or TypeRef.TNamedType
+                or TypeRef.TResourceKeeper or TypeRef.TVar or TypeRef.TTypeParam
+                or TypeRef.TFun or TypeRef.TStr or TypeRef.TBytes or TypeRef.TBigInt)
+            {
+                EmitRuntimeManagedClosureCaptureDrop(argTemps[index], prunedArgument);
+            }
+            else
+            {
+                // A shape the capture release does not describe (an opaque external value, a pointer):
+                // the counted cell is released generically, through its own header.
+                Emit(new IrInst.RcDrop(argTemps[index], "Value", RuntimeManaged: true));
+            }
+
+            Emit(new IrInst.Label(releaseSkippedLabel));
+        }
+    }
+
+    // Whether the raw chain's stage or argument is a borrowed read — an environment capture word, a
+    // parameter slot — whose owning scope releases it: such a temp takes no release of its own. A
+    // recorded fact says so when one exists; otherwise the defining instruction does — a plain
+    // binding read borrows the binding's value, it does not create one.
+    private bool SpecChainTempIsBorrowed(int temp)
+    {
+        if (_tempOwnershipFacts.TryGetValue(temp, out LoweredTempOwnershipFact? fact)
+            && fact.Ownership == LoweredTempOwnershipKind.Borrowed)
+        {
+            return true;
+        }
+
+        foreach (IrInst instruction in _inst)
+        {
+            if (instruction is IrInst.LoadEnv envRead && envRead.Target == temp
+                || instruction is IrInst.LoadLocal localRead && localRead.Target == temp
+                || instruction is IrInst.Borrow borrow && borrow.Target == temp)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>
@@ -2580,7 +2756,7 @@ public sealed partial class Lowering
             }
 
             var (combinatorTemp, _) = LowerVar(new Expr.Var(ParallelReduceName));
-            return ApplyLoweredArgs(combinatorTemp, argTemps, resultType);
+            return ApplyLoweredArgs(combinatorTemp, argTemps, resultType, argTypes);
         }
 
         int resultTemp = LowerParallelReduceQueuedEmit(argTemps, resultType);
@@ -2590,7 +2766,7 @@ public sealed partial class Lowering
     }
 
     private static bool QueuedReduceListReleaseEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_QUEUEDREDUCELISTRELEASE") is null;
+        => RuleSwitches.QUEUEDREDUCELISTRELEASE;
 
     // The queue reads the list it was handed and keeps nothing of it once the merge root is copied
     // out, so a list the call's argument just produced (`100 |> range(0) |> reduce(...)`) is released
@@ -2657,7 +2833,7 @@ public sealed partial class Lowering
     // capture of the combinator's own parameter otherwise resolved its owner through a caller value
     // of the same name, and a retain of an arena list bumped a word of a neighbouring cell.
     private static bool ParallelSpecializationOwnershipScopeRuleEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_PARALLELSPECOWNERSHIPSCOPE") is null;
+        => RuleSwitches.PARALLELSPECOWNERSHIPSCOPE;
 
     private string GetOrCreateParallelSpecialization(string name, Expr.Lambda lambda, TypeRef funcType, IReadOnlyList<TypeRef> concreteParamTypes)
     {
@@ -2839,6 +3015,13 @@ public sealed partial class Lowering
                     bool nextShadowed = shadowed || string.Equals(letRecursive.Name, targetName, StringComparison.Ordinal);
                     return ExprReferencesName(letRecursive.Value, targetName, nextShadowed)
                         || ExprReferencesName(letRecursive.Body, targetName, nextShadowed);
+                }
+            case RecursiveGroupExpr group:
+                {
+                    // Every member's name is in scope in every member and in the rest of the program.
+                    bool nextShadowed = shadowed || group.Bindings.Any(binding => string.Equals(binding.Name, targetName, StringComparison.Ordinal));
+                    return group.Bindings.Any(binding => ExprReferencesName(binding.Value, targetName, nextShadowed))
+                        || ExprReferencesName(group.Body, targetName, nextShadowed);
                 }
             case Expr.Lambda lam:
                 return ExprReferencesName(lam.Body, targetName, shadowed || string.Equals(lam.ParamName, targetName, StringComparison.Ordinal));

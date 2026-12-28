@@ -5,7 +5,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool DictionaryOwnedSlotCallEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_DICTIONARYOWNEDSLOTCALL") is null;
+        => RuleSwitches.DICTIONARYOWNEDSLOTCALL;
 
     // The call each trait dictionary call chain being lowered belongs to, by the chain's root.
     private readonly Dictionary<Expr, Expr.Call> _dictionaryCallNodes = new(ReferenceEqualityComparer.Instance);

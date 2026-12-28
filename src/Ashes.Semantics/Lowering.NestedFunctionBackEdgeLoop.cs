@@ -8,7 +8,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool NestedFunctionBackEdgeLoopEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_NESTEDFUNCTIONBACKEDGELOOP") is null;
+        => RuleSwitches.NESTEDFUNCTIONBACKEDGELOOP;
 
     // Saves the enclosing function's back-edge loop and clears it for the nested function; the
     // frame restores the saved loop when the nested function is done.

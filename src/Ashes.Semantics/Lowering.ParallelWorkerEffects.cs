@@ -19,6 +19,31 @@ public sealed partial class Lowering
         ParallelMapName, ParallelReduceName, ParallelMapGrainedName, ParallelReduceGrainedName,
     ];
 
+    // `both` is the fork/join primitive itself: its right thunk runs on a worker thread while the
+    // left runs beside it, so a thunk handed to it directly (`Ashes.Task.Parallel.both(given (_u) ->
+    // rounds(300)(0))(given (_u) -> rounds(301)(0))`), and through `bothWithWorkers`, is worker code as
+    // a map's callback is. Left out, such thunks and what they call were lowered under the general
+    // contract and retained and released values both threads hold, whose counts are not atomic
+    // (GRC_NO_PARALLELBOTHWORKERSEED).
+    private static string ParallelBothWithWorkersName => ParallelModulePrefix + "_bothWithWorkers";
+
+    private static bool ParallelBothWorkerSeedEnabled
+        => RuleSwitches.PARALLELBOTHWORKERSEED;
+
+    private static bool IsParallelBothWrapperName(string calleeName)
+        => ParallelBothWorkerSeedEnabled && string.Equals(calleeName, ParallelBothWithWorkersName, StringComparison.Ordinal);
+
+    private bool IsParallelBothCallee(Expr root)
+        => ParallelBothWorkerSeedEnabled
+            && root switch
+            {
+                Expr.QualifiedVar qualified => BuiltinRegistry.TryGetModule(ResolveModuleAlias(qualified.Module), out var module)
+                    && module.Members.TryGetValue(qualified.Name, out BuiltinRegistry.BuiltinModuleMember? member)
+                    && member.Kind == BuiltinRegistry.BuiltinValueKind.ParallelBoth,
+                Expr.Var variable => Lookup(variable.Name) is Binding.Intrinsic { Kind: IntrinsicKind.ParallelBoth },
+                _ => false,
+            };
+
     private readonly HashSet<FuncKey> _maFunctionsMayExecuteAsParallelWorker = [];
 
     private void ClearParallelWorkerEffectAnalysis()
@@ -58,8 +83,9 @@ public sealed partial class Lowering
         {
             var arguments = new List<Expr>();
             Expr root = CollectCallArgs(call, arguments);
-            if (ResolveSpecializableCalleeName(root) is { } calleeName
-                && Array.IndexOf(ParallelWorkerCalleeNames, calleeName) >= 0)
+            if ((ResolveSpecializableCalleeName(root) is { } calleeName
+                    && (Array.IndexOf(ParallelWorkerCalleeNames, calleeName) >= 0 || IsParallelBothWrapperName(calleeName)))
+                || IsParallelBothCallee(root))
             {
                 foreach (Expr argument in arguments)
                 {

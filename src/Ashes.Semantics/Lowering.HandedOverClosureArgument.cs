@@ -1,3 +1,5 @@
+using System.Runtime.CompilerServices;
+
 namespace Ashes.Semantics;
 
 public sealed partial class Lowering
@@ -9,7 +11,7 @@ public sealed partial class Lowering
     // of their own, as a handed-over argument of any other type does; a callee that adopted it
     // consumed it, so the slot is left empty (`GRC_NO_HANDEDCLOSUREARGSLOT`).
     private static bool HandedOverClosureArgumentSlotEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_HANDEDCLOSUREARGSLOT") is null;
+        => RuleSwitches.HANDEDCLOSUREARGSLOT;
 
     // The owned slots parked for handed-over closure arguments.
     private readonly HashSet<GeneralRcOwnedSlot> _parkedClosureArgumentSlots = new(ReferenceEqualityComparer.Instance);
@@ -20,12 +22,19 @@ public sealed partial class Lowering
     // Inside a loop the parked closure slot is stored again by every iteration, and the closure an
     // earlier iteration parked (handed on as a successor, `go(i - 1)(same(mk(i)))`) was overwritten
     // unreleased. The slot's earlier value becomes a predecessor, released at the back edge where
-    // no successor can name it, as any other owned slot's (`GRC_NO_PARKEDCLOSUREPREDECESSOR`).
+    // no successor can name it, as any other owned slot's (`GRC_NO_PARKEDCLOSUREPREDECESSOR`). Any
+    // other parked argument (the list a let-bound stage `renderer(makeCases(n))` keeps, the stage
+    // applied for a closure the loop conses onto its accumulator) is overwritten the same way, and
+    // its earlier value becomes an ordinary predecessor, released at the back edge where no
+    // successor can reach it (`GRC_NO_PARKEDSTAGEARGUMENTPREDECESSOR`).
     private int ParkedClosurePredecessorSlot(int ownedSlot, TypeRef valueType)
         => valueType is TypeRef.TFun
-            && ParksHandedOverClosureArgument
-            && Environment.GetEnvironmentVariable("GRC_NO_PARKEDCLOSUREPREDECESSOR") is null
-                ? SaveGeneralRcOwnedPredecessor(ownedSlot)
+            ? ParksHandedOverClosureArgument
+                && RuleSwitches.PARKEDCLOSUREPREDECESSOR
+                    ? SaveGeneralRcOwnedPredecessor(ownedSlot, parksClosure: true)
+                    : -1
+            : RuleSwitches.PARKEDSTAGEARGUMENTPREDECESSOR
+                ? SaveGeneralRcOwnedPredecessor(ownedSlot, parkedArgumentType: valueType)
                 : -1;
 
     // The predecessors of parked closure slots: released only by EmitParkedClosurePredecessorDrop.
@@ -33,9 +42,10 @@ public sealed partial class Lowering
 
     private void NoteParkedClosurePredecessor(int predecessorSlot)
     {
-        if (predecessorSlot >= 0)
+        if (predecessorSlot >= 0 && _generalRcOwnedSlots[^1].Type is TypeRef.TFun)
         {
             _parkedClosurePredecessors.Add(_generalRcOwnedSlots[^1]);
+            NoteParkedClosureLinkSlot(_generalRcOwnedSlots[^1]);
         }
     }
 
@@ -107,7 +117,9 @@ public sealed partial class Lowering
         {
             TypeRef argumentType = Prune(info.ArgTypes[index]);
             if (!TypeMayHoldClosure(argumentType)
-                || argumentType is TypeRef.TFun && SuccessorHoldsOwnClosureReference(info, index, successorsNormalized))
+                || argumentType is TypeRef.TFun && SuccessorHoldsOwnClosureReference(info, index, successorsNormalized)
+                || argumentType is TypeRef.TFun && SuccessorClosureNamesNoClosureBare(info, index)
+                || argumentType is TypeRef.TFun && IsParkFreeClosureSuccessor(info, index))
             {
                 continue;
             }
@@ -132,6 +144,7 @@ public sealed partial class Lowering
     private void SettleParkedClosurePredecessorsAtReturn(int resultTemp, TypeRef resultType)
     {
         TypeRef pruned = Prune(resultType);
+        SettleParkedClosureLinksAtReturn(resultTemp, pruned);
         if (!TypeMayHoldClosure(pruned))
         {
             return;
@@ -186,11 +199,19 @@ public sealed partial class Lowering
     // is the very closure a parked slot holds has no reference of its own: the slot's reference
     // moves to it, so the slot is emptied and its release at the return skips it. Left in the slot,
     // the release freed the closure the caller was handed.
-    private void MoveParkedClosureSlotsHeldByResult(int resultTemp)
+    // So does any owned slot holding a closure: RetainBorrowedClosureStageResult takes no reference
+    // for a result an owned slot holds, and the slot is released behind the copy (`let h : Int ->
+    // (Int, Str) = pairUp in h`, the slot holding the constrained function's applied counted copy,
+    // GRC_NO_OWNEDCLOSURESLOTMOVEDTORESULT).
+    private void MoveParkedClosureSlotsHeldByResult(int resultTemp, bool answersCaller = false)
     {
+        bool everyClosureSlot = RuleSwitches.OWNEDCLOSURESLOTMOVEDTORESULT;
+        // Two slots may hold the closure, each by a reference of its own: the first gives the result
+        // its one, and the other is released with its slot.
+        string? movedLabel = answersCaller && BorrowedClosureResultAnswerEnabled ? NewLabel("rc_parked_closure_moved") : null;
         foreach (GeneralRcOwnedSlot owned in _generalRcOwnedSlots)
         {
-            if (!_parkedClosureArgumentSlots.Contains(owned))
+            if (!_parkedClosureArgumentSlots.Contains(owned) && !(everyClosureSlot && Prune(owned.Type) is TypeRef.TFun))
             {
                 continue;
             }
@@ -204,7 +225,66 @@ public sealed partial class Lowering
             int zeroTemp = NewTemp();
             Emit(new IrInst.LoadConstInt(zeroTemp, 0));
             Emit(new IrInst.StoreLocal(owned.Slot, zeroTemp));
+            if (answersCaller)
+            {
+                // The slot's reference is the result's now: a caller that asks is told so.
+                AnswerCallerWithClosureCopy();
+                NoteClosureParameterSlotMovedToResult(owned.Slot);
+            }
+
+            if (movedLabel is not null)
+            {
+                Emit(new IrInst.Jump(movedLabel));
+            }
+
             Emit(new IrInst.Label(keptLabel));
         }
+
+        if (movedLabel is not null)
+        {
+            Emit(new IrInst.Label(movedLabel));
+        }
+    }
+
+    // A slot of its own, set when the reference kept beside a loop's closure parameter went to the
+    // loop's result, by function body.
+    private readonly ConditionalWeakTable<List<IrInst>, StrongBox<int>> _closureParameterMovedToResultSlots = [];
+
+    // A closure parameter with an owned slot beside it that is placed counted once the body is lowered
+    // (`loop(i + 1)(n)(cl(tx(i)))`) has two references: the slot's and the parameter's. A loop
+    // answering the parameter in one of its exits (`if i == 1 then st else cl(st(Unit))`) handed the
+    // slot's reference over with the result and the parameter's as well. The result takes one: with
+    // the slot's gone, the exit releases the parameter's (GRC_NO_ONECLOSUREREFERENCEPERRESULT).
+    private void NoteClosureParameterSlotMovedToResult(int ownedSlot)
+    {
+        if (!RuleSwitches.ONECLOSUREREFERENCEPERRESULT
+            || !_ownedClosureLoopParameters.Values.Any(placed => placed.Exists(parameter => parameter.OwnedSlot == ownedSlot)))
+        {
+            return;
+        }
+
+        NoteResultHoldsItsReference();
+    }
+
+    private void NoteResultHoldsItsReference()
+    {
+        int movedSlot = _closureParameterMovedToResultSlots.GetValue(_inst, _ => new StrongBox<int>(NewLocal())).Value;
+        int oneTemp = NewTemp();
+        Emit(new IrInst.LoadConstInt(oneTemp, 1));
+        Emit(new IrInst.StoreLocal(movedSlot, oneTemp));
+    }
+
+    // Whether a parameter's reference already left with the result, as the exit's drops begin: set
+    // when the reference beside it did. A local is empty until it is stored.
+    private void EmitTransferSelectedStart(int transferSelectedSlot, int zeroTemp)
+    {
+        int startTemp = zeroTemp;
+        if (_closureParameterMovedToResultSlots.TryGetValue(_inst, out StrongBox<int>? movedSlot))
+        {
+            startTemp = NewTemp();
+            Emit(new IrInst.LoadLocal(startTemp, movedSlot.Value));
+        }
+
+        Emit(new IrInst.StoreLocal(transferSelectedSlot, startTemp));
     }
 }

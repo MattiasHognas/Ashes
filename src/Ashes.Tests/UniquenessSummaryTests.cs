@@ -942,7 +942,7 @@ public sealed class UniquenessSummaryTests
     }
 
     [Test]
-    public void ConditionalFreshClosureRebuildRejectsANonClosureArm()
+    public void ConditionalFreshClosureRebuildAcceptsAnArmHandingTheParameterOn()
     {
         const string source =
             """
@@ -961,7 +961,34 @@ public sealed class UniquenessSummaryTests
         FunctionOwnershipSummary? summary = LowerProgram(source).GetOwnershipSummary("loop");
 
         summary.ShouldNotBeNull();
-        summary.TcoParamFacts[0].FreshClosureRebuild.ShouldBeFalse();
+        summary.TcoParamFacts[0].FreshClosureRebuild.ShouldBeTrue(
+            "The position keeps the closure it has or takes one built there.");
+    }
+
+    [Test]
+    [Arguments("other", "a closure the loop did not build, out of another position")]
+    [Arguments("make(remaining)", "a call's result, which may be a closure someone else holds")]
+    public void ConditionalFreshClosureRebuildRejectsANonClosureArm(string arm, string reason)
+    {
+        string source =
+            $$"""
+            let make : Int -> Int -> Int = given step -> given value -> value + step
+            let recursive loop fn other remaining =
+                if remaining <= 0
+                then fn(other(0))
+                else
+                    loop(
+                        if remaining > 1
+                        then given value -> value + remaining
+                        else {{arm}}
+                    )(other)(remaining - 1)
+            loop(given value -> value)(make(3))(2)
+            """;
+
+        FunctionOwnershipSummary? summary = LowerProgram(source).GetOwnershipSummary("loop");
+
+        summary.ShouldNotBeNull();
+        summary.TcoParamFacts[0].FreshClosureRebuild.ShouldBeFalse(reason);
     }
 
     [Test]

@@ -10,10 +10,10 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool RetainedOwnerJoinRuleEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_RETAINEDOWNERJOIN") is null;
+        => RuleSwitches.RETAINEDOWNERJOIN;
 
     private static bool RetainedArmJoinResultRuleEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_RETAINEDJOINRESULT") is null;
+        => RuleSwitches.RETAINEDJOINRESULT;
 
     private bool HandsOverRetainedOwnerReference(JoinArm arm, int source)
         => RetainedOwnerJoinRuleEnabled && (IsRetainedPatternOwnerArm(arm) || IsRetainedArmJoinTemp(source));

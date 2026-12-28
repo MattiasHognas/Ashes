@@ -14,7 +14,7 @@ public sealed partial class Lowering
     // stage handed over whole is; the call's own result is settled (no closure, no task), so it
     // reads nothing of the stage's environment (`GRC_NO_ROUTEDSTAGECLOSUREOWNED`).
     private static bool RoutedStageClosureOwnedEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_ROUTEDSTAGECLOSUREOWNED") is null;
+        => RuleSwitches.ROUTEDSTAGECLOSUREOWNED;
 
     private bool RoutedStageClosureIsOwned(Expr rootExpr, List<Expr> arguments, int index)
         => RoutedStageClosureOwnedEnabled

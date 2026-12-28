@@ -14,10 +14,6 @@ Function: build
     dup:                  0
     drop:                 0
     uniqueness checks:    0
-  perceus [lambda_1__scalarenv0]
-    dup:                  1
-    drop:                 6
-    uniqueness checks:    2
   representation [lambda_1]
     region:               1
     runtime rc:           11
@@ -43,10 +39,6 @@ Function: findLong
     dup:                  0
     drop:                 0
     uniqueness checks:    0
-  perceus [lambda_3__scalarenv1]
-    dup:                  4
-    drop:                 12
-    uniqueness checks:    3
   representation [lambda_3]
     region:               1
     runtime rc:           18
@@ -63,7 +55,7 @@ Function: run
     result fresh: no
   perceus [lambda_6]
     dup:                  1
-    drop:                 4
+    drop:                 6
     uniqueness checks:    1
   perceus [lambda_6$env_normalize]
     dup:                  2

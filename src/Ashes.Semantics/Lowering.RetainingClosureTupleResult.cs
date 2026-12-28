@@ -10,7 +10,7 @@ public sealed partial class Lowering
 {
     private bool ResultIsTupleOfRetainingClosures(int resultTemp, TypeRef resultType)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_RETAININGCLOSURETUPLERESULT") is not null
+        if (!RuleSwitches.RETAININGCLOSURETUPLERESULT
             || Prune(resultType) is not TypeRef.TTuple tuple)
         {
             return false;

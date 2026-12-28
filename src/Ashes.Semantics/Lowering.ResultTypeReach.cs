@@ -3,7 +3,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool ResultTypeReachEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_RESULTTYPEREACH") is null;
+        RuleSwitches.RESULTTYPEREACH;
 
     /// <summary>
     /// Whether a value of <paramref name="resultType"/> can hold an owned value of
@@ -45,7 +45,7 @@ public sealed partial class Lowering
                 return false;
             case TypeRef.TNamedType named:
                 parts.Add(valueType);
-                return !expanded.Add(named.Symbol.Name)
+                return !expanded.Add(ExpandedInstanceName(named))
                     || named.Symbol.Constructors.All(constructor =>
                         Enumerable.Range(0, constructor.Arity).All(index =>
                             CollectHeapComponentTypes(InstantiatedFieldType(constructor, index, named, instantiated: true), parts, expanded)));
@@ -53,4 +53,15 @@ public sealed partial class Lowering
                 return false;
         }
     }
+
+    // What a walk of a type's parts remembers of a named type it has expanded: the type at its
+    // arguments, since the fields are read there. `Maybe(Maybe(Int -> Int))` remembered by its name
+    // alone ended at the inner `Maybe`, and its closure was no part of it: a loop took a parameter
+    // of the type for one that can hold no closure of an earlier round and released the closure its
+    // successor held (GRC_NO_EXPANDEDINSTANCE). A non-regular type, whose instances have no end,
+    // is not walked.
+    private string ExpandedInstanceName(TypeRef.TNamedType named)
+        => named.TypeArgs.Count == 0 || !RuleSwitches.EXPANDEDINSTANCE
+            ? named.Symbol.Name
+            : Pretty(named);
 }

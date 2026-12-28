@@ -14,7 +14,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool OwnedScrutineePartResultEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_OWNEDSCRUTINEEPART") is null;
+        RuleSwitches.OWNEDSCRUTINEEPART;
 
     // The functions, by label, that hand a part of an owned value over when asked.
     private readonly HashSet<string> _ownedPartResultHandOverLabels = new(StringComparer.Ordinal);

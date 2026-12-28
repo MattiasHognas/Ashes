@@ -351,7 +351,7 @@ public sealed partial class Lowering
     }
 
     private static bool DictionaryFunctionCallResultEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_CAPABILITYDICTCALLRESULT") is null;
+        => RuleSwitches.CAPABILITYDICTCALLRESULT;
 
     /// <summary>
     /// Peels one arrow per op-parameter to expose the (body-shared) op-parameter types, returning

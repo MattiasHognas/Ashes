@@ -372,17 +372,102 @@ public sealed class CoverageExpansionTests
     [Test]
     public void IrVerifierAcceptsLoopThreadingAPersistentMap()
     {
-        const string source = """
+        const string trieLoop = """
+            type Trie =
+                | Empty
+                | Leaf(Int, Str, Int, Trie)
+                | Node(Int, Trie, Trie)
+            let upsert key name =
+                (let recursive go trie =
+                    match trie with
+                        | Empty -> Leaf(key)(name)(1)(Empty)
+                        | Leaf(found, label, count, next) -> if found == key then Leaf(found)(label)(count + 1)(next) else Leaf(found)(label)(count)(go(next))
+                        | Node(split, left, right) -> if key < split then Node(split)(go(left))(right) else Node(split)(left)(go(right))
+                in go)
+            let recursive total trie =
+                match trie with
+                    | Empty -> 0
+                    | Leaf(_key, _label, count, next) -> count + total(next)
+                    | Node(_split, left, right) -> total(left) + total(right)
+            let recursive fill n trie = if n == 0 then trie else fill(n - 1)(upsert(n % 4)(Ashes.Text.fromInt(n))(trie))
+            Ashes.IO.print(Ashes.Text.fromInt(total(fill(8)(Node(2)(Empty)(Empty)))))
+            """;
+        const string libraryMapLoop = """
             import Ashes.Collection.Map
             let recursive fill (n: Int) (m: MapTree(Str, Bool)) = if n == 0 then m else fill(n - 1)(Ashes.Collection.Map.setStr(Ashes.Text.fromInt(n))(true)(m))
             Ashes.IO.print(Ashes.Text.fromInt(Ashes.Collection.Map.size(fill(3)(Ashes.Collection.Map.empty))))
             """;
-        FuzzSemanticCompilation compilation = FuzzSemanticCompiler.Lower(source);
-        compilation.Diagnostics.ThrowIfAny();
-        IEnumerable<IrInst.AllocReusing> reuses = AllInstructions(compilation.Ir).OfType<IrInst.AllocReusing>();
+        FuzzSemanticCompilation trieCompilation = FuzzSemanticCompiler.Lower(trieLoop);
+        trieCompilation.Diagnostics.ThrowIfAny();
+        FuzzSemanticCompilation libraryMapCompilation = FuzzSemanticCompiler.Lower(libraryMapLoop);
+        libraryMapCompilation.Diagnostics.ThrowIfAny();
 
-        reuses.GroupBy(reuse => reuse.TokenTemp).Any(group => group.Count() > 1).ShouldBeTrue();
-        new IrInvariantVerifier().Verify(compilation.Ir).ShouldBeEmpty();
+        // Temps are numbered per function, so a token shared by several branches is looked for inside
+        // one function. The trie's insert reuses each matched node in place, once in each branch; the
+        // library map's insert uses a key twice in an arm and a value in some branches only, so it
+        // builds fresh nodes.
+        trieCompilation.Ir.Functions.Append(trieCompilation.Ir.EntryFunction)
+            .Any(function => function.Instructions
+                .OfType<IrInst.AllocReusing>()
+                .GroupBy(reuse => reuse.TokenTemp)
+                .Any(group => group.Count() > 1))
+            .ShouldBeTrue();
+        new IrInvariantVerifier().Verify(trieCompilation.Ir).ShouldBeEmpty();
+        new IrInvariantVerifier().Verify(libraryMapCompilation.Ir).ShouldBeEmpty();
+    }
+
+    [Test]
+    public void IrVerifierRejectsReuseTokenLoadedTwiceFromItsLocalAndConsumedTwice()
+    {
+        IReadOnlyList<string> errors = VerifyCountedTokenProgram(
+        [
+            new IrInst.LoadLocal(3, 0),
+            new IrInst.AllocReusing(4, 0, 1, 3, RuntimeManaged: true),
+            new IrInst.LoadLocal(5, 0),
+            new IrInst.AllocReusing(6, 0, 1, 5, RuntimeManaged: true),
+            new IrInst.Return(6),
+        ]);
+
+        errors.ShouldHaveSingleItem().ShouldContain("consumes reuse token %5 a second time on one path");
+    }
+
+    [Test]
+    public void IrVerifierRejectsReadingAReusedNodeAfterItsTokenIsRewritten()
+    {
+        IReadOnlyList<string> errors = VerifyCountedTokenProgram(
+        [
+            new IrInst.LoadLocal(3, 0),
+            new IrInst.GetAdtField(4, 0, 0),
+            new IrInst.AllocReusing(5, 0, 1, 3, RuntimeManaged: true),
+            new IrInst.GetAdtField(6, 0, 0),
+            new IrInst.Return(6),
+        ]);
+
+        errors.ShouldHaveSingleItem().ShouldContain("'GetAdtField' uses consumed temp %0");
+    }
+
+    // The counted reuse specialization's token: a counted node's DropReuse result or an arena node
+    // itself, joined in local 0. The node is temp 0.
+    private static IReadOnlyList<string> VerifyCountedTokenProgram(IReadOnlyList<IrInst> body)
+    {
+        IrFunction entry = new(
+            "_start_main",
+            [
+                new IrInst.LoadConstInt(0, 0),
+                new IrInst.LoadConstBool(1, true),
+                new IrInst.JumpIfFalse(1, "arena"),
+                new IrInst.DropReuse(2, 0, 1, RuntimeManaged: true),
+                new IrInst.StoreLocal(0, 2),
+                new IrInst.Jump("done"),
+                new IrInst.Label("arena"),
+                new IrInst.StoreLocal(0, 0),
+                new IrInst.Label("done"),
+                .. body,
+            ],
+            LocalCount: 1,
+            TempCount: 7,
+            HasEnvAndArgParams: false);
+        return new IrInvariantVerifier().Verify(new IrProgram(entry, [], [], false, false, false, false, false, false));
     }
 
     [Test]

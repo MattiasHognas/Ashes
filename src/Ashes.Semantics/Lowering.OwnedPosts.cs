@@ -29,7 +29,7 @@ public sealed partial class Lowering
     private readonly List<string> _unownedPostReasons = [];
 
     private static bool PostOwnsCapturesEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_POSTOWNSCAPTURES") is null;
+        => RuleSwitches.POSTOWNSCAPTURES;
 
     // How the fold releases a post once it has run: the arena-post scheme (an arena post leaves the
     // live-posts counter, a reference-counted one is dropped when the arms make them), or owned posts,
@@ -43,7 +43,7 @@ public sealed partial class Lowering
     }
 
     private static bool OwnedPostsGateEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_OWNEDPOSTGATE") is null;
+        => RuleSwitches.OWNEDPOSTGATE;
 
     // Whether some handle of the program can leave a post: such a handle keeps general reference
     // counting off unless the program is lowered with owned posts.
@@ -287,7 +287,7 @@ public sealed partial class Lowering
     // so its type has no type variable and the two agree today; the check keeps them from drifting
     // (GRC_NO_OWNEDPOSTSRESULTDROPCOMPLETE).
     private bool FoldValueCopyReplacesOriginal(TypeRef resultType)
-        => Environment.GetEnvironmentVariable("GRC_NO_OWNEDPOSTSRESULTDROPCOMPLETE") is not null
+        => !RuleSwitches.OWNEDPOSTSRESULTDROPCOMPLETE
             || EmitDeepCopyIsComplete(resultType);
 
     private bool FoldDropsPostsAfterEachCall(TypeRef resultType, bool ownedResult)

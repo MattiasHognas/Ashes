@@ -141,17 +141,27 @@ Function: total
     reuse tokens:         0
     copies:               0
 
+Function: __rc_stage_release_14
+  Operations
+    dup:                  0
+    drop:                 1
+    uniqueness checks:    0
+    allocations:          0
+    reused allocations:   0
+    reuse tokens:         0
+    copies:               0
+
 Function: firstLabels [lambda_13]
   Operations
     dup:                  0
-    drop:                 2
+    drop:                 3
     uniqueness checks:    0
     allocations:          0
     reused allocations:   0
     reuse tokens:         0
     copies:               4
 
-Function: __rc_cdrop_14
+Function: __rc_cdrop_15
   Operations
     dup:                  0
     drop:                 1
@@ -181,7 +191,7 @@ Function: firstLabels
     reuse tokens:         0
     copies:               0
 
-Function: reversed [lambda_16]
+Function: reversed [lambda_17]
   Operations
     dup:                  12
     drop:                 13
@@ -191,7 +201,7 @@ Function: reversed [lambda_16]
     reuse tokens:         0
     copies:               0
 
-Function: reversed [lambda_16$env_normalize]
+Function: reversed [lambda_17$env_normalize]
   Operations
     dup:                  4
     drop:                 0
@@ -211,30 +221,10 @@ Function: reversed
     reuse tokens:         0
     copies:               0
 
-Function: total [lambda_10__scalarenv0]
-  Operations
-    dup:                  4
-    drop:                 8
-    uniqueness checks:    3
-    allocations:          3
-    reused allocations:   0
-    reuse tokens:         0
-    copies:               0
-
-Function: reversed [lambda_16__scalarenv1]
-  Operations
-    dup:                  12
-    drop:                 13
-    uniqueness checks:    6
-    allocations:          6
-    reused allocations:   0
-    reuse tokens:         0
-    copies:               0
-
 Function: _start_main
   Operations
     dup:                  0
-    drop:                 7
+    drop:                 14
     uniqueness checks:    2
     allocations:          3
     reused allocations:   0

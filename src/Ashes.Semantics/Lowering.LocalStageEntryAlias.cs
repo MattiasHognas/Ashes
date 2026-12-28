@@ -12,8 +12,8 @@ public sealed partial class Lowering
     {
         if (_lambdaDepth == 0
             || let.Value is not Expr.Var aliased
-            || Environment.GetEnvironmentVariable("GRC_NO_LOCALSTAGEALIAS") is not null
-            || Environment.GetEnvironmentVariable("GRC_NO_LOCALSTAGEENTRY") is not null
+            || !RuleSwitches.LOCALSTAGEALIAS
+            || !RuleSwitches.LOCALSTAGEENTRY
             || !TryResolveLocalStageEntryLabel(aliased, out string label))
         {
             return false;

@@ -31,10 +31,6 @@ Function: countLists
     dup:                  0
     drop:                 0
     uniqueness checks:    0
-  perceus [lambda_9__scalarenv1]
-    dup:                  2
-    drop:                 12
-    uniqueness checks:    6
   representation [lambda_9]
     runtime rc:           7
     copy value:           6
@@ -60,10 +56,6 @@ Function: countNames
     dup:                  0
     drop:                 0
     uniqueness checks:    0
-  perceus [lambda_6__scalarenv0]
-    dup:                  2
-    drop:                 9
-    uniqueness checks:    3
   representation [lambda_6]
     runtime rc:           7
     copy value:           6

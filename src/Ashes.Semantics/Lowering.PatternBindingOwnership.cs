@@ -383,7 +383,7 @@ public sealed partial class Lowering
     }
 
     private static bool TupleScrutineeElementsAreTracked
-        => Environment.GetEnvironmentVariable("GRC_NO_TUPLESCRUTINEELINEAGE") is null;
+        => RuleSwitches.TUPLESCRUTINEELINEAGE;
 
     private void WalkTupleScrutineeElements(
         Expr.TupleLit tuple,
@@ -481,10 +481,10 @@ public sealed partial class Lowering
     }
 
     private static bool TupleElementsAreHandedOn
-        => Environment.GetEnvironmentVariable("GRC_NO_TUPLEELEMENTHANDON") is null;
+        => RuleSwitches.TUPLEELEMENTHANDON;
 
     private static bool TupleSubpatternsAreHandedOn
-        => Environment.GetEnvironmentVariable("GRC_NO_TUPLESUBPATTERNHANDON") is null;
+        => RuleSwitches.TUPLESUBPATTERNHANDON;
 
     private IReadOnlyDictionary<string, PatternBindingLineage> BindPatternOwnershipLineages(
         Pattern pattern,
@@ -647,7 +647,7 @@ public sealed partial class Lowering
         // A field read off a binding (`first.name` inside a lambda) reads the binding: the walk runs
         // before any scope binds it, so the bindings are named to the free-variable walk as values.
         IReadOnlyCollection<string>? savedValueNames = _freeVarsValueNames;
-        if (Environment.GetEnvironmentVariable("GRC_NO_PROJECTEDCAPTURE") is null)
+        if (RuleSwitches.PROJECTEDCAPTURE)
         {
             _freeVarsValueNames = [.. lineages.Keys];
         }

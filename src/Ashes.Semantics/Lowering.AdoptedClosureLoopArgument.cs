@@ -3,7 +3,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool AdoptedClosureLoopArgumentEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_ADOPTEDCLOSURELOOPARG") is null;
+        => RuleSwitches.ADOPTEDCLOSURELOOPARG;
 
     // A loop's reference-counted closure slot starts inactive: the first iteration's closure is the
     // caller's. The lambda's own argument slot is recorded as one the function adopts

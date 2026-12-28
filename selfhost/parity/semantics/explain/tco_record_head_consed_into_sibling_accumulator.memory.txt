@@ -24,7 +24,7 @@ Function: collect
     drop:                 0
     uniqueness checks:    0
   representation [lambda_2]
-    conservative unknown: 8
+    conservative unknown: 7
     region:               10
     runtime rc:           50
     copy value:           9
@@ -44,7 +44,7 @@ Function: firstLabels
     result fresh: yes
   perceus [lambda_13]
     dup:                  0
-    drop:                 2
+    drop:                 3
     uniqueness checks:    0
   perceus [lambda_13$env_normalize]
     dup:                  1
@@ -69,27 +69,23 @@ Function: reversed
     items: consumed, move-safe yes
     acc: consumed, move-safe yes
     result fresh: no
-  perceus [lambda_16]
+  perceus [lambda_17]
     dup:                  12
     drop:                 13
     uniqueness checks:    6
-  perceus [lambda_16$env_normalize]
+  perceus [lambda_17$env_normalize]
     dup:                  4
     drop:                 0
     uniqueness checks:    0
-  perceus [lambda_15]
+  perceus [lambda_16]
     dup:                  0
     drop:                 0
     uniqueness checks:    0
-  perceus [lambda_16__scalarenv1]
-    dup:                  12
-    drop:                 13
-    uniqueness checks:    6
-  representation [lambda_16]
+  representation [lambda_17]
     conservative unknown: 6
     region:               2
     runtime rc:           47
-  representation [lambda_15]
+  representation [lambda_16]
     conservative unknown: 1
     region:               3
     runtime rc:           10
@@ -120,10 +116,6 @@ Function: total
     dup:                  0
     drop:                 0
     uniqueness checks:    0
-  perceus [lambda_10__scalarenv0]
-    dup:                  4
-    drop:                 8
-    uniqueness checks:    3
   representation [lambda_10]
     conservative unknown: 1
     region:               1

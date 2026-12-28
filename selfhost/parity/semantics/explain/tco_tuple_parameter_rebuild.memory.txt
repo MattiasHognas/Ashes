@@ -14,10 +14,6 @@ Function: step
     dup:                  0
     drop:                 0
     uniqueness checks:    0
-  perceus [lambda_1__scalarenv0]
-    dup:                  2
-    drop:                 2
-    uniqueness checks:    0
   representation [lambda_1]
     region:               1
     runtime rc:           5

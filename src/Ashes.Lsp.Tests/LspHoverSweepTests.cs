@@ -17,6 +17,7 @@ public sealed class LspHoverSweepTests
     [Arguments("inline_module_import")]
     [Arguments("inline_module_qualified")]
     [Arguments("externals")]
+    [Arguments("applied_lambdas")]
     public async Task Hover_on_every_word_matches_the_expected_sweep(string fixture)
     {
         string source = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "fixtures", "hover", fixture + ".ash"));

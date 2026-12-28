@@ -5,7 +5,7 @@ namespace Ashes.Semantics;
 public sealed partial class Lowering
 {
     private static bool ConstrainedSpecializationEnabled
-        => Environment.GetEnvironmentVariable("GRC_NO_CONSTRAINEDSPECIALIZATION") is null;
+        => RuleSwitches.CONSTRAINEDSPECIALIZATION;
 
     /// <summary>
     /// Top-level dictionary-passing generic functions whose generic body could not settle what it holds:
@@ -261,7 +261,7 @@ public sealed partial class Lowering
     private static bool IsSettlingArgumentBinding(Binding? binding)
         => binding is Binding.Local or Binding.Env or Binding.Self
             || (binding is Binding.Scheme or Binding.EnvScheme
-                && Environment.GetEnvironmentVariable("GRC_NO_LETBOUNDCONSTRAINEDARGUMENT") is null);
+                && RuleSwitches.LETBOUNDCONSTRAINEDARGUMENT);
 
     // Whether a settled argument type fits the parameter's shape, so unifying them reports nothing.
     private bool ParameterTypeAccepts(TypeRef parameter, TypeRef argument)
@@ -320,7 +320,7 @@ public sealed partial class Lowering
     // let binding. Its call sites fix its parameter types like a labelled function's, also where the
     // arguments are literals or call results and no variable carries the type.
     private bool NamesBoundGenericFunction(string name)
-        => Environment.GetEnvironmentVariable("GRC_NO_BOUNDGENERICCALLTYPES") is null
+        => RuleSwitches.BOUNDGENERICCALLTYPES
             && !_topLevelFunctionRefs.ContainsKey(name)
             && Lookup(name) switch
             {

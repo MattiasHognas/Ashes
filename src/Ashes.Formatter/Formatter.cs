@@ -1698,7 +1698,7 @@ public static class Formatter
                 return true;
 
             case Expr.Add a:
-                WriteBinaryInline(sb, a.Left, " + ", a.Right, PrecAdd, PrecAdd, PrecAdd, indent, parentPrec, options);
+                WriteBinaryInline(sb, a.Left, " + ", a.Right, PrecAdd, PrecAdd, PrecAdd + 1, indent, parentPrec, options);
                 return true;
 
             case Expr.Subtract sub:
@@ -1706,7 +1706,7 @@ public static class Formatter
                 return true;
 
             case Expr.Multiply mul:
-                WriteBinaryInline(sb, mul.Left, " * ", mul.Right, PrecMul, PrecMul, PrecMul, indent, parentPrec, options);
+                WriteBinaryInline(sb, mul.Left, " * ", mul.Right, PrecMul, PrecMul, PrecMul + 1, indent, parentPrec, options);
                 return true;
 
             case Expr.Divide div:
@@ -1756,27 +1756,27 @@ public static class Formatter
         switch (e)
         {
             case Expr.GreaterThan gt:
-                WriteBinaryInline(sb, gt.Left, " > ", gt.Right, PrecCmp, PrecCmp, PrecCmp, indent, parentPrec, options);
+                WriteBinaryInline(sb, gt.Left, " > ", gt.Right, PrecCmp, PrecCmp, PrecCmp + 1, indent, parentPrec, options);
                 return true;
 
             case Expr.GreaterOrEqual ge:
-                WriteBinaryInline(sb, ge.Left, " >= ", ge.Right, PrecCmp, PrecCmp, PrecCmp, indent, parentPrec, options);
+                WriteBinaryInline(sb, ge.Left, " >= ", ge.Right, PrecCmp, PrecCmp, PrecCmp + 1, indent, parentPrec, options);
                 return true;
 
             case Expr.LessThan lt:
-                WriteBinaryInline(sb, lt.Left, " < ", lt.Right, PrecCmp, PrecCmp, PrecCmp, indent, parentPrec, options);
+                WriteBinaryInline(sb, lt.Left, " < ", lt.Right, PrecCmp, PrecCmp, PrecCmp + 1, indent, parentPrec, options);
                 return true;
 
             case Expr.LessOrEqual le:
-                WriteBinaryInline(sb, le.Left, " <= ", le.Right, PrecCmp, PrecCmp, PrecCmp, indent, parentPrec, options);
+                WriteBinaryInline(sb, le.Left, " <= ", le.Right, PrecCmp, PrecCmp, PrecCmp + 1, indent, parentPrec, options);
                 return true;
 
             case Expr.Equal eq:
-                WriteBinaryInline(sb, eq.Left, " == ", eq.Right, PrecCmp, PrecCmp, PrecCmp, indent, parentPrec, options);
+                WriteBinaryInline(sb, eq.Left, " == ", eq.Right, PrecCmp, PrecCmp, PrecCmp + 1, indent, parentPrec, options);
                 return true;
 
             case Expr.NotEqual ne:
-                WriteBinaryInline(sb, ne.Left, " != ", ne.Right, PrecCmp, PrecCmp, PrecCmp, indent, parentPrec, options);
+                WriteBinaryInline(sb, ne.Left, " != ", ne.Right, PrecCmp, PrecCmp, PrecCmp + 1, indent, parentPrec, options);
                 return true;
 
             case Expr.ResultPipe pipe:
@@ -1788,11 +1788,11 @@ public static class Formatter
                 return true;
 
             case Expr.LogicalAnd and:
-                WriteBinaryInline(sb, and.Left, " && ", and.Right, PrecLogicalAnd, PrecLogicalAnd, PrecLogicalAnd, indent, parentPrec, options);
+                WriteBinaryInline(sb, and.Left, " && ", and.Right, PrecLogicalAnd, PrecLogicalAnd, PrecLogicalAnd + 1, indent, parentPrec, options);
                 return true;
 
             case Expr.LogicalOr or:
-                WriteBinaryInline(sb, or.Left, " || ", or.Right, PrecLogicalOr, PrecLogicalOr, PrecLogicalOr, indent, parentPrec, options);
+                WriteBinaryInline(sb, or.Left, " || ", or.Right, PrecLogicalOr, PrecLogicalOr, PrecLogicalOr + 1, indent, parentPrec, options);
                 return true;
 
             default:

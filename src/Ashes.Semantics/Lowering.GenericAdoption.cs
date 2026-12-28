@@ -76,7 +76,7 @@ public sealed partial class Lowering
         ImmutableHashSet.Create<string>(StringComparer.Ordinal);
 
     private static bool GenericAdoptionEnabled =>
-        Environment.GetEnvironmentVariable("GRC_NO_GENERICADOPTION") is null;
+        RuleSwitches.GENERICADOPTION;
 
     private readonly Dictionary<FuncKey, AdoptionCandidate[]> _maAdoption = new();
 
@@ -356,7 +356,7 @@ public sealed partial class Lowering
         ImmutableHashSet<string> locals,
         AdoptionWalk walk)
     {
-        var groupScope = new Dictionary<string, FuncKey>(scope, StringComparer.Ordinal);
+        ImmutableDictionary<string, FuncKey> groupScope = ExtensibleFuncScope(scope);
         ImmutableHashSet<string> groupLocals = locals;
         bool shadows = false;
         for (int i = 0; i < group.Bindings.Count; i++)
@@ -368,15 +368,7 @@ public sealed partial class Lowering
             }
 
             FuncKey key = GetRecursiveGroupMemberKey(group, i);
-            if (_maFuncs.ContainsKey(key))
-            {
-                groupScope[name] = key;
-            }
-            else
-            {
-                groupScope.Remove(name);
-            }
-
+            groupScope = _maFuncs.ContainsKey(key) ? groupScope.SetItem(name, key) : groupScope.Remove(name);
             groupLocals = groupLocals.Add(name);
             shadows |= string.Equals(name, target, StringComparison.Ordinal);
         }
@@ -664,6 +656,7 @@ public sealed partial class Lowering
     private void RegisterRecursiveBindingSchemes(Expr.LetRecursive letRecursive, TypeScheme recursiveScheme, TypeRef schemeType)
     {
         RegisterRecursiveDemandScheme(letRecursive.Value, recursiveScheme);
+        NoteGeneralizedLocalRecursion(letRecursive, recursiveScheme);
         RecordGenericAdoptionBindingType(GetRegisteredFunctionKey(letRecursive), schemeType);
     }
 

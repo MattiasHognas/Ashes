@@ -24,7 +24,7 @@ public sealed partial class Lowering
         TextSpan span = AstSpans.GetOrDefault(rootExpression);
         return _typeCopyPinScope.Length > 0
             && span.Length > 0
-            && Environment.GetEnvironmentVariable("GRC_NO_TYPECOPYCONSTRAINEDCALLTYPES") is null
+            && RuleSwitches.TYPECOPYCONSTRAINEDCALLTYPES
             && _provenConstrainedCallTypes.TryGetValue($"{span.Start}:{span.End}:{argumentCount}", out List<TypeRef>? shared)
                 ? shared
                 : null;

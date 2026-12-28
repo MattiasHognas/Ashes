@@ -25,7 +25,7 @@ public sealed partial class Lowering
 
     private int NoteParameterArenaCopy(Expr.Lambda lambda, int storedTemp)
     {
-        if (Environment.GetEnvironmentVariable("GRC_NO_ARENACAPTUREDPARAMCLONE") is null
+        if (RuleSwitches.ARENACAPTUREDPARAMCLONE
             && _normalizedAlwaysReturnedParameter is (_, _, TypeRef type)
             && Prune(type) is TypeRef.TStr)
         {

@@ -5,6 +5,10 @@ Function: isEven
   ownership
     n: consumed, move-safe yes
     result fresh: yes
+  perceus [lambda_4]
+    dup:                  0
+    drop:                 1
+    uniqueness checks:    0
   perceus [lambda_4$env_normalize]
     dup:                  1
     drop:                 0
@@ -20,14 +24,18 @@ Function: isOdd
   ownership
     n: consumed, move-safe yes
     result fresh: yes
-  perceus [lambda_6$env_normalize]
+  perceus [lambda_7]
+    dup:                  0
+    drop:                 1
+    uniqueness checks:    0
+  perceus [lambda_7$env_normalize]
     dup:                  1
     drop:                 0
     uniqueness checks:    0
   representation [recgroup_1_isOdd]
     region:               1
     copy value:           9
-  representation [lambda_6]
+  representation [lambda_7]
     conservative unknown: 2
     copy value:           3
 

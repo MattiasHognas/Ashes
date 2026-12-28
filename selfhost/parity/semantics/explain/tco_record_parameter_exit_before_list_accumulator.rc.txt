@@ -121,12 +121,12 @@ Function: labelBytes
     reuse tokens:         0
     copies:               0
 
-Function: labelBytes [lambda_9__scalarenv0]
+Function: __rc_stage_release_11
   Operations
-    dup:                  3
-    drop:                 6
-    uniqueness checks:    3
-    allocations:          1
+    dup:                  0
+    drop:                 1
+    uniqueness checks:    0
+    allocations:          0
     reused allocations:   0
     reuse tokens:         0
     copies:               0
@@ -134,7 +134,7 @@ Function: labelBytes [lambda_9__scalarenv0]
 Function: _start_main
   Operations
     dup:                  0
-    drop:                 2
+    drop:                 5
     uniqueness checks:    1
     allocations:          3
     reused allocations:   0

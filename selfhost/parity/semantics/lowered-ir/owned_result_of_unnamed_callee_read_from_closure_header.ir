@@ -5,68 +5,68 @@ function __rcnorm_1  [RuntimeManagedAdtNormalizer]
   locals=7 temps=27
     LoadLocal             Target=0 Slot=1   (owned_result_of_unnamed_callee_read_from_closure_header.ash:8:1)
     IsReferenceCounted    Target=1 SourceTemp=0
-    JumpIfFalse           CondTemp=1 Target=rc_representation_copy_2   (owned_result_of_unnamed_callee_read_from_closure_header.ash:8:1)
+    JumpIfFalse           CondTemp=1 Target=rc_representation_copy_9   (owned_result_of_unnamed_callee_read_from_closure_header.ash:8:1)
     RcDup                 Target=2 SourceTemp=0 RuntimeManaged=true
     StoreLocal            Slot=2 Source=2   (owned_result_of_unnamed_callee_read_from_closure_header.ash:8:1)
-    Jump                  Target=rc_representation_done_3   (owned_result_of_unnamed_callee_read_from_closure_header.ash:8:1)
-  rc_representation_copy_2:
+    Jump                  Target=rc_representation_done_10   (owned_result_of_unnamed_callee_read_from_closure_header.ash:8:1)
+  rc_representation_copy_9:
     GetAdtTag             Target=3 Ptr=0   (owned_result_of_unnamed_callee_read_from_closure_header.ash:8:1)
-    SwitchTag             TagTemp=3 Cases=[2] DefaultLabel=rcnorm_ctor_4   (owned_result_of_unnamed_callee_read_from_closure_header.ash:8:1)
-  rcnorm_ctor_4:
+    SwitchTag             TagTemp=3 Cases=[2] DefaultLabel=rcnorm_ctor_11   (owned_result_of_unnamed_callee_read_from_closure_header.ash:8:1)
+  rcnorm_ctor_11:
     CopyOutArena          DestTemp=4 SrcTemp=0 StaticSizeBytes=16 RuntimeManaged=true Purpose=RcNormalization
     GetAdtField           Target=5 Ptr=0 FieldIndex=0   (owned_result_of_unnamed_callee_read_from_closure_header.ash:8:1)
     IsReferenceCounted    Target=6 SourceTemp=5
-    JumpIfFalse           CondTemp=6 Target=rc_representation_copy_7   (owned_result_of_unnamed_callee_read_from_closure_header.ash:8:1)
+    JumpIfFalse           CondTemp=6 Target=rc_representation_copy_14   (owned_result_of_unnamed_callee_read_from_closure_header.ash:8:1)
     RcDup                 Target=7 SourceTemp=5 RuntimeManaged=true
     StoreLocal            Slot=4 Source=7   (owned_result_of_unnamed_callee_read_from_closure_header.ash:8:1)
-    Jump                  Target=rc_representation_done_8   (owned_result_of_unnamed_callee_read_from_closure_header.ash:8:1)
-  rc_representation_copy_7:
+    Jump                  Target=rc_representation_done_15   (owned_result_of_unnamed_callee_read_from_closure_header.ash:8:1)
+  rc_representation_copy_14:
     CopyOutArena          DestTemp=8 SrcTemp=5 RuntimeManaged=true Purpose=RcNormalization
     StoreLocal            Slot=4 Source=8   (owned_result_of_unnamed_callee_read_from_closure_header.ash:8:1)
-  rc_representation_done_8:
+  rc_representation_done_15:
     LoadLocal             Target=9 Slot=4   (owned_result_of_unnamed_callee_read_from_closure_header.ash:8:1)
     SetAdtField           Ptr=4 FieldIndex=0 Source=9   (owned_result_of_unnamed_callee_read_from_closure_header.ash:8:1)
     StoreLocal            Slot=3 Source=4   (owned_result_of_unnamed_callee_read_from_closure_header.ash:8:1)
-    Jump                  Target=rcnorm_end_6   (owned_result_of_unnamed_callee_read_from_closure_header.ash:8:1)
-  rcnorm_ctor_5:
+    Jump                  Target=rcnorm_end_13   (owned_result_of_unnamed_callee_read_from_closure_header.ash:8:1)
+  rcnorm_ctor_12:
     CopyOutArena          DestTemp=10 SrcTemp=0 StaticSizeBytes=24 RuntimeManaged=true Purpose=RcNormalization
     GetAdtField           Target=11 Ptr=0 FieldIndex=0   (owned_result_of_unnamed_callee_read_from_closure_header.ash:8:1)
     IsReferenceCounted    Target=12 SourceTemp=11
-    JumpIfFalse           CondTemp=12 Target=rc_representation_copy_9   (owned_result_of_unnamed_callee_read_from_closure_header.ash:8:1)
+    JumpIfFalse           CondTemp=12 Target=rc_representation_copy_16   (owned_result_of_unnamed_callee_read_from_closure_header.ash:8:1)
     RcDup                 Target=13 SourceTemp=11 RuntimeManaged=true
     StoreLocal            Slot=5 Source=13   (owned_result_of_unnamed_callee_read_from_closure_header.ash:8:1)
-    Jump                  Target=rc_representation_done_10   (owned_result_of_unnamed_callee_read_from_closure_header.ash:8:1)
-  rc_representation_copy_9:
+    Jump                  Target=rc_representation_done_17   (owned_result_of_unnamed_callee_read_from_closure_header.ash:8:1)
+  rc_representation_copy_16:
     LoadConstInt          Target=15 Value=0   (owned_result_of_unnamed_callee_read_from_closure_header.ash:8:1)
     CallKnown             Target=16 FuncLabel=__rcnorm_1 EnvTemp=15 ArgTemp=11   (owned_result_of_unnamed_callee_read_from_closure_header.ash:8:1)
     StoreLocal            Slot=5 Source=16   (owned_result_of_unnamed_callee_read_from_closure_header.ash:8:1)
-  rc_representation_done_10:
+  rc_representation_done_17:
     LoadLocal             Target=17 Slot=5   (owned_result_of_unnamed_callee_read_from_closure_header.ash:8:1)
     SetAdtField           Ptr=10 FieldIndex=0 Source=17   (owned_result_of_unnamed_callee_read_from_closure_header.ash:8:1)
     GetAdtField           Target=18 Ptr=0 FieldIndex=1   (owned_result_of_unnamed_callee_read_from_closure_header.ash:8:1)
     IsReferenceCounted    Target=19 SourceTemp=18
-    JumpIfFalse           CondTemp=19 Target=rc_representation_copy_11   (owned_result_of_unnamed_callee_read_from_closure_header.ash:8:1)
+    JumpIfFalse           CondTemp=19 Target=rc_representation_copy_18   (owned_result_of_unnamed_callee_read_from_closure_header.ash:8:1)
     RcDup                 Target=20 SourceTemp=18 RuntimeManaged=true
     StoreLocal            Slot=6 Source=20   (owned_result_of_unnamed_callee_read_from_closure_header.ash:8:1)
-    Jump                  Target=rc_representation_done_12   (owned_result_of_unnamed_callee_read_from_closure_header.ash:8:1)
-  rc_representation_copy_11:
+    Jump                  Target=rc_representation_done_19   (owned_result_of_unnamed_callee_read_from_closure_header.ash:8:1)
+  rc_representation_copy_18:
     LoadConstInt          Target=22 Value=0   (owned_result_of_unnamed_callee_read_from_closure_header.ash:8:1)
     CallKnown             Target=23 FuncLabel=__rcnorm_1 EnvTemp=22 ArgTemp=18   (owned_result_of_unnamed_callee_read_from_closure_header.ash:8:1)
     StoreLocal            Slot=6 Source=23   (owned_result_of_unnamed_callee_read_from_closure_header.ash:8:1)
-  rc_representation_done_12:
+  rc_representation_done_19:
     LoadLocal             Target=24 Slot=6   (owned_result_of_unnamed_callee_read_from_closure_header.ash:8:1)
     SetAdtField           Ptr=10 FieldIndex=1 Source=24   (owned_result_of_unnamed_callee_read_from_closure_header.ash:8:1)
     StoreLocal            Slot=3 Source=10   (owned_result_of_unnamed_callee_read_from_closure_header.ash:8:1)
-    Jump                  Target=rcnorm_end_6   (owned_result_of_unnamed_callee_read_from_closure_header.ash:8:1)
-  rcnorm_end_6:
+    Jump                  Target=rcnorm_end_13   (owned_result_of_unnamed_callee_read_from_closure_header.ash:8:1)
+  rcnorm_end_13:
     LoadLocal             Target=25 Slot=3   (owned_result_of_unnamed_callee_read_from_closure_header.ash:8:1)
     StoreLocal            Slot=2 Source=25   (owned_result_of_unnamed_callee_read_from_closure_header.ash:8:1)
-  rc_representation_done_3:
+  rc_representation_done_10:
     LoadLocal             Target=26 Slot=2   (owned_result_of_unnamed_callee_read_from_closure_header.ash:8:1)
     Return                Source=26   (owned_result_of_unnamed_callee_read_from_closure_header.ash:8:1)
 
 function lambda_0  [SourceFunction from build]
-  locals=3 temps=29
+  locals=7 temps=50
     LoadConstStr          Target=0 StrLabel=str_0   (owned_result_of_unnamed_callee_read_from_closure_header.ash:9:15)
     LoadLocal             Target=1 Slot=1   (owned_result_of_unnamed_callee_read_from_closure_header.ash:9:40)
     TextFromInt           Target=2 ValueTemp=1   (owned_result_of_unnamed_callee_read_from_closure_header.ash:9:21)
@@ -94,158 +94,266 @@ function lambda_0  [SourceFunction from build]
     StoreLocal            Slot=2 Source=15   (owned_result_of_unnamed_callee_read_from_closure_header.ash:8:1)
     Jump                  Target=rc_representation_done_1   (owned_result_of_unnamed_callee_read_from_closure_header.ash:8:1)
   rc_representation_copy_0:
-    LoadConstInt          Target=17 Value=0   (owned_result_of_unnamed_callee_read_from_closure_header.ash:8:1)
-    CallKnown             Target=18 FuncLabel=__rcnorm_1 EnvTemp=17 ArgTemp=13   (owned_result_of_unnamed_callee_read_from_closure_header.ash:8:1)
-    StoreLocal            Slot=2 Source=18   (owned_result_of_unnamed_callee_read_from_closure_header.ash:8:1)
+    GetAdtTag             Target=17 Ptr=13   (owned_result_of_unnamed_callee_read_from_closure_header.ash:8:1)
+    SwitchTag             TagTemp=17 Cases=[2] DefaultLabel=rc_normalize_adt_2   (owned_result_of_unnamed_callee_read_from_closure_header.ash:8:1)
+  rc_normalize_adt_2:
+    CopyOutArena          DestTemp=18 SrcTemp=13 StaticSizeBytes=16 RuntimeManaged=true Purpose=RcNormalization
+    GetAdtField           Target=19 Ptr=13 FieldIndex=0   (owned_result_of_unnamed_callee_read_from_closure_header.ash:8:1)
+    IsReferenceCounted    Target=20 SourceTemp=19
+    JumpIfFalse           CondTemp=20 Target=rc_representation_copy_5   (owned_result_of_unnamed_callee_read_from_closure_header.ash:8:1)
+    RcDup                 Target=21 SourceTemp=19 RuntimeManaged=true
+    StoreLocal            Slot=4 Source=21   (owned_result_of_unnamed_callee_read_from_closure_header.ash:8:1)
+    Jump                  Target=rc_representation_done_6   (owned_result_of_unnamed_callee_read_from_closure_header.ash:8:1)
+  rc_representation_copy_5:
+    CopyOutArena          DestTemp=22 SrcTemp=19 RuntimeManaged=true Purpose=RcNormalization
+    StoreLocal            Slot=4 Source=22   (owned_result_of_unnamed_callee_read_from_closure_header.ash:8:1)
+  rc_representation_done_6:
+    LoadLocal             Target=23 Slot=4   (owned_result_of_unnamed_callee_read_from_closure_header.ash:8:1)
+    SetAdtField           Ptr=18 FieldIndex=0 Source=23   (owned_result_of_unnamed_callee_read_from_closure_header.ash:8:1)
+    StoreLocal            Slot=3 Source=18   (owned_result_of_unnamed_callee_read_from_closure_header.ash:8:1)
+    Jump                  Target=rc_normalize_adt_end_4   (owned_result_of_unnamed_callee_read_from_closure_header.ash:8:1)
+  rc_normalize_adt_3:
+    CopyOutArena          DestTemp=24 SrcTemp=13 StaticSizeBytes=24 RuntimeManaged=true Purpose=RcNormalization
+    GetAdtField           Target=25 Ptr=13 FieldIndex=0   (owned_result_of_unnamed_callee_read_from_closure_header.ash:8:1)
+    IsReferenceCounted    Target=26 SourceTemp=25
+    JumpIfFalse           CondTemp=26 Target=rc_representation_copy_7   (owned_result_of_unnamed_callee_read_from_closure_header.ash:8:1)
+    RcDup                 Target=27 SourceTemp=25 RuntimeManaged=true
+    StoreLocal            Slot=5 Source=27   (owned_result_of_unnamed_callee_read_from_closure_header.ash:8:1)
+    Jump                  Target=rc_representation_done_8   (owned_result_of_unnamed_callee_read_from_closure_header.ash:8:1)
+  rc_representation_copy_7:
+    LoadConstInt          Target=29 Value=0   (owned_result_of_unnamed_callee_read_from_closure_header.ash:8:1)
+    CallKnown             Target=30 FuncLabel=__rcnorm_1 EnvTemp=29 ArgTemp=25   (owned_result_of_unnamed_callee_read_from_closure_header.ash:8:1)
+    StoreLocal            Slot=5 Source=30   (owned_result_of_unnamed_callee_read_from_closure_header.ash:8:1)
+  rc_representation_done_8:
+    LoadLocal             Target=31 Slot=5   (owned_result_of_unnamed_callee_read_from_closure_header.ash:8:1)
+    SetAdtField           Ptr=24 FieldIndex=0 Source=31   (owned_result_of_unnamed_callee_read_from_closure_header.ash:8:1)
+    GetAdtField           Target=32 Ptr=13 FieldIndex=1   (owned_result_of_unnamed_callee_read_from_closure_header.ash:8:1)
+    IsReferenceCounted    Target=33 SourceTemp=32
+    JumpIfFalse           CondTemp=33 Target=rc_representation_copy_20   (owned_result_of_unnamed_callee_read_from_closure_header.ash:8:1)
+    RcDup                 Target=34 SourceTemp=32 RuntimeManaged=true
+    StoreLocal            Slot=6 Source=34   (owned_result_of_unnamed_callee_read_from_closure_header.ash:8:1)
+    Jump                  Target=rc_representation_done_21   (owned_result_of_unnamed_callee_read_from_closure_header.ash:8:1)
+  rc_representation_copy_20:
+    LoadConstInt          Target=36 Value=0   (owned_result_of_unnamed_callee_read_from_closure_header.ash:8:1)
+    CallKnown             Target=37 FuncLabel=__rcnorm_1 EnvTemp=36 ArgTemp=32   (owned_result_of_unnamed_callee_read_from_closure_header.ash:8:1)
+    StoreLocal            Slot=6 Source=37   (owned_result_of_unnamed_callee_read_from_closure_header.ash:8:1)
+  rc_representation_done_21:
+    LoadLocal             Target=38 Slot=6   (owned_result_of_unnamed_callee_read_from_closure_header.ash:8:1)
+    SetAdtField           Ptr=24 FieldIndex=1 Source=38   (owned_result_of_unnamed_callee_read_from_closure_header.ash:8:1)
+    StoreLocal            Slot=3 Source=24   (owned_result_of_unnamed_callee_read_from_closure_header.ash:8:1)
+    Jump                  Target=rc_normalize_adt_end_4   (owned_result_of_unnamed_callee_read_from_closure_header.ash:8:1)
+  rc_normalize_adt_end_4:
+    LoadLocal             Target=39 Slot=3   (owned_result_of_unnamed_callee_read_from_closure_header.ash:8:1)
+    StoreLocal            Slot=2 Source=39   (owned_result_of_unnamed_callee_read_from_closure_header.ash:8:1)
   rc_representation_done_1:
-    LoadLocal             Target=19 Slot=2   (owned_result_of_unnamed_callee_read_from_closure_header.ash:8:1)
-    LoadArgumentOwnership Target=20   (owned_result_of_unnamed_callee_read_from_closure_header.ash:8:1)
-    LoadConstInt          Target=21 Value=2   (owned_result_of_unnamed_callee_read_from_closure_header.ash:8:1)
-    ShrInt                Target=22 Left=20 Right=21   (owned_result_of_unnamed_callee_read_from_closure_header.ash:8:1)
-    LoadConstInt          Target=23 Value=1   (owned_result_of_unnamed_callee_read_from_closure_header.ash:8:1)
-    AndInt                Target=24 Left=22 Right=23   (owned_result_of_unnamed_callee_read_from_closure_header.ash:8:1)
-    JumpIfFalse           CondTemp=24 Target=independent_result_not_requested_13   (owned_result_of_unnamed_callee_read_from_closure_header.ash:8:1)
-    LoadArgumentOwnership Target=25   (owned_result_of_unnamed_callee_read_from_closure_header.ash:8:1)
-    LoadConstInt          Target=26 Value=-8   (owned_result_of_unnamed_callee_read_from_closure_header.ash:8:1)
-    AndInt                Target=27 Left=25 Right=26   (owned_result_of_unnamed_callee_read_from_closure_header.ash:8:1)
-    LoadConstInt          Target=28 Value=2305843009213693952   (owned_result_of_unnamed_callee_read_from_closure_header.ash:8:1)
-    StoreMemOffset        BasePtr=27 OffsetBytes=0 Source=28   (owned_result_of_unnamed_callee_read_from_closure_header.ash:8:1)
-  independent_result_not_requested_13:
-    Return                Source=19   (owned_result_of_unnamed_callee_read_from_closure_header.ash:8:1)
+    LoadLocal             Target=40 Slot=2   (owned_result_of_unnamed_callee_read_from_closure_header.ash:8:1)
+    LoadArgumentOwnership Target=41   (owned_result_of_unnamed_callee_read_from_closure_header.ash:8:1)
+    LoadConstInt          Target=42 Value=2   (owned_result_of_unnamed_callee_read_from_closure_header.ash:8:1)
+    ShrInt                Target=43 Left=41 Right=42   (owned_result_of_unnamed_callee_read_from_closure_header.ash:8:1)
+    LoadConstInt          Target=44 Value=1   (owned_result_of_unnamed_callee_read_from_closure_header.ash:8:1)
+    AndInt                Target=45 Left=43 Right=44   (owned_result_of_unnamed_callee_read_from_closure_header.ash:8:1)
+    JumpIfFalse           CondTemp=45 Target=independent_result_not_requested_22   (owned_result_of_unnamed_callee_read_from_closure_header.ash:8:1)
+    LoadArgumentOwnership Target=46   (owned_result_of_unnamed_callee_read_from_closure_header.ash:8:1)
+    LoadConstInt          Target=47 Value=72057594037927928   (owned_result_of_unnamed_callee_read_from_closure_header.ash:8:1)
+    AndInt                Target=48 Left=46 Right=47   (owned_result_of_unnamed_callee_read_from_closure_header.ash:8:1)
+    LoadConstInt          Target=49 Value=2305843009213693952   (owned_result_of_unnamed_callee_read_from_closure_header.ash:8:1)
+    StoreMemOffset        BasePtr=48 OffsetBytes=0 Source=49   (owned_result_of_unnamed_callee_read_from_closure_header.ash:8:1)
+  independent_result_not_requested_22:
+    Return                Source=40   (owned_result_of_unnamed_callee_read_from_closure_header.ash:8:1)
 
 function __rcdrop_general_4  [RuntimeManagedAdtDropper]
   locals=2 temps=13
     LoadLocal             Target=0 Slot=1   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
     RcIsUnique            Target=1 SourceTemp=0
-    JumpIfFalse           CondTemp=1 Target=rcdrop_general_shared_25   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
+    JumpIfFalse           CondTemp=1 Target=rcdrop_general_shared_36   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
     GetAdtTag             Target=2 Ptr=0   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
-    SwitchTag             TagTemp=2 Cases=[2] DefaultLabel=rcdrop_general_shared_25   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
-  rcdrop_general_ctor_26:
+    SwitchTag             TagTemp=2 Cases=[2] DefaultLabel=rcdrop_general_shared_36   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
+  rcdrop_general_ctor_37:
     GetAdtField           Target=3 Ptr=0 FieldIndex=0   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
     RcDrop                SourceTemp=3 TypeName=String RuntimeManaged=true
-    Jump                  Target=rcdrop_general_shared_25   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
-  rcdrop_general_ctor_27:
+    Jump                  Target=rcdrop_general_shared_36   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
+  rcdrop_general_ctor_38:
     GetAdtField           Target=4 Ptr=0 FieldIndex=0   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
     RcIsUnique            Target=5 SourceTemp=4
-    JumpIfFalse           CondTemp=5 Target=rcdrop_general_child_shared_30   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
-    Jump                  Target=rcdrop_general_child_unique_29   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
-  rcdrop_general_child_shared_30:
+    JumpIfFalse           CondTemp=5 Target=rcdrop_general_child_shared_41   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
+    Jump                  Target=rcdrop_general_child_unique_40   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
+  rcdrop_general_child_shared_41:
     RcDrop                SourceTemp=4 TypeName=Tree RuntimeManaged=true
-    Jump                  Target=rcdrop_general_child_done_28   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
-  rcdrop_general_child_unique_29:
+    Jump                  Target=rcdrop_general_child_done_39   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
+  rcdrop_general_child_unique_40:
     LoadConstInt          Target=6 Value=0   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
     CallKnown             Target=7 FuncLabel=__rcdrop_general_4 EnvTemp=6 ArgTemp=4   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
-  rcdrop_general_child_done_28:
+  rcdrop_general_child_done_39:
     GetAdtField           Target=8 Ptr=0 FieldIndex=1   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
     RcIsUnique            Target=9 SourceTemp=8
-    JumpIfFalse           CondTemp=9 Target=rcdrop_general_child_shared_33   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
-    Jump                  Target=rcdrop_general_child_unique_32   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
-  rcdrop_general_child_shared_33:
+    JumpIfFalse           CondTemp=9 Target=rcdrop_general_child_shared_44   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
+    Jump                  Target=rcdrop_general_child_unique_43   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
+  rcdrop_general_child_shared_44:
     RcDrop                SourceTemp=8 TypeName=Tree RuntimeManaged=true
-    Jump                  Target=rcdrop_general_child_done_31   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
-  rcdrop_general_child_unique_32:
+    Jump                  Target=rcdrop_general_child_done_42   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
+  rcdrop_general_child_unique_43:
     LoadConstInt          Target=10 Value=0   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
     CallKnown             Target=11 FuncLabel=__rcdrop_general_4 EnvTemp=10 ArgTemp=8   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
-  rcdrop_general_child_done_31:
-    Jump                  Target=rcdrop_general_shared_25   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
-  rcdrop_general_shared_25:
+  rcdrop_general_child_done_42:
+    Jump                  Target=rcdrop_general_shared_36   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
+  rcdrop_general_shared_36:
     RcDrop                SourceTemp=0 TypeName=Tree RuntimeManaged=true
     LoadConstInt          Target=12 Value=0   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
     Return                Source=12   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
 
 function lambda_3  [ClosureHelper from measure]
-  locals=17 temps=42
+  locals=17 temps=56
     SaveArenaState        CursorLocalSlot=2 EndLocalSlot=3
     LoadEnv               Target=0 Index=0   (owned_result_of_unnamed_callee_read_from_closure_header.ash:12:11)
     LoadLocal             Target=1 Slot=1   (owned_result_of_unnamed_callee_read_from_closure_header.ash:12:16)
-    CallClosure           Target=2 ClosureTemp=0 ArgTemp=1   (owned_result_of_unnamed_callee_read_from_closure_header.ash:12:11)
-    LoadMemOffset         Target=3 BasePtr=0 OffsetBytes=16   (owned_result_of_unnamed_callee_read_from_closure_header.ash:12:11)
-    LoadConstInt          Target=4 Value=60   (owned_result_of_unnamed_callee_read_from_closure_header.ash:12:11)
-    ShrInt                Target=5 Left=3 Right=4   (owned_result_of_unnamed_callee_read_from_closure_header.ash:12:11)
-    LoadConstInt          Target=6 Value=1   (owned_result_of_unnamed_callee_read_from_closure_header.ash:12:11)
-    AndInt                Target=7 Left=5 Right=6   (owned_result_of_unnamed_callee_read_from_closure_header.ash:12:11)
+    AllocStack            Target=3 SizeBytes=8 HandOverMaskCell=true   (owned_result_of_unnamed_callee_read_from_closure_header.ash:12:11)
+    LoadConstInt          Target=4 Value=0   (owned_result_of_unnamed_callee_read_from_closure_header.ash:12:11)
+    StoreMemOffset        BasePtr=3 OffsetBytes=0 Source=4   (owned_result_of_unnamed_callee_read_from_closure_header.ash:12:11)
+    LoadConstInt          Target=5 Value=4   (owned_result_of_unnamed_callee_read_from_closure_header.ash:12:11)
+    OrInt                 Target=6 Left=5 Right=3   (owned_result_of_unnamed_callee_read_from_closure_header.ash:12:11)
+    CallClosure           Target=2 ClosureTemp=0 ArgTemp=1 RuntimeManagedArgumentFlagTemp=6   (owned_result_of_unnamed_callee_read_from_closure_header.ash:12:11)
+    LoadMemOffset         Target=7 BasePtr=0 OffsetBytes=16   (owned_result_of_unnamed_callee_read_from_closure_header.ash:12:11)
+    LoadConstInt          Target=8 Value=60   (owned_result_of_unnamed_callee_read_from_closure_header.ash:12:11)
+    ShrInt                Target=9 Left=7 Right=8   (owned_result_of_unnamed_callee_read_from_closure_header.ash:12:11)
+    LoadConstInt          Target=10 Value=1   (owned_result_of_unnamed_callee_read_from_closure_header.ash:12:11)
+    AndInt                Target=11 Left=9 Right=10   (owned_result_of_unnamed_callee_read_from_closure_header.ash:12:11)
     StoreLocal            Slot=5 Source=2   (owned_result_of_unnamed_callee_read_from_closure_header.ash:12:11)
     RestoreArenaState     CursorLocalSlot=2 EndLocalSlot=3 PreRestoreEndSlot=4
-    JumpIfFalse           CondTemp=7 Target=general_rc_result_normalize_15   (owned_result_of_unnamed_callee_read_from_closure_header.ash:12:11)
-    Jump                  Target=general_rc_result_owned_14   (owned_result_of_unnamed_callee_read_from_closure_header.ash:12:11)
-  general_rc_result_normalize_15:
-    IsReferenceCounted    Target=8 SourceTemp=2
-    JumpIfFalse           CondTemp=8 Target=rc_representation_copy_16   (owned_result_of_unnamed_callee_read_from_closure_header.ash:12:11)
-    RcDup                 Target=9 SourceTemp=2 RuntimeManaged=true
-    StoreLocal            Slot=6 Source=9   (owned_result_of_unnamed_callee_read_from_closure_header.ash:12:11)
-    Jump                  Target=rc_representation_done_17   (owned_result_of_unnamed_callee_read_from_closure_header.ash:12:11)
-  rc_representation_copy_16:
-    LoadConstInt          Target=11 Value=0   (owned_result_of_unnamed_callee_read_from_closure_header.ash:12:11)
-    CallKnown             Target=12 FuncLabel=__rcnorm_1 EnvTemp=11 ArgTemp=2   (owned_result_of_unnamed_callee_read_from_closure_header.ash:12:11)
-    StoreLocal            Slot=6 Source=12   (owned_result_of_unnamed_callee_read_from_closure_header.ash:12:11)
-  rc_representation_done_17:
-    LoadLocal             Target=13 Slot=6   (owned_result_of_unnamed_callee_read_from_closure_header.ash:12:11)
-    StoreLocal            Slot=5 Source=13   (owned_result_of_unnamed_callee_read_from_closure_header.ash:12:11)
-  general_rc_result_owned_14:
+    JumpIfFalse           CondTemp=11 Target=general_rc_result_normalize_24   (owned_result_of_unnamed_callee_read_from_closure_header.ash:12:11)
+    Jump                  Target=general_rc_result_owned_23   (owned_result_of_unnamed_callee_read_from_closure_header.ash:12:11)
+  general_rc_result_normalize_24:
+    LoadMemOffset         Target=12 BasePtr=3 OffsetBytes=0   (owned_result_of_unnamed_callee_read_from_closure_header.ash:12:11)
+    LoadConstInt          Target=13 Value=4611686018427387904   (owned_result_of_unnamed_callee_read_from_closure_header.ash:12:11)
+    AndInt                Target=14 Left=12 Right=13   (owned_result_of_unnamed_callee_read_from_closure_header.ash:12:11)
+    LoadConstInt          Target=15 Value=0   (owned_result_of_unnamed_callee_read_from_closure_header.ash:12:11)
+    CmpIntNe              Target=16 Left=14 Right=15   (owned_result_of_unnamed_callee_read_from_closure_header.ash:12:11)
+    JumpIfFalse           CondTemp=16 Target=whole_result_not_handed_over_25   (owned_result_of_unnamed_callee_read_from_closure_header.ash:12:11)
+    Jump                  Target=general_rc_result_owned_23   (owned_result_of_unnamed_callee_read_from_closure_header.ash:12:11)
+  whole_result_not_handed_over_25:
+    LoadConstInt          Target=17 Value=2305843009213693952   (owned_result_of_unnamed_callee_read_from_closure_header.ash:12:11)
+    AndInt                Target=18 Left=12 Right=17   (owned_result_of_unnamed_callee_read_from_closure_header.ash:12:11)
+    LoadConstInt          Target=19 Value=0   (owned_result_of_unnamed_callee_read_from_closure_header.ash:12:11)
+    CmpIntNe              Target=20 Left=18 Right=19   (owned_result_of_unnamed_callee_read_from_closure_header.ash:12:11)
+    JumpIfFalse           CondTemp=20 Target=independent_result_not_counted_26   (owned_result_of_unnamed_callee_read_from_closure_header.ash:12:11)
+    IsReferenceCounted    Target=21 SourceTemp=2
+    JumpIfFalse           CondTemp=21 Target=independent_result_not_counted_26   (owned_result_of_unnamed_callee_read_from_closure_header.ash:12:11)
+    Jump                  Target=general_rc_result_owned_23   (owned_result_of_unnamed_callee_read_from_closure_header.ash:12:11)
+  independent_result_not_counted_26:
+    IsReferenceCounted    Target=22 SourceTemp=2
+    JumpIfFalse           CondTemp=22 Target=rc_representation_copy_27   (owned_result_of_unnamed_callee_read_from_closure_header.ash:12:11)
+    RcDup                 Target=23 SourceTemp=2 RuntimeManaged=true
+    StoreLocal            Slot=6 Source=23   (owned_result_of_unnamed_callee_read_from_closure_header.ash:12:11)
+    Jump                  Target=rc_representation_done_28   (owned_result_of_unnamed_callee_read_from_closure_header.ash:12:11)
+  rc_representation_copy_27:
+    LoadConstInt          Target=25 Value=0   (owned_result_of_unnamed_callee_read_from_closure_header.ash:12:11)
+    CallKnown             Target=26 FuncLabel=__rcnorm_1 EnvTemp=25 ArgTemp=2   (owned_result_of_unnamed_callee_read_from_closure_header.ash:12:11)
+    StoreLocal            Slot=6 Source=26   (owned_result_of_unnamed_callee_read_from_closure_header.ash:12:11)
+  rc_representation_done_28:
+    LoadLocal             Target=27 Slot=6   (owned_result_of_unnamed_callee_read_from_closure_header.ash:12:11)
+    StoreLocal            Slot=5 Source=27   (owned_result_of_unnamed_callee_read_from_closure_header.ash:12:11)
+  general_rc_result_owned_23:
     ReclaimArenaChunks    SavedEndSlot=3 PreRestoreEndSlot=4
-    LoadLocal             Target=14 Slot=5   (owned_result_of_unnamed_callee_read_from_closure_header.ash:12:11)
-    GetAdtTag             Target=15 Ptr=14   (owned_result_of_unnamed_callee_read_from_closure_header.ash:12:5)
-    SwitchTag             TagTemp=15 Cases=[1] DefaultLabel=match_group_default_21   (owned_result_of_unnamed_callee_read_from_closure_header.ash:12:5)
-  match_group_20:
+    LoadLocal             Target=28 Slot=5   (owned_result_of_unnamed_callee_read_from_closure_header.ash:12:11)
+    GetAdtTag             Target=29 Ptr=28   (owned_result_of_unnamed_callee_read_from_closure_header.ash:12:5)
+    SwitchTag             TagTemp=29 Cases=[1] DefaultLabel=match_group_default_32   (owned_result_of_unnamed_callee_read_from_closure_header.ash:12:5)
+  match_group_31:
     SaveArenaState        CursorLocalSlot=8 EndLocalSlot=9
-    LoadConstInt          Target=16 Value=0   (owned_result_of_unnamed_callee_read_from_closure_header.ash:12:5)
-    CmpIntNe              Target=17 Left=14 Right=16   (owned_result_of_unnamed_callee_read_from_closure_header.ash:12:5)
-    JumpIfFalse           CondTemp=17 Target=match_arm_cleanup_22   (owned_result_of_unnamed_callee_read_from_closure_header.ash:12:5)
-    GetAdtTag             Target=18 Ptr=14   (owned_result_of_unnamed_callee_read_from_closure_header.ash:12:5)
-    LoadConstInt          Target=20 Value=1   (owned_result_of_unnamed_callee_read_from_closure_header.ash:12:5)
-    CmpIntEq              Target=19 Left=18 Right=20   (owned_result_of_unnamed_callee_read_from_closure_header.ash:12:5)
-    JumpIfFalse           CondTemp=19 Target=match_arm_cleanup_22   (owned_result_of_unnamed_callee_read_from_closure_header.ash:12:5)
-    GetAdtField           Target=21 Ptr=14 FieldIndex=0   (owned_result_of_unnamed_callee_read_from_closure_header.ash:12:5)
-    LoadConstInt          Target=22 Value=0   (owned_result_of_unnamed_callee_read_from_closure_header.ash:12:5)
-    CmpIntNe              Target=23 Left=21 Right=22   (owned_result_of_unnamed_callee_read_from_closure_header.ash:12:5)
-    JumpIfFalse           CondTemp=23 Target=match_arm_cleanup_22   (owned_result_of_unnamed_callee_read_from_closure_header.ash:12:5)
-    GetAdtTag             Target=24 Ptr=21   (owned_result_of_unnamed_callee_read_from_closure_header.ash:12:5)
-    LoadConstInt          Target=26 Value=0   (owned_result_of_unnamed_callee_read_from_closure_header.ash:12:5)
-    CmpIntEq              Target=25 Left=24 Right=26   (owned_result_of_unnamed_callee_read_from_closure_header.ash:12:5)
-    JumpIfFalse           CondTemp=25 Target=match_arm_cleanup_22   (owned_result_of_unnamed_callee_read_from_closure_header.ash:12:5)
-    GetAdtField           Target=27 Ptr=21 FieldIndex=0   (owned_result_of_unnamed_callee_read_from_closure_header.ash:12:5)
-    StoreLocal            Slot=10 Source=27   (owned_result_of_unnamed_callee_read_from_closure_header.ash:12:5)
-    GetAdtField           Target=28 Ptr=14 FieldIndex=1   (owned_result_of_unnamed_callee_read_from_closure_header.ash:12:5)
-    LoadLocal             Target=29 Slot=10   (owned_result_of_unnamed_callee_read_from_closure_header.ash:13:56)
-    Borrow                Target=30 SourceTemp=29
-    TextByteLength        Target=31 TextTemp=30   (owned_result_of_unnamed_callee_read_from_closure_header.ash:13:34)
-    RcDrop                SourceTemp=27 TypeName=String OwnerSlot=10
-    StoreLocal            Slot=7 Source=31   (owned_result_of_unnamed_callee_read_from_closure_header.ash:12:5)
+    LoadConstInt          Target=30 Value=0   (owned_result_of_unnamed_callee_read_from_closure_header.ash:12:5)
+    CmpIntNe              Target=31 Left=28 Right=30   (owned_result_of_unnamed_callee_read_from_closure_header.ash:12:5)
+    JumpIfFalse           CondTemp=31 Target=match_arm_cleanup_33   (owned_result_of_unnamed_callee_read_from_closure_header.ash:12:5)
+    GetAdtTag             Target=32 Ptr=28   (owned_result_of_unnamed_callee_read_from_closure_header.ash:12:5)
+    LoadConstInt          Target=34 Value=1   (owned_result_of_unnamed_callee_read_from_closure_header.ash:12:5)
+    CmpIntEq              Target=33 Left=32 Right=34   (owned_result_of_unnamed_callee_read_from_closure_header.ash:12:5)
+    JumpIfFalse           CondTemp=33 Target=match_arm_cleanup_33   (owned_result_of_unnamed_callee_read_from_closure_header.ash:12:5)
+    GetAdtField           Target=35 Ptr=28 FieldIndex=0   (owned_result_of_unnamed_callee_read_from_closure_header.ash:12:5)
+    LoadConstInt          Target=36 Value=0   (owned_result_of_unnamed_callee_read_from_closure_header.ash:12:5)
+    CmpIntNe              Target=37 Left=35 Right=36   (owned_result_of_unnamed_callee_read_from_closure_header.ash:12:5)
+    JumpIfFalse           CondTemp=37 Target=match_arm_cleanup_33   (owned_result_of_unnamed_callee_read_from_closure_header.ash:12:5)
+    GetAdtTag             Target=38 Ptr=35   (owned_result_of_unnamed_callee_read_from_closure_header.ash:12:5)
+    LoadConstInt          Target=40 Value=0   (owned_result_of_unnamed_callee_read_from_closure_header.ash:12:5)
+    CmpIntEq              Target=39 Left=38 Right=40   (owned_result_of_unnamed_callee_read_from_closure_header.ash:12:5)
+    JumpIfFalse           CondTemp=39 Target=match_arm_cleanup_33   (owned_result_of_unnamed_callee_read_from_closure_header.ash:12:5)
+    GetAdtField           Target=41 Ptr=35 FieldIndex=0   (owned_result_of_unnamed_callee_read_from_closure_header.ash:12:5)
+    StoreLocal            Slot=10 Source=41   (owned_result_of_unnamed_callee_read_from_closure_header.ash:12:5)
+    GetAdtField           Target=42 Ptr=28 FieldIndex=1   (owned_result_of_unnamed_callee_read_from_closure_header.ash:12:5)
+    LoadLocal             Target=43 Slot=10   (owned_result_of_unnamed_callee_read_from_closure_header.ash:13:56)
+    Borrow                Target=44 SourceTemp=43
+    TextByteLength        Target=45 TextTemp=44   (owned_result_of_unnamed_callee_read_from_closure_header.ash:13:34)
+    RcDrop                SourceTemp=41 TypeName=String OwnerSlot=10
+    StoreLocal            Slot=7 Source=45   (owned_result_of_unnamed_callee_read_from_closure_header.ash:12:5)
     RestoreArenaState     CursorLocalSlot=8 EndLocalSlot=9 PreRestoreEndSlot=11
     ReclaimArenaChunks    SavedEndSlot=9 PreRestoreEndSlot=11
-    Jump                  Target=match_end_18   (owned_result_of_unnamed_callee_read_from_closure_header.ash:12:5)
-  match_arm_cleanup_22:
+    Jump                  Target=match_end_29   (owned_result_of_unnamed_callee_read_from_closure_header.ash:12:5)
+  match_arm_cleanup_33:
     RestoreArenaState     CursorLocalSlot=8 EndLocalSlot=9 PreRestoreEndSlot=12
     ReclaimArenaChunks    SavedEndSlot=9 PreRestoreEndSlot=12
-    Jump                  Target=match_group_default_21   (owned_result_of_unnamed_callee_read_from_closure_header.ash:12:5)
-  match_group_default_21:
+    Jump                  Target=match_group_default_32   (owned_result_of_unnamed_callee_read_from_closure_header.ash:12:5)
+  match_group_default_32:
     SaveArenaState        CursorLocalSlot=13 EndLocalSlot=14
-    LoadConstInt          Target=33 Value=0   (owned_result_of_unnamed_callee_read_from_closure_header.ash:14:16)
-    StoreLocal            Slot=7 Source=33   (owned_result_of_unnamed_callee_read_from_closure_header.ash:12:5)
+    LoadConstInt          Target=47 Value=0   (owned_result_of_unnamed_callee_read_from_closure_header.ash:14:16)
+    StoreLocal            Slot=7 Source=47   (owned_result_of_unnamed_callee_read_from_closure_header.ash:12:5)
     RestoreArenaState     CursorLocalSlot=13 EndLocalSlot=14 PreRestoreEndSlot=15
     ReclaimArenaChunks    SavedEndSlot=14 PreRestoreEndSlot=15
-    Jump                  Target=match_end_18   (owned_result_of_unnamed_callee_read_from_closure_header.ash:12:5)
-  match_arm_cleanup_23:
+    Jump                  Target=match_end_29   (owned_result_of_unnamed_callee_read_from_closure_header.ash:12:5)
+  match_arm_cleanup_34:
     RestoreArenaState     CursorLocalSlot=13 EndLocalSlot=14 PreRestoreEndSlot=16
     ReclaimArenaChunks    SavedEndSlot=14 PreRestoreEndSlot=16
-    Jump                  Target=match_none_19   (owned_result_of_unnamed_callee_read_from_closure_header.ash:12:5)
-  match_none_19:
-    LoadConstInt          Target=34 Value=0   (owned_result_of_unnamed_callee_read_from_closure_header.ash:12:5)
-    StoreLocal            Slot=7 Source=34   (owned_result_of_unnamed_callee_read_from_closure_header.ash:12:5)
-  match_end_18:
-    LoadLocal             Target=35 Slot=7   (owned_result_of_unnamed_callee_read_from_closure_header.ash:12:5)
-    LoadLocal             Target=36 Slot=5   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
-    LoadConstInt          Target=37 Value=0   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
-    CmpIntNe              Target=38 Left=36 Right=37   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
-    JumpIfFalse           CondTemp=38 Target=general_rc_owned_absent_24   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
-    IsReferenceCounted    Target=39 SourceTemp=36
-    JumpIfFalse           CondTemp=39 Target=general_rc_owned_absent_24   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
-    LoadConstInt          Target=40 Value=0   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
-    CallKnown             Target=41 FuncLabel=__rcdrop_general_4 EnvTemp=40 ArgTemp=36   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
-  rcdrop_general_child_done_34:
-    StoreLocal            Slot=5 Source=37   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
-  general_rc_owned_absent_24:
-    Return                Source=35   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
+    Jump                  Target=match_none_30   (owned_result_of_unnamed_callee_read_from_closure_header.ash:12:5)
+  match_none_30:
+    LoadConstInt          Target=48 Value=0   (owned_result_of_unnamed_callee_read_from_closure_header.ash:12:5)
+    StoreLocal            Slot=7 Source=48   (owned_result_of_unnamed_callee_read_from_closure_header.ash:12:5)
+  match_end_29:
+    LoadLocal             Target=49 Slot=7   (owned_result_of_unnamed_callee_read_from_closure_header.ash:12:5)
+    LoadLocal             Target=50 Slot=5   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
+    LoadConstInt          Target=51 Value=0   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
+    CmpIntNe              Target=52 Left=50 Right=51   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
+    JumpIfFalse           CondTemp=52 Target=general_rc_owned_absent_35   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
+    IsReferenceCounted    Target=53 SourceTemp=50
+    JumpIfFalse           CondTemp=53 Target=general_rc_owned_absent_35   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
+    LoadConstInt          Target=54 Value=0   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
+    CallKnown             Target=55 FuncLabel=__rcdrop_general_4 EnvTemp=54 ArgTemp=50   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
+  rcdrop_general_child_done_45:
+    StoreLocal            Slot=5 Source=51   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
+  general_rc_owned_absent_35:
+    Return                Source=49   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
+
+function __rc_cdrop_5  [RuntimeManagedClosureDropper]
+  locals=2 temps=4
+    LoadLocal             Target=0 Slot=1   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
+    LoadMemOffset         Target=1 BasePtr=0 OffsetBytes=0   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
+    IsNull                Target=2 SourceTemp=1   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
+    JumpIfFalse           CondTemp=2 Target=rc_capture_released_46   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
+    Jump                  Target=rc_capture_release_skipped_47   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
+  rc_capture_released_46:
+    RcDrop                SourceTemp=1 TypeName=Function RuntimeManaged=true
+  rc_capture_release_skipped_47:
+    LoadConstInt          Target=3 Value=0   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
+    Return                Source=3   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
+
+function lambda_3$env_normalize  [ClosureEnvironmentNormalizer from measure]
+  locals=3 temps=9
+    LoadLocal             Target=0 Slot=0   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
+    LoadLocal             Target=1 Slot=1   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
+    LoadMemOffset         Target=2 BasePtr=0 OffsetBytes=0   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
+    IsNull                Target=3 SourceTemp=2   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
+    JumpIfFalse           CondTemp=3 Target=rc_capture_word_normalized_48   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=2   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
+    Jump                  Target=rc_capture_word_done_49   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
+  rc_capture_word_normalized_48:
+    IsReferenceCounted    Target=4 SourceTemp=2
+    JumpIfFalse           CondTemp=4 Target=rc_representation_copy_50   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
+    RcDup                 Target=5 SourceTemp=2 RuntimeManaged=true
+    StoreLocal            Slot=2 Source=5   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
+    Jump                  Target=rc_representation_done_51   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
+  rc_representation_copy_50:
+    CopyOutClosure        DestTemp=6 SrcTemp=2 RuntimeManaged=true Purpose=RcNormalization   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
+    StoreLocal            Slot=2 Source=6   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
+  rc_representation_done_51:
+    LoadLocal             Target=7 Slot=2   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
+    StoreMemOffset        BasePtr=1 OffsetBytes=0 Source=7   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
+  rc_capture_word_done_49:
+    LoadFuncAddr          Target=8 FuncLabel=__rc_cdrop_5   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
+    Return                Source=8   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
 
 function lambda_2  [SourceFunction from measure]
   locals=2 temps=3
@@ -254,6 +362,16 @@ function lambda_2  [SourceFunction from measure]
     StoreMemOffset        BasePtr=0 OffsetBytes=0 Source=1   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
     MakeClosure           Target=2 FuncLabel=lambda_3 EnvPtrTemp=0 EnvSizeBytes=8   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
     Return                Source=2   (owned_result_of_unnamed_callee_read_from_closure_header.ash:11:1)
+
+function __rc_stage_release_6  [StructuralOwnerDropper]
+  locals=2 temps=3
+    LoadLocal             Target=0 Slot=1   (owned_result_of_unnamed_callee_read_from_closure_header.ash:16:16)
+    IsReferenceCounted    Target=1 SourceTemp=0
+    JumpIfFalse           CondTemp=1 Target=rc_stage_closure_arena_52   (owned_result_of_unnamed_callee_read_from_closure_header.ash:16:16)
+    RcDrop                SourceTemp=0 TypeName=Function RuntimeManaged=true
+  rc_stage_closure_arena_52:
+    LoadConstInt          Target=2 Value=0   (owned_result_of_unnamed_callee_read_from_closure_header.ash:16:16)
+    Return                Source=2   (owned_result_of_unnamed_callee_read_from_closure_header.ash:16:16)
 
 function _start_main  [ProgramEntry]
   locals=16 temps=24
@@ -275,6 +393,7 @@ function _start_main  [ProgramEntry]
     CallClosure           Target=10 ClosureTemp=8 ArgTemp=9   (owned_result_of_unnamed_callee_read_from_closure_header.ash:16:16)
     RestoreArenaState     CursorLocalSlot=6 EndLocalSlot=7 PreRestoreEndSlot=8
     ReclaimArenaChunks    SavedEndSlot=7 PreRestoreEndSlot=8
+    RcDrop                SourceTemp=8 TypeName=Function RuntimeManaged=true StructuralDropperLabel=__rc_stage_release_6
     SaveArenaState        CursorLocalSlot=9 EndLocalSlot=10
     LoadLocal             Target=11 Slot=5   (owned_result_of_unnamed_callee_read_from_closure_header.ash:16:36)
     Borrow                Target=12 SourceTemp=11
@@ -285,6 +404,7 @@ function _start_main  [ProgramEntry]
     CallClosure           Target=17 ClosureTemp=15 ArgTemp=16   (owned_result_of_unnamed_callee_read_from_closure_header.ash:16:36)
     RestoreArenaState     CursorLocalSlot=9 EndLocalSlot=10 PreRestoreEndSlot=11
     ReclaimArenaChunks    SavedEndSlot=10 PreRestoreEndSlot=11
+    RcDrop                SourceTemp=15 TypeName=Function RuntimeManaged=true StructuralDropperLabel=__rc_stage_release_6
     AddInt                Target=18 Left=10 Right=17   (owned_result_of_unnamed_callee_read_from_closure_header.ash:16:16)
     PrintInt              Source=18   (owned_result_of_unnamed_callee_read_from_closure_header.ash:16:1)
     AllocAdt              Target=19 Tag=0 FieldCount=0   (owned_result_of_unnamed_callee_read_from_closure_header.ash:16:1)
