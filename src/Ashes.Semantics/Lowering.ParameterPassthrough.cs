@@ -119,13 +119,16 @@ public sealed partial class Lowering
     }
 
     // The parameter types the passthrough arm can copy into an owned reference-counted graph.
-    // Strings stay out: their affine growth already decides their placement.
+    // Strings stay out: their affine growth already decides their placement. A tuple with an
+    // element of an unresolved type stays out too: the join the copied arm flows into is not
+    // normalized for such a type, so the arm building its value would hand on an arena tuple beside
+    // the copied arm's owned one and no caller would release the copy.
     private bool IsPassthroughNormalizableParameterType(TypeRef parameterType)
         => parameterType switch
         {
             TypeRef.TList list => CanRuntimeManageTcoListElement(list.Element),
             TypeRef.TNamedType named => CanCopyOutAdt(named, out _) || CanRuntimeManageTcoAdt(named),
-            TypeRef.TTuple tuple => CanRuntimeManageOwnedTupleType(tuple),
+            TypeRef.TTuple tuple => CanRuntimeManageOwnedTupleType(tuple) && !ContainsUnresolvedLayoutType(tuple, []),
             _ => false,
         };
 
