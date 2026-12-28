@@ -2211,13 +2211,7 @@ function recgroup_13_items  [SourceFunction from items]
     Return                Source=7   (mutual_recursion_later_sibling_result_beside_fresh_tuple_arm.ash:29:1)
 
 function lambda_23  [ClosureHelper from topLet]
-  locals=103 temps=394
-    LoadConstInt          Target=391 Value=0
-    StoreLocal            Slot=102 Source=391
-    LoadConstInt          Target=387 Value=0
-    StoreLocal            Slot=101 Source=387
-    LoadConstInt          Target=383 Value=0
-    StoreLocal            Slot=100 Source=383
+  locals=100 temps=382
     SaveArenaState        CursorLocalSlot=2 EndLocalSlot=3
     LoadEnv               Target=0 Index=0   (mutual_recursion_later_sibling_result_beside_fresh_tuple_arm.ash:34:11)
     Borrow                Target=1 SourceTemp=0
@@ -2429,15 +2423,9 @@ function lambda_23  [ClosureHelper from topLet]
     LoadLocal             Target=95 Slot=43   (mutual_recursion_later_sibling_result_beside_fresh_tuple_arm.ash:42:64)
     Borrow                Target=96 SourceTemp=95
     AllocAdt              Target=97 Tag=1 FieldCount=3   (mutual_recursion_later_sibling_result_beside_fresh_tuple_arm.ash:42:45)
-    RcDup                 Target=386 SourceTemp=92   (mutual_recursion_later_sibling_result_beside_fresh_tuple_arm.ash:42:45)
     SetAdtField           Ptr=97 FieldIndex=0 Source=92   (mutual_recursion_later_sibling_result_beside_fresh_tuple_arm.ash:42:45)
-    StoreLocal            Slot=101 Source=92
-    RcDup                 Target=390 SourceTemp=94   (mutual_recursion_later_sibling_result_beside_fresh_tuple_arm.ash:42:45)
     SetAdtField           Ptr=97 FieldIndex=1 Source=94   (mutual_recursion_later_sibling_result_beside_fresh_tuple_arm.ash:42:45)
-    StoreLocal            Slot=102 Source=94
-    RcDup                 Target=382 SourceTemp=96   (mutual_recursion_later_sibling_result_beside_fresh_tuple_arm.ash:42:45)
     SetAdtField           Ptr=97 FieldIndex=2 Source=96   (mutual_recursion_later_sibling_result_beside_fresh_tuple_arm.ash:42:45)
-    StoreLocal            Slot=100 Source=96
     StoreLocal            Slot=47 Source=97   (mutual_recursion_later_sibling_result_beside_fresh_tuple_arm.ash:42:33)
     SaveArenaState        CursorLocalSlot=48 EndLocalSlot=49
     LoadEnv               Target=98 Index=4   (mutual_recursion_later_sibling_result_beside_fresh_tuple_arm.ash:43:37)
@@ -3092,21 +3080,6 @@ function lambda_23  [ClosureHelper from topLet]
     CallKnown             Target=381 FuncLabel=__rcdrop_wide_19 EnvTemp=380 ArgTemp=376   (mutual_recursion_later_sibling_result_beside_fresh_tuple_arm.ash:33:1)
     StoreLocal            Slot=69 Source=377   (mutual_recursion_later_sibling_result_beside_fresh_tuple_arm.ash:33:1)
   general_rc_owned_absent_460:
-    IsReferenceCounted    Target=384 SourceTemp=305
-    JumpIfFalse           CondTemp=384 Target=lambda_23_returned_cell_43_867
-    LoadLocal             Target=385 Slot=100
-    RcDrop                SourceTemp=385 TypeName=Expr MayBeEmpty=true
-  lambda_23_returned_cell_43_867:
-    IsReferenceCounted    Target=388 SourceTemp=305
-    JumpIfFalse           CondTemp=388 Target=lambda_23_returned_cell_29_875
-    LoadLocal             Target=389 Slot=101
-    RcDrop                SourceTemp=389 TypeName=String MayBeEmpty=true
-  lambda_23_returned_cell_29_875:
-    IsReferenceCounted    Target=392 SourceTemp=305
-    JumpIfFalse           CondTemp=392 Target=lambda_23_returned_cell_30_884
-    LoadLocal             Target=393 Slot=102
-    RcDrop                SourceTemp=393 TypeName=Expr MayBeEmpty=true
-  lambda_23_returned_cell_30_884:
     Return                Source=305   (mutual_recursion_later_sibling_result_beside_fresh_tuple_arm.ash:33:1)
 
 function __rc_cdrop_24  [RuntimeManagedClosureDropper]
