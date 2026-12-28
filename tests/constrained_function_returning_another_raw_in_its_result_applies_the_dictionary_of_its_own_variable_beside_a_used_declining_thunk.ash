@@ -48,7 +48,8 @@ let show (r: (Int, Str)) (w: Int) =
 
 let first =
     match quad(1) with
-        | (f, w) -> show(f(20))(w)
+        | (f, w) ->
+            show(f(20))(w)
 
 let second =
     match quad(1) with
@@ -58,22 +59,26 @@ let second =
 
 let third =
     match triple(1) with
-        | (f, g, w) -> show(f(20))(w) + g("xy")
+        | (f, g, w) ->
+            show(f(20))(w) + g("xy")
 
 let fourth =
     match pairs(1) with
-        | (f :: _, w) -> show(f(20))(w)
+        | (f :: _, w) ->
+            show(f(20))(w)
         | ([], _) -> "empty"
 
 let fifth =
     match aliased(1) with
-        | (f, w) -> show(f(20))(w)
+        | (f, w) ->
+            show(f(20))(w)
 
 let sixth =
     match (armed(1), wrapped(1)) with
         | ((f, w), (Some(g), u)) ->
             match g(1) with
-                | (v, _) -> show(f(20))(w) + " " + Ashes.Text.fromInt(v + u + 2)
+                | (v, _) ->
+                    show(f(20))(w) + " " + Ashes.Text.fromInt(v + u + 2)
         | _ -> "none"
 
 let recursive loop n acc =
